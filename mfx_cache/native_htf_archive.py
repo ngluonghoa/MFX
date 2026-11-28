@@ -108,9 +108,17 @@ def _bar_valid(bar: NativeFXBar, *, symbol: str, interval: str, zone: str) -> No
 
 
 def _stamp(label: str, interval: str) -> str:
+    """Manifest-only paths must enforce the same canonical identity as bars."""
     if interval == "4h":
-        return datetime.strptime(label, "%Y-%m-%d %H:%M:%S").strftime("%Y%m%dT%H%MUTC")
-    return date.fromisoformat(label).strftime("%Y%m%dLOCAL")
+        timestamp = datetime.strptime(label, "%Y-%m-%d %H:%M:%S")
+        if (timestamp.strftime("%Y-%m-%d %H:%M:%S") != label
+                or timestamp.hour % 4 or timestamp.minute or timestamp.second):
+            raise ValueError("P297_CANONICAL_H4_LABEL_REQUIRED")
+        return timestamp.strftime("%Y%m%dT%H%MUTC")
+    day = date.fromisoformat(label)
+    if day.isoformat() != label:
+        raise ValueError("P297_CANONICAL_D1_LABEL_REQUIRED")
+    return day.strftime("%Y%m%dLOCAL")
 
 
 def _name(kind: str, symbol: str, interval: str, label: str, sha: str) -> str:
