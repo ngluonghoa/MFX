@@ -9,6 +9,11 @@ REPO = "ngluonghoa/MFX"
 SCHEMA = "MFX_CEP_002_V1"
 WORKFLOW = ".github/workflows/ci.yml"
 CONTEXT = "mfx/main-push-full-ci"
+DIAGNOSTIC_JOB = "P0.37 read-only diagnosis of latest main-push CI run"
+PUBLISH_JOB = "Publish independently readable main-push CI status (NO release)"
+MAIN_JOBS = frozenset(("python-unittest (3.11)", "python-unittest (3.12)",
+                       "Cross-Python wheel parity (3.11 / 3.12)", PUBLISH_JOB,
+                       DIAGNOSTIC_JOB))
 SHA = re.compile(r"[0-9a-f]{40}")
 FENCE = re.compile(r"```json\s*\n(.*?)\n```", re.S)
 RECORD_FIELDS = {"checkpoint", "pr", "pr_run", "main_run", "merge", "handoff_receipt"}
@@ -105,10 +110,49 @@ def successful_run(get, run_id, event, head):
         require(run.get("head_branch") == "main", "CEP002_MAIN_BRANCH")
 
 
-def main_status(get, commit):
+def main_status(get, commit, run_id):
+    """Bind the full main-push job set to native GitHub Actions evidence."""
+    payload = get(f"/actions/runs/{run_id}/jobs?filter=latest&per_page=100")
+    jobs = payload["jobs"]
+    require(payload["total_count"] == len(jobs) == len(MAIN_JOBS)
+            and {j["name"] for j in jobs} == MAIN_JOBS, "CEP002_MAIN_JOB_SET")
+    ids = set()
+    for job in jobs:
+        expected = "skipped" if job["name"] == DIAGNOSTIC_JOB else "success"
+        require(positive(job.get("id")) and job["id"] not in ids
+                and job.get("run_id") == run_id and job.get("head_sha") == commit
+                and job.get("status") == "completed" and job.get("conclusion") == expected,
+                "CEP002_MAIN_JOB_EVIDENCE")
+        ids.add(job["id"])
+    # Other workflows (including scheduled cache writers) may share the SHA.
+    # Only exact job IDs from the selected CI run count. Bound pagination and
+    # fail closed when the matching native checks cannot be found.
+    matched = {}
+    for page in range(1, 101):
+        doc = get(f"/commits/{commit}/check-runs?filter=all&per_page=100&page={page}")
+        checks = doc["check_runs"]
+        require(isinstance(checks, list) and len(checks) <= 100,
+                "CEP002_NATIVE_CHECK_PAGE")
+        for check in checks:
+            if check.get("id") in ids:
+                require(check["id"] not in matched, "CEP002_DUPLICATE_NATIVE_CHECK")
+                matched[check["id"]] = check
+        if len(matched) == len(ids) or len(checks) < 100:
+            break
+    for job in jobs:
+        check = matched.get(job["id"], {})
+        target = f"https://github.com/{REPO}/actions/runs/{run_id}/job/{job['id']}"
+        require(check.get("name") == job["name"] and check.get("head_sha") == commit
+                and check.get("status") == "completed"
+                and check.get("conclusion") == job["conclusion"]
+                and check.get("app", {}).get("slug") == "github-actions"
+                and check.get("details_url") == target, "CEP002_NATIVE_MAIN_STATUS")
     statuses = get("/commits/" + commit + "/status")["statuses"]
-    require(any(s.get("context") == CONTEXT and s.get("state") == "success"
-                for s in statuses), "CEP002_NATIVE_MAIN_STATUS")
+    matches = [s for s in statuses if s.get("context") == CONTEXT]
+    target = f"https://github.com/{REPO}/actions/runs/{run_id}"
+    require(len(matches) == 1 and matches[0].get("state") == "success"
+            and matches[0].get("target_url") == target,
+            "CEP002_EXACT_MAIN_PUBLISHER_STATUS")
 
 
 def verify(get, state, records):
@@ -149,7 +193,7 @@ def verify(get, state, records):
             require(comparison.get("status") == "ahead"
                     and comparison["merge_base_commit"]["sha"] == previous,
                     "CEP002_CHAIN_ANCESTRY")
-        main_status(get, merge)
+        main_status(get, merge, main_run)
         previous = merge
         seen_pr.add(pr_id)
         seen_runs.update((pr_run, main_run))
@@ -166,7 +210,7 @@ def verify(get, state, records):
     numeric = count >= state["target"]
     ready = numeric and not open_prs and head == previous
     if ready:
-        main_status(get, head)
+        main_status(get, head, records[-1]["main_run"])
     return {"batch_id": state["batch_id"], "completed": count,
             "target": state["target"], "remaining": max(0, state["target"] - count),
             "next_checkpoint": state["start"] + count, "main_sha": head,

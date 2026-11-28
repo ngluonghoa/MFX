@@ -34,6 +34,14 @@ jobs:
           python -m coverage json -o .ci-a03-coverage.json
       - name: Validate 30-source-module measured line/branch coverage report (A03)
         run: python tools/check_a03_coverage.py
+      - name: Preserve exact measured coverage evidence (NO release)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2 pinned
+        with:
+          name: mfx-ci-coverage-${{ matrix.python-version }}
+          path: .ci-a03-coverage.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
       - name: A03/P0.5 report actual remaining branch arcs in five weak modules
         run: python tools/report_a03_p05_gaps.py
       - name: A03/P0.5b deterministic synthetic arc-feedback mutation campaign
@@ -287,13 +295,19 @@ jobs:
         run: |
           python tools/write_build_audit_requirements.py .ci-build-requirements.txt
           pip-audit --progress-spinner off --requirement .ci-build-requirements.txt
+      - name: Audit and install exact CI build tool versions
+        run: |
+          printf '%s\n' 'setuptools==84.1.0' 'wheel==0.46.2' 'build==1.2.2' > .ci-pinned-build-tools.txt
+          pip-audit --progress-spinner off --requirement .ci-pinned-build-tools.txt
+          python -m pip install --requirement .ci-pinned-build-tools.txt
+          python -c "from importlib.metadata import version; assert all(version(n) == v for n,v in [('setuptools','84.1.0'),('wheel','0.46.2'),('build','1.2.2')])"
       - name: Validate current CI Python environment
         run: python -m pip check
-      - name: Build wheel twice with a fixed source timestamp (NOT a release)
+      - name: Build wheel twice with exact audited tools and fixed source timestamp (NOT a release)
         run: |
           export SOURCE_DATE_EPOCH="$(git show -s --format=%ct HEAD)"
-          python -m pip wheel --no-cache-dir --no-deps --wheel-dir .ci-wheel .
-          python -m pip wheel --no-cache-dir --no-deps --wheel-dir .ci-wheel-repeat .
+          python -m build --wheel --no-isolation --outdir .ci-wheel .
+          python -m build --wheel --no-isolation --outdir .ci-wheel-repeat .
       - name: Verify source metadata and same-environment wheel hash parity
         run: python tools/verify_build_artifact.py .ci-wheel --repeat-wheel-dir .ci-wheel-repeat
       - name: Assert isolated Cloud MFX wheel import ownership (NO deployment)

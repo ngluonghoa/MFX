@@ -4,7 +4,7 @@ import json
 import unittest
 from unittest.mock import patch, MagicMock
 
-from tools.mfx_cep002_batch import api, ledger, verify
+from tools.mfx_cep002_batch import api, ledger, verify, MAIN_JOBS, DIAGNOSTIC_JOB
 
 
 def fixture(count):
@@ -28,8 +28,22 @@ def fixture(count):
         data[f"/commits/{merge}"] = {"sha": merge, "parents": [{"sha": previous}],
                                     "commit": {"tree": {"sha": tree}}}
         data[f"/commits/{head}"] = {"sha": head, "commit": {"tree": {"sha": tree}}}
+        jobs = [{"id": 100000 + i*10 + n, "name": name,
+                 "run_id": main_run, "head_sha": merge, "status": "completed",
+                 "conclusion": "skipped" if name == DIAGNOSTIC_JOB else "success"}
+                for n, name in enumerate(sorted(MAIN_JOBS))]
+        data[f"/actions/runs/{main_run}/jobs?filter=latest&per_page=100"] = {
+            "total_count": len(jobs), "jobs": jobs}
+        checks = [{"id": j["id"], "name": j["name"], "head_sha": merge,
+                   "status": "completed", "conclusion": j["conclusion"],
+                   "app": {"slug": "github-actions"},
+                   "details_url": f"https://github.com/ngluonghoa/MFX/actions/runs/{main_run}/job/{j['id']}"}
+                  for j in jobs]
+        data[f"/commits/{merge}/check-runs?filter=all&per_page=100&page=1"] = {
+            "check_runs": checks}
         data[f"/commits/{merge}/status"] = {"statuses": [
-            {"context": "mfx/main-push-full-ci", "state": "success"}]}
+            {"context": "mfx/main-push-full-ci", "state": "success",
+             "target_url": f"https://github.com/ngluonghoa/MFX/actions/runs/{main_run}"}]}
         previous = merge
     data["/branches/main"] = {"commit": {"sha": previous}}
     data["/pulls?state=open&per_page=1"] = []
@@ -79,6 +93,45 @@ class TestCEP002(unittest.TestCase):
         data["/commits/"+merge+"/status"]["statuses"] = []
         with self.assertRaises(ValueError):
             verify(data.__getitem__, state, state["records"])
+
+    def test_main_job_set_and_exact_evidence_fail_closed(self):
+        for field, value in (("name", "wrong"), ("run_id", 99), ("head_sha", "f"*40),
+                             ("status", "in_progress"), ("conclusion", "failure")):
+            state, data = fixture(1)
+            jobs = data["/actions/runs/2000/jobs?filter=latest&per_page=100"]["jobs"]
+            jobs[0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                verify(data.__getitem__, state, state["records"])
+
+    def test_native_check_identity_mismatch_denied(self):
+        for field, value in (("id", 99), ("head_sha", "f"*40),
+                             ("app", {"slug": "other"}), ("details_url", "wrong"),
+                             ("conclusion", "failure")):
+            state, data = fixture(1)
+            merge = state["records"][0]["merge"]
+            checks = data[f"/commits/{merge}/check-runs?filter=all&per_page=100&page=1"]["check_runs"]
+            checks[0][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                verify(data.__getitem__, state, state["records"])
+
+    def test_exact_publisher_pointer_required(self):
+        state, data = fixture(1)
+        merge = state["records"][0]["merge"]
+        data[f"/commits/{merge}/status"]["statuses"][0]["target_url"] = (
+            "https://github.com/ngluonghoa/MFX/actions/runs/999")
+        with self.assertRaisesRegex(ValueError, "CEP002_EXACT_MAIN_PUBLISHER_STATUS"):
+            verify(data.__getitem__, state, state["records"])
+
+    def test_unrelated_workflow_and_check_pagination(self):
+        state, data = fixture(1)
+        merge = state["records"][0]["merge"]
+        path = f"/commits/{merge}/check-runs?filter=all&per_page=100&page="
+        selected = data[path+"1"]["check_runs"]
+        data[path+"1"] = {"check_runs": [
+            {"id": n+1, "name": "unrelated", "conclusion": "failure"}
+            for n in range(100)]}
+        data[path+"2"] = {"check_runs": selected}
+        self.assertEqual(verify(data.__getitem__, state, state["records"])["completed"], 1)
 
     def test_open_pr_blocks_pre_end(self):
         state, data = fixture(10)

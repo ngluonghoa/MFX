@@ -39,3 +39,12 @@ a forced chat termination. In connector-only chat, read the same issue/PR/run/co
 and Docs evidence directly if CLI execution is unavailable; label that a connector audit.
 
 Transport: fixed api.github.com HTTPS connection, GET-only, no redirects; non-200 fails closed. Bandit B310 resolved without suppression. Nine synthetic regression methods.
+
+## Unified CI evidence upgrade (owner approved 2026-11-29 ICT)
+Main-push proof requires exactly five jobs: Python 3.11, Python 3.12, cross-Python
+wheel parity, native publisher (all success), and the deliberately skipped PR-only
+P0.37 diagnostic. Match each job ID, run ID, head SHA, conclusion, GitHub Actions
+check run ID/app/details URL, and exact publisher target URL. Unrelated workflows
+on the same SHA are not part of the selected CI run. Native check pages are bounded
+and missing evidence fails closed. Existing MFX receipts use the same five-job
+workflow; no legacy exemption or reset. Handoff verification remains operator-attested.

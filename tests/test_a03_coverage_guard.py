@@ -86,6 +86,17 @@ class A03CoverageIntegrityTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "A03_COVERAGE_CORE_REGRESSION"):
             evaluate_report(changed, guard())
 
+    def test_ratio_regression_despite_absolute_minima(self):
+        for total, missing in (("num_statements", "missing_lines"),
+                               ("num_branches", "missing_branches")):
+            changed = fixture()
+            changed["totals"][total] += 1
+            changed["totals"][missing] += 1
+            changed["files"]["src/forex_trading/module_01.py"]["summary"][total] += 1
+            with self.subTest(total=total), self.assertRaisesRegex(
+                    ValueError, "A03_COVERAGE_RATIO_REGRESSION"):
+                evaluate_report(changed, guard())
+
     def test_false_branch_instrumentation_is_rejected(self):
         changed = fixture()
         changed["meta"]["branch_coverage"] = False
