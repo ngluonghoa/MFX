@@ -2496,7 +2496,7 @@
     {
       "path": "tests/test_mfx_v1_native_private_drive_forensic_integration.py",
       "change": "added",
-      "expected_current_sha": "6fb73edd183a2c5132c7257e0bc3f3587088e468",
+      "expected_current_sha": "cdf075c2546746ddddebe9af6a430e6515074368",
       "reason": "12 hermetic end-to-end production exact PrivateNativeDriveStore full SHA native-forensics adapter tests; verifies Drive GET equivalence without extra vendor calls or writes, original P059 fail-closed and no secret/OHLC logs.; P298 canonical deterministic plan fixture retains original quarantine assertions"
     },
     {

@@ -226,6 +226,8 @@ class RealDriveNativeForensicAdapterTests(TestCase):
         self.post.assert_not_called()
 
     def test_11_exact_native_writer_real_adapter_logs_class_and_rethrows(self):
+        # A real planner skips H4 only when a sealed current H4 tip exists.
+        self.seed("4h", (HOURS,))
         self.seed("1day", (DAYS,))
         original = self.snapshot()
         old_bar = _native("1day", DAYS)
@@ -275,6 +277,8 @@ class RealDriveNativeForensicAdapterTests(TestCase):
         self.post.assert_not_called()
 
     def test_12_exact_writer_real_adapter_format_only_quarantines(self):
+        # A real planner skips H4 only when a sealed current H4 tip exists.
+        self.seed("4h", (HOURS,))
         self.seed("1day", (DAYS,))
         original = self.snapshot()
         old = _native("1day", DAYS)
