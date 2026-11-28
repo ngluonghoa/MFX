@@ -48,3 +48,32 @@ check run ID/app/details URL, and exact publisher target URL. Unrelated workflow
 on the same SHA are not part of the selected CI run. Native check pages are bounded
 and missing evidence fails closed. Existing MFX receipts use the same five-job
 workflow; no legacy exemption or reset. Handoff verification remains operator-attested.
+
+## Per-turn alignment (owner approved 2026-11-29 ICT)
+Read-only reference MST PR #218/#219, main 077e2d363eab8ccff3bf7dff2091c5c7a9c5f851.
+MFX only. No change to provider, workflow, strategy, cache, schedule, release or MST.
+Preserve completed ledger #292 MFX-P289-001 P289–P298 (10/10); ten exact historical
+checkpoint/PR/merge identities pinned, no retroactive turn fabrication or reset.
+New batches require registered turn evidence before any functional receipt.
+Governance-only work earns zero checkpoint credit.
+
+Before each functional execution turn, reconcile inherited ledger and previous
+turn end. Append MFX-CEP-002 TURN START followed by one fenced JSON object:
+batch_id, unique turn_id, start_completed, remaining_scope, scope_ref.
+Normally remaining_scope and scope_ref are null; a finite scope of 0–9 requires
+nonempty actual Handoff evidence, never the residual Batch target.
+Execute at least ten NEW eligible functional checkpoints in this turn (or all
+genuinely remaining approved scope if less); no maximum. The cumulative BCG
+does not substitute for the separate turn gate.
+Run python -m tools.mfx_cep002_batch --issue <active-issue> --turn-id <current-id>
+or equivalent foreground connector audit. Without a current turn the PRE-END
+gate is NOT_MET. Short scope is REVIEW_REQUIRED, not automatic PASS or reduced BCG.
+Before ending, independently review remaining scope, both gates, exact CI and
+revision-guarded Drive readback. Append MFX-CEP-002 TURN END with fenced JSON:
+batch_id, turn_id, completed_in_turn, batch_completed, turn_target, reason,
+next_checkpoint, scope_exhausted. Report actual interruption and continuation.
+No new turn until previous end is reconciled. No invented receipts or stop causes.
+The read-only verifier checks chronology/counts, not actual chat boundaries,
+independent Drive readback or truth of operator-attested scope/stop cause.
+No automation or automatic ledger closure. Completed historical batch retains
+its accepted BCG/PRE-END receipt; the new current-turn gate is not retroactive.

@@ -62,7 +62,112 @@ def fenced_json(body):
     return json.loads(matches[0], object_pairs_hook=unique)
 
 
-def ledger(get, issue_number):
+TURN_START = "MFX-CEP-002 TURN START\n"
+TURN_END = "MFX-CEP-002 TURN END\n"
+TURN_MINIMUM = 10
+# Only the ten previously accepted MFX-P289-001 receipts may predate turn registration.
+# New batches receive no unregistered credit. The historic receipt IDs are pinned.
+TURN_LEGACY_RECEIPTS = {"MFX-P289-001": (
+    (289, 289, "05a7acdf0830eae47940c04ae2efe1847a25b712"),
+    (290, 290, "f9ba3063de9877044522f5eab92076221706a593"),
+    (291, 291, "db5fdea23ec301665ad05fdd1d730468f46f52cc"),
+    (292, 294, "b9fb0b8c0be280dad13456363c37d1b8146d9c8b"),
+    (293, 295, "c4d77ad3a7d802d843a7f6db23a43d83658f0ea2"),
+    (294, 296, "32d872c2389b9ca57c6da6772ccfca8e98d21426"),
+    (295, 297, "128edec4ad01f0613e148c95a69c694c76fd8a91"),
+    (296, 298, "0c2f074aa1d33e69bb891f0d4baf3dee4cd2817c"),
+    (297, 300, "dedcdd246f1f44c0d580f1cfcef21e1fce0394ae"),
+    (298, 301, "669cebc0d737f902dd2365291584e122042dded8"),
+)}
+TURN_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9._:-]{0,79}")
+START_FIELDS = {"batch_id", "turn_id", "start_completed", "remaining_scope", "scope_ref"}
+END_FIELDS = {"batch_id", "turn_id", "completed_in_turn", "batch_completed",
+              "turn_target", "reason", "next_checkpoint", "scope_exhausted"}
+
+
+def legacy_turn_prefix(state, records, complete=False):
+    allowed = TURN_LEGACY_RECEIPTS.get(state["batch_id"], ())
+    actual = tuple((r["checkpoint"], r["pr"], r["merge"]) for r in records)
+    require(len(actual) <= len(allowed) and actual == allowed[:len(actual)]
+            and (not complete or actual == allowed), "CEP002_UNREGISTERED_RECEIPT")
+
+
+def turn_start(payload, state, records, turns):
+    if not turns:
+        legacy_turn_prefix(state, records, complete=True)
+    require(isinstance(payload, dict) and set(payload) == START_FIELDS
+            and payload["batch_id"] == state["batch_id"], "CEP002_TURN_START_FIELDS")
+    identity = payload["turn_id"]
+    require(isinstance(identity, str) and TURN_ID.fullmatch(identity) is not None
+            and identity not in turns, "CEP002_TURN_ID")
+    require(not turns or list(turns.values())[-1]["end"] is not None,
+            "CEP002_PREVIOUS_TURN_NOT_RECONCILED")
+    require(type(payload["start_completed"]) is int
+            and payload["start_completed"] == len(records), "CEP002_TURN_START_COUNT")
+    scope, ref = payload["remaining_scope"], payload["scope_ref"]
+    require((scope is None and ref is None)
+            or (type(scope) is int and 0 <= scope < TURN_MINIMUM
+                and isinstance(ref, str) and bool(ref.strip())), "CEP002_TURN_SCOPE")
+    turns[identity] = {"start": payload, "end": None}
+
+
+def turn_target(start):
+    scope = start["remaining_scope"]
+    return TURN_MINIMUM if scope is None else scope
+
+
+def turn_end(payload, state, records, turns):
+    require(isinstance(payload, dict) and set(payload) == END_FIELDS
+            and payload["batch_id"] == state["batch_id"] and bool(turns),
+            "CEP002_TURN_END_FIELDS")
+    identity = list(turns)[-1]
+    turn = turns[identity]
+    require(payload["turn_id"] == identity and turn["end"] is None, "CEP002_TURN_END_ID")
+    start = turn["start"]
+    expected = {"completed_in_turn": len(records) - start["start_completed"],
+                "batch_completed": len(records), "turn_target": turn_target(start),
+                "next_checkpoint": state["start"] + len(records)}
+    require(all(type(payload[k]) is int and payload[k] == v for k, v in expected.items()),
+            "CEP002_TURN_END_COUNTS")
+    require(isinstance(payload["reason"], str) and bool(payload["reason"].strip())
+            and type(payload["scope_exhausted"]) is bool, "CEP002_TURN_END_REASON")
+    turn["end"] = payload
+
+
+def turn_review(batch, turns, identity):
+    """Separate turn evidence; chat boundary is operator attested."""
+    result = dict(batch)
+    result["batch_pre_end"] = batch["pre_end"]
+    if identity is None:
+        result.update(turn_gate="UNVERIFIED", pre_end="NOT_MET",
+                      directive="REGISTER_CURRENT_TURN_BEFORE_EXECUTION",
+                      completed_in_turn=None, turn_target=TURN_MINIMUM)
+        return result
+    require(bool(turns) and identity == list(turns)[-1], "CEP002_CURRENT_TURN_REQUIRED")
+    turn = turns[identity]
+    start, end = turn["start"], turn["end"]
+    count = batch["completed"] - start["start_completed"]
+    require(count >= 0, "CEP002_TURN_NEGATIVE_COUNT")
+    target = turn_target(start)
+    gate = ("PASS" if count >= TURN_MINIMUM else
+            "SHORT_SCOPE_REVIEW_REQUIRED" if start["remaining_scope"] is not None
+            and count >= target else "NOT_MET")
+    ready = (gate in ("PASS", "SHORT_SCOPE_REVIEW_REQUIRED")
+             and batch["pre_end"] == "REVIEW_REQUIRED" and end is None)
+    result.update(turn_id=identity, turn_start_completed=start["start_completed"],
+                  completed_in_turn=count, turn_target=target, turn_gate=gate,
+                  remaining_in_turn=max(0, target-count), turn_closed=end is not None,
+                  scope_ref=start["scope_ref"], end_report=end,
+                  pre_end="REVIEW_REQUIRED" if ready else "NOT_MET",
+                  directive=(("REVIEW_SHORT_SCOPE_AND_PRE_END" if gate == "SHORT_SCOPE_REVIEW_REQUIRED"
+                              else "REVIEW_PRE_END") if ready else
+                             "HISTORICAL_TURN_ONLY" if end is not None else
+                             "CONTINUE_OR_REPORT_REAL_BLOCKER"),
+                  turn_boundary="OPERATOR_ATTESTED_NOT_CHAT_PLATFORM_VERIFIED")
+    return result
+
+
+def ledger_snapshot(get, issue_number):
     require(positive(issue_number), "CEP002_ISSUE_ID")
     issue = get("/issues/" + str(issue_number))
     require("pull_request" not in issue, "CEP002_NOT_ISSUE")
@@ -77,17 +182,29 @@ def ledger(get, issue_number):
             "CEP002_TARGET_OR_ANCHOR")
     require(isinstance(state.get("records"), list), "CEP002_RECORDS")
     records = list(state["records"])
+    legacy_turn_prefix(state, records)
+    turns = {}
     page = 1
     while True:
         comments = get(f"/issues/{issue_number}/comments?per_page=100&page={page}")
         for comment in comments:
             body = comment["body"]
+            if body.startswith(TURN_START):
+                turn_start(fenced_json(body), state, records, turns)
+                continue
+            if body.startswith(TURN_END):
+                turn_end(fenced_json(body), state, records, turns)
+                continue
             if not body.startswith("MFX-CEP-002 RECEIPT\n"):
                 continue
+            require(not turns or list(turns.values())[-1]["end"] is None,
+                    "CEP002_RECEIPT_WITHOUT_ACTIVE_TURN")
             payload = fenced_json(body)
             require(isinstance(payload, dict) and payload.get("batch_id") == state["batch_id"]
                     and set(payload) == {"batch_id", "record"}, "CEP002_RECEIPT_BATCH")
             records.append(payload["record"])
+            if not turns:
+                legacy_turn_prefix(state, records)
         if len(comments) < 100:
             break
         page += 1
@@ -97,6 +214,13 @@ def ledger(get, issue_number):
     require(again["body"] == issue["body"] and again["state"] == issue["state"]
             and again["comments"] == issue["comments"]
             and again["updated_at"] == issue["updated_at"], "CEP002_LEDGER_CHANGED")
+    if not turns:
+        legacy_turn_prefix(state, records, complete=True)
+    return state, records, turns
+
+
+def ledger(get, issue_number):
+    state, records, _ = ledger_snapshot(get, issue_number)
     return state, records
 
 
@@ -224,12 +348,13 @@ def verify(get, state, records):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--issue", required=True, type=int)
+    parser.add_argument("--turn-id", help="Latest registered foreground functional turn")
     args = parser.parse_args()
     try:
-        state, records = ledger(api, args.issue)
-        result = verify(api, state, records)
+        state, records, turns = ledger_snapshot(api, args.issue)
+        result = turn_review(verify(api, state, records), turns, args.turn_id)
     except (ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
-        print(json.dumps({"bcg": "UNVERIFIED", "pre_end": "NOT_MET", "error": str(exc)}))
+        print(json.dumps({"bcg": "UNVERIFIED", "turn_gate": "UNVERIFIED", "pre_end": "NOT_MET", "error": str(exc)}))
         return 2
     print(json.dumps(result, sort_keys=True))
     return 0 if result["pre_end"] == "REVIEW_REQUIRED" else 1

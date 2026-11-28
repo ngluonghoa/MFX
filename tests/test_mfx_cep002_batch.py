@@ -4,7 +4,10 @@ import json
 import unittest
 from unittest.mock import patch, MagicMock
 
-from tools.mfx_cep002_batch import api, ledger, verify, MAIN_JOBS, DIAGNOSTIC_JOB
+from tools.mfx_cep002_batch import (
+    api, ledger, ledger_snapshot, verify, MAIN_JOBS, DIAGNOSTIC_JOB,
+    turn_review, TURN_START, TURN_END, TURN_LEGACY_RECEIPTS,
+)
 
 
 def fixture(count):
@@ -148,7 +151,10 @@ class TestCEP002(unittest.TestCase):
         payload = {"batch_id": state["batch_id"], "record": record}
         comments = [{"body": "MFX-CEP-002 RECEIPT\n```json\n"+json.dumps(payload)+"\n```"}]
         data = {"/issues/292": issue, "/issues/292/comments?per_page=100&page=1": comments}
-        actual, records = ledger(data.__getitem__, 292)
+        legacy = tuple((r["checkpoint"], r["pr"], r["merge"])
+                       for r in state["records"] + [record])
+        with patch("tools.mfx_cep002_batch.TURN_LEGACY_RECEIPTS", {"test": legacy}):
+            actual, records = ledger(data.__getitem__, 292)
         self.assertEqual(actual["target"], 10)
         self.assertEqual(len(records), 2)
         state["target"] = 9
@@ -188,3 +194,119 @@ class TestCEP002(unittest.TestCase):
                 api("/issues/292")
             with self.assertRaisesRegex(ValueError, "CEP002_API_PATH"):
                 api("//other.example")
+
+
+class TestTurnGate(unittest.TestCase):
+    def setup_ledger(self, inherited=0, new=0, scope=None, finish=False):
+        state, data = fixture(inherited + new)
+        records = state["records"]
+        state["records"] = records[:inherited]
+        start = {"batch_id": "test", "turn_id": "turn-1", "start_completed": inherited,
+                 "remaining_scope": scope, "scope_ref": "Handoff finite scope" if scope is not None else None}
+        def comment(prefix, payload):
+            return {"body": prefix + "```json\n" + json.dumps(payload) + "\n```"}
+        comments = [comment(TURN_START, start)]
+        comments.extend(comment("MFX-CEP-002 RECEIPT\n", {"batch_id": "test", "record": r})
+                        for r in records[inherited:])
+        if finish:
+            comments.append(comment(TURN_END, {"batch_id": "test", "turn_id": "turn-1",
+                "completed_in_turn": new, "batch_completed": inherited + new,
+                "turn_target": 10 if scope is None else scope, "reason": "operator report",
+                "next_checkpoint": 289 + inherited + new, "scope_exhausted": False}))
+        issue = {"state": "open", "comments": len(comments), "updated_at": "fixed",
+                 "body": "```json\n" + json.dumps(state) + "\n```"}
+        data["/issues/292"] = issue
+        data["/issues/292/comments?per_page=100&page=1"] = comments
+        legacy = tuple((r["checkpoint"], r["pr"], r["merge"]) for r in records[:inherited])
+        return data, comments, legacy
+
+    def review(self, inherited=0, new=0, scope=None, finish=False, identity="turn-1"):
+        data, _, legacy = self.setup_ledger(inherited, new, scope, finish)
+        with patch("tools.mfx_cep002_batch.TURN_LEGACY_RECEIPTS", {"test": legacy}):
+            state, records, turns = ledger_snapshot(data.__getitem__, 292)
+        return turn_review(verify(data.__getitem__, state, records), turns, identity)
+
+    def test_inherited_batch_pass_does_not_pass_current_turn(self):
+        r = self.review(4, 6)
+        self.assertEqual((r["completed"], r["completed_in_turn"], r["bcg"], r["turn_gate"],
+                          r["pre_end"]), (10, 6, "PASS", "NOT_MET", "NOT_MET"))
+
+    def test_ten_new_or_more_can_review(self):
+        for new in (10, 11):
+            r = self.review(4, new)
+            self.assertEqual((r["completed_in_turn"], r["turn_gate"], r["pre_end"]),
+                             (new, "PASS", "REVIEW_REQUIRED"))
+
+    def test_short_scope_requires_independent_review(self):
+        r = self.review(7, 3, 3)
+        self.assertEqual(r["turn_gate"], "SHORT_SCOPE_REVIEW_REQUIRED")
+        self.assertEqual(r["directive"], "REVIEW_SHORT_SCOPE_AND_PRE_END")
+
+    def test_short_scope_cannot_lower_batch_target(self):
+        r = self.review(2, 3, 3)
+        self.assertEqual((r["bcg"], r["pre_end"]), ("NOT_MET", "NOT_MET"))
+
+    def test_no_current_turn_is_unverified(self):
+        r = self.review(0, 10, identity=None)
+        self.assertEqual((r["bcg"], r["turn_gate"], r["pre_end"]),
+                         ("PASS", "UNVERIFIED", "NOT_MET"))
+
+    def test_closed_turn_is_historical_only(self):
+        r = self.review(0, 10, finish=True)
+        self.assertEqual((r["turn_closed"], r["pre_end"], r["directive"]),
+                         (True, "NOT_MET", "HISTORICAL_TURN_ONLY"))
+
+    def test_bad_start_count_rejected(self):
+        data, comments, legacy = self.setup_ledger(0, 1)
+        comments[0]["body"] = comments[0]["body"].replace('"start_completed": 0', '"start_completed": 1')
+        with patch("tools.mfx_cep002_batch.TURN_LEGACY_RECEIPTS", {"test": legacy}):
+            with self.assertRaisesRegex(ValueError, "CEP002_TURN_START_COUNT"):
+                ledger_snapshot(data.__getitem__, 292)
+
+    def test_missing_start_rejected(self):
+        data, comments, _ = self.setup_ledger(0, 1)
+        del comments[0]
+        with self.assertRaisesRegex(ValueError, "CEP002_UNREGISTERED_RECEIPT"):
+            ledger_snapshot(data.__getitem__, 292)
+
+    def test_duplicate_start_rejected(self):
+        data, comments, _ = self.setup_ledger(0, 1)
+        comments.insert(1, copy.deepcopy(comments[0]))
+        with self.assertRaisesRegex(ValueError, "CEP002_TURN_ID"):
+            ledger_snapshot(data.__getitem__, 292)
+
+    def test_prior_turn_must_be_reconciled(self):
+        data, comments, _ = self.setup_ledger(0, 1)
+        comments.insert(1, {"body": comments[0]["body"].replace("turn-1", "turn-2")})
+        with self.assertRaisesRegex(ValueError, "CEP002_PREVIOUS_TURN_NOT_RECONCILED"):
+            ledger_snapshot(data.__getitem__, 292)
+
+    def test_bad_end_counts_rejected(self):
+        data, comments, _ = self.setup_ledger(0, 1, finish=True)
+        comments[-1]["body"] = comments[-1]["body"].replace('"completed_in_turn": 1', '"completed_in_turn": 2')
+        with self.assertRaisesRegex(ValueError, "CEP002_TURN_END_COUNTS"):
+            ledger_snapshot(data.__getitem__, 292)
+
+    def test_receipt_after_end_rejected(self):
+        data, comments, _ = self.setup_ledger(0, 1, finish=True)
+        comments.append(copy.deepcopy(comments[1]))
+        with self.assertRaisesRegex(ValueError, "CEP002_RECEIPT_WITHOUT_ACTIVE_TURN"):
+            ledger_snapshot(data.__getitem__, 292)
+
+    def test_legacy_identity_pinned_and_no_new_batch_credit(self):
+        legacy = TURN_LEGACY_RECEIPTS["MFX-P289-001"]
+        self.assertEqual(tuple(r[0] for r in legacy), tuple(range(289, 299)))
+        self.assertEqual(legacy[-1], (298, 301, "669cebc0d737f902dd2365291584e122042dded8"))
+        data, _, _ = self.setup_ledger(1, 0)
+        with self.assertRaisesRegex(ValueError, "CEP002_UNREGISTERED_RECEIPT"):
+            ledger_snapshot(data.__getitem__, 292)
+
+    def test_unknown_turn_id_rejected(self):
+        with self.assertRaisesRegex(ValueError, "CEP002_CURRENT_TURN_REQUIRED"):
+            self.review(0, 10, identity="other")
+
+    def test_short_scope_requires_reference(self):
+        data, comments, _ = self.setup_ledger(0, 1, scope=1)
+        comments[0]["body"] = comments[0]["body"].replace('"scope_ref": "Handoff finite scope"', '"scope_ref": null')
+        with self.assertRaisesRegex(ValueError, "CEP002_TURN_SCOPE"):
+            ledger_snapshot(data.__getitem__, 292)
