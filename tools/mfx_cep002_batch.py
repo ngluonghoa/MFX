@@ -3,7 +3,7 @@ import argparse
 import json
 import os
 import re
-from urllib.request import Request, urlopen
+from http.client import HTTPSConnection, HTTPException
 
 REPO = "ngluonghoa/MFX"
 SCHEMA = "MFX_CEP_002_V1"
@@ -33,9 +33,16 @@ def api(path):
     token = os.environ.get("GH_TOKEN") or os.environ.get("GITHUB_TOKEN")
     if token:
         headers["Authorization"] = "Bearer " + token
-    request = Request("https://api.github.com/repos/" + REPO + path, headers=headers)
-    with urlopen(request, timeout=30) as response:
+    require(isinstance(path, str) and path.startswith("/") and not path.startswith("//")
+            and not any(ch in path for ch in "\r\n"), "CEP002_API_PATH")
+    connection = HTTPSConnection("api.github.com", timeout=30)
+    try:
+        connection.request("GET", "/repos/" + REPO + path, headers=headers)
+        response = connection.getresponse()
+        require(response.status == 200, "CEP002_GITHUB_HTTP_" + str(response.status))
         return json.load(response)
+    finally:
+        connection.close()
 
 
 def fenced_json(body):
@@ -177,7 +184,7 @@ def main():
     try:
         state, records = ledger(api, args.issue)
         result = verify(api, state, records)
-    except (ValueError, KeyError, TypeError, OSError) as exc:
+    except (ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
         print(json.dumps({"bcg": "UNVERIFIED", "pre_end": "NOT_MET", "error": str(exc)}))
         return 2
     print(json.dumps(result, sort_keys=True))

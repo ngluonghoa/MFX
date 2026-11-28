@@ -4470,20 +4470,20 @@
     {
       "path": "tools/mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "0a2e131b75dd4e944198286698bf88a5697d5bbb",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority."
+      "expected_current_sha": "5cc7003110ece79f8a5a9c69074b8e153c96cfc9",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression."
     },
     {
       "path": "tests/test_mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "d4773e02920ad32f12fd74249b7b52f3d3d852cf",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority."
+      "expected_current_sha": "b9ee969c5cc3a166829d430e0a35d9e20d7ce5c1",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression."
     },
     {
       "path": "docs/MFX_CEP_002_BATCH_CONTROLLER.md",
       "change": "added",
-      "expected_current_sha": "0010a0fcb8c9da5f95d7962bc1e916d45888a1f3",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority."
+      "expected_current_sha": "f5bdc7267079e46e1997f32dd5ff1e84de1dd724",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression."
     }
   ]
 }

@@ -37,3 +37,5 @@ Never treat the minimum as a maximum. No program can override ChatGPT turn limit
 force the assistant to continue; this verifier prevents a false software PASS, not
 a forced chat termination. In connector-only chat, read the same issue/PR/run/commit
 and Docs evidence directly if CLI execution is unavailable; label that a connector audit.
+
+Transport: fixed api.github.com HTTPS connection, GET-only, no redirects; non-200 fails closed. Bandit B310 resolved without suppression. Nine synthetic regression methods.

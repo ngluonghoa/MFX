@@ -2,8 +2,9 @@
 import copy
 import json
 import unittest
+from unittest.mock import patch, MagicMock
 
-from tools.mfx_cep002_batch import ledger, verify
+from tools.mfx_cep002_batch import api, ledger, verify
 
 
 def fixture(count):
@@ -115,3 +116,22 @@ class TestCEP002(unittest.TestCase):
              json.dumps({"batch_id": "other", "record": state["records"][0]})+"\n```"}]}
         with self.assertRaises(ValueError):
             ledger(data.__getitem__, 292)
+
+    def test_https_transport_fixed_host_no_redirect(self):
+        with patch("tools.mfx_cep002_batch.HTTPSConnection") as factory:
+            conn = factory.return_value
+            response = MagicMock()
+            response.status = 200
+            response.read.return_value = b'{"ok": true}'
+            conn.getresponse.return_value = response
+            with patch.dict("os.environ", {"GH_TOKEN": "synthetic"}, clear=True):
+                self.assertEqual(api("/issues/292"), {"ok": True})
+            factory.assert_called_once_with("api.github.com", timeout=30)
+            self.assertEqual(conn.request.call_args.args, ("GET", "/repos/ngluonghoa/MFX/issues/292"))
+            self.assertEqual(conn.request.call_args.kwargs["headers"]["Authorization"], "Bearer synthetic")
+            conn.close.assert_called_once()
+            response.status = 302
+            with self.assertRaisesRegex(ValueError, "CEP002_GITHUB_HTTP_302"):
+                api("/issues/292")
+            with self.assertRaisesRegex(ValueError, "CEP002_API_PATH"):
+                api("//other.example")
