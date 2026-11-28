@@ -12,12 +12,14 @@ from datetime import datetime, timedelta
 from hashlib import sha256
 import json
 
+from forex_trading.market_data import BarSide
 from forex_trading.model import SignalStage
 from mfx_research.causal_multitf_context import (
     SyntheticDerivationParameters, SyntheticMultiTfBars,
 )
 from mfx_research.offline_ema_signals import CandidateAction
 from mfx_research.pullback_pilot import UnapprovedResearchParameters
+from mfx_research.p031_sim_22_zone_router import VERSION as ROUTER_VERSION
 from mfx_research.p032_synthetic_ohlc_bridge import (
     ComputedSIMOHLCResearch, compute_and_route_sim_b2_s2,
 )
@@ -176,7 +178,8 @@ def _verify_entry_invariants(entry: ResearchReplayEntry) -> None:
     context = derived.derived_context
     _exact_utc(receipt.first_known_utc, "receipt.first_known_utc")
     _exact_utc(derived.known_at_start_utc, "derived.known_at_start_utc")
-    if (receipt.actual_market_data_verified or receipt.verified_position
+    if (receipt.source_price_side is not BarSide.MID
+            or receipt.actual_market_data_verified or receipt.verified_position
             or derived.structural_calibration_approved
             or derived.original_forex_source_signal_parity
             or derived.source_verified_for_market
@@ -211,14 +214,24 @@ def _verify_entry_invariants(entry: ResearchReplayEntry) -> None:
         if receipt.experimental_numeric_action is not CandidateAction.NO_SIGNAL
         else ()
     )
-    if (entry.linked_research_labels != expected
+    if (report.version != ROUTER_VERSION
+            or report.source_catalog_labels != 18
+            or report.mfx_entry_long_design_candidates != 8
+            or report.mfx_entry_short_design_candidates != 8
+            or report.mfx_watch_only_labels != 2
+            or report.mfx_exit_warning_labels != 4
+            or entry.linked_research_labels != expected
             or len(report.events) != len(expected)
             or any(event.action != "NO_SIGNAL" or event.conflict
                    for event in report.events)):
         raise ValueError("P033_COMPUTED_PATTERN_ROUTING_INCONSISTENCY")
     if expected:
         row, event = report.classified[0], report.events[0]
-        if (row.action != "NO_SIGNAL" or row.stage != "UNVERIFIED"
+        role = "ENTRY_LONG_CANDIDATE" if direction is CandidateAction.BUY else "ENTRY_SHORT_CANDIDATE"
+        hint = "UNVERIFIED_BUY_RESEARCH_CANDIDATE" if direction is CandidateAction.BUY else "UNVERIFIED_SELL_RESEARCH_CANDIDATE"
+        outcome = "UNVERIFIED_BUY_RESEARCH_GROUP_ONLY" if direction is CandidateAction.BUY else "UNVERIFIED_SELL_RESEARCH_GROUP_ONLY"
+        if (row.role != role or row.research_hint != hint or event.display_outcome != outcome
+                or row.action != "NO_SIGNAL" or row.stage != "UNVERIFIED"
                 or row.actual_source_signal_confirmed or row.position_verified
                 or row.may_publish or row.may_open_new_position or row.may_auto_exit
                 or event.may_publish_alert or event.actual_numeric_signal_count != 0
