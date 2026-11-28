@@ -804,8 +804,8 @@
     {
       "path": "mfx_cache/v3_hot_overlay.py",
       "change": "added",
-      "expected_current_sha": "d8f64b3bff2065e505ca2b53835f6c72e7e73d30",
-      "reason": "A04/P0.46-B3-A stage: GitHub Cloud-only bounded closed MID M5 rolling HOT state and SHA per-bar index, fixed-name mutable Drive overlay with pre/post readback, no new immutable file per poll, independent five-minute gated workflow, 42 synthetic no-network tests and docs. Original Forex source 102 SHA blobs/11 Docs frozen, 0 source-approved numeric signals, no provider licensed raw quote storage/Drive live activation/broker. Mutable Drive file is not independently audited atomic CAS; B1/B2 originals remain authoritative. Parent Issue#82 remains open for authenticated synthetic staging/indexed B1 integration. Hosted CI B3 all 42 functional cases PASS; strict mypy fix moves fake-persist testable commit to pure protocol away from optional HTTP/Drive dependencies, narrows source clock type. No actual vendor/Drive writes."
+      "expected_current_sha": "5f4f559c63de65b13f145e64c9265e6e24be7d36",
+      "reason": "A04/P0.46-B3-A stage: GitHub Cloud-only bounded closed MID M5 rolling HOT state and SHA per-bar index, fixed-name mutable Drive overlay with pre/post readback, no new immutable file per poll, independent five-minute gated workflow, 42 synthetic no-network tests and docs. Original Forex source 102 SHA blobs/11 Docs frozen, 0 source-approved numeric signals, no provider licensed raw quote storage/Drive live activation/broker. Mutable Drive file is not independently audited atomic CAS; B1/B2 originals remain authoritative. Parent Issue#82 remains open for authenticated synthetic staging/indexed B1 integration. Hosted CI B3 all 42 functional cases PASS; strict mypy fix moves fake-persist testable commit to pure protocol away from optional HTTP/Drive dependencies, narrows source clock type. No actual vendor/Drive writes. P296 HOT first-seen causal bounds."
     },
     {
       "path": "mfx_cache/v3_offline_preflight.py",
@@ -1296,8 +1296,8 @@
     {
       "path": "tests/test_a04_p46_b3_hot_overlay.py",
       "change": "added",
-      "expected_current_sha": "538c39925a6c2b0fa0b7efe7186f3827b7cd63c3",
-      "reason": "A04/P0.46-B3-A stage: GitHub Cloud-only bounded closed MID M5 rolling HOT state and SHA per-bar index, fixed-name mutable Drive overlay with pre/post readback, no new immutable file per poll, independent five-minute gated workflow, 42 synthetic no-network tests and docs. Original Forex source 102 SHA blobs/11 Docs frozen, 0 source-approved numeric signals, no provider licensed raw quote storage/Drive live activation/broker. Mutable Drive file is not independently audited atomic CAS; B1/B2 originals remain authoritative. Parent Issue#82 remains open for authenticated synthetic staging/indexed B1 integration. Hosted CI B3 all 42 functional cases PASS; strict mypy fix moves fake-persist testable commit to pure protocol away from optional HTTP/Drive dependencies, narrows source clock type. No actual vendor/Drive writes. Owner decision #86 2026-11-10 reduces *scheduled HOT observation*, not M5 candle interval, from every 5min to hourly UTC :15. Existing B1 separate hourly :10 and manual dispatch retained; no real activation, no source numeric approval or live market signals. Incremental 16 source-bar request should overlap four prior bars after successful hourly poll; 3 additional targeted tests. P225 conditional HOT concurrency isolation using exact existing gates, active shared lock and schedule unchanged, no enabled HOT or new provider authority; actual cancellation witness, regression test."
+      "expected_current_sha": "11ba8a049cea149c334199cee79fc4e4c7cf30da",
+      "reason": "A04/P0.46-B3-A stage: GitHub Cloud-only bounded closed MID M5 rolling HOT state and SHA per-bar index, fixed-name mutable Drive overlay with pre/post readback, no new immutable file per poll, independent five-minute gated workflow, 42 synthetic no-network tests and docs. Original Forex source 102 SHA blobs/11 Docs frozen, 0 source-approved numeric signals, no provider licensed raw quote storage/Drive live activation/broker. Mutable Drive file is not independently audited atomic CAS; B1/B2 originals remain authoritative. Parent Issue#82 remains open for authenticated synthetic staging/indexed B1 integration. Hosted CI B3 all 42 functional cases PASS; strict mypy fix moves fake-persist testable commit to pure protocol away from optional HTTP/Drive dependencies, narrows source clock type. No actual vendor/Drive writes. Owner decision #86 2026-11-10 reduces *scheduled HOT observation*, not M5 candle interval, from every 5min to hourly UTC :15. Existing B1 separate hourly :10 and manual dispatch retained; no real activation, no source numeric approval or live market signals. Incremental 16 source-bar request should overlap four prior bars after successful hourly poll; 3 additional targeted tests. P225 conditional HOT concurrency isolation using exact existing gates, active shared lock and schedule unchanged, no enabled HOT or new provider authority; actual cancellation witness, regression test. P296 HOT first-seen causal bounds."
     },
     {
       "path": "tests/test_a04_p46_b3b_index_and_staging.py",
@@ -4508,6 +4508,12 @@
       "change": "added",
       "expected_current_sha": "e8417b79f6de610961241cd80289de795b074c6a",
       "reason": "P295 predecessor continuity evidence."
+    },
+    {
+      "path": "docs/MFX_P296_HOT_FIRST_SEEN_CAUSALITY.md",
+      "change": "added",
+      "expected_current_sha": "4fc8f1c543ba3955e1111fc73bcefd25d654e8ee",
+      "reason": "P296 HOT first-seen causal evidence."
     }
   ]
 }

@@ -132,6 +132,7 @@ def validate_hot(state: object, *, now_utc: datetime) -> dict[str, Any]:
     records = m["recent_bars"]
     if type(records) is not list or not 1 <= len(records) <= MAX_HOT_CANDLES:
         raise ValueError("P046_B3_BOUNDED_HOT_WINDOW_REQUIRED")
+    previous_seen: datetime | None = None
     for row in records:
         if type(row) is not dict or set(row) != {
             "start_utc", "open", "high", "low", "close",
@@ -149,8 +150,10 @@ def validate_hot(state: object, *, now_utc: datetime) -> dict[str, Any]:
         seen = datetime.fromisoformat(row["first_seen_utc"])
         _utc(seen)
         if (seen < _stamp(row["start_utc"]) + FIVE_MINUTES + GRACE
-                or seen > last):
+                or seen < first or seen > last
+                or (previous_seen is not None and seen < previous_seen)):
             raise ValueError("P046_B3_IMPOSSIBLE_FIRST_SEEN_TIME")
+        previous_seen = seen
     normalized = _bars(records)
     validate_m5(normalized, asof_utc=now_utc)
     if (m["latest_closed_start_utc"] != normalized[-1].start_utc
