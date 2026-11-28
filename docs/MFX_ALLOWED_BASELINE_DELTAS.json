@@ -4466,6 +4466,24 @@
       "change": "added",
       "expected_current_sha": "249ed574b8f05a148a5396b3f5bbf4cc28d1a502",
       "reason": "P291 indicator cache close clock and corruption detection; no market authority."
+    },
+    {
+      "path": "tools/mfx_cep002_batch.py",
+      "change": "added",
+      "expected_current_sha": "0a2e131b75dd4e944198286698bf88a5697d5bbb",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_cep002_batch.py",
+      "change": "added",
+      "expected_current_sha": "d4773e02920ad32f12fd74249b7b52f3d3d852cf",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority."
+    },
+    {
+      "path": "docs/MFX_CEP_002_BATCH_CONTROLLER.md",
+      "change": "added",
+      "expected_current_sha": "0010a0fcb8c9da5f95d7962bc1e916d45888a1f3",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority."
     }
   ]
 }
