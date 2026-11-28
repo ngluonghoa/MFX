@@ -13,6 +13,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from mfx_cache.native_fx_htf import NativeFXBatch, native_request_contract, H4_CLOSE_GRACE
+from mfx_cache.td_m5_codec import digest
 from mfx_cache.native_htf_archive import (
     check_native_manifest, MAX_BATCH_BARS, plan_native_sealed,
     verify_native_sealed,
@@ -42,6 +43,10 @@ class IncrementalFetchPlan:
     calendar_slots_behind: int
     overlap_bar_count: int
     provider_requests_planned: int
+    # Optional only for the separate owner-epoch wrapper, which never enters
+    # this validator. Ordinary P059 plans always carry both exact inputs.
+    planned_at_utc: str | None = None
+    previous_manifest_sha256: str | None = None
 
 
 def plan_native_fetch(
@@ -100,6 +105,8 @@ def plan_native_fetch(
             latest_expected_closed_label=expected_label,
             calendar_slots_behind=0,overlap_bar_count=len(prior_index),
             provider_requests_planned=0,
+            planned_at_utc=now_utc.isoformat(),
+            previous_manifest_sha256=digest(previous),
         )
 
     if previous is None:
@@ -122,6 +129,8 @@ def plan_native_fetch(
         latest_expected_closed_label=expected_label,
         calendar_slots_behind=behind,
         overlap_bar_count=len(prior_index),provider_requests_planned=1,
+        planned_at_utc=now_utc.isoformat(),
+        previous_manifest_sha256=digest(previous) if previous is not None else None,
     )
 
 
@@ -130,11 +139,30 @@ def validate_incremental_source(
     plan: IncrementalFetchPlan,
 ) -> None:
     """Fail closed if provider omits/mutates any SHA-covered tail candle."""
-    if (type(batch) is not NativeFXBatch
+    if (type(batch) is not NativeFXBatch or type(plan) is not IncrementalFetchPlan
+            or plan.symbol != SYMBOL
             or batch.symbol != SYMBOL or batch.interval != plan.interval
             or batch.exchange_timezone != EXCHANGE_ZONE
-            or plan.request is None or plan.provider_requests_planned != 1):
+            or plan.request is None or plan.provider_requests_planned != 1
+            or type(plan.planned_at_utc) is not str):
         raise ValueError("P059_INVALID_SOURCE_OR_PLAN")
+    if plan.previous_manifest_sha256 != (
+            digest(previous) if previous is not None else None):
+        raise ValueError("P298_PLAN_PREDECESSOR_MISMATCH")
+    try:
+        planned_at = datetime.fromisoformat(plan.planned_at_utc)
+        rebuilt = plan_native_fetch(interval=plan.interval, previous=previous,
+                                    now_utc=planned_at)
+    except (ValueError, TypeError) as exc:
+        raise ValueError("P298_INVALID_FETCH_PLAN_CLOCK_OR_SCOPE") from exc
+    if rebuilt != plan:
+        raise ValueError("P298_FETCH_PLAN_RECOMPUTATION_MISMATCH")
+    if (type(batch.closed_bars) is not tuple
+            or type(batch.incomplete_excluded) is not int
+            or batch.incomplete_excluded < 0
+            or len(batch.closed_bars) + batch.incomplete_excluded >
+            int(plan.request["outputsize"])):
+        raise ValueError("P298_SOURCE_EXCEEDS_REQUEST_WINDOW")
     if previous is not None:
         recent = {x["label"]: x["sha256"]
                   for x in previous["recent_native_bar_index"]}
@@ -147,5 +175,7 @@ def validate_incremental_source(
     candidate = plan_native_sealed(batch,previous=previous)
     if candidate is not None:
         verify_native_sealed(candidate,previous=previous)
+        if candidate.manifest["last_native_open_label"] > plan.latest_expected_closed_label:
+            raise ValueError("P298_SOURCE_AFTER_PLANNED_CLOSED_SLOT")
     elif previous is None:
         raise ValueError("P059_EMPTY_NATIVE_BOOTSTRAP")

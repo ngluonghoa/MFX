@@ -774,8 +774,8 @@
     {
       "path": "mfx_cache/native_htf_incremental.py",
       "change": "added",
-      "expected_current_sha": "b40e321e7046cca7d07252bbb080f82b28db48a9",
-      "reason": "A04/P0.64 owner-approved hourly native EUR/USD H4 UTC + D1 Australia/Sydney SOURCE cache writer. Reuse previously P0.59 LIVE H4-append accepted and P0.63 capacity-hardened four-way-gated script; add exact UTC cron 25 * * * * to same GitHub Actions workflow, retain workflow_dispatch, M5 :10 and SHA audits :35/:45 shared non-cancellable concurrency; zero vendor calls unless a newly eligible closed source-native candle is due, quota and SHA parent/overlap retained, no broker/HOT V3. Distinguish true GitHub schedule vs manual event in emitted receipt and markers; add 13 hermetic scenario tests, update historic manual-only test assumptions and operator runbooks. Native first scheduled run remains separate operational acceptance pending hosted event=schedule; original frozen Forex 102 source Git blobs and M5 source untouched."
+      "expected_current_sha": "a43efd219b1b56cab98b6b86dfd21f4635964d1e",
+      "reason": "A04/P0.64 owner-approved hourly native EUR/USD H4 UTC + D1 Australia/Sydney SOURCE cache writer. Reuse previously P0.59 LIVE H4-append accepted and P0.63 capacity-hardened four-way-gated script; add exact UTC cron 25 * * * * to same GitHub Actions workflow, retain workflow_dispatch, M5 :10 and SHA audits :35/:45 shared non-cancellable concurrency; zero vendor calls unless a newly eligible closed source-native candle is due, quota and SHA parent/overlap retained, no broker/HOT V3. Distinguish true GitHub schedule vs manual event in emitted receipt and markers; add 13 hermetic scenario tests, update historic manual-only test assumptions and operator runbooks. Native first scheduled run remains separate operational acceptance pending hosted event=schedule; original frozen Forex 102 source Git blobs and M5 source untouched.; P298 native fetch plan and response causal identity"
     },
     {
       "path": "mfx_cache/td_m5_codec.py",
@@ -1368,8 +1368,8 @@
     {
       "path": "tests/test_a04_p59_native_incremental.py",
       "change": "added",
-      "expected_current_sha": "369dca628c092c8dbd4a4356fe5433d55ae96038",
-      "reason": "A04/P0.64 owner-approved hourly native EUR/USD H4 UTC + D1 Australia/Sydney SOURCE cache writer. Reuse previously P0.59 LIVE H4-append accepted and P0.63 capacity-hardened four-way-gated script; add exact UTC cron 25 * * * * to same GitHub Actions workflow, retain workflow_dispatch, M5 :10 and SHA audits :35/:45 shared non-cancellable concurrency; zero vendor calls unless a newly eligible closed source-native candle is due, quota and SHA parent/overlap retained, no broker/HOT V3. Distinguish true GitHub schedule vs manual event in emitted receipt and markers; add 13 hermetic scenario tests, update historic manual-only test assumptions and operator runbooks. Native first scheduled run remains separate operational acceptance pending hosted event=schedule; original frozen Forex 102 source Git blobs and M5 source untouched."
+      "expected_current_sha": "bb6821ee3a35447385e6d9e418e055cb54b2b3a2",
+      "reason": "A04/P0.64 owner-approved hourly native EUR/USD H4 UTC + D1 Australia/Sydney SOURCE cache writer. Reuse previously P0.59 LIVE H4-append accepted and P0.63 capacity-hardened four-way-gated script; add exact UTC cron 25 * * * * to same GitHub Actions workflow, retain workflow_dispatch, M5 :10 and SHA audits :35/:45 shared non-cancellable concurrency; zero vendor calls unless a newly eligible closed source-native candle is due, quota and SHA parent/overlap retained, no broker/HOT V3. Distinguish true GitHub schedule vs manual event in emitted receipt and markers; add 13 hermetic scenario tests, update historic manual-only test assumptions and operator runbooks. Native first scheduled run remains separate operational acceptance pending hosted event=schedule; original frozen Forex 102 source Git blobs and M5 source untouched.; P298 native fetch plan and response causal identity"
     },
     {
       "path": "tests/test_a04_p60_native_preview_receipts.py",
@@ -4526,6 +4526,12 @@
       "change": "added",
       "expected_current_sha": "6c4fb20b94b2722319de29015c7061a3e9ef477a",
       "reason": "P297 scoped native cache identity and causal validation; synthetic tests only; no source authority or schedule changes."
+    },
+    {
+      "path": "docs/MFX_P298_NATIVE_FETCH_PLAN_BINDING.md",
+      "change": "added",
+      "expected_current_sha": "eed140cc123931c6f7c135fd7550a92f8f01fff0",
+      "reason": "P298 native fetch plan and response causal identity evidence"
     }
   ]
 }

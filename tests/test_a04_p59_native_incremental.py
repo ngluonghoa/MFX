@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from contextlib import redirect_stdout
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from io import StringIO
 from pathlib import Path
@@ -197,6 +198,37 @@ class P059Tests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"INVALID_SOURCE_OR_PLAN"):
             validate_incremental_source(batch("1day",D1),
                                        previous=m,plan=p)
+
+    def test_p298_plan_exact_predecessor_required(self) -> None:
+        m = root("4h", H4)
+        p = plan_native_fetch(interval="4h", previous=m, now_utc=NOW+timedelta(hours=4))
+        altered = copy.deepcopy(m)
+        altered["total_closed_native_bars"] += 1
+        with self.assertRaisesRegex(ValueError, "PLAN_PREDECESSOR_MISMATCH"):
+            validate_incremental_source(batch("4h", H4), previous=altered, plan=p)
+
+    def test_p298_plan_recomputed_clock_request_and_status(self) -> None:
+        m = root("4h", H4)
+        p = plan_native_fetch(interval="4h", previous=m, now_utc=NOW+timedelta(hours=4))
+        assert p.request is not None
+        for altered in (
+                replace(p, status="BOOTSTRAP_FULL_NATIVE_WINDOW"),
+                replace(p, latest_expected_closed_label="2026-11-11 08:00:00"),
+                replace(p, request={**p.request, "outputsize": "120"}),
+                replace(p, planned_at_utc=NOW.isoformat())):
+            with self.subTest(altered=altered), self.assertRaisesRegex(
+                    ValueError, "FETCH_PLAN_RECOMPUTATION_MISMATCH"):
+                validate_incremental_source(batch("4h", H4), previous=m, plan=altered)
+
+    def test_p298_source_after_planned_close_or_window_rejected(self) -> None:
+        m = root("4h", H4)
+        p = plan_native_fetch(interval="4h", previous=m, now_utc=NOW+timedelta(hours=4))
+        future = batch("4h", H4+("2026-11-11 04:00:00", "2026-11-11 08:00:00"))
+        with self.assertRaisesRegex(ValueError, "SOURCE_AFTER_PLANNED_CLOSED_SLOT"):
+            validate_incremental_source(future, previous=m, plan=p)
+        oversized = replace(batch("4h", H4), incomplete_excluded=24)
+        with self.assertRaisesRegex(ValueError, "SOURCE_EXCEEDS_REQUEST_WINDOW"):
+            validate_incremental_source(oversized, previous=m, plan=p)
 
     def test_21_p59_four_way_disabled_short_circuits_before_secrets(self) -> None:
         with patch.dict(os.environ,{
