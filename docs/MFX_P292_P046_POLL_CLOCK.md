@@ -1,0 +1,3 @@
+# P292 — P046 actual polling observation clock
+
+The previous quota planner parsed last_polled_utc as a five-minute candle-open timestamp. Real polls at seconds/microseconds inside a slot were rejected; malformed or future candle clocks were also hidden by same-slot early return. Separate explicit UTC observation parsing (full seconds, optional 1–6 fractional digits, no offsets or truncation) from existing closed-bar grid parsing. Validate candle clock before same-slot dedup. Prior slot remains eligible; future polls rejected. Existing five-minute dedup boundary, due formula, quota, priority, no-network/no-Drive contract and source authority remain unchanged. Four regression methods including boundary and negative cases. No actual provider call or schedule changes.

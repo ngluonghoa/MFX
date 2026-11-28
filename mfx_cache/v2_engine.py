@@ -47,6 +47,18 @@ def _ts(text: str) -> datetime:
     return result
 
 
+def _poll_ts(text: str) -> datetime:
+    """Observation clock, not a candle-open grid; explicit UTC to microseconds."""
+    if (type(text) is not str or re.fullmatch(
+            r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}"
+            r"(?:\.[0-9]{1,6})?\+00:00", text) is None):
+        raise ValueError("P046_EXPLICIT_UTC_POLL_TIMESTAMP_REQUIRED")
+    try:
+        return datetime.fromisoformat(text)
+    except ValueError as exc:
+        raise ValueError("P046_INVALID_UTC_POLL_TIMESTAMP") from exc
+
+
 def _price(value: str) -> Decimal:
     if type(value) is not str:
         raise ValueError("P046_DECIMAL_STRING_REQUIRED")
@@ -428,18 +440,19 @@ def plan_fetch(
         label = c.symbol + ":" + c.frame
         # A candle already closed, but current polling slot was requested:
         # avoid duplicate vendor calls. Recover missing data separately.
+        last = (_ts(c.last_closed_start_utc)
+                if c.last_closed_start_utc is not None else None)
+        if last is not None and last > now_utc:
+            raise ValueError("P046_FUTURE_LAST_CLOSED")
         if c.last_polled_utc is not None:
-            polled = _ts(c.last_polled_utc)
+            polled = _poll_ts(c.last_polled_utc)
             if polled > now_utc:
                 raise ValueError("P046_FUTURE_LAST_POLL")
             if polled >= now_utc.replace(second=0, microsecond=0) - timedelta(
                     minutes=now_utc.minute % 5):
                 reuse.append(label)
                 continue
-        if c.last_closed_start_utc is not None:
-            last = _ts(c.last_closed_start_utc)
-            if last > now_utc:
-                raise ValueError("P046_FUTURE_LAST_CLOSED")
+        if last is not None:
             length = timedelta(minutes=FRAME_MINUTES[c.frame])
             if now_utc < last + length*2 + timedelta(seconds=15):
                 reuse.append(label)

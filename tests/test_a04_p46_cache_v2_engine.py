@@ -316,6 +316,50 @@ class P046CacheV2Test(unittest.TestCase):
         self.assertEqual(r.selected, ())
         self.assertEqual(r.not_due, ("EUR/USD:M5",))
 
+    def test_p292_real_poll_clock_same_slot_deduplicates(self) -> None:
+        now = ASOF + timedelta(minutes=2, seconds=47, microseconds=800000)
+        for polled in ("2026-11-10T15:00:01+00:00",
+                       "2026-11-10T15:01:31.123456+00:00",
+                       "2026-11-10T15:02:47.8+00:00"):
+            with self.subTest(polled=polled):
+                r = plan_fetch((candidate("EUR/USD", "M5", polled=polled),),
+                               now_utc=now, minute_credits_remaining=7,
+                               day_credits_remaining=720)
+                self.assertEqual(r.selected, ())
+                self.assertEqual(r.not_due, ("EUR/USD:M5",))
+                self.assertEqual(r.credits_reserved, 0)
+
+    def test_p292_prior_slot_not_suppressed_and_future_denied(self) -> None:
+        r = plan_fetch((candidate("EUR/USD", "M5",
+                        polled="2026-11-10T14:59:59.999999+00:00"),),
+                       now_utc=ASOF, minute_credits_remaining=7,
+                       day_credits_remaining=720)
+        self.assertEqual(len(r.selected), 1)
+        with self.assertRaisesRegex(ValueError, "P046_FUTURE_LAST_POLL"):
+            plan_fetch((candidate("EUR/USD", "M5",
+                        polled="2026-11-10T15:00:00.000001+00:00"),),
+                       now_utc=ASOF, minute_credits_remaining=7,
+                       day_credits_remaining=720)
+
+    def test_p292_non_explicit_or_lossy_poll_clock_denied(self) -> None:
+        for polled in ("2026-11-10T15:00:00", "2026-11-10T22:00:00+07:00",
+                       "2026-11-10T15:00:00.0000001+00:00",
+                       "2026-11-10T15:00+00:00", "2026-11-10T15:00:60+00:00"):
+            with self.subTest(polled=polled), self.assertRaisesRegex(
+                    ValueError, "P046_.*UTC_POLL_TIMESTAMP"):
+                plan_fetch((candidate("EUR/USD", "M5", polled=polled),),
+                           now_utc=ASOF, minute_credits_remaining=7,
+                           day_credits_remaining=720)
+
+    def test_p292_same_slot_does_not_hide_bad_candle_clock(self) -> None:
+        for last, reason in (
+                ("2026-11-10T14:51:00+00:00", "P046_EXACT_M5_UTC"),
+                ("2026-11-10T15:05:00+00:00", "P046_FUTURE_LAST_CLOSED")):
+            with self.subTest(last=last), self.assertRaisesRegex(ValueError, reason):
+                plan_fetch((candidate("EUR/USD", "M5", last=last,
+                            polled=ASOF.isoformat()),), now_utc=ASOF,
+                           minute_credits_remaining=7, day_credits_remaining=720)
+
     def test_34_budget_denies_excess_not_bypass(self) -> None:
         xs = (candidate("EUR/USD","M5",priority=0,cost=2),
               candidate("GBP/USD","M5",priority=1,cost=2),
