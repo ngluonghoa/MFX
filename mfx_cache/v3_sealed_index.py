@@ -142,7 +142,11 @@ def validate_index(raw: object, *, now_utc: datetime) -> dict[str, Any]:
         raise ValueError("P046_B3B_INVALID_INDEX_CLOCK") from exc
     _check_utc(created)
     _check_utc(updated)
-    if not (source_hour < created <= updated <= now_utc):
+    # first_created belongs to the root generation, not the latest hour.
+    # Only the current update must be at or after the current hour close.
+    if (not created <= updated <= now_utc
+            or source_hour + timedelta(hours=1) > updated
+            or (m["generation"] == 1 and created != updated)):
         raise ValueError("P046_B3B_IMPOSSIBLE_INDEX_CLOCK")
     if (type(m["source_total_batches"]) is not int
             or m["source_total_batches"] < 1

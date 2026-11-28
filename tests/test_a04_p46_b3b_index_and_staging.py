@@ -196,6 +196,41 @@ class P046B3BTests(unittest.TestCase):
         self.assertEqual(r.full_history_scans,0)
         self.assertEqual((port.creates,port.updates),(1,1))
 
+    def test_p293_index_advances_across_actual_hour_clocks(self)->None:
+        src=FakeB1()
+        src.append(0)
+        port=FakeIndex()
+        first=START+timedelta(hours=1,minutes=10)
+        reconcile_sealed_index(src,port,now_utc=first)
+        for hour in (1,2,3):
+            src.append(hour)
+            now=START+timedelta(hours=hour+1,minutes=10)
+            receipt=reconcile_sealed_index(src,port,now_utc=now)
+            self.assertEqual(receipt.generation,hour+1)
+            self.assertEqual(receipt.status,"NEXT_B1_SEALED_INDEX_COMMITTED")
+            self.assertEqual(receipt.full_history_scans,0)
+            assert port.state is not None
+            self.assertEqual(port.state["index_first_created_utc"],first.isoformat())
+            self.assertEqual(port.state["index_updated_utc"],now.isoformat())
+        self.assertEqual((port.creates,port.updates),(1,3))
+
+    def test_p293_update_must_follow_current_source_hour_close(self)->None:
+        src,port,_=index2()
+        src.append(2)
+        reconcile_sealed_index(src,port,now_utc=NOW)
+        assert port.state is not None
+        idx=deepcopy(port.state)
+        idx["index_first_created_utc"]=(START+timedelta(hours=1,minutes=5)).isoformat()
+        idx["index_updated_utc"]=(START+timedelta(hours=2,minutes=59)).isoformat()
+        with self.assertRaisesRegex(ValueError,"IMPOSSIBLE_INDEX_CLOCK"):
+            validate_index(idx,now_utc=NOW)
+
+    def test_p293_root_creation_and_update_must_match(self)->None:
+        _,_,idx=index2()
+        idx["index_first_created_utc"]=(NOW-timedelta(seconds=1)).isoformat()
+        with self.assertRaisesRegex(ValueError,"IMPOSSIBLE_INDEX_CLOCK"):
+            validate_index(idx,now_utc=NOW)
+
     def test_05_next_index_has_previous_content_sha(self)->None:
         src,port,prev=index2()
         src.append(2)
