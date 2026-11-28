@@ -223,6 +223,46 @@ class P046CacheV2Test(unittest.TestCase):
         self.assertTrue(second.reused)
         self.assertEqual(first.snapshot, second.snapshot)
 
+    def test_p291_indicator_close_clock_is_exact_end(self) -> None:
+        source = bars(8)
+        first = indicator_cache(source, period=3, asof_utc=ASOF)
+        self.assertEqual(first.snapshot.last_close_utc,
+                         (BASE+timedelta(minutes=40)).isoformat())
+        self.assertRegex(first.snapshot.snapshot_sha256, "^[a-f0-9]{64}$")
+        legacy = replace(first.snapshot,
+            algorithm="MFX_P046_EMA_AND_WILDER_ATR_RESEARCH_V1",
+            last_close_utc=source[-1].start_utc, snapshot_sha256="")
+        recovered = indicator_cache(source, period=3, asof_utc=ASOF, cached=legacy)
+        self.assertFalse(recovered.reused)
+        self.assertEqual(recovered.snapshot, first.snapshot)
+
+    def test_p291_mutated_cached_output_recomputed(self) -> None:
+        source = bars(8)
+        first = indicator_cache(source, period=3, asof_utc=ASOF)
+        snap = first.snapshot
+        for damaged in (replace(snap, ema_close="2"),
+                        replace(snap, atr_wilder="0.3"),
+                        replace(snap, ema_close="NaN"),
+                        replace(snap, atr_wilder="-1"),
+                        replace(snap, atr_wilder="invalid"),
+                        replace(snap, snapshot_sha256="0"*64),
+                        replace(snap, last_close_utc=source[-1].start_utc),
+                        replace(snap, publishable_signal=True)):
+            with self.subTest(damaged=damaged):
+                restored = indicator_cache(source, period=3, asof_utc=ASOF,
+                                           cached=damaged)
+                self.assertFalse(restored.reused)
+                self.assertEqual(restored.snapshot, snap)
+                self.assertEqual(restored.provider_calls, 0)
+
+    def test_p291_flat_valid_zero_atr_still_reused(self) -> None:
+        source = tuple(replace(bar, open="1.1", high="1.1", low="1.1",
+                               close="1.1") for bar in bars(8))
+        first = indicator_cache(source, period=3, asof_utc=ASOF)
+        self.assertEqual(Decimal(first.snapshot.atr_wilder), Decimal(0))
+        self.assertTrue(indicator_cache(source, period=3, asof_utc=ASOF,
+                                        cached=first.snapshot).reused)
+
     def test_27_indicator_recomputes_only_changed_window(self) -> None:
         original = bars(8)
         first = indicator_cache(original, period=3, asof_utc=ASOF)

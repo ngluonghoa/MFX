@@ -6,9 +6,9 @@ The existing P045 REST→Drive writer stays disabled until separately adapted.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta, timezone
-from decimal import Decimal, ROUND_HALF_EVEN, localcontext
+from decimal import Decimal, InvalidOperation, ROUND_HALF_EVEN, localcontext
 from typing import Any, Literal
 import re
 
@@ -298,6 +298,30 @@ class IndicatorSnapshot:
     last_close_utc: str
     numerical_strategy_approved: bool = False
     publishable_signal: bool = False
+    snapshot_sha256: str = ""
+
+
+def _indicator_snapshot_sha(snapshot: IndicatorSnapshot) -> str:
+    return digest({"algorithm": snapshot.algorithm, "period": snapshot.period,
+                   "source_sha256": snapshot.source_sha256,
+                   "ema_close": snapshot.ema_close, "atr_wilder": snapshot.atr_wilder,
+                   "last_close_utc": snapshot.last_close_utc,
+                   "numerical_strategy_approved": snapshot.numerical_strategy_approved,
+                   "publishable_signal": snapshot.publishable_signal})
+
+
+def _valid_indicator_snapshot(snapshot: IndicatorSnapshot) -> bool:
+    if (type(snapshot.ema_close) is not str or type(snapshot.atr_wilder) is not str
+            or type(snapshot.snapshot_sha256) is not str
+            or snapshot.numerical_strategy_approved is not False
+            or snapshot.publishable_signal is not False):
+        return False
+    try:
+        ema, atr = Decimal(snapshot.ema_close), Decimal(snapshot.atr_wilder)
+    except InvalidOperation:
+        return False
+    return (ema.is_finite() and ema > 0 and atr.is_finite() and atr >= 0
+            and snapshot.snapshot_sha256 == _indicator_snapshot_sha(snapshot))
 
 
 @dataclass(frozen=True, slots=True)
@@ -320,13 +344,13 @@ def indicator_cache(
     if detect_missing(bars, asof_utc=asof_utc):
         raise ValueError("P046_INDICATOR_REQUIRES_CONTIGUOUS_INPUT")
     signature = source_fingerprint(bars)
-    algo = "MFX_P046_EMA_AND_WILDER_ATR_RESEARCH_V1"
-    if cached is not None and (
-            cached.algorithm == algo and cached.period == period
-            and cached.source_sha256 == signature and
-            cached.last_close_utc == bars[-1].start_utc
-            and not cached.numerical_strategy_approved
-            and not cached.publishable_signal):
+    algo = "MFX_P046_EMA_AND_WILDER_ATR_RESEARCH_V2"
+    last_close = (_ts(bars[-1].start_utc) + timedelta(minutes=5)).isoformat()
+    if type(cached) is IndicatorSnapshot and (
+            cached.algorithm == algo and type(cached.period) is int
+            and cached.period == period and cached.source_sha256 == signature
+            and cached.last_close_utc == last_close
+            and _valid_indicator_snapshot(cached)):
         return IndicatorDecision(snapshot=cached, reused=True)
     with localcontext() as ctx:
         ctx.prec = 28
@@ -349,8 +373,9 @@ def indicator_cache(
     snap = IndicatorSnapshot(
         algorithm=algo, period=period, source_sha256=signature,
         ema_close=str(ema), atr_wilder=str(atr),
-        last_close_utc=bars[-1].start_utc,
+        last_close_utc=last_close,
     )
+    snap = replace(snap, snapshot_sha256=_indicator_snapshot_sha(snap))
     return IndicatorDecision(snapshot=snap, reused=False)
 
 

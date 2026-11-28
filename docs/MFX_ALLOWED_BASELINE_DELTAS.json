@@ -792,8 +792,8 @@
     {
       "path": "mfx_cache/v2_engine.py",
       "change": "added",
-      "expected_current_sha": "18a4bf0bf9d1445bd594f84d166b96d954787f11",
-      "reason": "P046 cloud-only Cache Engine V2 Stage A: provider-native M5 source guards and exact M15/M30/H1, dry-run immutable day batch compaction, bounded gap/session uncertainty, source-hash research indicator reuse, deterministic quota fetch plan; original Forex 1:1 source untouched; no real price fetch/storage or alerts/broker. Owner authorized design, P045 live activation disabled, provider retention rights and signed Forex numeric detectors still blocked #27/#45."
+      "expected_current_sha": "22e97de2ff42f0d79bab10a66d38b5c946d605c3",
+      "reason": "P046 cloud-only Cache Engine V2 Stage A: provider-native M5 source guards and exact M15/M30/H1, dry-run immutable day batch compaction, bounded gap/session uncertainty, source-hash research indicator reuse, deterministic quota fetch plan; original Forex 1:1 source untouched; no real price fetch/storage or alerts/broker. Owner authorized design, P045 live activation disabled, provider retention rights and signed Forex numeric detectors still blocked #27/#45. P291 indicator cache close clock and corruption detection; no market authority."
     },
     {
       "path": "mfx_cache/v2_warm_promotion.py",
@@ -1308,8 +1308,8 @@
     {
       "path": "tests/test_a04_p46_cache_v2_engine.py",
       "change": "added",
-      "expected_current_sha": "16e9ccbdfad7a4cb405d8dc34f938649c3251c8c",
-      "reason": "P046 cloud-only Cache Engine V2 Stage A: provider-native M5 source guards and exact M15/M30/H1, dry-run immutable day batch compaction, bounded gap/session uncertainty, source-hash research indicator reuse, deterministic quota fetch plan; original Forex 1:1 source untouched; no real price fetch/storage or alerts/broker. Owner authorized design, P045 live activation disabled, provider retention rights and signed Forex numeric detectors still blocked #27/#45."
+      "expected_current_sha": "1a29ca0f58c920d6f68aceb15f04f262f934a1b2",
+      "reason": "P046 cloud-only Cache Engine V2 Stage A: provider-native M5 source guards and exact M15/M30/H1, dry-run immutable day batch compaction, bounded gap/session uncertainty, source-hash research indicator reuse, deterministic quota fetch plan; original Forex 1:1 source untouched; no real price fetch/storage or alerts/broker. Owner authorized design, P045 live activation disabled, provider retention rights and signed Forex numeric detectors still blocked #27/#45. P291 indicator cache close clock and corruption detection; no market authority."
     },
     {
       "path": "tests/test_a04_p47_offline_preflight.py",
@@ -4460,6 +4460,12 @@
       "change": "added",
       "expected_current_sha": "2db42e7c70dba2fc6a0635a618af0cf7f69718e2",
       "reason": "P290 SIM trigger origin consistency; no market authority."
+    },
+    {
+      "path": "docs/MFX_P291_INDICATOR_CACHE_INTEGRITY.md",
+      "change": "added",
+      "expected_current_sha": "249ed574b8f05a148a5396b3f5bbf4cc28d1a502",
+      "reason": "P291 indicator cache close clock and corruption detection; no market authority."
     }
   ]
 }
