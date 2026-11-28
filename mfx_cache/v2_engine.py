@@ -86,6 +86,10 @@ def validate_m5(
     last: datetime | None = None
     for b in bars:
         start = _ts(b.start_utc)
+        # Raw bar identity is used verbatim in SHA, UTC-day and overlap keys.
+        # Reject equivalent ISO aliases rather than silently re-keying data.
+        if b.start_utc != start.isoformat():
+            raise ValueError("P046_CANONICAL_M5_UTC_REQUIRED")
         if last is not None and start <= last:
             raise ValueError("P046_DUPLICATE_OR_UNORDERED_M5")
         if start + timedelta(minutes=5) > asof_utc - timedelta(seconds=15):

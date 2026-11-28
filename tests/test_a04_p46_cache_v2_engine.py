@@ -118,6 +118,33 @@ class P046CacheV2Test(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P046_EXACT_M5_UTC"):
             validate_m5((a,), asof_utc=ASOF)
 
+    def test_p294_m5_aliases_cannot_become_distinct_raw_keys(self) -> None:
+        first = bars(1)[0]
+        for alias in ("2026-11-10 12:00:00+00:00",
+                      "20261110T120000+00:00",
+                      "2026-11-10T12:00:00.000000+00:00",
+                      "2026-11-10T12:00+00:00"):
+            with self.subTest(alias=alias), self.assertRaisesRegex(
+                    ValueError, "P046_CANONICAL_M5_UTC"):
+                make_chunk((replace(first, start_utc=alias),), asof_utc=ASOF)
+
+    def test_p294_compaction_refuses_self_sealed_alias_parent(self) -> None:
+        first = bars(1)[0]
+        alias = replace(first, start_utc="20261110T120000+00:00")
+        raw = RawChunk(bars=(alias,), sha256=source_fingerprint((alias,)))
+        with self.assertRaisesRegex(ValueError, "P046_CANONICAL_M5_UTC"):
+            compact_utc_days((make_chunk((first,), asof_utc=ASOF), raw),
+                             asof_utc=ASOF, min_parent_chunks=2)
+
+    def test_p294_canonical_raw_identity_preserves_valid_midnight_partition(self) -> None:
+        source = bars(2, start=BASE.replace(hour=23, minute=50))
+        now = ASOF + timedelta(days=1)
+        chunks = tuple(make_chunk((b,), asof_utc=now) for b in source)
+        parts = compact_utc_days(chunks, asof_utc=now, min_parent_chunks=2)
+        self.assertEqual(len(parts), 1)
+        self.assertEqual(parts[0].utc_day, "2026-11-10")
+        self.assertEqual(parts[0].canonical_bars, source)
+
     def test_12_offset_aware_non_utc_rejected(self) -> None:
         a = replace(bars(1)[0], start_utc="2026-11-10T19:00:00+07:00")
         with self.assertRaisesRegex(ValueError, "P046_EXACT_M5_UTC"):
