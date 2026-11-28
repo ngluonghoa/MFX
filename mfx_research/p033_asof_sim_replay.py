@@ -19,9 +19,11 @@ from mfx_research.causal_multitf_context import (
 )
 from mfx_research.offline_ema_signals import CandidateAction
 from mfx_research.pullback_pilot import UnapprovedResearchParameters
-from mfx_research.p031_sim_22_zone_router import VERSION as ROUTER_VERSION
+from mfx_research.p031_sim_22_zone_router import (
+    VERSION as ROUTER_VERSION, _opportunity_id, _sim_identifier,
+)
 from mfx_research.p032_synthetic_ohlc_bridge import (
-    ComputedSIMOHLCResearch, compute_and_route_sim_b2_s2,
+    ComputedSIMOHLCResearch, _origin_id_from_identity, compute_and_route_sim_b2_s2,
 )
 
 VERSION = "MFX_A04_P33_CHRONOLOGICAL_SIM_REPLAY_CHAIN_V1"
@@ -209,6 +211,26 @@ def _verify_entry_invariants(entry: ResearchReplayEntry) -> None:
             or context.known_atr != derived.h1_true_range_atr
             or not derived.known_at_start_utc <= receipt.first_known_utc <= entry.decision_utc):
         raise ValueError("P033_NESTED_COMPUTED_RECEIPT_DRIFT")
+    # P032 origin already commits to this exact trigger identity in V1.
+    # Retaining its preimage verifies nested metadata without changing hashes.
+    identity = receipt.trigger_identity
+    if (type(identity) is not tuple or len(identity) != 6
+            or any(type(part) is not str for part in identity)):
+        raise ValueError("P033_TRIGGER_IDENTITY_REQUIRED")
+    instrument, calendar, provider, stream, start_text, end_text = identity
+    for field, value in (("instrument", instrument), ("calendar", calendar),
+                         ("provider", provider), ("stream", stream)):
+        _sim_identifier(value, field)
+    start, end = datetime.fromisoformat(start_text), datetime.fromisoformat(end_text)
+    _exact_utc(start, "trigger_start")
+    _exact_utc(end, "trigger_end")
+    if (start.isoformat() != start_text or end.isoformat() != end_text
+            or start.minute % 15 or start.second or start.microsecond
+            or end - start != timedelta(minutes=30)
+            or not derived.known_at_start_utc <= start < end <= receipt.first_known_utc
+            or instrument != signal.instrument_version
+            or _origin_id_from_identity(identity) != receipt.origin_event_id):
+        raise ValueError("P033_TRIGGER_ORIGIN_IDENTITY_DRIFT")
     expected = (
         (receipt.pilot_rule_id,)
         if receipt.experimental_numeric_action is not CandidateAction.NO_SIGNAL
@@ -239,6 +261,9 @@ def _verify_entry_invariants(entry: ResearchReplayEntry) -> None:
                 or event.origin_event_id != receipt.origin_event_id
                 or row.instrument_version != signal.instrument_version
                 or event.instrument_version != signal.instrument_version
+                or row.calendar_version != calendar or event.calendar_version != calendar
+                or event.source_provider_id != provider or event.source_stream_id != stream
+                or row.research_opportunity_id != _opportunity_id((instrument, calendar, receipt.origin_event_id))
                 or row.research_opportunity_id != event.research_opportunity_id
                 or row.first_known_utc != receipt.first_known_utc
                 or event.first_known_utc != receipt.first_known_utc

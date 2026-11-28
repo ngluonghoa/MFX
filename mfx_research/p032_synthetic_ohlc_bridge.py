@@ -26,6 +26,7 @@ from mfx_research.p031_sim_22_zone_router import (
 
 VERSION = "MFX_A04_P32_CAUSAL_SIM_OHLC_TO_22_ZONE_RESEARCH_V1"
 SUPPORTED_PILOTS = ("B2", "S2")
+SIMTriggerIdentity = tuple[str, str, str, str, str, str]
 
 
 @dataclass(frozen=True, slots=True)
@@ -44,6 +45,7 @@ class ComputedSIMOHLCResearch:
     classified_output: ResearchZoneReport
     first_known_utc: datetime
     decision_utc: datetime
+    trigger_identity: SIMTriggerIdentity | None = None
     source_price_side: BarSide = BarSide.MID
     pattern_source_numeric_approved: bool = False
     actual_market_data_verified: bool = False
@@ -97,7 +99,7 @@ def _canonical_input_digest(bars: SyntheticMultiTfBars) -> str:
     ).encode("utf-8")).hexdigest()
 
 
-def _origin_id(bars: SyntheticMultiTfBars) -> str:
+def _trigger_identity(bars: SyntheticMultiTfBars) -> SIMTriggerIdentity:
     """Same trigger identity gives one source opportunity, independent of rule.
 
     A later quote revision cannot silently edit this event: P019 rejects
@@ -105,7 +107,7 @@ def _origin_id(bars: SyntheticMultiTfBars) -> str:
     This is a local deterministic ID, NOT distributed ledger/idempotency proof.
     """
     prior, latest = bars.trigger_m15
-    identity = (
+    return (
         latest.key.instrument_version,
         latest.key.calendar_version,
         latest.observation.provider_id,
@@ -113,8 +115,13 @@ def _origin_id(bars: SyntheticMultiTfBars) -> str:
         prior.key.bar_start_utc.isoformat(),
         latest.key.bar_end_utc.isoformat(),
     )
+def _origin_id_from_identity(identity: SIMTriggerIdentity) -> str:
     raw = json.dumps(identity, ensure_ascii=True, separators=(",", ":"))
     return "SIM:P032-" + sha256(raw.encode("utf-8")).hexdigest()[:32]
+
+
+def _origin_id(bars: SyntheticMultiTfBars) -> str:
+    return _origin_id_from_identity(_trigger_identity(bars))
 
 
 def compute_and_route_sim_b2_s2(
@@ -223,4 +230,5 @@ def compute_and_route_sim_b2_s2(
         classified_output=routed,
         first_known_utc=pattern.first_known_utc,
         decision_utc=decision_utc,
+        trigger_identity=_trigger_identity(bars),
     )

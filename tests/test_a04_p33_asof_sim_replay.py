@@ -78,6 +78,51 @@ def shifted_changed(window: SyntheticReplayWindow) -> SyntheticReplayWindow:
 
 
 class P033AsOfSyntheticReplayTests(unittest.TestCase):
+    def test_p290_origin_binds_trigger_identity_for_both_directions(self) -> None:
+        for rule in ("B2", "S2"):
+            r = report(w(rule))
+            entry = r.entries[0]
+            receipt = entry.computed_receipt
+            identity = receipt.trigger_identity
+            assert identity is not None
+            for idx in range(4):
+                changed = identity[:idx]+("SIM:OTHER",)+identity[idx+1:]
+                with self.subTest(rule=rule, idx=idx), self.assertRaisesRegex(
+                    ValueError, "P033_TRIGGER_ORIGIN_IDENTITY_DRIFT"
+                ):
+                    verify_sim_replay_chain(replace(r, entries=(replace(entry,
+                        computed_receipt=replace(receipt, trigger_identity=changed)),)))
+
+    def test_p290_router_source_identity_cannot_drift(self) -> None:
+        for rule in ("B2", "S2"):
+            r = report(w(rule))
+            entry = r.entries[0]
+            receipt = entry.computed_receipt
+            routed = receipt.classified_output
+            row, event = routed.classified[0], routed.events[0]
+            for changed in (
+                replace(routed, classified=(replace(row, calendar_version="SIM:OTHER"),)),
+                replace(routed, events=(replace(event, calendar_version="SIM:OTHER"),)),
+                replace(routed, events=(replace(event, source_provider_id="SIM:OTHER"),)),
+                replace(routed, events=(replace(event, source_stream_id="SIM:OTHER"),)),
+            ):
+                with self.subTest(rule=rule), self.assertRaisesRegex(
+                    ValueError, "P033_NESTED_ROUTED_RECEIPT_DRIFT"
+                ):
+                    verify_sim_replay_chain(replace(r, entries=(replace(entry,
+                        computed_receipt=replace(receipt, classified_output=changed)),)))
+
+    def test_p290_no_pattern_still_requires_origin_identity(self) -> None:
+        base = w("B2")
+        first, last = base.bars.trigger_m15
+        r = report(replace(base, bars=replace(base.bars,
+            trigger_m15=(first, replace(last, close=first.close)))))
+        entry = r.entries[0]
+        self.assertIs(entry.experimental_pattern, CandidateAction.NO_SIGNAL)
+        with self.assertRaisesRegex(ValueError, "P033_TRIGGER_IDENTITY_REQUIRED"):
+            verify_sim_replay_chain(replace(r, entries=(replace(entry,
+                computed_receipt=replace(entry.computed_receipt, trigger_identity=None)),)))
+
     def test_p289_reject_inconsistent_routed_display(self) -> None:
         for rule in ("B2", "S2"):
             r = report(w(rule))
