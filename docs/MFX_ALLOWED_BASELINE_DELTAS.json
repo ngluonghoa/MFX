@@ -900,14 +900,14 @@
     {
       "path": "mfx_research/p032_synthetic_ohlc_bridge.py",
       "change": "added",
-      "expected_current_sha": "c06850cd28860bd96d16d5136281b282e3f2117e",
-      "reason": "A04/P0.32 computed synthetic CLOSED D1/H4/H1/M15 OHLC B2/S2 research pilot into existing P031 22-zone NO_SIGNAL event router. Includes 24 preregistered causal/negative/nonpromotion tests, hosted Cloud demo/strict mypy, SHA allowlist. NO source Forex numeric approval, no real provider/Drive raw quote cache/alerts/broker/release, original Forex src untouched. P286 computed SIM B2/S2 router and replay availability."
+      "expected_current_sha": "83c2f8b6892f53311d76d75fe61aea82d0df67de",
+      "reason": "A04/P0.32 computed synthetic CLOSED D1/H4/H1/M15 OHLC B2/S2 research pilot into existing P031 22-zone NO_SIGNAL event router. Includes 24 preregistered causal/negative/nonpromotion tests, hosted Cloud demo/strict mypy, SHA allowlist. NO source Forex numeric approval, no real provider/Drive raw quote cache/alerts/broker/release, original Forex src untouched. P286 computed SIM B2/S2 router and replay availability. P290 SIM trigger origin consistency; no market authority."
     },
     {
       "path": "mfx_research/p033_asof_sim_replay.py",
       "change": "added",
-      "expected_current_sha": "70a76124fe9f43b7853d81a9481321b0c41c3750",
-      "reason": "P289 SIM replay deterministic presentation and MID consistency; no source or market authority."
+      "expected_current_sha": "2d35d338f400287353aecbd3d6b94a8e492e1d79",
+      "reason": "P289 SIM replay deterministic presentation and MID consistency; no source or market authority. P290 SIM trigger origin consistency; no market authority."
     },
     {
       "path": "mfx_research/p034_sim_adversarial_review.py",
@@ -1230,8 +1230,8 @@
     {
       "path": "tests/test_a04_p33_asof_sim_replay.py",
       "change": "added",
-      "expected_current_sha": "430319fd4ef8277b339368cdd64c8115965217f9",
-      "reason": "P289 SIM replay deterministic presentation and MID consistency; no source or market authority."
+      "expected_current_sha": "f444bbca383af7459f195dc4a000d9a70a899716",
+      "reason": "P289 SIM replay deterministic presentation and MID consistency; no source or market authority. P290 SIM trigger origin consistency; no market authority."
     },
     {
       "path": "tests/test_a04_p34_sim_adversarial_review.py",
@@ -4454,6 +4454,12 @@
       "change": "added",
       "expected_current_sha": "fa70575bc40103f03cf6982d55cfe483ed167a27",
       "reason": "P289 SIM replay deterministic presentation and MID consistency; no source or market authority."
+    },
+    {
+      "path": "docs/MFX_P290_SIM_TRIGGER_ORIGIN_BINDING.md",
+      "change": "added",
+      "expected_current_sha": "2db42e7c70dba2fc6a0635a618af0cf7f69718e2",
+      "reason": "P290 SIM trigger origin consistency; no market authority."
     }
   ]
 }
