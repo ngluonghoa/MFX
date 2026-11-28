@@ -24,3 +24,9 @@ Native publisher target must identify the same exact run. Existing MFX receipts 
 have this job architecture; no arbitrary grandfathering. Preserve active issue #292 and
 all receipts. Governance PR is not a functional checkpoint. PR CI, squash, independent
 main CI and Handoff readback remain mandatory before activation. Production NO_SIGNAL.
+
+P0.37 diagnostic correction: live PR #299 diagnostic reported false for valid P296 main
+CI because its former four-job assumption ignored the deliberate fifth skipped job.
+Use the exact CI workflow path, exact five names and expected conclusions, run and SHA
+identity and latest exact publisher pointer. It remains read-only and does not replace
+CEP-002's independent native Check Run verification. Two regression methods.

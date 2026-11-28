@@ -26,6 +26,7 @@ def data(sha: str = "a" * 40, *, state: str = "success") -> tuple[dict, dict, li
     runs = {"workflow_runs": [{
         "id": 1234567, "event": "push", "head_branch": "main",
         "head_sha": sha, "name": "MFX 1:1 parity CI and artifact smoke",
+        "path": ".github/workflows/ci.yml",
         "status": "completed", "conclusion": state,
     }]}
     jobs = {"jobs": [
@@ -37,7 +38,12 @@ def data(sha: str = "a" * 40, *, state: str = "success") -> tuple[dict, dict, li
          "status": "completed", "conclusion": "success"},
         {"id": 4, "name": "Publish independently readable main-push CI status (NO release)",
          "status": "completed", "conclusion": "success"},
-    ]}
+        {"id": 5, "name": "P0.37 read-only diagnosis of latest main-push CI run",
+         "status": "completed", "conclusion": "skipped"},
+    ], "total_count": 5}
+    for job in jobs["jobs"]:
+        job["run_id"] = 1234567
+        job["head_sha"] = sha
     statuses = [{
         "context": CONTEXT, "state": "success",
         "target_url": "https://github.com/ngluonghoa/MFX/actions/runs/1234567",
@@ -85,12 +91,12 @@ class P037ReadOnlyMainPushDiagnosticsTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "P037_INVALID_EXACT_MAIN_SHA"):
                 checked_main_sha(sha)
 
-    def test_05_valid_actual_run_four_jobs_and_status_required(self) -> None:
+    def test_05_valid_actual_run_five_jobs_and_status_required(self) -> None:
         sha = "a" * 40
         runs, jobs, statuses = data(sha)
         report = summarize_push_evidence(sha, runs, jobs, statuses)
         self.assertTrue(report["push_jobs_and_native_status_verified"])
-        self.assertEqual(len(report["selected_run_jobs"]), 4)
+        self.assertEqual(len(report["selected_run_jobs"]), 5)
         self.assertEqual(report["matching_push_runs"][0]["id"], 1234567)
         self.assertEqual(report["native_statuses"][0]["context"], CONTEXT)
 
@@ -109,6 +115,30 @@ class P037ReadOnlyMainPushDiagnosticsTests(unittest.TestCase):
         r, j, s = data("b" * 40)
         self.assertFalse(summarize_push_evidence(sha, r, j, s)[
             "push_jobs_and_native_status_verified"])
+
+    def test_exact_job_identity_and_publisher_pointer(self) -> None:
+        sha = "a" * 40
+        for field, value in (("run_id", 999), ("head_sha", "b"*40),
+                             ("name", "other"), ("conclusion", "success")):
+            r, j, s = data(sha)
+            j["jobs"][-1][field] = value
+            with self.subTest(field=field):
+                self.assertFalse(summarize_push_evidence(sha, r, j, s)[
+                    "push_jobs_and_native_status_verified"])
+        r, j, s = data(sha)
+        s[0]["target_url"] = "https://github.com/ngluonghoa/MFX/actions/runs/999"
+        self.assertFalse(summarize_push_evidence(sha, r, j, s)[
+            "push_jobs_and_native_status_verified"])
+
+    def test_other_push_workflow_not_selected(self) -> None:
+        sha = "a" * 40
+        r, j, s = data(sha)
+        unrelated = dict(r["workflow_runs"][0], id=999,
+                         path=".github/workflows/another.yml")
+        r["workflow_runs"].insert(0, unrelated)
+        report = summarize_push_evidence(sha, r, j, s)
+        self.assertTrue(report["push_jobs_and_native_status_verified"])
+        self.assertEqual(report["matching_push_runs"][0]["id"], 1234567)
 
     def test_07_mocked_four_gets_exact_repo_sha_and_no_network(self) -> None:
         sha = "a" * 40

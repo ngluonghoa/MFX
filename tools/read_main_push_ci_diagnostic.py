@@ -13,6 +13,8 @@ import os
 import re
 from typing import Any, Callable, Mapping
 
+from tools.mfx_cep002_batch import MAIN_JOBS, DIAGNOSTIC_JOB, WORKFLOW
+
 REPO = "ngluonghoa/MFX"
 API_HOST = "api.github.com"
 CONTEXT = "mfx/main-push-full-ci"
@@ -55,7 +57,8 @@ def summarize_push_evidence(
         if isinstance(r, dict) and r.get("head_sha") == sha
         and r.get("event") == "push"
         and r.get("head_branch") == "main"
-        and type(r.get("id")) is int
+        and r.get("path") == WORKFLOW
+        and type(r.get("id")) is int and r["id"] > 0
     ]
     runs = [{
         "id": r["id"], "status": r.get("status"),
@@ -68,6 +71,7 @@ def summarize_push_evidence(
             raise ValueError("P037_MALFORMED_GITHUB_JOB")
         jobs.append({
             "id": item.get("id"), "name": item.get("name"),
+            "run_id": item.get("run_id"), "head_sha": item.get("head_sha"),
             "status": item.get("status"),
             "conclusion": item.get("conclusion"),
         })
@@ -81,12 +85,22 @@ def summarize_push_evidence(
                 "state": item.get("state"),
                 "target_url": item.get("target_url"),
             })
+    selected_id = runs[0]["id"] if runs else None
     verified = bool(
         runs and runs[0]["status"] == "completed"
         and runs[0]["conclusion"] == "success"
-        and len(jobs) == 4
-        and sum(j.get("conclusion") == "success" for j in jobs) == 4
-        and len(contexts) >= 1 and contexts[0]["state"] == "success"
+        and job_doc.get("total_count") == len(jobs) == len(MAIN_JOBS)
+        and {j.get("name") for j in jobs} == MAIN_JOBS
+        and all(type(j.get("id")) is int and j["id"] > 0 for j in jobs)
+        and len({j["id"] for j in jobs}) == len(jobs)
+        and all(j.get("run_id") == selected_id and j.get("head_sha") == sha
+                and j.get("status") == "completed"
+                and j.get("conclusion") == (
+                    "skipped" if j.get("name") == DIAGNOSTIC_JOB else "success")
+                for j in jobs)
+        and contexts and contexts[0]["state"] == "success"
+        and contexts[0]["target_url"] ==
+        f"https://github.com/{REPO}/actions/runs/{selected_id}"
     )
     return {
         "main_sha": sha, "matching_push_runs": runs[:3],
@@ -175,7 +189,8 @@ def inspect_main_push(
         r for r in runs_doc["workflow_runs"]
         if isinstance(r, dict) and r.get("head_sha") == sha
         and r.get("event") == "push" and r.get("head_branch") == "main"
-        and type(r.get("id")) is int
+        and r.get("path") == WORKFLOW
+        and type(r.get("id")) is int and r["id"] > 0
     ), None)
     jobs = (fetch(f"/repos/{REPO}/actions/runs/{candidate['id']}/jobs?per_page=100")
             if candidate else {"jobs": []})

@@ -1254,8 +1254,8 @@
     {
       "path": "tests/test_a04_p37_main_push_diagnostics.py",
       "change": "added",
-      "expected_current_sha": "0171f2fd2c98c9e07abebdbf05731c287f563190",
-      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged."
+      "expected_current_sha": "2bc97e90e5ab8447e53f8e97e98e81d98cae1af5",
+      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged. Unified CI P0.37 exact five-job diagnosis correction; no source authority."
     },
     {
       "path": "tests/test_a04_p42_mirror_metamorphic.py",
@@ -1728,8 +1728,8 @@
     {
       "path": "tools/read_main_push_ci_diagnostic.py",
       "change": "added",
-      "expected_current_sha": "468c51dc345ae5456659ff5b23b50549a38254f1",
-      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged."
+      "expected_current_sha": "1635888989a0348bbb312e9e62e3da308a0ba375",
+      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged. Unified CI P0.37 exact five-job diagnosis correction; no source authority."
     },
     {
       "path": "tools/render_a04_p07_wrapper_golden.py",
@@ -4518,8 +4518,8 @@
     {
       "path": "docs/MFX_UNIFIED_CI_STANDARD.md",
       "change": "added",
-      "expected_current_sha": "8d212dcadb4c44647adfb3f953f4d37716fe8493",
-      "reason": "Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority."
+      "expected_current_sha": "094b3a9ee93a8482470628cfc87136b1a2fb63e0",
+      "reason": "Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Unified CI P0.37 exact five-job diagnosis correction; no source authority."
     }
   ]
 }
