@@ -11,7 +11,7 @@ from decimal import Decimal
 import unittest
 
 from forex_trading.catalog import ZONES, validate_catalog
-from forex_trading.market_data import BarCoverage, BarLifecycle
+from forex_trading.market_data import BarCoverage, BarLifecycle, BarSide
 from mfx_research.causal_multitf_context import SyntheticMultiTfBars
 from mfx_research.offline_ema_signals import CandidateAction
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
@@ -78,6 +78,51 @@ def shifted_changed(window: SyntheticReplayWindow) -> SyntheticReplayWindow:
 
 
 class P033AsOfSyntheticReplayTests(unittest.TestCase):
+    def test_p289_reject_inconsistent_routed_display(self) -> None:
+        for rule in ("B2", "S2"):
+            r = report(w(rule))
+            entry = r.entries[0]
+            receipt = entry.computed_receipt
+            routed = receipt.classified_output
+            row, event = routed.classified[0], routed.events[0]
+            for changed in (
+                replace(routed, classified=(replace(row, role="WATCH_ONLY"),)),
+                replace(routed, classified=(replace(row, research_hint="UNVERIFIED_WATCH_ONLY"),)),
+                replace(routed, events=(replace(event, display_outcome="WATCH_OR_PROTECTION_RESEARCH_ONLY"),)),
+            ):
+                with self.subTest(rule=rule), self.assertRaisesRegex(
+                    ValueError, "P033_NESTED_ROUTED_RECEIPT_DRIFT"
+                ):
+                    verify_sim_replay_chain(replace(r, entries=(
+                        replace(entry, computed_receipt=replace(receipt, classified_output=changed)),)))
+
+    def test_p289_reject_nonmid_computed_receipt(self) -> None:
+        r = report(w("B2"))
+        entry = r.entries[0]
+        with self.assertRaisesRegex(ValueError, "P033_NESTED_RESEARCH_ONLY_GATE"):
+            verify_sim_replay_chain(replace(r, entries=(replace(entry,
+                computed_receipt=replace(entry.computed_receipt, source_price_side=BarSide.BID)),)))
+
+    def test_p289_reject_inconsistent_router_catalog_even_without_pattern(self) -> None:
+        a = w("B2")
+        first, last = a.bars.trigger_m15
+        r = report(replace(a, bars=replace(a.bars,
+            trigger_m15=(first, replace(last, close=first.close)))))
+        entry = r.entries[0]
+        receipt = entry.computed_receipt
+        routed = receipt.classified_output
+        for changed in (
+            replace(routed, version="OTHER"),
+            replace(routed, source_catalog_labels=22),
+            replace(routed, mfx_entry_long_design_candidates=7),
+            replace(routed, mfx_entry_short_design_candidates=7),
+            replace(routed, mfx_watch_only_labels=3),
+            replace(routed, mfx_exit_warning_labels=5),
+        ):
+            with self.assertRaisesRegex(ValueError, "P033_COMPUTED_PATTERN_ROUTING_INCONSISTENCY"):
+                verify_sim_replay_chain(replace(r, entries=(replace(entry,
+                    computed_receipt=replace(receipt, classified_output=changed)),)))
+
     def test_computed_group_availability_is_bound_to_replay(self) -> None:
         for rule in ("B2", "S2"):
             r = report(w(rule))

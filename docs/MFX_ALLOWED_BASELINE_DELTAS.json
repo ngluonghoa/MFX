@@ -906,8 +906,8 @@
     {
       "path": "mfx_research/p033_asof_sim_replay.py",
       "change": "added",
-      "expected_current_sha": "8b20fc5a9b498c409a9d0ea2732f3a66980bea1b",
-      "reason": "A04/P0.33 independent SIM-only chronological as-of B2/S2 CLOSED OHLC replay, deterministic append-only in-memory hash-linked evidence, future-prefix invariance and duplicate-origin rejection; 24 preregistered tests, Cloud CI demo and strict mypy. Original frozen Forex src/ untouched; 0 approved numeric/real vendor/Drive market cache/alerts/broker/release. P287 nested SIM replay receipt consistency. P288 separate SIM row/group availability from source knowledge."
+      "expected_current_sha": "70a76124fe9f43b7853d81a9481321b0c41c3750",
+      "reason": "P289 SIM replay deterministic presentation and MID consistency; no source or market authority."
     },
     {
       "path": "mfx_research/p034_sim_adversarial_review.py",
@@ -1230,8 +1230,8 @@
     {
       "path": "tests/test_a04_p33_asof_sim_replay.py",
       "change": "added",
-      "expected_current_sha": "c46d2132eb9de4b5888fffb9cc551880b81cc768",
-      "reason": "A04/P0.33 independent SIM-only chronological as-of B2/S2 CLOSED OHLC replay, deterministic append-only in-memory hash-linked evidence, future-prefix invariance and duplicate-origin rejection; 24 preregistered tests, Cloud CI demo and strict mypy. Original frozen Forex src/ untouched; 0 approved numeric/real vendor/Drive market cache/alerts/broker/release. P286 computed SIM B2/S2 router and replay availability. P287 nested SIM replay receipt consistency. P288 separate SIM row/group availability from source knowledge."
+      "expected_current_sha": "430319fd4ef8277b339368cdd64c8115965217f9",
+      "reason": "P289 SIM replay deterministic presentation and MID consistency; no source or market authority."
     },
     {
       "path": "tests/test_a04_p34_sim_adversarial_review.py",
@@ -4448,6 +4448,12 @@
       "change": "added",
       "expected_current_sha": "c4453007f014465da23d4c198906b1b738f13845",
       "reason": "P288 group computed availability; no market authority."
+    },
+    {
+      "path": "docs/MFX_P289_SIM_REPLAY_DISPLAY_CONSISTENCY.md",
+      "change": "added",
+      "expected_current_sha": "fa70575bc40103f03cf6982d55cfe483ed167a27",
+      "reason": "P289 SIM replay deterministic presentation and MID consistency; no source or market authority."
     }
   ]
 }
