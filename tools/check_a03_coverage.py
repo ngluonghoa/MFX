@@ -93,6 +93,14 @@ def evaluate_report(report: dict[str, Any],
             if observed[k] < n:
                 raise ValueError("A03_COVERAGE_REGRESSION:" + k +
                                  f":{observed[k]}<{n}")
+        # Preserve absolute and guarded-module minima; additionally prohibit
+        # dilution when the source denominator grows. Compare exact integers.
+        for covered, total in (("covered_lines", "num_statements"),
+                               ("covered_branches", "num_branches")):
+            if not 0 < mins[total] or mins[covered] > mins[total]:
+                raise ValueError("A03_COVERAGE_INVALID_BASELINE_RATIO")
+            if observed[covered] * mins[total] < mins[covered] * observed[total]:
+                raise ValueError("A03_COVERAGE_RATIO_REGRESSION:" + covered)
         guarded = baseline.get("guarded_modules")
         if not isinstance(guarded, dict):
             raise ValueError("A03_COVERAGE_GUARDED_MODULES_INVALID")

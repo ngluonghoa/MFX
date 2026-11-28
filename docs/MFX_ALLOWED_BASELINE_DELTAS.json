@@ -7,8 +7,8 @@
     {
       "path": ".github/workflows/ci.yml",
       "change": "modified",
-      "expected_current_sha": "f292c3ae2f39b6c3f8781cc5ad7fb7448838415c",
-      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged. A04/P0.42 added explicit hosted SIM-only 11-pair mirror metamorphic guard, no source detector/entry numeric change. P043 adds 14 unapproved entry source-gap review, 18 tests, typed review demo, no numeric self-approval or actual Forex market data. P044: independent B3/S4 H1/M15 computed SIM range research with 27 negative tests, strict typed demo, no original Forex strategy/source parity promotion. P045 adds only standalone UTC closed M5 data-cache codec + GitHub cloud scheduled Drive writer, 25 synthetic offline tests and CLI demo; original Forex source untouched; real Drive write gated on separate secrets/repo variable. P046 46-case offline Cache Engine V2 suite: exact native M5→M15/M30/H1, deterministic compaction, missing session holes, EMA/ATR fingerprint reuse, rate budgets; no live workflow change. P046-B1 requires 38 Cloud fake Drive two-object batch/recovery tests and strictly typed commit core; no Forex source edits. P046-B2 strict 32-case fake Drive WARM day promotion test plus SHA lineage and offline hosted demo. P046-B2 adds 34 cases including preexisting and racing uncommitted B1 raw chunk guards before/after WARM write. Parent originals never deleted; no real Drive writes or licensed raw-quote activation claimed. P046-B3 adds 42 fixture-only HOT M5 freshness/overlap/revision/race test cases and strictly typed bounded overlay; existing source 1:1 parity checks unchanged. P046-B3-B mandatory 48-case adversarial sealed B1 index and synthetic-only real Drive staging port tests and standalone no-network demo; no Forex source edits. P047 adds hosted no-provider 14-case offline HOT-B1 audit and strict mypy; owner defers live data/Drive service-account activations, no new jobs/scheduler/secret access. P0.198 minimal best-effort existing trusted PR-only P037 Actions-read GitHub M5 writer schedule history receipt; one official fixed API GET, private redacted 5-test synthetic trust boundary, no new cron/token privilege, Drive write, vendor calls, or runtime/source numeric approval; main source unchanged. P0.199 extend existing GH Actions-only bounded schedule metadata parser to exactly two vetted existing writers (M5 :10, native H4/D1 :25), add native D1 writer PR-only GH job readback via P037 actions:read, five hermetic no-OHLC QA tests, owner P192 18-Nov active D1 still one day behind as independent SHA audit showed. No new cron, Drive/provider calls, quote writes, broker or numeric source approval."
+      "expected_current_sha": "ed4750b5b8452ea5a6a7ca4af0b9d2ea5ad68670",
+      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged. A04/P0.42 added explicit hosted SIM-only 11-pair mirror metamorphic guard, no source detector/entry numeric change. P043 adds 14 unapproved entry source-gap review, 18 tests, typed review demo, no numeric self-approval or actual Forex market data. P044: independent B3/S4 H1/M15 computed SIM range research with 27 negative tests, strict typed demo, no original Forex strategy/source parity promotion. P045 adds only standalone UTC closed M5 data-cache codec + GitHub cloud scheduled Drive writer, 25 synthetic offline tests and CLI demo; original Forex source untouched; real Drive write gated on separate secrets/repo variable. P046 46-case offline Cache Engine V2 suite: exact native M5→M15/M30/H1, deterministic compaction, missing session holes, EMA/ATR fingerprint reuse, rate budgets; no live workflow change. P046-B1 requires 38 Cloud fake Drive two-object batch/recovery tests and strictly typed commit core; no Forex source edits. P046-B2 strict 32-case fake Drive WARM day promotion test plus SHA lineage and offline hosted demo. P046-B2 adds 34 cases including preexisting and racing uncommitted B1 raw chunk guards before/after WARM write. Parent originals never deleted; no real Drive writes or licensed raw-quote activation claimed. P046-B3 adds 42 fixture-only HOT M5 freshness/overlap/revision/race test cases and strictly typed bounded overlay; existing source 1:1 parity checks unchanged. P046-B3-B mandatory 48-case adversarial sealed B1 index and synthetic-only real Drive staging port tests and standalone no-network demo; no Forex source edits. P047 adds hosted no-provider 14-case offline HOT-B1 audit and strict mypy; owner defers live data/Drive service-account activations, no new jobs/scheduler/secret access. P0.198 minimal best-effort existing trusted PR-only P037 Actions-read GitHub M5 writer schedule history receipt; one official fixed API GET, private redacted 5-test synthetic trust boundary, no new cron/token privilege, Drive write, vendor calls, or runtime/source numeric approval; main source unchanged. P0.199 extend existing GH Actions-only bounded schedule metadata parser to exactly two vetted existing writers (M5 :10, native H4/D1 :25), add native D1 writer PR-only GH job readback via P037 actions:read, five hermetic no-OHLC QA tests, owner P192 18-Nov active D1 still one day behind as independent SHA audit showed. No new cron, Drive/provider calls, quote writes, broker or numeric source approval. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority."
     },
     {
       "path": ".github/workflows/mfx-b3b-sealed-index.yml",
@@ -1020,8 +1020,8 @@
     {
       "path": "tests/test_a03_coverage_guard.py",
       "change": "added",
-      "expected_current_sha": "51a5bf3291f9d4de64f630add17ee97b733955e3",
-      "reason": "A03/P0.4 six negative coverage report and nonregression guard tests"
+      "expected_current_sha": "3d7179440a672832a89f633fa847139e434c4c10",
+      "reason": "A03/P0.4 six negative coverage report and nonregression guard tests Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority."
     },
     {
       "path": "tests/test_a03_hypothesis_properties.py",
@@ -1590,8 +1590,8 @@
     {
       "path": "tools/check_a03_coverage.py",
       "change": "added",
-      "expected_current_sha": "18f1b9f8d8adb30cf613f267f3dca5874c7e9007",
-      "reason": "A03/P0.4 actual branch/line report integrity and optional observed coverage minima"
+      "expected_current_sha": "d2eca3d77731d7929bce95b25240399a856b2f7e",
+      "reason": "A03/P0.4 actual branch/line report integrity and optional observed coverage minima Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority."
     },
     {
       "path": "tools/check_a03_property_suite.py",
@@ -4470,20 +4470,20 @@
     {
       "path": "tools/mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "5cc7003110ece79f8a5a9c69074b8e153c96cfc9",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression."
+      "expected_current_sha": "7a629f896089d37c95ad04dcd2fb3f98d8fc877c",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority."
     },
     {
       "path": "tests/test_mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "b9ee969c5cc3a166829d430e0a35d9e20d7ce5c1",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression."
+      "expected_current_sha": "de5b2167f180cb7b00efbfe480202d53abf6a2fb",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority."
     },
     {
       "path": "docs/MFX_CEP_002_BATCH_CONTROLLER.md",
       "change": "added",
-      "expected_current_sha": "f5bdc7267079e46e1997f32dd5ff1e84de1dd724",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression."
+      "expected_current_sha": "c7bf89929a31c30d6ba7b942a3ac3b9d9af9efdb",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority."
     },
     {
       "path": "docs/MFX_P292_P046_POLL_CLOCK.md",
@@ -4514,6 +4514,12 @@
       "change": "added",
       "expected_current_sha": "4fc8f1c543ba3955e1111fc73bcefd25d654e8ee",
       "reason": "P296 HOT first-seen causal evidence."
+    },
+    {
+      "path": "docs/MFX_UNIFIED_CI_STANDARD.md",
+      "change": "added",
+      "expected_current_sha": "8d212dcadb4c44647adfb3f953f4d37716fe8493",
+      "reason": "Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority."
     }
   ]
 }
