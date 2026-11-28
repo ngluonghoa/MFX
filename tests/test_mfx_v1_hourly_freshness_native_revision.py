@@ -14,7 +14,7 @@ from unittest.mock import patch
 from mfx_cache.native_fx_htf import NativeFXBar, NativeFXBatch
 from mfx_cache.native_htf_archive import plan_native_sealed
 from mfx_cache.native_htf_incremental import (
-    IncrementalFetchPlan, validate_incremental_source,
+    plan_native_fetch, validate_incremental_source,
 )
 from mfx_cache.native_htf_revision_diagnostics import (
     summarize_native_revision_quarantine,
@@ -55,16 +55,9 @@ def manifest(batch):
     return copy.deepcopy(p.manifest)
 
 
-def plan(interval):
-    return IncrementalFetchPlan(
-        symbol="EUR/USD", interval=interval,
-        status="INCREMENTAL_FETCH_REQUIRED",
-        request={"symbol": "EUR/USD", "interval": interval},
-        last_native_open_label=None,
-        latest_expected_closed_label="2026-11-12",
-        calendar_slots_behind=1, overlap_bar_count=2,
-        provider_requests_planned=1,
-    )
+def plan(interval, previous):
+    return plan_native_fetch(interval=interval, previous=previous,
+                             now_utc=datetime(2026, 11, 12, 20, 3, tzinfo=UTC))
 
 
 class MFXSourceFreshnessAndNativeQuarantineTests(TestCase):
@@ -190,7 +183,7 @@ class MFXSourceFreshnessAndNativeQuarantineTests(TestCase):
         with self.assertRaisesRegex(
                 ValueError, "P059_SOURCE_NATIVE_REVISION_QUARANTINE"):
             validate_incremental_source(
-                changed, previous=prev, plan=plan("4h"))
+                changed, previous=prev, plan=plan("4h", prev))
 
     def test_17_sha_change_diagnostic_no_raw_ohlc(self):
         a = native()
@@ -278,7 +271,7 @@ class MFXSourceFreshnessAndNativeQuarantineTests(TestCase):
         with self.assertRaisesRegex(
                 ValueError, "P059_SOURCE_MISSING_SHA_OVERLAP"):
             validate_incremental_source(
-                missing, previous=prev, plan=plan("4h"))
+                missing, previous=prev, plan=plan("4h", prev))
         r = summarize_native_revision_quarantine(
             previous=prev, batch=missing,
             error_code="P059_SOURCE_MISSING_SHA_OVERLAP")

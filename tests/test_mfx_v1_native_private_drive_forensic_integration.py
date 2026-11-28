@@ -9,6 +9,7 @@ from __future__ import annotations
 import copy
 from contextlib import redirect_stdout
 from dataclasses import replace
+from datetime import datetime, timezone
 from io import StringIO
 import json
 import os
@@ -18,7 +19,7 @@ from unittest.mock import patch
 from mfx_cache.native_fx_htf import NativeFXBatch
 from mfx_cache.native_htf_archive import plan_native_sealed
 from mfx_cache.native_htf_incremental import (
-    IncrementalFetchPlan, validate_incremental_source,
+    IncrementalFetchPlan, plan_native_fetch, validate_incremental_source,
 )
 from mfx_cache.native_htf_sha_forensics import (
     NativeAuditReadThroughWitness, classify_stored_vs_refetched_native,
@@ -37,35 +38,11 @@ HOURS = ("2026-11-12 00:00:00", "2026-11-12 04:00:00",
 REVISION = "P059_SOURCE_NATIVE_REVISION_QUARANTINE"
 
 
-def due_plan(interval: str, previous) -> IncrementalFetchPlan:
-    return IncrementalFetchPlan(
-        symbol="EUR/USD", interval=interval,
-        status="INCREMENTAL_FETCH_REQUIRED",
-        request={"symbol": "EUR/USD", "interval": interval,
-                 "outputsize": "25"},
-        last_native_open_label=(
-            previous["last_native_open_label"] if previous else None),
-        latest_expected_closed_label=(
-            "2026-11-12" if interval == "1day"
-            else "2026-11-12 16:00:00"),
-        calendar_slots_behind=1, overlap_bar_count=(
-            len(previous["recent_native_bar_index"]) if previous else 0),
-        provider_requests_planned=1,
-    )
-
-
-def skip_plan(interval: str, previous) -> IncrementalFetchPlan:
-    return IncrementalFetchPlan(
-        symbol="EUR/USD", interval=interval,
-        status="NO_NEW_CLOSED_SLOT_NO_VENDOR_CALL",
-        request=None,
-        last_native_open_label=(
-            previous["last_native_open_label"] if previous else None),
-        latest_expected_closed_label=(
-            previous["last_native_open_label"] if previous else None),
-        calendar_slots_behind=0, overlap_bar_count=0,
-        provider_requests_planned=0,
-    )
+def fixture_plan(interval: str, previous) -> IncrementalFetchPlan:
+    # At 17:27 UTC H4 is current through 12:00; Sydney D1 is due.
+    return plan_native_fetch(interval=interval, previous=previous,
+                             now_utc=datetime(2026, 11, 12, 17, 27,
+                                              tzinfo=timezone.utc))
 
 
 class RealDriveNativeForensicAdapterTests(TestCase):
@@ -249,6 +226,8 @@ class RealDriveNativeForensicAdapterTests(TestCase):
         self.post.assert_not_called()
 
     def test_11_exact_native_writer_real_adapter_logs_class_and_rethrows(self):
+        # A real planner skips H4 only when a sealed current H4 tip exists.
+        self.seed("4h", (HOURS,))
         self.seed("1day", (DAYS,))
         original = self.snapshot()
         old_bar = _native("1day", DAYS)
@@ -265,9 +244,9 @@ class RealDriveNativeForensicAdapterTests(TestCase):
         }
         def fake_plan(*, interval, previous, now_utc):
             if interval == "4h":
-                return skip_plan(interval, previous)
+                return fixture_plan(interval, previous)
             self.assertEqual(interval, "1day")
-            return due_plan(interval, previous)
+            return fixture_plan(interval, previous)
         output = StringIO()
         with patch.dict(os.environ, environment, clear=True), \
              patch("tools.run_mfx_native_htf_incremental_commit._settings",
@@ -298,6 +277,8 @@ class RealDriveNativeForensicAdapterTests(TestCase):
         self.post.assert_not_called()
 
     def test_12_exact_writer_real_adapter_format_only_quarantines(self):
+        # A real planner skips H4 only when a sealed current H4 tip exists.
+        self.seed("4h", (HOURS,))
         self.seed("1day", (DAYS,))
         original = self.snapshot()
         old = _native("1day", DAYS)
@@ -311,7 +292,7 @@ class RealDriveNativeForensicAdapterTests(TestCase):
             "MFX_NATIVE_INCREMENTAL_WRITER_ACCEPTED": "true",
         }
         def fake_plan(*, interval, previous, now_utc):
-            return due_plan(interval, previous) if interval == "1day" else skip_plan(interval, previous)
+            return fixture_plan(interval, previous)
         output = StringIO()
         with patch.dict(os.environ, environment, clear=True), \
              patch("tools.run_mfx_native_htf_incremental_commit._settings",
