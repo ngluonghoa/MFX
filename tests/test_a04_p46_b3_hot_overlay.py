@@ -265,6 +265,33 @@ class P046B3HotTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"IMPOSSIBLE_FIRST_SEEN"):
             validate_hot(prior,now_utc=NOW)
 
+    def test_p296_first_seen_cannot_predate_overlay_creation(self)->None:
+        state=self._initial()
+        state["recent_bars"][0]["first_seen_utc"]=(NOW-timedelta(seconds=5)).isoformat()
+        state["recent_index_sha256"]=digest(state["recent_bars"])
+        with self.assertRaisesRegex(ValueError,"IMPOSSIBLE_FIRST_SEEN"):
+            validate_hot(state,now_utc=NOW)
+
+    def test_p296_self_sealed_reverse_observation_order_denied(self)->None:
+        later=NOW+timedelta(minutes=5)
+        update=plan_hot(self._initial(),rows(start=BASE+timedelta(minutes=5)),
+                        now_utc=later)
+        assert update.new_state is not None
+        state=update.new_state
+        state["recent_bars"][0]["first_seen_utc"]=later.isoformat()
+        state["recent_index_sha256"]=digest(state["recent_bars"])
+        with self.assertRaisesRegex(ValueError,"IMPOSSIBLE_FIRST_SEEN"):
+            validate_hot(state,now_utc=later)
+
+    def test_p296_valid_same_poll_and_later_append_remain_usable(self)->None:
+        later=NOW+timedelta(minutes=5)
+        update=plan_hot(self._initial(),rows(start=BASE+timedelta(minutes=5)),
+                        now_utc=later)
+        assert update.new_state is not None
+        result=validate_hot(update.new_state,now_utc=later)
+        clocks=[row["first_seen_utc"] for row in result["recent_bars"]]
+        self.assertEqual(clocks,[NOW.isoformat()]*16+[later.isoformat()])
+
     def test_26_future_hot_update_denied(self)->None:
         prior=self._initial()
         with self.assertRaisesRegex(ValueError,"FUTURE_OR_REVERSED"):
