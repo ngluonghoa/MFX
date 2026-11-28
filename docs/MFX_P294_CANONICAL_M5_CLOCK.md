@@ -1,0 +1,3 @@
+# P294 — canonical M5 raw start identity
+
+The prior M5 parser accepted multiple ISO spellings for one UTC instant. Raw bar strings serve as source fingerprint, day partition and HOT overlap keys, so an alias can create a distinct raw identity or malformed day key. Validate_m5 now requires the canonical datetime.isoformat() representation after existing exact-grid validation; no normalization or rewrite of archived source. Real P045 parser already emits this representation. Three regression methods: alias rejection, self-sealed alias compaction refusal and valid canonical partition. Poll observation clock and native H4/D1 formats are unchanged. No actual data write, vendor call, schedule, release or source authority change.
