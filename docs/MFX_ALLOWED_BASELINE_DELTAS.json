@@ -2466,8 +2466,8 @@
     {
       "path": "tests/test_mfx_v1_hourly_freshness_native_revision.py",
       "change": "added",
-      "expected_current_sha": "76aedac1a6552dfbe89e28d89b0a632bf7a8437f",
-      "reason": "30 hermetic source timing, metadata-only quarantines, source 15s grace, no fake live data or SHA relaxation QA."
+      "expected_current_sha": "398c31b13f60b3bcb4d7f5b935becdb7bb2dde84",
+      "reason": "30 hermetic source timing, metadata-only quarantines, source 15s grace, no fake live data or SHA relaxation QA.; P298 canonical deterministic plan fixture retains original quarantine assertions"
     },
     {
       "path": "docs/MFX_V1_HOURLY_M5_FRESHNESS_NATIVE_SHA_QUARANTINE_DIAG.md",
@@ -2484,8 +2484,8 @@
     {
       "path": "tests/test_mfx_v1_native_sha_forensics.py",
       "change": "added",
-      "expected_current_sha": "5279c5c43afa18a0eec0a46cb020f2920ca95fd0",
-      "reason": "35 hermetic MFX native source SHA forensic classification/fail-close tests, unchanged I/O call counts, no raw OHLC logged or numeric strategy promotion."
+      "expected_current_sha": "2baa7e8f77dfa93d4972405ef8d622e1bc59b6cd",
+      "reason": "35 hermetic MFX native source SHA forensic classification/fail-close tests, unchanged I/O call counts, no raw OHLC logged or numeric strategy promotion.; P298 canonical deterministic plan fixture retains original quarantine assertions"
     },
     {
       "path": "docs/MFX_V1_SHA_AUDITED_NATIVE_REVISIONS_FORENSICS.md",
@@ -2496,8 +2496,8 @@
     {
       "path": "tests/test_mfx_v1_native_private_drive_forensic_integration.py",
       "change": "added",
-      "expected_current_sha": "226ee1aa3cfd32784e288bb69b75efbf198fc4d6",
-      "reason": "12 hermetic end-to-end production exact PrivateNativeDriveStore full SHA native-forensics adapter tests; verifies Drive GET equivalence without extra vendor calls or writes, original P059 fail-closed and no secret/OHLC logs."
+      "expected_current_sha": "6fb73edd183a2c5132c7257e0bc3f3587088e468",
+      "reason": "12 hermetic end-to-end production exact PrivateNativeDriveStore full SHA native-forensics adapter tests; verifies Drive GET equivalence without extra vendor calls or writes, original P059 fail-closed and no secret/OHLC logs.; P298 canonical deterministic plan fixture retains original quarantine assertions"
     },
     {
       "path": "docs/MFX_V1_EXACT_NATIVE_DRIVE_FORENSIC_ADAPTER_CONTRACT.md",

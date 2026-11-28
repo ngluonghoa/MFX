@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import replace
 from decimal import Decimal
+from datetime import datetime, timezone
 import json
 from pathlib import Path
 from unittest import TestCase
@@ -16,7 +17,7 @@ from mfx_cache.native_htf_sha_forensics import (
 )
 from mfx_cache.native_fx_htf import NativeFXBar, NativeFXBatch
 from mfx_cache.native_htf_incremental import (
-    IncrementalFetchPlan, validate_incremental_source,
+    plan_native_fetch, validate_incremental_source,
 )
 from tools.mfx_native_htf_drive_seal import (
     NativeArchiveState, audit_native_archive,
@@ -61,16 +62,9 @@ def audited_scope(interval="4h", labels=None):
     return store, archive, recent, batch, capture
 
 
-def plan(interval):
-    return IncrementalFetchPlan(
-        symbol="EUR/USD", interval=interval,
-        status="INCREMENTAL_FETCH_REQUIRED",
-        request={"symbol": "EUR/USD", "interval": interval},
-        last_native_open_label=None,
-        latest_expected_closed_label="2026-11-12",
-        calendar_slots_behind=1, overlap_bar_count=2,
-        provider_requests_planned=1,
-    )
+def plan(interval, previous):
+    return plan_native_fetch(interval=interval, previous=previous,
+                             now_utc=datetime(2026, 11, 12, 20, 3, tzinfo=timezone.utc))
 
 
 def classify(interval="4h", changed=None, labels=None, error=REVISION):
@@ -348,7 +342,7 @@ class NativeForensicWitnessTests(TestCase):
             +batch.closed_bars[1:])
         with self.assertRaisesRegex(ValueError, REVISION):
             validate_incremental_source(
-                fresh, previous=state.last_manifest, plan=plan("4h"))
+                fresh, previous=state.last_manifest, plan=plan("4h", state.last_manifest))
 
     def test_30_source_wiring_rethrows_quarantine_without_writes(self):
         source = Path("tools/run_mfx_native_htf_incremental_commit.py").read_text()
