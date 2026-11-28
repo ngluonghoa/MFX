@@ -30,3 +30,8 @@ CI because its former four-job assumption ignored the deliberate fifth skipped j
 Use the exact CI workflow path, exact five names and expected conclusions, run and SHA
 identity and latest exact publisher pointer. It remains read-only and does not replace
 CEP-002's independent native Check Run verification. Two regression methods.
+
+Initial PR CI 46181526307 ran all 48 A03 control tests successfully in both matrices,
+but the old exact 47-test inventory gate rejected the new regression. Raise the pinned
+inventory to 48, retain all 17 mutation sentinels and the fail-closed control test count.
+No test or gate removed; require fresh full CI on the corrected SHA.

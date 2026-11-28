@@ -1758,8 +1758,8 @@
     {
       "path": "tools/run_a03_mutation_sentinels.py",
       "change": "added",
-      "expected_current_sha": "c98a1a9668d7a0369e439952179991a87b7c5b9a",
-      "reason": "A03/P0.2 cloud ephemeral 17-mutation fail-closed sentinel runner and measured receipt; red QA 42506501239 name-validator fix C03B to C05, no mutation injection yet; baseline A03 control suite expanded 29 to 36 methods; mutation baseline suite 36 to 47 including 11 tests"
+      "expected_current_sha": "2adda409306a30fd9dd7eb1c4a903333b6de8c26",
+      "reason": "A03/P0.2 cloud ephemeral 17-mutation fail-closed sentinel runner and measured receipt; red QA 42506501239 name-validator fix C03B to C05, no mutation injection yet; baseline A03 control suite expanded 29 to 36 methods; mutation baseline suite 36 to 47 including 11 tests Unified CI exact A03 control inventory +1; all sentinel gates preserved."
     },
     {
       "path": "tools/run_a04_canary_git_drill.py",
@@ -4518,8 +4518,8 @@
     {
       "path": "docs/MFX_UNIFIED_CI_STANDARD.md",
       "change": "added",
-      "expected_current_sha": "094b3a9ee93a8482470628cfc87136b1a2fb63e0",
-      "reason": "Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Unified CI P0.37 exact five-job diagnosis correction; no source authority."
+      "expected_current_sha": "71890c088179c6267cf4f6a773775d23608f97b9",
+      "reason": "Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Unified CI P0.37 exact five-job diagnosis correction; no source authority. Unified CI exact A03 control inventory +1; all sentinel gates preserved."
     }
   ]
 }
