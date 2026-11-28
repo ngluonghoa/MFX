@@ -768,8 +768,8 @@
     {
       "path": "mfx_cache/native_htf_archive.py",
       "change": "added",
-      "expected_current_sha": "7e9762e399ef8c5c896ad6ad75bfdd31b8edba2c",
-      "reason": "A04/P0.61 explicit source-native EUR/USD H4 UTC 4-hour grid at provider parse and all archived bars, with real 119/119 H4 Drive labels independently confirmed on-grid. First PR CI exposed preexisting synthetic H4 hourly/offgrid fixtures and P061 error wrapped by old P054 exception; corrected to preserve P061 and to generate valid 4h slots or expect early source rejection. 16 new hermetic tests cover due H4/D1 write paths, quota/revision/atomic prevalidation/orphan, no native writer live activation. Cloud-only GitHub+Drive, original 102 Forex blobs unchanged."
+      "expected_current_sha": "fae90a1cae321c875643e0d1543d4378bcc06622",
+      "reason": "A04/P0.61 explicit source-native EUR/USD H4 UTC 4-hour grid at provider parse and all archived bars, with real 119/119 H4 Drive labels independently confirmed on-grid. First PR CI exposed preexisting synthetic H4 hourly/offgrid fixtures and P061 error wrapped by old P054 exception; corrected to preserve P061 and to generate valid 4h slots or expect early source rejection. 16 new hermetic tests cover due H4/D1 write paths, quota/revision/atomic prevalidation/orphan, no native writer live activation. Cloud-only GitHub+Drive, original 102 Forex blobs unchanged. P297 scoped native cache identity and causal validation; synthetic tests only; no source authority or schedule changes."
     },
     {
       "path": "mfx_cache/native_htf_incremental.py",
@@ -1350,8 +1350,8 @@
     {
       "path": "tests/test_a04_p54_native_htf_archive.py",
       "change": "added",
-      "expected_current_sha": "b25f76b02b6216613565ca84789f67526da8fa84",
-      "reason": "A04/P0.61 explicit source-native EUR/USD H4 UTC 4-hour grid at provider parse and all archived bars, with real 119/119 H4 Drive labels independently confirmed on-grid. First PR CI exposed preexisting synthetic H4 hourly/offgrid fixtures and P061 error wrapped by old P054 exception; corrected to preserve P061 and to generate valid 4h slots or expect early source rejection. 16 new hermetic tests cover due H4/D1 write paths, quota/revision/atomic prevalidation/orphan, no native writer live activation. Cloud-only GitHub+Drive, original 102 Forex blobs unchanged."
+      "expected_current_sha": "363e9d123d683c3218fdbaf009105029ade4dc1d",
+      "reason": "A04/P0.61 explicit source-native EUR/USD H4 UTC 4-hour grid at provider parse and all archived bars, with real 119/119 H4 Drive labels independently confirmed on-grid. First PR CI exposed preexisting synthetic H4 hourly/offgrid fixtures and P061 error wrapped by old P054 exception; corrected to preserve P061 and to generate valid 4h slots or expect early source rejection. 16 new hermetic tests cover due H4/D1 write paths, quota/revision/atomic prevalidation/orphan, no native writer live activation. Cloud-only GitHub+Drive, original 102 Forex blobs unchanged. P297 scoped native cache identity and causal validation; synthetic tests only; no source authority or schedule changes."
     },
     {
       "path": "tests/test_a04_p55_native_htf_drive.py",
@@ -2028,8 +2028,8 @@
     {
       "path": "tests/test_a04_p74_native_v2_handoff.py",
       "change": "added",
-      "expected_current_sha": "78ed30ab52e0e596d1429985389ea8911d0759e2",
-      "reason": "A04/P0.74 fifteen hermetic negative tests for V1 SHA/name, wrong pair/TF, orphan/unequal pair counts, <=256 boundary, clock, proposal tamper, no live adapter, unchanged native writer; no real Drive or Twelve Data."
+      "expected_current_sha": "33e74317b48c85297f9ecc8158c6e54f3f942aba",
+      "reason": "A04/P0.74 fifteen hermetic negative tests for V1 SHA/name, wrong pair/TF, orphan/unequal pair counts, <=256 boundary, clock, proposal tamper, no live adapter, unchanged native writer; no real Drive or Twelve Data.; P297 rejects invalid manifest labels before filename construction"
     },
     {
       "path": "docs/MFX_A04_P74_NATIVE_V2_SHARD_DESIGN.md",
@@ -4520,6 +4520,12 @@
       "change": "added",
       "expected_current_sha": "71890c088179c6267cf4f6a773775d23608f97b9",
       "reason": "Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Unified CI P0.37 exact five-job diagnosis correction; no source authority. Unified CI exact A03 control inventory +1; all sentinel gates preserved."
+    },
+    {
+      "path": "docs/MFX_P297_NATIVE_MANIFEST_LABEL_IDENTITY.md",
+      "change": "added",
+      "expected_current_sha": "6c4fb20b94b2722319de29015c7061a3e9ef477a",
+      "reason": "P297 scoped native cache identity and causal validation; synthetic tests only; no source authority or schedule changes."
     }
   ]
 }

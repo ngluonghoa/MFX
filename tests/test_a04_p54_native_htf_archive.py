@@ -253,6 +253,42 @@ class P054NativeHTFArchiveTests(unittest.TestCase):
             p.manifest,symbol="EUR/USD",interval="4h",
             zone="Australia/Sydney")
 
+    def test_p297_manifest_only_h4_grid_and_canonical_last_label(self) -> None:
+        p = plan_native_sealed(make_batch(), previous=None)
+        assert p is not None
+        for label, stamp in (("2026-11-10 4:00:00", "T0400UTC"),
+                             ("2026-11-10 05:00:00", "T0500UTC"),
+                             ("2026-11-10 04:01:00", "T0401UTC")):
+            m = copy.deepcopy(p.manifest)
+            m["last_native_open_label"] = label
+            m["recent_native_bar_index"][-1]["label"] = label
+            m["chunk_name"] = m["chunk_name"].replace("T0400UTC", stamp)
+            with self.subTest(label=label), self.assertRaisesRegex(
+                    ValueError, "INVALID_MANIFEST_LAST_LABEL"):
+                check_native_manifest(m, symbol="EUR/USD", interval="4h",
+                                      zone="Australia/Sydney")
+
+    def test_p297_manifest_only_h4_prior_index_off_grid(self) -> None:
+        p = plan_native_sealed(make_batch(), previous=None)
+        assert p is not None
+        m = copy.deepcopy(p.manifest)
+        m["recent_native_bar_index"][0]["label"] = "2026-11-10 01:00:00"
+        with self.assertRaisesRegex(ValueError, "RECENT_INDEX_ORDER_OR_LAST_LABEL"):
+            check_native_manifest(m, symbol="EUR/USD", interval="4h",
+                                  zone="Australia/Sydney")
+
+    def test_p297_manifest_only_d1_alias_and_valid_canonical(self) -> None:
+        p = plan_native_sealed(make_batch("1day"), previous=None)
+        assert p is not None
+        check_native_manifest(p.manifest, symbol="EUR/USD", interval="1day",
+                              zone="Australia/Sydney")
+        m = copy.deepcopy(p.manifest)
+        m["last_native_open_label"] = "20261109"
+        m["recent_native_bar_index"][-1]["label"] = "20261109"
+        with self.assertRaisesRegex(ValueError, "INVALID_MANIFEST_LAST_LABEL"):
+            check_native_manifest(m, symbol="EUR/USD", interval="1day",
+                                  zone="Australia/Sydney")
+
     def test_29_no_http_or_drive_in_native_archive_module(self) -> None:
         s=Path("mfx_cache/native_htf_archive.py").read_text(
             encoding="utf-8")

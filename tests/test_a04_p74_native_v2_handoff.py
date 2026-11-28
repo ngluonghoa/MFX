@@ -163,15 +163,11 @@ class P074NativeV2OfflineTests(TestCase):
         tail=copy.deepcopy(s.last_manifest)
         tail["last_native_open_label"]="2026-11-11 09:00:00"
         tail["recent_native_bar_index"][-1]["label"]="2026-11-11 09:00:00"
-        from mfx_cache.native_htf_archive import _name
-        # Keep the earlier filename/Chunk-reference guard internally
-        # consistent so this negative fixture reaches the H4 UTC grid gate.
-        tail["chunk_name"]=_name("chunk","EUR/USD","4h",
-                                 tail["last_native_open_label"],tail["chunk_sha256"])
-        name=_name("manifest","EUR/USD","4h",
-                   tail["last_native_open_label"],digest(tail))
-        bad=replace(s,last_manifest=tail,latest_manifest_name=name)
-        with self.assertRaisesRegex(ValueError,"NOT_UTC_FOUR_HOUR_GRID"):
+        # P297 rejects the malformed label before filename generation.
+        # Keep the original names: manifest validation must reject the label
+        # before checking the chunk reference or the V2 proposal identity.
+        bad=replace(s,last_manifest=tail)
+        with self.assertRaisesRegex(ValueError,"P054_INVALID_MANIFEST_LAST_LABEL"):
             propose_native_v2_shard_handoff(
                 bad,symbol="EUR/USD",interval="4h",
                 expected_v1_manifest_sha256=digest(tail))
