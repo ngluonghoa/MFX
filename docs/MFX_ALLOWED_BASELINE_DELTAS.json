@@ -786,8 +786,8 @@
     {
       "path": "mfx_cache/v2_batch_commit.py",
       "change": "added",
-      "expected_current_sha": "a6f930ca5fe81db6ebde265bd090c37708015c5f",
-      "reason": "A04/P0.46-B1 Cloud-only hourly MID/UTC exact-12-closed-M5 batch writer; derives M15/M30/H1 from P046-A, durable chunk→manifest parent hashes/readback/orphan recovery, 38 fake-Drive negative tests, dual activation flags. No old frozen Forex source; no source-owner numeric signal approval, actual vendor/Drive raw cache write, broker or live release; #76/#78 Stage B2 and #27 vendor tier rights still pending. CI exposed lost referenced chunk causing raw KeyError; now fail-closed typed ValueError for missing immutable payload, no signal promotion. After all 38 fake Drive regression tests passed, strict mypy required explicit optional plan annotation across orphan recovery and new batch branch; no behavior change."
+      "expected_current_sha": "b0ffe14cae315ae554fb469eee15d8cdb7a35fc8",
+      "reason": "A04/P0.46-B1 Cloud-only hourly MID/UTC exact-12-closed-M5 batch writer; derives M15/M30/H1 from P046-A, durable chunk→manifest parent hashes/readback/orphan recovery, 38 fake-Drive negative tests, dual activation flags. No old frozen Forex source; no source-owner numeric signal approval, actual vendor/Drive raw cache write, broker or live release; #76/#78 Stage B2 and #27 vendor tier rights still pending. CI exposed lost referenced chunk causing raw KeyError; now fail-closed typed ValueError for missing immutable payload, no signal promotion. After all 38 fake Drive regression tests passed, strict mypy required explicit optional plan annotation across orphan recovery and new batch branch; no behavior change. P295 predecessor continuity consistency."
     },
     {
       "path": "mfx_cache/v2_engine.py",
@@ -798,8 +798,8 @@
     {
       "path": "mfx_cache/v2_warm_promotion.py",
       "change": "added",
-      "expected_current_sha": "795161b5e172ad68a0d01682964948a8b8668b0a",
-      "reason": "A04/P0.46-B2 additive WARM UTC day packed read optimization with original B1 manifest+chunk full SHA chain verification, source replay and failure detection, 32 fake Drive tests, triple-gated manual private Drive Cloud adapter. No deletion, cache cost/latency not measured, no real vendor provider/Drive quote writes or source numeric signals; original Forex 1:1 immutable, #27 legal provider rights and #45 original source numeric owner gate remain blocked. Hosted CI all 32 fake Drive tests PASS but strict mypy required explicit typed day_value narrowing from JSON before return; no schema or data behavior loosened. P046-B2 adds 34 cases including preexisting and racing uncommitted B1 raw chunk guards before/after WARM write. Parent originals never deleted; no real Drive writes or licensed raw-quote activation claimed."
+      "expected_current_sha": "440e27f014eeb22e0330c767b40f11c71c7737c4",
+      "reason": "A04/P0.46-B2 additive WARM UTC day packed read optimization with original B1 manifest+chunk full SHA chain verification, source replay and failure detection, 32 fake Drive tests, triple-gated manual private Drive Cloud adapter. No deletion, cache cost/latency not measured, no real vendor provider/Drive quote writes or source numeric signals; original Forex 1:1 immutable, #27 legal provider rights and #45 original source numeric owner gate remain blocked. Hosted CI all 32 fake Drive tests PASS but strict mypy required explicit typed day_value narrowing from JSON before return; no schema or data behavior loosened. P046-B2 adds 34 cases including preexisting and racing uncommitted B1 raw chunk guards before/after WARM write. Parent originals never deleted; no real Drive writes or licensed raw-quote activation claimed. P295 predecessor continuity consistency."
     },
     {
       "path": "mfx_cache/v3_hot_overlay.py",
@@ -816,8 +816,8 @@
     {
       "path": "mfx_cache/v3_sealed_index.py",
       "change": "added",
-      "expected_current_sha": "c8ad1d7b78d6148088be0b1cca85232589996edf",
-      "reason": "A04/P0.46-B3-B Cloud-only staging: bounded SHA-linked immutable B1 hour manifest/chunk lookup and source HOT research cross-check, mutable sealed index with root bootstrap then only one-child increments and readback, two explicitly gated manual GH service-account workflows and genuine (when GH creds supplied) SYNTHETIC-NO-VENDOR Drive two-write same-file test in verified MFX private staging folder. 48 fake-Drive adverse tests. No original Forex source changes, no actual provider/Drive live price cache, legal owner numeric signal approval, broker or measured market SLA. Real GH service-account staging run still UNVERIFIED. P293 B3B root creation and current update clock integrity."
+      "expected_current_sha": "38249a04b1012586564430374b5c05bde21ceb3d",
+      "reason": "A04/P0.46-B3-B Cloud-only staging: bounded SHA-linked immutable B1 hour manifest/chunk lookup and source HOT research cross-check, mutable sealed index with root bootstrap then only one-child increments and readback, two explicitly gated manual GH service-account workflows and genuine (when GH creds supplied) SYNTHETIC-NO-VENDOR Drive two-write same-file test in verified MFX private staging folder. 48 fake-Drive adverse tests. No original Forex source changes, no actual provider/Drive live price cache, legal owner numeric signal approval, broker or measured market SLA. Real GH service-account staging run still UNVERIFIED. P293 B3B root creation and current update clock integrity. P295 predecessor continuity consistency."
     },
     {
       "path": "mfx_cache/v3_synthetic_drive_stage.py",
@@ -1302,8 +1302,8 @@
     {
       "path": "tests/test_a04_p46_b3b_index_and_staging.py",
       "change": "added",
-      "expected_current_sha": "33fd22d5d958f44d7089ec3cb64bc2839cb5c59e",
-      "reason": "A04/P0.46-B3-B Cloud-only staging: bounded SHA-linked immutable B1 hour manifest/chunk lookup and source HOT research cross-check, mutable sealed index with root bootstrap then only one-child increments and readback, two explicitly gated manual GH service-account workflows and genuine (when GH creds supplied) SYNTHETIC-NO-VENDOR Drive two-write same-file test in verified MFX private staging folder. 48 fake-Drive adverse tests. No original Forex source changes, no actual provider/Drive live price cache, legal owner numeric signal approval, broker or measured market SLA. Real GH service-account staging run still UNVERIFIED. P293 B3B root creation and current update clock integrity."
+      "expected_current_sha": "68385bcc1cfc7413be4f69ddbf51be5985c9e759",
+      "reason": "A04/P0.46-B3-B Cloud-only staging: bounded SHA-linked immutable B1 hour manifest/chunk lookup and source HOT research cross-check, mutable sealed index with root bootstrap then only one-child increments and readback, two explicitly gated manual GH service-account workflows and genuine (when GH creds supplied) SYNTHETIC-NO-VENDOR Drive two-write same-file test in verified MFX private staging folder. 48 fake-Drive adverse tests. No original Forex source changes, no actual provider/Drive live price cache, legal owner numeric signal approval, broker or measured market SLA. Real GH service-account staging run still UNVERIFIED. P293 B3B root creation and current update clock integrity. P295 predecessor continuity consistency."
     },
     {
       "path": "tests/test_a04_p46_cache_v2_engine.py",
@@ -4502,6 +4502,12 @@
       "change": "added",
       "expected_current_sha": "3da1296479d3abd27d89fbeb874129a69f16784c",
       "reason": "P294 canonical M5 regression documentation."
+    },
+    {
+      "path": "docs/MFX_P295_MANIFEST_PREDECESSOR_CONTINUITY.md",
+      "change": "added",
+      "expected_current_sha": "e8417b79f6de610961241cd80289de795b074c6a",
+      "reason": "P295 predecessor continuity evidence."
     }
   ]
 }

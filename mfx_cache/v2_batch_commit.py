@@ -120,6 +120,24 @@ def _validate_manifest(name: str, m: dict[str, Any]) -> str:
     return hour
 
 
+def _validate_manifest_gap(m: dict[str, Any], prior_hour: str | None) -> None:
+    """Verify continuity claims using the observed predecessor, not a self-seal."""
+    gap = 0
+    if prior_hour is not None:
+        delta = datetime.fromisoformat(m["hour_utc"]) - datetime.fromisoformat(prior_hour)
+        if delta <= timedelta(0) or delta % HOUR != timedelta(0):
+            raise ValueError("P046_B1_MANIFEST_CONTINUITY_MISMATCH")
+        gap = delta // HOUR - 1
+    status = (
+        "BOOTSTRAP_HISTORY_UNVERIFIED" if prior_hour is None else
+        "MISSING_PRIOR_HOURS_UNVERIFIED" if gap else
+        "CONTIGUOUS_WITH_PRIOR_BATCH"
+    )
+    if (m["gap_prior_hours_unverified"] != gap
+            or m["continuity_status"] != status):
+        raise ValueError("P046_B1_MANIFEST_CONTINUITY_MISMATCH")
+
+
 def _validate_chunk(name: str, c: dict[str, Any]) -> str:
     hour = _check_record("chunk", name, c)
     if (set(c) != {
@@ -163,6 +181,7 @@ def _last_manifest(
     elif (latest["parent_manifest_sha256"] is not None
           or latest["total_batches"] != 1):
         raise ValueError("P046_B1_INVALID_ROOT_MANIFEST")
+    _validate_manifest_gap(latest, parent["hour_utc"] if len(sorted_names) >= 2 else None)
     # Never trust a manifest whose referenced immutable raw+derived
     # chunk has been lost, mutated, or detached from the parent link.
     referenced = latest["chunk_name"]

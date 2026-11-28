@@ -13,6 +13,7 @@ from typing import Any
 from mfx_cache.td_m5_codec import ClosedM5Bar, PROVIDER, SYMBOL, digest
 from mfx_cache.v2_batch_commit import (
     CHUNK_PREFIX, PrivateObjectStore, _validate_chunk, _validate_manifest,
+    _validate_manifest_gap,
 )
 from mfx_cache.v2_engine import derive_intraday, validate_m5
 
@@ -114,6 +115,7 @@ def _all_verified_source(
                 (digest(prior) if prior is not None else None)
                 or m["total_batches"] != len(observed) + 1):
             raise ValueError("P046_B2_BROKEN_FULL_SOURCE_MANIFEST_CHAIN")
+        _validate_manifest_gap(m, prior_hour)
         c = store.read("chunk", m["chunk_name"])
         _validate_chunk(m["chunk_name"], c)
         if (digest(c) != m["chunk_sha256"]

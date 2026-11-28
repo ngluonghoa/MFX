@@ -10,7 +10,8 @@ import unittest
 from unittest.mock import patch
 
 from mfx_cache.td_m5_codec import ClosedM5Bar, digest
-from mfx_cache.v2_batch_commit import _make_plan
+from mfx_cache.v2_batch_commit import _make_plan, _last_manifest, _name
+from mfx_cache.v2_warm_promotion import _all_verified_source
 from mfx_cache.v3_hot_overlay import plan_hot
 from mfx_cache.v3_sealed_index import (
     INDEX_NAME, _new_index, _read_index_source, _source, _hour,
@@ -546,6 +547,47 @@ class P046B3BTests(unittest.TestCase):
         assert port.state is not None
         self.assertEqual(port.state["source_continuity_status"],
                          "MISSING_PRIOR_HOURS_UNVERIFIED")
+
+    def test_p295_self_sealed_gap_lie_denied_by_all_chain_readers(self)->None:
+        source=FakeB1()
+        source.append(0)
+        source.append(2)
+        name=source.list_names("manifest")[-1]
+        m=source.obj["manifest"].pop(name)
+        m["gap_prior_hours_unverified"]=0
+        m["continuity_status"]="CONTIGUOUS_WITH_PRIOR_BATCH"
+        source.obj["manifest"][_name("manifest",m["hour_utc"],digest(m))]=m
+        for action in (
+            lambda: _last_manifest(source),
+            lambda: _all_verified_source(source,now_utc=NOW),
+            lambda: reconcile_sealed_index(source,FakeIndex(),now_utc=NOW),
+        ):
+            with self.assertRaisesRegex(ValueError,"MANIFEST_CONTINUITY_MISMATCH"):
+                action()
+
+    def test_p295_incremental_index_rejects_false_gap_count(self)->None:
+        source=FakeB1()
+        source.append(0)
+        pointer=FakeIndex()
+        reconcile_sealed_index(source,pointer,now_utc=NOW)
+        source.append(2)
+        name=source.list_names("manifest")[-1]
+        m=source.obj["manifest"].pop(name)
+        m["gap_prior_hours_unverified"]=2
+        source.obj["manifest"][_name("manifest",m["hour_utc"],digest(m))]=m
+        with self.assertRaisesRegex(ValueError,"MANIFEST_CONTINUITY_MISMATCH"):
+            reconcile_sealed_index(source,pointer,now_utc=NOW)
+        self.assertEqual(pointer.updates,0)
+
+    def test_p295_root_cannot_claim_prior_continuity(self)->None:
+        source=FakeB1()
+        source.append(0)
+        name=source.list_names("manifest")[0]
+        m=source.obj["manifest"].pop(name)
+        m["continuity_status"]="CONTIGUOUS_WITH_PRIOR_BATCH"
+        source.obj["manifest"][_name("manifest",m["hour_utc"],digest(m))]=m
+        with self.assertRaisesRegex(ValueError,"MANIFEST_CONTINUITY_MISMATCH"):
+            _last_manifest(source)
 
     def test_46_synthetic_staging_folder_is_mfx_own_staging(self)->None:
         from tools.run_a04_p46_b3b_cloud_synthetic_probe import (

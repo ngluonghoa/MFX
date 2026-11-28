@@ -19,6 +19,7 @@ from mfx_cache.td_m5_codec import (
 )
 from mfx_cache.v2_batch_commit import (
     MANIFEST_PREFIX, PrivateObjectStore, _validate_manifest, _validate_chunk,
+    _validate_manifest_gap,
 )
 from mfx_cache.v2_engine import derive_intraday, validate_m5
 from mfx_cache.v3_hot_overlay import validate_hot
@@ -236,6 +237,7 @@ def _new_index(
                 or manifest["total_batches"] !=
                 prior["source_total_batches"] + 1):
             raise ValueError("P046_B3B_INDEX_FORK_OR_SOURCE_SKIP")
+        _validate_manifest_gap(manifest, prior["source_hour_utc"])
     index: dict[str, Any] = {
         "schema": VERSION, "provider": PROVIDER, "symbol": SYMBOL,
         "side": "MID", "timezone": "UTC", "interval": "M5",
@@ -294,6 +296,7 @@ def reconcile_sealed_index(
                     or (previous is not None and
                         m["hour_utc"] <= previous["hour_utc"])):
                 raise ValueError("P046_B3B_BOOTSTRAP_B1_CHAIN_BROKEN")
+            _validate_manifest_gap(m, previous["hour_utc"] if previous else None)
             previous = m
         latest_name = names[-1]
         manifest, chunk = _source(source,latest_name,now_utc=now_utc)
