@@ -327,10 +327,13 @@ def plan_fresh_epoch_seal(
 
 def commit_fresh_epoch(
     store: Any, *, batch:NativeFXBatch, origin_v1_sha:str,
-    now_utc:datetime,
+    now_utc:datetime, expected_state:FreshEpochState | None = None,
 ) -> dict[str,Any]:
     """Append only exact root/tail after a NEW verified provider fetch."""
     before=audit_fresh_epoch(store,origin_v1_sha=origin_v1_sha)
+    if expected_state is not None and (
+            type(expected_state) is not FreshEpochState or before != expected_state):
+        raise ValueError("P306_OWNER_EPOCH_COMMIT_PREDECESSOR_CHANGED")
     candidate=plan_fresh_epoch_seal(
         batch,state=before,origin_v1_sha=origin_v1_sha,now_utc=now_utc)
     if candidate is None:

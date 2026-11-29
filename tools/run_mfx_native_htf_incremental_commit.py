@@ -748,7 +748,8 @@ def main() -> None:
                     for _,batch,store,archive in prepared]
         d1_receipt = (epoch_commit(
             fresh_d1_store,batch=new_epoch_d1_batch,
-            origin_v1_sha=fresh_d1_origin,now_utc=now)
+            origin_v1_sha=fresh_d1_origin,now_utc=now,
+            expected_state=fresh_d1_state)
             if new_epoch_d1_batch is not None else {
                 "status":"D1_EPOCH_NOT_DUE",
                 "new_bars":0,"drive_objects_created_max":0})
