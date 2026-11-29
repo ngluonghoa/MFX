@@ -270,3 +270,15 @@ class OwnerFreshD1EpochTests(TestCase):
         for bucket in ("chunk","manifest"):
             self.assertTrue(all(name.startswith(PREFIX)
                                 for name in store.files[bucket]))
+
+    def test_p306_legacy_epoch_preflight_state_binding(self):
+        store=MemoryEpochStore()
+        expected=audit_fresh_epoch(store,origin_v1_sha=original_sha())
+        commit_fresh_epoch(store,batch=fresh(),origin_v1_sha=original_sha(),
+                           now_utc=NOW,expected_state=expected)
+        original=deepcopy(store.files)
+        with self.assertRaisesRegex(ValueError,"P306_OWNER_EPOCH_COMMIT_PREDECESSOR_CHANGED"):
+            commit_fresh_epoch(store,batch=fresh(),origin_v1_sha=original_sha(),
+                               now_utc=NOW,expected_state=expected)
+        self.assertEqual(store.files,original)
+        self.assertEqual(store.puts,2)

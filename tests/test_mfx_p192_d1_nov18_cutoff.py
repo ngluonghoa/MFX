@@ -185,3 +185,24 @@ class P192OwnerD1Nov18EpochTests(TestCase):
                 store,batch=source(include19=True),
                 origin_v1_sha=original_sha(),now_utc=AFTER)
         self.assertEqual(store.puts,0)
+
+    def test_p306_preflight_state_cannot_be_silently_rebased(self):
+        store,expected=new_store()
+        commit_fresh_epoch(store,batch=source(),origin_v1_sha=original_sha(),
+                           now_utc=AFTER,expected_state=expected)
+        original=deepcopy(store.files)
+        with self.assertRaisesRegex(ValueError,"P306_OWNER_EPOCH_COMMIT_PREDECESSOR_CHANGED"):
+            commit_fresh_epoch(store,batch=source(include19=True),
+                origin_v1_sha=original_sha(),now_utc=NEXT,expected_state=expected)
+        self.assertEqual(store.files,original)
+        self.assertEqual(store.puts,2)
+
+    def test_p306_stale_noop_rejects_new_orphan(self):
+        store,_=new_store()
+        commit_fresh_epoch(store,batch=source(),origin_v1_sha=original_sha(),now_utc=AFTER)
+        expected=audit_fresh_epoch(store,origin_v1_sha=original_sha())
+        store.files["chunk"][PREFIX+"chunk_20261119_"+"a"*64+".json"]={}
+        with self.assertRaisesRegex(ValueError,"P306_OWNER_EPOCH_COMMIT_PREDECESSOR_CHANGED"):
+            commit_fresh_epoch(store,batch=source(),origin_v1_sha=original_sha(),
+                               now_utc=NEXT,expected_state=expected)
+        self.assertEqual(store.puts,2)
