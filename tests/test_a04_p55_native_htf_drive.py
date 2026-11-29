@@ -553,6 +553,49 @@ class P055NativeHTFDriveTests(unittest.TestCase):
             self.assertIn("incompleteSearch", get.call_args_list[0].kwargs["params"]["fields"])
             self.assertEqual(get.call_args_list[1].kwargs["params"]["pageToken"], "p1")
 
+    def test_p301_manual_writer_rechecks_both_preflights_before_commit(self) -> None:
+        target = "tools.run_mfx_native_htf_drive_commit"
+        h = audit_native_archive(self.store(), symbol="EUR/USD", interval="4h")
+        d = audit_native_archive(self.store("1day"), symbol="EUR/USD", interval="1day")
+        changed = replace(d, chunk_count=1, uncommitted_chunk_names=("racing_chunk",))
+        with patch.dict(os.environ, {
+            "MFX_REAL_CACHE_ENABLED": "true",
+            "MFX_V2_BATCH_CACHE_ACCEPTED": "true",
+            "MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED": "true",
+        }), patch(target+"._settings", return_value=("FAKE", {}, 400)), patch(
+            target+"._usage", side_effect=[(1, 400), (2, 400)]), patch(
+            target+"._probe_one", side_effect=[native(), native("1day")]), patch(
+            target+"._session", return_value=self.fake), patch(
+            target+".audit_native_archive", side_effect=[h, d, h, changed]), patch(
+            target+".commit_native_batch") as commit:
+            with self.assertRaisesRegex(ValueError, "P301_MANUAL_NATIVE_PREFLIGHT_CHANGED"):
+                main()
+            commit.assert_not_called()
+        self.assertEqual(self.fake.writes, 0)
+
+    def test_p301_manual_writer_passes_each_exact_preflight(self) -> None:
+        target = "tools.run_mfx_native_htf_drive_commit"
+        h = audit_native_archive(self.store(), symbol="EUR/USD", interval="4h")
+        d = audit_native_archive(self.store("1day"), symbol="EUR/USD", interval="1day")
+        seen = []
+        def bound(store, batch, *, expected_state):
+            self.assertEqual(expected_state, h if batch.interval == "4h" else d)
+            seen.append(batch.interval)
+            return commit_native_batch(store, batch, expected_state=expected_state)
+        with patch.dict(os.environ, {
+            "MFX_REAL_CACHE_ENABLED": "true",
+            "MFX_V2_BATCH_CACHE_ACCEPTED": "true",
+            "MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED": "true",
+        }), patch(target+"._settings", return_value=("FAKE", {}, 400)), patch(
+            target+"._usage", side_effect=[(1, 400), (2, 400)]), patch(
+            target+"._probe_one", side_effect=[native(), native("1day")]), patch(
+            target+"._session", return_value=self.fake), patch(
+            target+".commit_native_batch", side_effect=bound):
+            with redirect_stdout(StringIO()):
+                main()
+        self.assertEqual(seen, ["4h", "1day"])
+        self.assertEqual(self.fake.writes, 4)
+
 
 if __name__=="__main__":
     unittest.main()
