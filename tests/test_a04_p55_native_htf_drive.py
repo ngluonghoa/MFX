@@ -653,5 +653,21 @@ class P055NativeHTFDriveTests(unittest.TestCase):
         self.assertEqual(self.fake.writes, 0)
 
 
+    def test_p317_existing_same_name_typed_json_drift_is_rejected(self) -> None:
+        name = "MFX_TD_EURUSD_H4_NATIVE_V1_chunk_exact.json"
+        self.fake.create(CHUNK_FOLDER, name, {"may_trade": 0, "orders": False})
+        with self.assertRaisesRegex(ValueError, "P055_NATIVE_EXISTING_OBJECT_MUTATED"):
+            self.store().put_if_absent("chunk", name, {"may_trade": False, "orders": 0})
+        self.assertEqual(self.fake.writes, 1)
+
+    def test_p317_fresh_create_typed_readback_drift_is_rejected(self) -> None:
+        name = "MFX_TD_EURUSD_H4_NATIVE_V1_chunk_exact.json"
+        with patch("tools.mfx_native_htf_drive_seal._drive_get",
+                   return_value={"may_trade": 0, "orders": False}):
+            with self.assertRaisesRegex(ValueError, "P055_NATIVE_NEW_OBJECT_READBACK_MISMATCH"):
+                self.store().put_if_absent("chunk", name, {"may_trade": False, "orders": 0})
+        self.assertEqual(self.fake.writes, 1)
+
+
 if __name__=="__main__":
     unittest.main()
