@@ -4482,8 +4482,8 @@
     {
       "path": "docs/MFX_CEP_002_BATCH_CONTROLLER.md",
       "change": "added",
-      "expected_current_sha": "8324d38d0f9eead1e0bd56a4d8f960004d7d2e05",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority."
+      "expected_current_sha": "13d86cdcc0ffd0d08bf08c09d33885447b19325a",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority. Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
     },
     {
       "path": "docs/MFX_P292_P046_POLL_CLOCK.md",
@@ -4562,6 +4562,66 @@
       "change": "added",
       "expected_current_sha": "2fdd94aa21cc303cda87c8ae66d4dcf955c189b2",
       "reason": "P306+ reviewed H3 expected matrix from exact source delta; mandatory independent CI exact regeneration comparison; no automatic rebaseline or domain disposition approval."
+    },
+    {
+      "path": "tools/mfx_writer_controller.py",
+      "change": "added",
+      "expected_current_sha": "b02f3daa97a3d3e29cea018c2bc8859dc2b0ebdc",
+      "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
+    },
+    {
+      "path": "tools/mfx_writer_gitref.py",
+      "change": "added",
+      "expected_current_sha": "427516b8ce5d6b194f9d0d93e23ef3940cc9122a",
+      "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
+    },
+    {
+      "path": "tools/mfx_writer_github_api.py",
+      "change": "added",
+      "expected_current_sha": "e5b491f4c98c34c95419200cb539d5ce1583b119",
+      "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
+    },
+    {
+      "path": "tools/mfx_writer_bound_gateway.py",
+      "change": "added",
+      "expected_current_sha": "f5caeeb0e7bd2e76a35a857e8cd67c158a33a77f",
+      "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
+    },
+    {
+      "path": "tools/mfx_writer_admission.py",
+      "change": "added",
+      "expected_current_sha": "61bcbe4dc69e6daa78e90f5d366f617411210e47",
+      "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
+    },
+    {
+      "path": "tools/mfx_writer_gateway.py",
+      "change": "added",
+      "expected_current_sha": "0edb0060d1bf68ca839e63189548f959e0cc9516",
+      "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
+    },
+    {
+      "path": "tests/test_mfx_writer_bound_gateway.py",
+      "change": "added",
+      "expected_current_sha": "496239f4a139ac22ef2aaa915ee4097c68865f9c",
+      "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
+    },
+    {
+      "path": "tests/test_mfx_writer_controller.py",
+      "change": "added",
+      "expected_current_sha": "86084a7789ef3f827d9092054254d747e7b47856",
+      "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
+    },
+    {
+      "path": "tests/test_mfx_writer_gateway.py",
+      "change": "added",
+      "expected_current_sha": "d593aa55a053ff5cbb1f19c96c8a6421c0fb622f",
+      "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
+    },
+    {
+      "path": "docs/MFX_SINGLE_WRITER_HANDOVER.md",
+      "change": "added",
+      "expected_current_sha": "e357be8e495cd6b5042844b73366cd44864232e7",
+      "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
     }
   ]
 }
