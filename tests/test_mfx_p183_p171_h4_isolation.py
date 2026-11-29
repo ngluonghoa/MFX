@@ -11,7 +11,7 @@ from unittest.mock import patch
 from mfx_cache.native_d1_fresh_epoch import audit_fresh_epoch, plan_fresh_epoch_seal
 from mfx_cache.p180_d1_overlap_diagnosis import diagnose_p171_overlap_source
 from mfx_cache.p183_p171_changed_sha_h4_isolation import eligible_for_h4_only,VERSION
-from tools.mfx_native_htf_drive_seal import NativeCommitReceipt
+from test_a04_p59_native_incremental import exact_native_receipt
 from tools.run_mfx_native_htf_incremental_commit import main
 from test_mfx_p168_independent_h4_d1_hold_cache import (
     D1_LABELS,FakeStore,FakeReadThrough,batch,state,envelope,
@@ -110,12 +110,7 @@ class P183H4IsolatedOnP171ChangedD1(TestCase):
         def commit(store,b,*,expected_state):
             self.assertEqual(expected_state, canonical[b.interval])
             calls.append(("commit",b.interval))
-            return NativeCommitReceipt(
-                status="NATIVE_BATCH_COMMITTED",
-                symbol="EUR/USD",interval=b.interval,
-                last_native_open_label=b.closed_bars[-1].native_open_label,
-                newly_closed_native_bars=1,total_closed_native_bars=20,
-                manifest_sha256="a"*64,drive_objects_created_max=2)
+            return exact_native_receipt(b, expected_state)
         with ExitStack() as st:
             st.enter_context(patch.dict(os.environ,{
                 "GITHUB_EVENT_NAME":"schedule",

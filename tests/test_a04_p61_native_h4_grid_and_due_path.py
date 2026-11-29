@@ -17,6 +17,7 @@ from mfx_cache.native_fx_htf import NativeFXBar, NativeFXBatch, parse_native_for
 from mfx_cache.native_htf_archive import plan_native_sealed
 from tools.mfx_native_htf_drive_seal import NativeArchiveState, NativeCommitReceipt
 from tools.run_mfx_native_htf_incremental_commit import main
+from test_a04_p59_native_incremental import exact_native_receipt
 
 UTC=timezone.utc
 NOW=datetime(2026,11,12,9,15,tzinfo=UTC)
@@ -55,14 +56,12 @@ def envelope(interval: str, labels: tuple[str,...]) -> dict[str,object]:
 
 
 def receipt(interval: str, *, newly: int, stale: bool=False) -> NativeCommitReceipt:
-    return NativeCommitReceipt(
-        status="NO_NEW_CLOSED_NATIVE_BAR" if stale else "NATIVE_BATCH_COMMITTED",
-        symbol="EUR/USD",interval=interval,
-        last_native_open_label=H4_NEW if interval=="4h" else D1_NEW,
-        newly_closed_native_bars=newly,
-        total_closed_native_bars=2+newly,
-        manifest_sha256="a"*64,drive_objects_created_max=0 if stale else 2,
-    )
+    labels = H4 if interval == "4h" else D1
+    if not stale:
+        labels += (H4_NEW if interval == "4h" else D1_NEW,)
+    result = exact_native_receipt(native_batch(interval, labels), root(interval))
+    assert result.newly_closed_native_bars == newly
+    return result
 
 
 class NativeP061QA(TestCase):
@@ -158,7 +157,7 @@ class NativeP061QA(TestCase):
         def commit(store: str, batch: NativeFXBatch, *, expected_state: NativeArchiveState) -> NativeCommitReceipt:
             self.assertEqual(expected_state, root(batch.interval))
             events.append("commit_"+batch.interval)
-            return receipt(batch.interval,newly=1)
+            return exact_native_receipt(batch, expected_state)
         vd.side_effect=get
         co.side_effect=commit
         with stack:
