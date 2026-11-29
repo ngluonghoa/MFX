@@ -206,3 +206,12 @@ class P192OwnerD1Nov18EpochTests(TestCase):
             commit_fresh_epoch(store,batch=source(),origin_v1_sha=original_sha(),
                                now_utc=NEXT,expected_state=expected)
         self.assertEqual(store.puts,2)
+
+    def test_p307_audited_tail_ahead_of_closed_session_is_not_no_due(self):
+        store,_=new_store()
+        commit_fresh_epoch(store,batch=source(),origin_v1_sha=original_sha(),now_utc=AFTER)
+        st=audit_fresh_epoch(store,origin_v1_sha=original_sha())
+        self.assertIsNone(plan_fresh_epoch_fetch(state=st,now_utc=AFTER))
+        with self.assertRaisesRegex(ValueError,"P307_OWNER_EPOCH_TAIL_AHEAD_OF_ELIGIBLE_SESSION"):
+            plan_fresh_epoch_fetch(state=st,now_utc=BEFORE)
+        self.assertEqual(store.puts,2)

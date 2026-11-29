@@ -236,9 +236,11 @@ def plan_fresh_epoch_fetch(
     # The owner cutover is strictly 18 Nov SYDNEY LOCAL. Until that
     # day has CLOSED and the existing publication grace elapsed, spend
     # ZERO extra provider credits and write ZERO provisional D1 bars.
+    if last is not None and last > eligible.isoformat():
+        raise ValueError("P307_OWNER_EPOCH_TAIL_AHEAD_OF_ELIGIBLE_SESSION")
     if eligible.isoformat() < INCIDENT:
         return None
-    if last is not None and last >= eligible.isoformat():
+    if last == eligible.isoformat():
         return None
     if last is None:
         size = 120
