@@ -21,7 +21,7 @@ from mfx_cache.p200_p192_d1_sha_diff_forensics import diagnose_p192_owner_overla
 from mfx_cache.p202_p192_h4_only_isolation import (
     VERSION, eligible_p192_h4_only,
 )
-from tools.mfx_native_htf_drive_seal import NativeCommitReceipt
+from test_a04_p59_native_incremental import exact_native_receipt
 from tools.run_mfx_native_htf_incremental_commit import main
 from test_mfx_p171_d1_fresh_epoch import MemoryEpochStore, original_sha
 from test_mfx_p192_d1_nov18_cutoff import AFTER, source
@@ -136,13 +136,7 @@ class P202P192OwnerD1H4OnlyNativeIsolationTests(TestCase):
         def committed(store, batch, *, expected_state):
             self.assertEqual(expected_state, originals[batch.interval])
             calls.append(("commit", batch.interval))
-            return NativeCommitReceipt(
-                status="NATIVE_BATCH_COMMITTED", symbol="EUR/USD",
-                interval=batch.interval,
-                last_native_open_label=batch.closed_bars[-1].native_open_label,
-                newly_closed_native_bars=1, total_closed_native_bars=2,
-                manifest_sha256="a"*64, drive_objects_created_max=2,
-            )
+            return exact_native_receipt(batch, expected_state)
 
         with ExitStack() as stack:
             stack.enter_context(patch.dict(os.environ, {

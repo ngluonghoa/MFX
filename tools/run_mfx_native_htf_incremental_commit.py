@@ -204,6 +204,38 @@ def verify_owner_epoch_receipt(receipt: Any, *, proposal: Any, before: Any) -> N
         raise ValueError("P310_OWNER_EPOCH_RECEIPT_PREVIEW_MISMATCH")
 
 
+def commit_bound_native(store: Any, batch: Any, archive: Any) -> dict[str, Any]:
+    """Recompute the sealed proposal and require its exact commit receipt."""
+    plan = plan_native_sealed(batch, previous=archive.last_manifest)
+    if plan is None:
+        previous = archive.last_manifest
+        expected = {
+            "status": "NO_NEW_CLOSED_NATIVE_BAR",
+            "symbol": batch.symbol, "interval": batch.interval,
+            "last_native_open_label": previous["last_native_open_label"] if previous else None,
+            "newly_closed_native_bars": 0,
+            "total_closed_native_bars": previous["total_closed_native_bars"] if previous else 0,
+            "manifest_sha256": digest(previous) if previous else None,
+            "drive_objects_created_max": 0, "broker_orders": 0,
+        }
+    else:
+        recovered = bool(archive.uncommitted_chunk_names)
+        expected = {
+            "status": "RECOVERED_ORPHAN_AND_COMMITTED" if recovered else "NATIVE_BATCH_COMMITTED",
+            "symbol": batch.symbol, "interval": batch.interval,
+            "last_native_open_label": plan.manifest["last_native_open_label"],
+            "newly_closed_native_bars": plan.newly_closed_bars,
+            "total_closed_native_bars": plan.manifest["total_closed_native_bars"],
+            "manifest_sha256": plan.manifest_sha256,
+            "drive_objects_created_max": 1 if recovered else 2,
+            "broker_orders": 0,
+        }
+    receipt = asdict(commit_native_batch(store, batch, expected_state=archive))
+    if digest(receipt) != digest(expected):
+        raise ValueError("P318_NATIVE_RECEIPT_PREVIEW_MISMATCH")
+    return receipt
+
+
 def main() -> None:
     if (os.environ.get("MFX_REAL_CACHE_ENABLED") != "true"
             or os.environ.get("MFX_V2_BATCH_CACHE_ACCEPTED") != "true"
@@ -645,7 +677,7 @@ def main() -> None:
             raise ValueError("P202_H4_WITHOUT_NEW_CLOSED_VALIDATED_CANDLE")
         verify_native_sealed(h4_plan, previous=h4_archive.last_manifest)
         # Original SHA-addressed H4 append/readback only; no new H4 API call.
-        receipt = asdict(commit_native_batch(h4_store, h4_batch, expected_state=h4_archive))
+        receipt = commit_bound_native(h4_store, h4_batch, h4_archive)
         summary = summarize_incremental_receipts([receipt])
         if (receipt["interval"] != "4h"
                 or receipt["newly_closed_native_bars"] < 1):
@@ -693,7 +725,7 @@ def main() -> None:
             h4_plan,previous=h4_archive.last_manifest)
         # Only original content-addressed H4 chunk+manifest writer, with
         # its own pre-write archive audit and independent SHA readback.
-        receipt=asdict(commit_native_batch(h4_store,h4_batch,expected_state=h4_archive))
+        receipt=commit_bound_native(h4_store, h4_batch, h4_archive)
         summary=summarize_incremental_receipts([receipt])
         if receipt["interval"]!="4h" or receipt["newly_closed_native_bars"]<1:
             raise ValueError("P183_INVALID_H4_COMMIT_RECEIPT")
@@ -743,7 +775,7 @@ def main() -> None:
             h4_tf,h4_batch,h4_store,h4_archive = prepared[0]
             if h4_tf != "4h":
                 raise ValueError("P168_H4_ISOLATION_SCOPE_DENIED")
-            h4_receipt = asdict(commit_native_batch(h4_store,h4_batch,expected_state=h4_archive))
+            h4_receipt = commit_bound_native(h4_store, h4_batch, h4_archive)
             summary = summarize_incremental_receipts([h4_receipt])
             h4_summary = {
                 **summary,
@@ -776,7 +808,7 @@ def main() -> None:
         if epoch_audit(fresh_d1_store,
                             origin_v1_sha=fresh_d1_origin)!=fresh_d1_state:
             raise ValueError("P171_D1_EPOCH_CHANGED_DURING_FETCH")
-        receipts = [asdict(commit_native_batch(store,batch,expected_state=archive))
+        receipts = [commit_bound_native(store, batch, archive)
                     for _,batch,store,archive in prepared]
         d1_receipt = (epoch_commit(
             fresh_d1_store,batch=new_epoch_d1_batch,
@@ -814,7 +846,7 @@ def main() -> None:
             "automatic_native_schedule_activated":scheduled,
         },sort_keys=True))
         return
-    receipts = [asdict(commit_native_batch(store,batch,expected_state=archive))
+    receipts = [commit_bound_native(store, batch, archive)
                 for _,batch,store,archive in prepared]
     summary = summarize_incremental_receipts(receipts)
     print("MFX_A04_P64_HOURLY_NATIVE_INCREMENTAL_SHA_READBACK_PASS"

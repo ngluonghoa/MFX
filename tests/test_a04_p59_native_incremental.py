@@ -17,7 +17,8 @@ from mfx_cache.native_htf_archive import plan_native_sealed
 from mfx_cache.native_htf_incremental import (
     plan_native_fetch, validate_incremental_source,
 )
-from tools.mfx_native_htf_drive_seal import NativeArchiveState
+from tools.mfx_native_htf_drive_seal import NativeArchiveState, NativeCommitReceipt
+from mfx_cache.td_m5_codec import digest
 from tools.run_mfx_native_htf_incremental_commit import main
 
 UTC=timezone.utc
@@ -53,6 +54,22 @@ def vendor_envelope(interval: str, labels: tuple[str,...]) -> dict[str,Any]:
             "values":[{"datetime":label,"open":"1.1000",
                        "high":"1.1040","low":"1.0990","close":"1.1030"}
                       for label in labels]}
+
+
+def exact_native_receipt(bars: NativeFXBatch, state: NativeArchiveState) -> NativeCommitReceipt:
+    """Hermetic storage-double receipt from the real sealed archive proposal."""
+    proposal = plan_native_sealed(bars, previous=state.last_manifest)
+    if proposal is None:
+        manifest = state.last_manifest
+        return NativeCommitReceipt(
+            "NO_NEW_CLOSED_NATIVE_BAR", bars.symbol, bars.interval,
+            manifest["last_native_open_label"] if manifest else None, 0,
+            manifest["total_closed_native_bars"] if manifest else 0,
+            digest(manifest) if manifest else None, 0)
+    return NativeCommitReceipt(
+        "NATIVE_BATCH_COMMITTED", bars.symbol, bars.interval,
+        proposal.manifest["last_native_open_label"], proposal.newly_closed_bars,
+        proposal.manifest["total_closed_native_bars"], proposal.manifest_sha256, 2)
 
 
 class P059Tests(unittest.TestCase):
@@ -306,6 +323,33 @@ class P059Tests(unittest.TestCase):
         p=plan_native_fetch(
             interval="4h",previous=m,now_utc=NOW+timedelta(hours=4))
         validate_incremental_source(batch("4h",H4),previous=m,plan=p)
+
+
+    def test_p318_native_receipt_must_match_proposal_sha_and_counts(self) -> None:
+        from tools.mfx_native_htf_drive_seal import NativeCommitReceipt
+        from tools.run_mfx_native_htf_incremental_commit import commit_bound_native
+        previous = root("4h", H4)
+        archive = NativeArchiveState(previous, "h4", 1, 1, ())
+        bars = batch("4h", H4+("2026-11-11 04:00:00",))
+        plan = plan_native_sealed(bars, previous=previous)
+        assert plan is not None
+        exact = NativeCommitReceipt(
+            "NATIVE_BATCH_COMMITTED", "EUR/USD", "4h",
+            plan.manifest["last_native_open_label"], plan.newly_closed_bars,
+            plan.manifest["total_closed_native_bars"], plan.manifest_sha256, 2)
+        for altered in (replace(exact, manifest_sha256="0"*64),
+                        replace(exact, total_closed_native_bars=999),
+                        replace(exact, broker_orders=False)):
+            with self.subTest(altered=altered), patch(
+                    "tools.run_mfx_native_htf_incremental_commit.commit_native_batch",
+                    return_value=altered):
+                with self.assertRaisesRegex(ValueError, "P318_NATIVE_RECEIPT_PREVIEW_MISMATCH"):
+                    commit_bound_native("store", bars, archive)
+        with patch("tools.run_mfx_native_htf_incremental_commit.commit_native_batch",
+                   return_value=exact) as commit:
+            self.assertEqual(commit_bound_native("store", bars, archive)["manifest_sha256"],
+                             plan.manifest_sha256)
+            commit.assert_called_once_with("store", bars, expected_state=archive)
 
 
 if __name__=="__main__":

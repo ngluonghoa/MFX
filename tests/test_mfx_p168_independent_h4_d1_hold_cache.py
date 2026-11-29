@@ -15,7 +15,8 @@ from unittest.mock import patch
 
 from mfx_cache.native_fx_htf import NativeFXBar, NativeFXBatch
 from mfx_cache.native_htf_archive import plan_native_sealed
-from tools.mfx_native_htf_drive_seal import NativeArchiveState, NativeCommitReceipt
+from tools.mfx_native_htf_drive_seal import NativeArchiveState
+from test_a04_p59_native_incremental import exact_native_receipt
 from tools.run_mfx_native_htf_incremental_commit import (
     _confirmed_known_d1_hold, main,
 )
@@ -158,12 +159,7 @@ class P168IndependentH4OnKnownD1Hold(TestCase):
         def commit(store,b,*,expected_state):
             self.assertEqual(expected_state, states[b.interval])
             calls.append(("commit",b.interval))
-            return NativeCommitReceipt(
-                status="NATIVE_BATCH_COMMITTED",symbol="EUR/USD",
-                interval=b.interval,last_native_open_label=b.closed_bars[-1].native_open_label,
-                newly_closed_native_bars=1,total_closed_native_bars=10,
-                manifest_sha256="a"*64,drive_objects_created_max=2,
-            )
+            return exact_native_receipt(b, expected_state)
         with ExitStack() as stack:
             stack.enter_context(patch.dict(os.environ,{
                 "GITHUB_EVENT_NAME":"schedule",

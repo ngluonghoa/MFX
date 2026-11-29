@@ -19,6 +19,7 @@ from mfx_cache.native_fx_htf import NativeFXBar, NativeFXBatch
 from mfx_cache.native_htf_archive import plan_native_sealed
 from tools.mfx_native_htf_drive_seal import NativeArchiveState, NativeCommitReceipt
 from tools.run_mfx_native_htf_incremental_commit import main
+from test_a04_p59_native_incremental import exact_native_receipt
 
 UTC=timezone.utc
 NOW_NO_DUE=datetime(2026,11,11,5,15,tzinfo=UTC)
@@ -59,14 +60,9 @@ def payload(tf: str, labels: tuple[str,...]) -> dict[str,object]:
 
 
 def receipt(tf: str, last: str, *, stale: bool=False) -> NativeCommitReceipt:
-    return NativeCommitReceipt(
-        status=("NO_NEW_CLOSED_NATIVE_BAR" if stale else "NATIVE_BATCH_COMMITTED"),
-        symbol="EUR/USD",interval=tf,last_native_open_label=last,
-        newly_closed_native_bars=0 if stale else 1,
-        total_closed_native_bars=1 if stale else 2,
-        manifest_sha256="a"*64,
-        drive_objects_created_max=0 if stale else 2,
-    )
+    old = last if stale else (H4_04 if last == H4_08 else H4_00 if tf == "4h" else D1_10)
+    labels = (old,) if stale else (old, last)
+    return exact_native_receipt(batch(tf, labels), state(tf, old))
 
 
 class HourlyP064Tests(TestCase):
