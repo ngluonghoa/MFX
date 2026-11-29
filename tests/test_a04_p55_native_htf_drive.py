@@ -596,6 +596,36 @@ class P055NativeHTFDriveTests(unittest.TestCase):
         self.assertEqual(seen, ["4h", "1day"])
         self.assertEqual(self.fake.writes, 4)
 
+    def test_p303_duplicate_chunk_list_not_silently_collapsed(self) -> None:
+        commit_native_batch(self.store(), native())
+        store = self.store()
+        manifests = store.list_names("manifest")
+        chunk = store.list_names("chunk")[0]
+        with patch.object(store, "list_names", side_effect=[manifests, (chunk, chunk)]), patch.object(
+                store, "read") as read:
+            with self.assertRaisesRegex(ValueError, "P303_NATIVE_ARCHIVE_DUPLICATE_LISTING_NAME"):
+                audit_native_archive(store, symbol="EUR/USD", interval="4h")
+            read.assert_not_called()
+
+    def test_p303_wrong_scope_and_malformed_list_refused_before_read(self) -> None:
+        for listing in (["MFX_TD_EURUSD_H4_NATIVE_V1_chunk_a.json"],
+                        ("MFX_TD_EURUSD_D1_NATIVE_V1_chunk_a.json",), (None,)):
+            store = self.store()
+            with self.subTest(listing=listing), patch.object(
+                    store, "list_names", side_effect=[(), listing]), patch.object(store, "read") as read:
+                with self.assertRaisesRegex(ValueError, "P303_NATIVE_ARCHIVE_LISTING_SCOPE_OR_SHAPE"):
+                    audit_native_archive(store, symbol="EUR/USD", interval="4h")
+                read.assert_not_called()
+
+    def test_p303_unordered_valid_listing_audits_in_canonical_order(self) -> None:
+        commit_native_batch(self.store(), native())
+        commit_native_batch(self.store(), native(labels=HOURS))
+        store = self.store()
+        expected = audit_native_archive(store, symbol="EUR/USD", interval="4h")
+        original = store.list_names
+        with patch.object(store, "list_names", side_effect=lambda bucket: tuple(reversed(original(bucket)))):
+            self.assertEqual(audit_native_archive(store, symbol="EUR/USD", interval="4h"), expected)
+
 
 if __name__=="__main__":
     unittest.main()
