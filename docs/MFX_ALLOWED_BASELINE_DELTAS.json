@@ -4518,8 +4518,8 @@
     {
       "path": "docs/MFX_UNIFIED_CI_STANDARD.md",
       "change": "added",
-      "expected_current_sha": "7980b4eee15c316753f4c52bd45bff1a2e9edbb1",
-      "reason": "Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Unified CI P0.37 exact five-job diagnosis correction; no source authority. Unified CI exact A03 control inventory +1; all sentinel gates preserved. Owner-approved H2/H3 CI parity, MFX only."
+      "expected_current_sha": "287d0b097c59af65261a0597867f5464fd5b1c14",
+      "reason": "Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Unified CI P0.37 exact five-job diagnosis correction; no source authority. Unified CI exact A03 control inventory +1; all sentinel gates preserved. Owner-approved H2/H3 CI parity, MFX only. Distinguish proven type-only cycles from runtime cycles without hiding static edges."
     },
     {
       "path": "docs/MFX_P297_NATIVE_MANIFEST_LABEL_IDENTITY.md",
@@ -4536,20 +4536,20 @@
     {
       "path": "tools/mfx_h2_architecture_audit.py",
       "change": "added",
-      "expected_current_sha": "fe1f3858df8c9f8ece0cdb9095070c13c7608c42",
-      "reason": "Owner-approved H2/H3 static architecture and provisional review; no runtime or release authority."
+      "expected_current_sha": "dc53ab54ed2f5980421e5a4bf705f1f6121efd2c",
+      "reason": "Owner-approved H2/H3 static architecture and provisional review; no runtime or release authority. Distinguish proven type-only cycles from runtime cycles without hiding static edges."
     },
     {
       "path": "tools/mfx_h3_deep_module_review.py",
       "change": "added",
-      "expected_current_sha": "448adb0dae9db9ee344c859681b53c2dff97c12b",
-      "reason": "Owner-approved H2/H3 static architecture and provisional review; no runtime or release authority."
+      "expected_current_sha": "d5fc54017c1cdfbe2b47d8cae2d723096d267d86",
+      "reason": "Owner-approved H2/H3 static architecture and provisional review; no runtime or release authority. Distinguish proven type-only cycles from runtime cycles without hiding static edges."
     },
     {
       "path": "tests/test_mfx_h2_h3_audit.py",
       "change": "added",
-      "expected_current_sha": "8e759155a243ecea9b5bf9757627d2a6398caf6f",
-      "reason": "Owner-approved H2/H3 static architecture and provisional review; no runtime or release authority."
+      "expected_current_sha": "f71ad3ca1b55733363e6d5de1472d4b73b47176e",
+      "reason": "Owner-approved H2/H3 static architecture and provisional review; no runtime or release authority. Distinguish proven type-only cycles from runtime cycles without hiding static edges."
     },
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",

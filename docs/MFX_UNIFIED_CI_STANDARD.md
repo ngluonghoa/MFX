@@ -49,3 +49,14 @@ H2/H3 reports uploaded from Python 3.12 job, full tests remain on both versions.
 No added job names, permissions, triggers, provider calls or release authority.
 Tools and tests are not domain modules in H2/H3; tests are inspected for static references.
 The original strict typing, mutation, coverage, parity and security gates remain mandatory.
+
+First observed H2 run 46206152323: 147 modules, 243 test files, 12 new tests passed
+(4497 tests total), two static cycles via the single explicitly type-only
+six_tf_sealed_archive_consumer -> p220_private_observed_six_tf import, and
+one missing direct static test reference (p237_private_setup_context_identity).
+Source unchanged. Keep all imports in full graph, separate only direct module-level
+unshadowed typing.TYPE_CHECKING body imports for runtime cycle gate; preserve all
+static type-only cycles as advisory and all core boundary/unresolved checks.
+Four new regressions verify type-only advisory, runtime cycle rejection, shadowed
+guard rejection and core boundary enforcement. Missing direct import is a review
+finding, not proof that runtime behavior is untested. No authority or code refactor.

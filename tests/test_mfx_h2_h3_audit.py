@@ -5,7 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 
-from tools.mfx_h2_architecture_audit import analyze, import_targets, cycles, PACKAGES, SCOPE
+from tools.mfx_h2_architecture_audit import analyze, import_targets, cycles, PACKAGES, SCOPE, type_checking_import_nodes
 from tools.mfx_h3_deep_module_review import analyze_deep, render_matrix, _functions, _duplicates
 
 
@@ -111,3 +111,41 @@ class TestH2H3(unittest.TestCase):
             root = Path(td)
             self.fixture(root, {"src/forex_trading/core.py": "import requests\n"})
             self.assertFalse(analyze_deep(root)["passes_architecture_gate"])
+
+    def test_type_checking_cycle_kept_as_static_advisory(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root, {
+                "mfx_research/review.py": "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from mfx_cache import cache\n",
+                "mfx_cache/cache.py": "from mfx_research import review\n"})
+            report = analyze(root)
+            self.assertTrue(report["passes_static_gate"])
+            self.assertEqual(len(report["type_only_cycle_warnings"]), 1)
+            self.assertEqual(len(report["static_cycle_paths"]), 1)
+            module = next(m for m in report["modules"] if m["module"] == "mfx_research.review")
+            self.assertEqual(module["type_only_imports"], ["mfx_cache.cache"])
+            self.assertEqual(module["runtime_imports"], [])
+
+    def test_runtime_cycle_remains_blocked(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root, {
+                "mfx_research/review.py": "from mfx_cache import cache\n",
+                "mfx_cache/cache.py": "from mfx_research import review\n"})
+            report = analyze(root)
+            self.assertFalse(report["passes_static_gate"])
+            self.assertTrue(any(v.startswith("IMPORT_CYCLE:") for v in report["violations"]))
+            self.assertEqual(report["type_only_cycle_warnings"], [])
+
+    def test_shadowed_or_unknown_type_checking_not_exempt(self):
+        for prefix in ("", "from typing import TYPE_CHECKING\nTYPE_CHECKING = True\n",
+                       "from typing import TYPE_CHECKING\nimport other as TYPE_CHECKING\n"):
+            tree = ast.parse(prefix + "if TYPE_CHECKING:\n    import mfx_cache.cache\n")
+            self.assertFalse(type_checking_import_nodes(tree))
+
+    def test_type_only_edges_still_block_core_boundary(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            self.fixture(root, {"src/forex_trading/core.py":
+                "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import mfx_cache.cache\n"})
+            self.assertFalse(analyze(root)["passes_static_gate"])

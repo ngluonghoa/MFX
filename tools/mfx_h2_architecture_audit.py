@@ -34,7 +34,44 @@ def source_files(root):
     return files
 
 
-def import_targets(tree, current, known):
+def type_checking_import_nodes(tree):
+    """Only a direct module-level typing.TYPE_CHECKING binding, never a guessed guard.
+
+    Retain these imports in the full architecture graph; separate runtime graph
+    only for the proven, unshadowed imported typing constant.
+    """
+    binding = [node for node in tree.body
+               if isinstance(node, ast.ImportFrom) and node.level == 0
+               and node.module == "typing"
+               and any(a.name == "TYPE_CHECKING" and a.asname is None for a in node.names)]
+    if len(binding) != 1:
+        return set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and node.id == "TYPE_CHECKING" and not isinstance(node.ctx, ast.Load):
+            return set()
+        if isinstance(node, ast.arg) and node.arg == "TYPE_CHECKING":
+            return set()
+        if isinstance(node, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "TYPE_CHECKING":
+            return set()
+        if isinstance(node, (ast.Import, ast.ImportFrom)) and node is not binding[0]:
+            if any((a.asname or a.name.split(".")[0]) == "TYPE_CHECKING" for a in node.names):
+                return set()
+        if isinstance(node, ast.ExceptHandler) and node.name == "TYPE_CHECKING":
+            return set()
+        if isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name == "TYPE_CHECKING":
+            return set()
+        if isinstance(node, ast.MatchMapping) and node.rest == "TYPE_CHECKING":
+            return set()
+    result = set()
+    for node in tree.body:
+        if (isinstance(node, ast.If) and node.lineno > binding[0].lineno
+                and isinstance(node.test, ast.Name) and node.test.id == "TYPE_CHECKING"):
+            for statement in node.body:
+                result.update(n for n in ast.walk(statement) if isinstance(n, (ast.Import, ast.ImportFrom)))
+    return result
+
+
+def import_targets(tree, current, known, skip=()):
     internal, external, unresolved = set(), set(), set()
 
     def resolve(target, optional=False):
@@ -49,6 +86,8 @@ def import_targets(tree, current, known):
             unresolved.add(target)
 
     for node in ast.walk(tree):
+        if node in skip:
+            continue
         if isinstance(node, ast.Import):
             for alias in node.names:
                 resolve(alias.name)
@@ -122,12 +161,14 @@ def analyze(root=ROOT):
         internal, _, _ = import_targets(parsed, "tests." + p.stem, known)
         for name in internal:
             refs[name].add(p.relative_to(root).as_posix())
-    modules, violations, deps = [], [], {}
+    modules, violations, deps, runtime_deps = [], [], {}, {}
     for name, path in sorted(files.items()):
         source = path.read_text(encoding="utf-8")
         parsed = ast.parse(source, filename=path.name)
         internal, external, unresolved = import_targets(parsed, name, known)
         deps[name] = internal
+        runtime, _, _ = import_targets(parsed, name, known, type_checking_import_nodes(parsed))
+        runtime_deps[name] = runtime
         if unresolved:
             violations.append("UNRESOLVED_IMPORT:" + name + ":" + ",".join(sorted(unresolved)))
         owner = name.split(".")[0]
@@ -137,10 +178,14 @@ def analyze(root=ROOT):
                 violations.append("CORE_IMPORTS_INFRASTRUCTURE:" + name + ":" + ",".join(leak))
         modules.append({"module": name, "path": path.relative_to(root).as_posix(),
                         "owner": owner, "lines": len(source.splitlines()),
-                        "internal_imports": sorted(internal), "external_imports": sorted(external),
+                        "internal_imports": sorted(internal), "runtime_imports": sorted(runtime),
+                        "type_only_imports": sorted(internal - runtime), "external_imports": sorted(external),
                         "direct_test_files": sorted(refs[name])})
-    for loop in cycles(deps):
+    runtime_cycles = cycles(runtime_deps)
+    static_cycles = cycles(deps)
+    for loop in runtime_cycles:
         violations.append("IMPORT_CYCLE:" + "->".join(loop))
+    type_cycles = ["->".join(loop) for loop in static_cycles if loop not in runtime_cycles]
     consumers = defaultdict(list)
     for name, imports in deps.items():
         for child in imports:
@@ -153,6 +198,8 @@ def analyze(root=ROOT):
             "high_fan_in": [{"module": name, "consumer_count": len(v), "consumers": sorted(v)}
                 for name, v in sorted(consumers.items(), key=lambda x: (-len(x[1]), x[0]))[:12]],
             "modules": modules, "violations": sorted(violations),
+            "static_cycle_paths": ["->".join(loop) for loop in static_cycles],
+            "type_only_cycle_warnings": type_cycles,
             "passes_static_gate": not violations, "source_authorized": False,
             "runtime_release_approved": False, "backtest_oos_verified": False}
 
@@ -166,7 +213,7 @@ def main(argv=None):
     if args.json_out:
         args.json_out.write_text(json.dumps(report, sort_keys=True, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: report[k] for k in ("schema", "source_module_count", "test_file_count",
-        "missing_direct_test_modules", "high_fan_in", "violations", "passes_static_gate")}, sort_keys=True))
+        "missing_direct_test_modules", "high_fan_in", "violations", "type_only_cycle_warnings", "passes_static_gate")}, sort_keys=True))
     return int(args.check and bool(report["violations"]))
 
 

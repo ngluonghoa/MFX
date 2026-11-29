@@ -149,6 +149,7 @@ def analyze_deep(root=ROOT):
         "priority": [m["module"] for m in ordered],
         "modules": modules,
         "architecture_violations": base["violations"],
+        "type_only_cycle_warnings": base["type_only_cycle_warnings"],
         "passes_architecture_gate": base["passes_static_gate"],
         "real_source_authorized": False, "production_release_approved": False,
         "branch_coverage_measured": False,
@@ -205,6 +206,7 @@ def main(argv=None):
             "consumer_count")} for n in report["priority"][:14]],
         "duplicate_groups": report["duplicate_groups"],
         "violations": report["architecture_violations"],
+        "type_only_cycle_warnings": report["type_only_cycle_warnings"],
     }, sort_keys=True))
     return int(bool(args.check) and (
         not report["passes_architecture_gate"] or
