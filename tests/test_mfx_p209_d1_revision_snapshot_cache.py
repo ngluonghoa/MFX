@@ -161,3 +161,23 @@ class P209PrivateCacheTests(TestCase):
                 with self.assertRaisesRegex(ValueError,"P209_SNAPSHOT_LISTING_INVALID"):
                     stage(sidecar)
         self.assertEqual(sidecar.puts,1)
+
+    def test_p314_equal_python_boolean_integer_drift_is_not_exact_content(self):
+        sidecar = MemoryEpochStore()
+        stage(sidecar)
+        record = next(iter(sidecar.files["chunk"].values()))
+        record["source_admission"] = 0
+        with self.assertRaisesRegex(ValueError, "CONTENT_OR_SHA_DRIFT"):
+            stage(sidecar)
+        self.assertEqual(sidecar.puts, 1)
+
+    def test_p314_readback_must_match_exact_observed_digest(self):
+        sidecar = MemoryEpochStore()
+        stage(sidecar)
+        raw = deepcopy(next(iter(sidecar.files["chunk"].values())))
+        changed = deepcopy(raw)
+        changed["broker_orders"] = False
+        with patch.object(sidecar, "read", side_effect=[raw, changed]):
+            with self.assertRaisesRegex(ValueError, "P209_SNAPSHOT_READBACK_DRIFT"):
+                stage(sidecar)
+        self.assertEqual(sidecar.puts, 1)

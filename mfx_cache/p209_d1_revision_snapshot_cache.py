@@ -64,7 +64,7 @@ def _verify_existing(
     if any(date.fromisoformat(row["native_open_label"]) > eligible
            for row in core["rows"]):
         raise ValueError("P311_SNAPSHOT_OBSERVATION_BEFORE_CLOSED_PUBLICATION")
-    if value != _record(core, observed):
+    if digest(value) != digest(_record(core, observed)):
         raise ValueError("P209_RECORD_CONTENT_OR_SHA_DRIFT")
 
 
@@ -126,12 +126,13 @@ def cache_revised_d1_snapshot(
         created = 1
     observed = store.read("chunk", name)
     _verify_existing(observed, core, now)
+    observed_sha = digest(observed)
     final_names = _snapshot_names(store)
     if name not in final_names:
         raise ValueError("P209_SNAPSHOT_NOT_SINGLETON")
     if set(final_names) != set(names) | {name}:
         raise ValueError("P312_SNAPSHOT_LIST_CHANGED_DURING_WRITE")
-    if store.read("chunk", name) != observed:
+    if digest(store.read("chunk", name)) != observed_sha:
         raise ValueError("P209_SNAPSHOT_READBACK_DRIFT")
     return {
         "schema": SCHEMA,
