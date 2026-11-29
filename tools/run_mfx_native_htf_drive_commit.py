@@ -57,9 +57,11 @@ def main() -> None:
         (d1, PrivateNativeDriveStore(session,symbol=SYMBOL,interval="1day")),
     )
     # Preflight ALL archives before writing the first one.
+    prepared = []
     for native, store in work:
         state = audit_native_archive(
             store,symbol=native.symbol,interval=native.interval)
+        prepared.append((native, store, state))
         proposal = plan_native_sealed(native,previous=state.last_manifest)
         if proposal is None:
             if state.uncommitted_chunk_names:
@@ -76,9 +78,15 @@ def main() -> None:
                 state,reuse_existing_orphan=bool(
                     state.uncommitted_chunk_names)) < 1:
             raise ValueError("P063_NATIVE_LEGACY_CAPACITY_NO_DRIVE_WRITES")
+    # The manual path also refuses a changed preflight snapshot. This is
+    # cooperative verification, not an atomic two-interval transaction.
+    for native, store, expected in prepared:
+        if audit_native_archive(store, symbol=native.symbol,
+                                interval=native.interval) != expected:
+            raise ValueError("P301_MANUAL_NATIVE_PREFLIGHT_CHANGED")
     receipts=[]
-    for native, store in work:
-        receipt=commit_native_batch(store,native)
+    for native, store, expected in prepared:
+        receipt=commit_native_batch(store,native,expected_state=expected)
         receipts.append(asdict(receipt))
     total=sum(item["newly_closed_native_bars"] for item in receipts)
     status=("NATIVE_H4_D1_SEALED_BATCHES_COMMITTED" if total > 0
