@@ -4,7 +4,8 @@ Owner approved 2026-11-29 ICT. Supplements, not replaces, MFX-CEP-001, PR-001,
 single writer, exact PR CI, guarded squash, independent main CI and revision-guarded
 Handoff readback. No automatic execution, schedule, vendor contact or release authority.
 
-Active ledger: https://github.com/ngluonghoa/MFX/issues/292 (P289 onward, target 10).
+Active ledger: https://github.com/ngluonghoa/MFX/issues/304 (P299 onward, target 10).
+Historical ledger #292 remains preserved; do not reset or count its receipts again.
 Initial body is immutable by policy; append exactly one structured receipt comment after
 all checkpoint gates and Handoff readback. Never reset on chat handover. Checkpoint
 numbers are independent of GitHub issue/PR numbers. Governance PRs do not count.
@@ -18,7 +19,7 @@ followed by a fenced JSON block with batch_id and record. Record fields: checkpo
 handoff_receipt (nonempty operator attestation identifying verified Docs revisions).
 Never append a receipt for pending CI, partial merge, or missing readback.
 
-Read-only foreground verifier: python -m tools.mfx_cep002_batch --issue 292
+Read-only foreground verifier: python -m tools.mfx_cep002_batch --issue 304
 (GitHub-hosted authorized foreground environment; GH_TOKEN or GITHUB_TOKEN read-only
 if required). Exit 1 means continue or report real blocker, 2 means evidence unverifiable,
 0 means numeric and preliminary PRE-END review eligible, NOT permission to close.
@@ -77,3 +78,6 @@ The read-only verifier checks chronology/counts, not actual chat boundaries,
 independent Drive readback or truth of operator-attested scope/stop cause.
 No automation or automatic ledger closure. Completed historical batch retains
 its accepted BCG/PRE-END receipt; the new current-turn gate is not retroactive.
+
+## Cooperative Single Writer (Option A)
+See [MFX_SINGLE_WRITER_HANDOVER.md](MFX_SINGLE_WRITER_HANDOVER.md). Every mutation requires a valid foreground fence and durable exact-intent reservation after controlled activation. No reset, no governance credit, no bypass on expired lease. Initial migration hold is not authorization to write. Existing BCG, per-turn and PRE-END gates remain mandatory.
