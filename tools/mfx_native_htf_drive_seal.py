@@ -210,11 +210,19 @@ def audit_native_archive(
     Bounded by MAX_NATIVE_FILES. Does not assume a real market-session
     calendar; checks structural immutability and source provenance only.
     """
-    _scope(symbol,interval)
+    prefix = _scope(symbol,interval)
     names = store.list_names("manifest")
-    chunk_names = set(store.list_names("chunk"))
-    if len(names) > MAX_NATIVE_FILES or len(chunk_names) > MAX_NATIVE_FILES:
-        raise ValueError("P055_ARCHIVE_TOO_LARGE_TO_VERIFY")
+    raw_chunks = store.list_names("chunk")
+    for bucket, listing in (("manifest", names), ("chunk", raw_chunks)):
+        if (type(listing) is not tuple or any(type(n) is not str or
+                not n.startswith(prefix + "_" + bucket + "_") for n in listing)):
+            raise ValueError("P303_NATIVE_ARCHIVE_LISTING_SCOPE_OR_SHAPE")
+        if len(listing) != len(set(listing)):
+            raise ValueError("P303_NATIVE_ARCHIVE_DUPLICATE_LISTING_NAME")
+        if len(listing) > MAX_NATIVE_FILES:
+            raise ValueError("P055_ARCHIVE_TOO_LARGE_TO_VERIFY")
+    names = tuple(sorted(names))
+    chunk_names = set(raw_chunks)
     previous: dict[str, Any] | None = None
     referenced: set[str] = set()
     last_name: str | None = None
