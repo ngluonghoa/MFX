@@ -211,9 +211,8 @@ def audit_native_archive(
     calendar; checks structural immutability and source provenance only.
     """
     prefix = _scope(symbol,interval)
-    names = store.list_names("manifest")
-    raw_chunks = store.list_names("chunk")
-    for bucket, listing in (("manifest", names), ("chunk", raw_chunks)):
+    def scoped_listing(bucket: str) -> tuple[str, ...]:
+        listing = store.list_names(bucket)
         if (type(listing) is not tuple or any(type(n) is not str or
                 not n.startswith(prefix + "_" + bucket + "_") for n in listing)):
             raise ValueError("P303_NATIVE_ARCHIVE_LISTING_SCOPE_OR_SHAPE")
@@ -221,7 +220,10 @@ def audit_native_archive(
             raise ValueError("P303_NATIVE_ARCHIVE_DUPLICATE_LISTING_NAME")
         if len(listing) > MAX_NATIVE_FILES:
             raise ValueError("P055_ARCHIVE_TOO_LARGE_TO_VERIFY")
-    names = tuple(sorted(names))
+        return tuple(sorted(listing))
+
+    names = scoped_listing("manifest")
+    raw_chunks = scoped_listing("chunk")
     chunk_names = set(raw_chunks)
     previous: dict[str, Any] | None = None
     referenced: set[str] = set()
@@ -261,6 +263,9 @@ def audit_native_archive(
         referenced.add(chunk_name)
         previous = m
         last_name = name
+    if (scoped_listing("manifest") != names or
+            scoped_listing("chunk") != raw_chunks):
+        raise ValueError("P315_NATIVE_LIST_CHANGED_DURING_AUDIT")
     orphan_names = tuple(sorted(chunk_names - referenced))
     if len(orphan_names) > 1:
         raise ValueError("P055_MULTIPLE_UNCOMMITTED_NATIVE_CHUNKS")

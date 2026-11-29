@@ -627,5 +627,31 @@ class P055NativeHTFDriveTests(unittest.TestCase):
             self.assertEqual(audit_native_archive(store, symbol="EUR/USD", interval="4h"), expected)
 
 
+    def test_p315_new_chunk_during_full_audit_denies_stale_state(self) -> None:
+        commit_native_batch(self.store(), native())
+        store = self.store()
+        listing = store.list_names
+        manifests, chunks = listing("manifest"), listing("chunk")
+        read = store.read
+        # Script the archive view only; actual bodies were already sealed.
+        values = {("manifest", n): read("manifest", n) for n in manifests}
+        values.update({("chunk", n): read("chunk", n) for n in chunks})
+        with patch.object(store, "list_names", side_effect=[
+                manifests, chunks, manifests,
+                chunks + ("MFX_TD_EURUSD_H4_NATIVE_V1_chunk_race.json",)]), patch.object(
+                store, "read", side_effect=lambda bucket, name: values[(bucket, name)]):
+            with self.assertRaisesRegex(ValueError, "P315_NATIVE_LIST_CHANGED_DURING_AUDIT"):
+                audit_native_archive(store, symbol="EUR/USD", interval="4h")
+        self.assertEqual(self.fake.writes, 2)
+
+    def test_p315_empty_archive_cannot_hide_new_manifest(self) -> None:
+        store = self.store()
+        with patch.object(store, "list_names", side_effect=[
+                (), (), ("MFX_TD_EURUSD_H4_NATIVE_V1_manifest_race.json",)]):
+            with self.assertRaisesRegex(ValueError, "P315_NATIVE_LIST_CHANGED_DURING_AUDIT"):
+                audit_native_archive(store, symbol="EUR/USD", interval="4h")
+        self.assertEqual(self.fake.writes, 0)
+
+
 if __name__=="__main__":
     unittest.main()
