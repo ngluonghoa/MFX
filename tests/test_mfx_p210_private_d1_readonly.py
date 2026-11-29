@@ -2,6 +2,7 @@
 from copy import deepcopy
 from datetime import timedelta
 from unittest import TestCase
+from unittest.mock import patch
 
 from mfx_cache.td_m5_codec import digest
 from mfx_cache.p209_d1_revision_snapshot_cache import PREFIX
@@ -79,3 +80,23 @@ class P210PrivateReadTests(TestCase):
         self.cache.files["chunk"][PREFIX + "0" * 64 + ".json"] = value
         with self.assertRaisesRegex(ValueError, "FILENAME_SHA_DRIFT"):
             self.read()
+
+    def test_p313_same_name_rehashed_observation_change_is_rejected(self):
+        raw = deepcopy(next(iter(self.cache.files["chunk"].values())))
+        changed = deepcopy(raw)
+        changed["first_runner_observed_utc"] = (NEXT + timedelta(seconds=1)).isoformat()
+        changed["record_sha256"] = digest({
+            k: v for k, v in changed.items() if k != "record_sha256"
+        })
+        with patch.object(self.cache, "read", side_effect=[raw, changed]):
+            with self.assertRaisesRegex(ValueError, "P313_SNAPSHOT_CONTENT_CHANGED"):
+                self.read()
+        self.assertEqual(self.cache.puts, 1)
+
+    def test_p313_listing_change_after_content_readback_denies_selection(self):
+        names = tuple(self.cache.files["chunk"])
+        with patch.object(self.cache, "list_names",
+                          side_effect=[names, names, names + ("unexpected",)]):
+            with self.assertRaisesRegex(ValueError, "P210_LIST_CHANGED_DURING_AUDIT"):
+                self.read()
+        self.assertEqual(self.cache.puts, 1)

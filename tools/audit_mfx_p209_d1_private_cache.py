@@ -144,10 +144,19 @@ def read_private_snapshots(
             or any(type(n) is not str or not n.startswith(PREFIX) for n in names)
             or len(names) != len(set(names))):
         raise ValueError("P210_INVALID_NAMESPACE_LIST")
-    snapshots = [
-        verify_snapshot(name, store.read("chunk", name), parent=parent, now_utc=now)
-        for name in names
-    ]
+    snapshots: list[PrivateSnapshot] = []
+    fingerprints: dict[str, str] = {}
+    for name in names:
+        raw = store.read("chunk", name)
+        snapshots.append(verify_snapshot(name, raw, parent=parent, now_utc=now))
+        fingerprints[name] = digest(raw)
+    if store.list_names("chunk") != names:
+        raise ValueError("P210_LIST_CHANGED_DURING_AUDIT")
+    # A stable listing alone cannot prove stable content. Re-read the bounded
+    # namespace and reject a same-name mutation before selecting any vintage.
+    for name in names:
+        if digest(store.read("chunk", name)) != fingerprints[name]:
+            raise ValueError("P313_SNAPSHOT_CONTENT_CHANGED_DURING_AUDIT")
     if store.list_names("chunk") != names:
         raise ValueError("P210_LIST_CHANGED_DURING_AUDIT")
     eligible = [snapshot for snapshot in snapshots if snapshot.observed <= asof]
