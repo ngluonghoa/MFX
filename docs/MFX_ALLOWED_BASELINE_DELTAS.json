@@ -3420,14 +3420,14 @@
     {
       "path": "mfx_cache/p209_d1_revision_snapshot_cache.py",
       "change": "added",
-      "expected_current_sha": "ec06d2bcbcfc9bbe8b53f273e5ce1483642d66ac",
-      "reason": "P209 standing owner cache authorization: independently replay P208/P207 and store isolated immutable private D1 snapshot, dedupe by content, readback SHA; no canonical admission, new provider poll, broker or signal. Original Forex102 and P192 source unchanged."
+      "expected_current_sha": "e601b432e3894359320fb08601c75a88c8ac0094",
+      "reason": "P209 standing owner cache authorization: independently replay P208/P207 and store isolated immutable private D1 snapshot, dedupe by content, readback SHA; no canonical admission, new provider poll, broker or signal. Original Forex102 and P192 source unchanged. P311: reject a rehashed private snapshot whose claimed first runner observation predates closure/publication of its own rows; no canonical changes."
     },
     {
       "path": "tests/test_mfx_p209_d1_revision_snapshot_cache.py",
       "change": "added",
-      "expected_current_sha": "ac8d582abdffbb0f00624a32f8baef7c9192bb1b",
-      "reason": "P209 standing owner cache authorization: independently replay P208/P207 and store isolated immutable private D1 snapshot, dedupe by content, readback SHA; no canonical admission, new provider poll, broker or signal. Original Forex102 and P192 source unchanged."
+      "expected_current_sha": "f2db86b19be54852e4dc1c35c025eb586c543a7f",
+      "reason": "P209 standing owner cache authorization: independently replay P208/P207 and store isolated immutable private D1 snapshot, dedupe by content, readback SHA; no canonical admission, new provider poll, broker or signal. Original Forex102 and P192 source unchanged. P311: reject a rehashed private snapshot whose claimed first runner observation predates closure/publication of its own rows; no canonical changes."
     },
     {
       "path": "docs/MFX_P209_STANDING_OWNER_REVISED_D1_CACHE.md",
@@ -4560,7 +4560,7 @@
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "a7b353f149ecb2c2792dba1411fa7dd1adfd74ee",
+      "expected_current_sha": "f0e8930e2643fb13e6514928e3687113425f9679",
       "reason": "P306+ reviewed H3 expected matrix from exact source delta; mandatory independent CI exact regeneration comparison; no automatic rebaseline or domain disposition approval."
     }
   ]
