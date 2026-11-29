@@ -1380,8 +1380,8 @@
     {
       "path": "tests/test_a04_p61_native_h4_grid_and_due_path.py",
       "change": "added",
-      "expected_current_sha": "2eefea777ce552ec4fd5bfbd82926cc6e82e9d5f",
-      "reason": "A04/P0.61 explicit source-native EUR/USD H4 UTC 4-hour grid at provider parse and all archived bars, with real 119/119 H4 Drive labels independently confirmed on-grid. First PR CI exposed preexisting synthetic H4 hourly/offgrid fixtures and P061 error wrapped by old P054 exception; corrected to preserve P061 and to generate valid 4h slots or expect early source rejection. 16 new hermetic tests cover due H4/D1 write paths, quota/revision/atomic prevalidation/orphan, no native writer live activation. Cloud-only GitHub+Drive, original 102 Forex blobs unchanged."
+      "expected_current_sha": "c57403490e673d45de683c8e38a6e612b7e07dbd",
+      "reason": "A04/P0.61 explicit source-native EUR/USD H4 UTC 4-hour grid at provider parse and all archived bars, with real 119/119 H4 Drive labels independently confirmed on-grid. First PR CI exposed preexisting synthetic H4 hourly/offgrid fixtures and P061 error wrapped by old P054 exception; corrected to preserve P061 and to generate valid 4h slots or expect early source rejection. 16 new hermetic tests cover due H4/D1 write paths, quota/revision/atomic prevalidation/orphan, no native writer live activation. Cloud-only GitHub+Drive, original 102 Forex blobs unchanged. P299: old writer fixture explicitly checks exact expected preflight state; original assertions retained."
     },
     {
       "path": "tests/test_a04_p62_native_publication_buffer.py",
@@ -1398,8 +1398,8 @@
     {
       "path": "tests/test_a04_p64_hourly_native_scheduler.py",
       "change": "added",
-      "expected_current_sha": "ced10db7f95c75a5fe8bc213c6a024e89540399d",
-      "reason": "A04/P0.64 owner-approved hourly native EUR/USD H4 UTC + D1 Australia/Sydney SOURCE cache writer. Reuse previously P0.59 LIVE H4-append accepted and P0.63 capacity-hardened four-way-gated script; add exact UTC cron 25 * * * * to same GitHub Actions workflow, retain workflow_dispatch, M5 :10 and SHA audits :35/:45 shared non-cancellable concurrency; zero vendor calls unless a newly eligible closed source-native candle is due, quota and SHA parent/overlap retained, no broker/HOT V3. Distinguish true GitHub schedule vs manual event in emitted receipt and markers; add 13 hermetic scenario tests, update historic manual-only test assumptions and operator runbooks. Native first scheduled run remains separate operational acceptance pending hosted event=schedule; original frozen Forex 102 source Git blobs and M5 source untouched."
+      "expected_current_sha": "f32c0ff16a5c5db7ebc1b5f7ec69219e09c3dd21",
+      "reason": "A04/P0.64 owner-approved hourly native EUR/USD H4 UTC + D1 Australia/Sydney SOURCE cache writer. Reuse previously P0.59 LIVE H4-append accepted and P0.63 capacity-hardened four-way-gated script; add exact UTC cron 25 * * * * to same GitHub Actions workflow, retain workflow_dispatch, M5 :10 and SHA audits :35/:45 shared non-cancellable concurrency; zero vendor calls unless a newly eligible closed source-native candle is due, quota and SHA parent/overlap retained, no broker/HOT V3. Distinguish true GitHub schedule vs manual event in emitted receipt and markers; add 13 hermetic scenario tests, update historic manual-only test assumptions and operator runbooks. Native first scheduled run remains separate operational acceptance pending hosted event=schedule; original frozen Forex 102 source Git blobs and M5 source untouched. P299: old writer fixture explicitly checks exact expected preflight state; original assertions retained."
     },
     {
       "path": "tests/test_a04_p65_m5_h4_shadow_parity.py",

@@ -124,6 +124,9 @@ class HourlyP064Tests(TestCase):
             "4h":receipt("4h",H4_04 if h4==H4_00 else H4_08),
             "1day":receipt("1day",D1_11),
         }
+        def bound_commit(store, b, *, expected_state):
+            self.assertEqual(expected_state, archive[b.interval])
+            return receipts[b.interval]
         with ExitStack() as stack:
             stack.enter_context(patch.dict(os.environ,{
                 "GITHUB_EVENT_NAME":trigger,
@@ -149,7 +152,7 @@ class HourlyP064Tests(TestCase):
                 side_effect=lambda url,params: source[params["interval"]]))
             commit=stack.enter_context(patch(
                 f"{MODULE}.commit_native_batch",
-                side_effect=lambda store,b: receipts[b.interval]))
+                side_effect=bound_commit))
             clock=stack.enter_context(patch(f"{MODULE}.datetime"))
             clock.now.return_value=now
             out=StringIO()

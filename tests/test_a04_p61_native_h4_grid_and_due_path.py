@@ -155,7 +155,8 @@ class NativeP061QA(TestCase):
             events.append("vendor_"+interval)
             return envelope(
                 interval,H4+(H4_NEW,) if interval=="4h" else D1+(D1_NEW,))
-        def commit(store: str, batch: NativeFXBatch) -> NativeCommitReceipt:
+        def commit(store: str, batch: NativeFXBatch, *, expected_state: NativeArchiveState) -> NativeCommitReceipt:
+            self.assertEqual(expected_state, root(batch.interval))
             events.append("commit_"+batch.interval)
             return receipt(batch.interval,newly=1)
         vd.side_effect=get
