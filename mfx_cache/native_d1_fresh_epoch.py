@@ -228,6 +228,11 @@ def audit_fresh_epoch(store: Any, *, origin_v1_sha: str) -> FreshEpochState:
         old_index = {e["label"]:e["sha256"] for e in expected_recent}
         prev = m
         referenced.add(c_name)
+    for bucket, before in (("manifest", manifests), ("chunk", chunks)):
+        after = store.list_names(bucket)
+        if (type(after) is not tuple or any(type(n) is not str for n in after)
+                or tuple(sorted(after)) != tuple(sorted(before))):
+            raise ValueError("P316_OWNER_EPOCH_LIST_CHANGED_DURING_AUDIT")
     orphans = set(chunks)-referenced
     if len(orphans)>1:
         raise ValueError("P171_MULTIPLE_ORPHANS")
