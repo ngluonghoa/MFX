@@ -507,6 +507,52 @@ class P055NativeHTFDriveTests(unittest.TestCase):
         self.assertEqual(self.fake.writes, 3)
         self.assertEqual(len(self.store().list_names("manifest")), 1)
 
+    def test_p300_incomplete_search_rejected_on_any_page(self) -> None:
+        for flag in (True, "false", 0, None):
+            with self.subTest(flag=flag), patch.object(
+                    self.fake, "get", return_value=FakeResponse(
+                        {"files": [], "incompleteSearch": flag})):
+                with self.assertRaisesRegex(ValueError, "P300_NATIVE_DRIVE_INCOMPLETE_SEARCH"):
+                    self.store().list_names("chunk")
+        self.assertEqual(self.fake.writes, 0)
+        with patch.object(self.fake, "get", side_effect=[
+            FakeResponse({"files": [], "incompleteSearch": False, "nextPageToken": "p1"}),
+            FakeResponse({"files": [], "incompleteSearch": True}),
+        ]):
+            with self.assertRaisesRegex(ValueError, "P300_NATIVE_DRIVE_INCOMPLETE_SEARCH"):
+                self.store().list_names("chunk")
+
+    def test_p300_pagination_token_cycle_rejected_immediately(self) -> None:
+        pages = [FakeResponse({"files": [], "nextPageToken": token})
+                 for token in ("p1", "p2", "p1")]
+        with patch.object(self.fake, "get", side_effect=pages) as get:
+            with self.assertRaisesRegex(ValueError, "P055_NATIVE_DRIVE_INVALID_PAGE_TOKEN"):
+                self.store().list_names("chunk")
+            self.assertEqual(get.call_count, 3)
+
+    def test_p300_distinct_native_names_cannot_alias_same_file_id(self) -> None:
+        a = {"id": "same-id", "name": "MFX_TD_EURUSD_H4_NATIVE_V1_chunk_a.json",
+             "mimeType": "application/json", "parents": [CHUNK_FOLDER]}
+        b = {**a, "name": "MFX_TD_EURUSD_H4_NATIVE_V1_chunk_b.json"}
+        with patch.object(self.fake, "get", side_effect=[
+            FakeResponse({"files": [a], "nextPageToken": "p1"}),
+            FakeResponse({"files": [b]}),
+        ]):
+            with self.assertRaisesRegex(ValueError, "P300_NATIVE_DRIVE_DUPLICATE_ID"):
+                self.store().list_names("chunk")
+
+    def test_p300_complete_paginated_listing_accepts_distinct_ids(self) -> None:
+        a = {"id": "id-a", "name": "MFX_TD_EURUSD_H4_NATIVE_V1_chunk_a.json",
+             "mimeType": "application/json", "parents": [CHUNK_FOLDER]}
+        b = {**a, "id": "id-b", "name": "MFX_TD_EURUSD_H4_NATIVE_V1_chunk_b.json"}
+        with patch.object(self.fake, "get", side_effect=[
+            FakeResponse({"files": [b], "nextPageToken": "p1", "incompleteSearch": False}),
+            FakeResponse({"files": [a]}),
+        ]) as get:
+            self.assertEqual(self.store().list_names("chunk"), (a["name"], b["name"]))
+            self.assertIn("incompleteSearch", get.call_args_list[0].kwargs["params"]["fields"])
+            self.assertEqual(get.call_args_list[1].kwargs["params"]["pageToken"], "p1")
+
 
 if __name__=="__main__":
     unittest.main()
