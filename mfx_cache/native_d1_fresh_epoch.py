@@ -164,6 +164,12 @@ def _validate_manifest(
         raise ValueError("P171_INVALID_RUNNER_OBSERVED") from exc
     if stamp.isoformat() != observed:
         raise ValueError("P171_INVALID_RUNNER_OBSERVED")
+    eligible = (stamp-PUBLICATION_BUFFER).astimezone(
+        ZoneInfo("Australia/Sydney")).date()-timedelta(days=1)
+    if manifest["last_native_open_label"] > eligible.isoformat():
+        raise ValueError("P308_EPOCH_OBSERVATION_BEFORE_CLOSED_PUBLICATION")
+    if previous is not None and stamp < datetime.fromisoformat(previous["first_observed_runner_utc"]):
+        raise ValueError("P308_EPOCH_OBSERVATION_REGRESSION")
     recent = manifest["recent_native_bar_index"]
     if (type(recent) is not list or not 1 <= len(recent) <= RECENT_INDEX_LIMIT
             or any(type(item) is not dict
@@ -259,6 +265,10 @@ def plan_fresh_epoch_seal(
     if not _sha(origin_v1_sha):
         raise ValueError("P171_ORIGINAL_V1_SHA_REQUIRED")
     _source_batch(batch)
+    eligible = (now_utc-PUBLICATION_BUFFER).astimezone(
+        ZoneInfo("Australia/Sydney")).date()-timedelta(days=1)
+    if any(bar.native_open_label > eligible.isoformat() for bar in batch.closed_bars):
+        raise ValueError("P308_EPOCH_OBSERVATION_BEFORE_CLOSED_PUBLICATION")
     previous = state.last_manifest
     previous_index = {
         x["label"]:x["sha256"]

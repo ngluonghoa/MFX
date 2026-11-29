@@ -290,3 +290,19 @@ class OwnerFreshD1EpochTests(TestCase):
         with self.assertRaisesRegex(ValueError,"P307_OWNER_EPOCH_TAIL_AHEAD_OF_ELIGIBLE_SESSION"):
             plan_fresh_epoch_fetch(state=st,now_utc=datetime(2026,11,13,3,0,tzinfo=timezone.utc))
         self.assertEqual(store.puts,2)
+
+    def test_p308_legacy_storage_rejects_unpublished_candle_directly(self):
+        store=MemoryEpochStore()
+        with self.assertRaisesRegex(ValueError,"P308_EPOCH_OBSERVATION_BEFORE_CLOSED_PUBLICATION"):
+            commit_fresh_epoch(store,batch=fresh(),origin_v1_sha=original_sha(),
+                now_utc=datetime(2026,11,13,12,0,tzinfo=timezone.utc))
+        self.assertEqual(store.puts,0)
+
+    def test_p308_legacy_audit_rejects_rehashed_prepublication_manifest(self):
+        store,_=prepared()
+        name=next(iter(store.files["manifest"]))
+        manifest=store.files["manifest"].pop(name)
+        manifest["first_observed_runner_utc"]=datetime(2026,11,13,12,0,tzinfo=timezone.utc).isoformat()
+        store.files["manifest"][name.rsplit("_",1)[0]+"_"+digest(manifest)+".json"]=manifest
+        with self.assertRaisesRegex(ValueError,"P308_EPOCH_OBSERVATION_BEFORE_CLOSED_PUBLICATION"):
+            audit_fresh_epoch(store,origin_v1_sha=original_sha())
