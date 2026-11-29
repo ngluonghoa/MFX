@@ -1,0 +1,14 @@
+{
+  "schema": "MFX_WRITER_V1",
+  "batch": "MFX-P299-001",
+  "epoch": 1,
+  "owner": "MFX36-legacy-migration-hold",
+  "deadline": 1,
+  "pending": null,
+  "operation": null,
+  "pending_digest": null,
+  "last_operation": null,
+  "used_operations": [],
+  "sequence": 0,
+  "evidence": "MIGRATION_HOLD; legacy MFX36 T03 not reconciled; ledger #304 P299-P312 receipts=14; P313 merged, receipt pending; owner approval Option A, quiescence not yet confirmed"
+}
