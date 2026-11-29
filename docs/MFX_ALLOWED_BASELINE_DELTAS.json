@@ -3438,14 +3438,14 @@
     {
       "path": "tools/audit_mfx_p209_d1_private_cache.py",
       "change": "added",
-      "expected_current_sha": "6bab814f21760646f50bba4bec1fac996a80b9f4",
-      "reason": "P210 independent GET-only P209 snapshot SHA and original P192 parent audit, observed-asof private research reader, seven synthetic tests, existing audit cron/shared lock, no price API, writes, broker, canonical selection or signal."
+      "expected_current_sha": "328abe443e12391c0777b28c79177f1d75b71e66",
+      "reason": "P210 independent GET-only P209 snapshot SHA and original P192 parent audit, observed-asof private research reader, seven synthetic tests, existing audit cron/shared lock, no price API, writes, broker, canonical selection or signal. P313: re-read bounded private snapshots and compare exact content digest and listing before as-of selection; hermetic same-name mutation regressions."
     },
     {
       "path": "tests/test_mfx_p210_private_d1_readonly.py",
       "change": "added",
-      "expected_current_sha": "810c55c080da1eef624a9f5a78ed4186a13bdd74",
-      "reason": "P210 independent GET-only P209 snapshot SHA and original P192 parent audit, observed-asof private research reader, seven synthetic tests, existing audit cron/shared lock, no price API, writes, broker, canonical selection or signal."
+      "expected_current_sha": "4fcd72383d301478bddebc72ae25f728c5bb3726",
+      "reason": "P210 independent GET-only P209 snapshot SHA and original P192 parent audit, observed-asof private research reader, seven synthetic tests, existing audit cron/shared lock, no price API, writes, broker, canonical selection or signal. P313: re-read bounded private snapshots and compare exact content digest and listing before as-of selection; hermetic same-name mutation regressions."
     },
     {
       "path": "docs/MFX_P210_PRIVATE_D1_INDEPENDENT_READONLY.md",
