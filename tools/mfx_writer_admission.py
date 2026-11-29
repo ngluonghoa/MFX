@@ -7,7 +7,7 @@ from dataclasses import dataclass
 from tools.mfx_writer_controller import require
 
 REPO = "ngluonghoa/MFX"
-HANDOFF = "1_F8yvAw5uBj25J5g7OUhhKyBgO2aO65qPtme4yHHgAE"
+HANDOFF = "1WqLej9q0eN8MR_Nrx3oRqFg4ZFa7RkiabKsNdyy4C1k"
 LEDGER = 304
 SURFACES = frozenset({"git_refs", "git_prs", "git_issues", "drive_handoff", "control_ref"})
 

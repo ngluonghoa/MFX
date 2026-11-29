@@ -60,3 +60,20 @@ transition requires verified explicit migration, not a reset.
 The REST adapter is scoped to MFX control-state endpoints only; synthetic
 tests do not establish live integration. Connector CAS contention must
 be independently tested before activation; never use force.
+
+## Live isolated connector CAS evidence and Drive identity verification
+2026-11-29: control sentinel 583225ac4c2a3dcdc38a8ed142f96b8a320b2921,
+immutable state and stable ref readback verified. Isolated branch
+mfx-writer-cas-probe-320, parent e0fcabba119c167740a606738bf31214abcd8bb9,
+siblings 187e4fb4a2d5615abd532b33abc007803b486f4a and
+dca6acbcba1c1f023b838eee1bd70fdc62a11272, competed using non-forced
+expected-parent ref updates. First succeeded, second returned opaque
+connector error; stale loser retry returned opaque error, readback remained
+first child with probe-a state. Main and canonical control unchanged.
+This is observed connector contention evidence, not hard enforcement or
+live REST adapter acceptance. Retain probe branch; never merge it.
+Canonical MFX Docs identity verified from MFX governance folder and actual
+text/revisions (not the historical Forex Handoff reference). Four-doc
+readback: Master P313 IN FLIGHT, QA/Roadmap/Worksheet P312 COMPLETE.
+No document mutation. Master binding corrected to actual MFX Master;
+regression rejects original Forex Handoff ID. No legacy quiescence proof.

@@ -109,3 +109,12 @@ class BoundTests(unittest.TestCase):
         p["pr_run"] = 0
         with self.assertRaisesRegex(ValueError, "MERGE"):
             Intent.build("merge", "op-b", p)
+
+    def test_exact_mfx_destinations_and_legacy_forex_rejection(self):
+        intent = Intent.build("handoff", "op-mfx", {"revision": "rev", "tab": "t.0", "text": "text"})
+        self.assertEqual(intent.target, "1WqLej9q0eN8MR_Nrx3oRqFg4ZFa7RkiabKsNdyy4C1k")
+        with self.assertRaisesRegex(ValueError, "WRITER_TARGET"):
+            replace(intent, target="1_F8yvAw5uBj25J5g7OUhhKyBgO2aO65qPtme4yHHgAE")
+        self.assertEqual(self.intent.target, "ngluonghoa/MFX/main")
+        turn = Intent.build("turn_start", "op-turn", {"batch_id": "MFX-P299-001", "turn_id": "turn-a", "start_completed": 14, "remaining_scope": None, "scope_ref": None})
+        self.assertEqual(turn.target, "ngluonghoa/MFX/issues/304")
