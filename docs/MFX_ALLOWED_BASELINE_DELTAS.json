@@ -4518,8 +4518,8 @@
     {
       "path": "docs/MFX_UNIFIED_CI_STANDARD.md",
       "change": "added",
-      "expected_current_sha": "287d0b097c59af65261a0597867f5464fd5b1c14",
-      "reason": "Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Unified CI P0.37 exact five-job diagnosis correction; no source authority. Unified CI exact A03 control inventory +1; all sentinel gates preserved. Owner-approved H2/H3 CI parity, MFX only. Distinguish proven type-only cycles from runtime cycles without hiding static edges."
+      "expected_current_sha": "1b1f8bc632407c0ed95b1c664eb385db03a06a65",
+      "reason": "Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Unified CI P0.37 exact five-job diagnosis correction; no source authority. Unified CI exact A03 control inventory +1; all sentinel gates preserved. Owner-approved H2/H3 CI parity, MFX only. Distinguish proven type-only cycles from runtime cycles without hiding static edges. Exact first observed 147-module H3 matrix from CI 46206397848, all identities checked."
     },
     {
       "path": "docs/MFX_P297_NATIVE_MANIFEST_LABEL_IDENTITY.md",
@@ -4560,8 +4560,8 @@
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "3c51bf817304c12b9047eb575ee642399fa00b46",
-      "reason": "Owner-approved H2/H3 static architecture and provisional review; no runtime or release authority."
+      "expected_current_sha": "86e1b0db4f4c478b2d3ebb7a98cd3e8ee0a52f27",
+      "reason": "Owner-approved H2/H3 static architecture and provisional review; no runtime or release authority. Exact first observed 147-module H3 matrix from CI 46206397848, all identities checked."
     }
   ]
 }

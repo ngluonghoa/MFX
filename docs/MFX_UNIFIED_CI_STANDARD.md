@@ -60,3 +60,13 @@ static type-only cycles as advisory and all core boundary/unresolved checks.
 Four new regressions verify type-only advisory, runtime cycle rejection, shadowed
 guard rejection and core boundary enforcement. Missing direct import is a review
 finding, not proof that runtime behavior is untested. No authority or code refactor.
+
+Second observed CI 46206397848, exact head a737c98b5338d52eb8005d58ea11906162ece886:
+H2 PASS, no runtime-cycle/unresolved/core boundary violations; two type-only cycle
+advisories retained, one direct-test import gap. H3 measured 147 modules:
+91 IMPROVE, 56 KEEP, zero exact duplicate-body groups by static heuristic.
+The first generated matrix is pinned verbatim from actual CI job 141169975852
+after matching all 147 module identities against the committed scope. Initial
+comparison failed as designed with an unaccepted placeholder; exact matrix
+comparison is mandatory on the corrected head. 4501 tests passed in Python
+3.12 including 16 new H2/H3 regression methods; full final CI still required.
