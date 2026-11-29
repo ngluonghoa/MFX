@@ -58,7 +58,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_cache.p204_p192_d1_revision_review | mfx_cache | 250 | 29 | 77 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.p207_p192_d1_disjoint_research_fork | mfx_cache | 182 | 31 | 81 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.p208_p192_revision_vintage_dryrun | mfx_cache | 226 | 33 | 100 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_cache.p209_d1_revision_snapshot_cache | mfx_cache | 143 | 10 | 73 | 0 | KEEP | none |
+| mfx_cache.p209_d1_revision_snapshot_cache | mfx_cache | 151 | 7 | 71 | 0 | KEEP | none |
 | mfx_cache.td_m5_codec | mfx_cache | 276 | 30 | 50 | 42 | IMPROVE | HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_cache.v2_batch_commit | mfx_cache | 385 | 19 | 59 | 5 | KEEP | none |
 | mfx_cache.v2_engine | mfx_cache | 503 | 26 | 66 | 14 | IMPROVE | FILE_500_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |

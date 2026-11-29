@@ -3420,14 +3420,14 @@
     {
       "path": "mfx_cache/p209_d1_revision_snapshot_cache.py",
       "change": "added",
-      "expected_current_sha": "e601b432e3894359320fb08601c75a88c8ac0094",
-      "reason": "P209 standing owner cache authorization: independently replay P208/P207 and store isolated immutable private D1 snapshot, dedupe by content, readback SHA; no canonical admission, new provider poll, broker or signal. Original Forex102 and P192 source unchanged. P311: reject a rehashed private snapshot whose claimed first runner observation predates closure/publication of its own rows; no canonical changes."
+      "expected_current_sha": "fe5e770848ef2acb2657c0cafd5995b967e2c613",
+      "reason": "P209 standing owner cache authorization: independently replay P208/P207 and store isolated immutable private D1 snapshot, dedupe by content, readback SHA; no canonical admission, new provider poll, broker or signal. Original Forex102 and P192 source unchanged. P311: reject a rehashed private snapshot whose claimed first runner observation predates closure/publication of its own rows; no canonical changes. P312: full post-read snapshot list validation and exact expected membership to reject unrelated drift; cooperative detection only."
     },
     {
       "path": "tests/test_mfx_p209_d1_revision_snapshot_cache.py",
       "change": "added",
-      "expected_current_sha": "f2db86b19be54852e4dc1c35c025eb586c543a7f",
-      "reason": "P209 standing owner cache authorization: independently replay P208/P207 and store isolated immutable private D1 snapshot, dedupe by content, readback SHA; no canonical admission, new provider poll, broker or signal. Original Forex102 and P192 source unchanged. P311: reject a rehashed private snapshot whose claimed first runner observation predates closure/publication of its own rows; no canonical changes."
+      "expected_current_sha": "445bfe5fc7425bd6f553348391320725e799326c",
+      "reason": "P209 standing owner cache authorization: independently replay P208/P207 and store isolated immutable private D1 snapshot, dedupe by content, readback SHA; no canonical admission, new provider poll, broker or signal. Original Forex102 and P192 source unchanged. P311: reject a rehashed private snapshot whose claimed first runner observation predates closure/publication of its own rows; no canonical changes. P312: full post-read snapshot list validation and exact expected membership to reject unrelated drift; cooperative detection only."
     },
     {
       "path": "docs/MFX_P209_STANDING_OWNER_REVISED_D1_CACHE.md",
@@ -4560,7 +4560,7 @@
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "f0e8930e2643fb13e6514928e3687113425f9679",
+      "expected_current_sha": "2fdd94aa21cc303cda87c8ae66d4dcf955c189b2",
       "reason": "P306+ reviewed H3 expected matrix from exact source delta; mandatory independent CI exact regeneration comparison; no automatic rebaseline or domain disposition approval."
     }
   ]
