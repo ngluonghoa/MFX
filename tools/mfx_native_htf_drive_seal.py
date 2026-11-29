@@ -130,12 +130,12 @@ class PrivateNativeDriveStore:
             raise ValueError("P055_NATIVE_DRIVE_WRITE_SCOPE_DENIED")
         existing = self.list_names(bucket)
         if name in existing:
-            if self.read(bucket,name) != body:
+            if digest(self.read(bucket,name)) != digest(body):
                 raise ValueError("P055_NATIVE_EXISTING_OBJECT_MUTATED")
             return
         file_id = _drive_create(self._session, folder, name, body)
         self._ids[(bucket,name)] = file_id
-        if self.read(bucket,name) != body:
+        if digest(self.read(bucket,name)) != digest(body):
             raise ValueError("P055_NATIVE_NEW_OBJECT_READBACK_MISMATCH")
 
 
