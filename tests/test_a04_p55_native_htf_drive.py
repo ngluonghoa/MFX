@@ -471,6 +471,42 @@ class P055NativeHTFDriveTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,reason):
                     self.store().list_names("chunk")
 
+    def test_p299_exact_preflight_state_commits(self) -> None:
+        commit_native_batch(self.store(), native())
+        expected = audit_native_archive(self.store(), symbol="EUR/USD", interval="4h")
+        receipt = commit_native_batch(self.store(), native(labels=HOURS),
+                                      expected_state=expected)
+        self.assertEqual(receipt.newly_closed_native_bars, 1)
+        self.assertEqual(self.fake.writes, 4)
+
+    def test_p299_parent_advanced_before_commit_no_rebase_or_write(self) -> None:
+        commit_native_batch(self.store(), native(labels=HOURS[:1]))
+        expected = audit_native_archive(self.store(), symbol="EUR/USD", interval="4h")
+        commit_native_batch(self.store(), native())
+        before = copy.deepcopy(self.fake.objects)
+        with self.assertRaisesRegex(ValueError, "P299_NATIVE_COMMIT_PREDECESSOR_CHANGED"):
+            commit_native_batch(self.store(), native(labels=HOURS), expected_state=expected)
+        self.assertEqual(self.fake.writes, 4)
+        self.assertEqual(self.fake.objects, before)
+
+    def test_p299_stale_noop_also_rejects_changed_predecessor(self) -> None:
+        expected = audit_native_archive(self.store(), symbol="EUR/USD", interval="4h")
+        commit_native_batch(self.store(), native())
+        with self.assertRaisesRegex(ValueError, "P299_NATIVE_COMMIT_PREDECESSOR_CHANGED"):
+            commit_native_batch(self.store(), native(), expected_state=expected)
+        self.assertEqual(self.fake.writes, 2)
+
+    def test_p299_new_orphan_not_silently_adopted(self) -> None:
+        commit_native_batch(self.store(), native())
+        expected = audit_native_archive(self.store(), symbol="EUR/USD", interval="4h")
+        plan = plan_native_sealed(native(labels=HOURS), previous=expected.last_manifest)
+        assert plan is not None
+        self.fake.create(CHUNK_FOLDER, plan.chunk_name, plan.chunk)
+        with self.assertRaisesRegex(ValueError, "P299_NATIVE_COMMIT_PREDECESSOR_CHANGED"):
+            commit_native_batch(self.store(), native(labels=HOURS), expected_state=expected)
+        self.assertEqual(self.fake.writes, 3)
+        self.assertEqual(len(self.store().list_names("manifest")), 1)
+
 
 if __name__=="__main__":
     unittest.main()

@@ -155,7 +155,8 @@ class P168IndependentH4OnKnownD1Hold(TestCase):
         def emit(url,params):
             calls.append(("vendor",params["interval"]))
             return responses[params["interval"]]
-        def commit(store,b):
+        def commit(store,b,*,expected_state):
+            self.assertEqual(expected_state, states[b.interval])
             calls.append(("commit",b.interval))
             return NativeCommitReceipt(
                 status="NATIVE_BATCH_COMMITTED",symbol="EUR/USD",

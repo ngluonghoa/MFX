@@ -256,17 +256,23 @@ def audit_native_archive(
 
 
 def commit_native_batch(
-    store: Any, batch: NativeFXBatch,
+    store: Any, batch: NativeFXBatch, *,
+    expected_state: NativeArchiveState | None = None,
 ) -> NativeCommitReceipt:
     """Strict 2-object immutable write with remote readbacks at each stage.
 
     A single orphan chunk may be recovered only when its exact bytes and
     name match the newly computed sealed candidate. Never deletes/edits.
+    Incremental callers must supply their previously audited state: do not
+    silently rebase a validated fetch onto a different archive predecessor.
     """
     if type(batch) is not NativeFXBatch:
         raise ValueError("P055_NATIVE_BATCH_REQUIRED")
     state = audit_native_archive(
         store,symbol=batch.symbol,interval=batch.interval)
+    if expected_state is not None and (
+            type(expected_state) is not NativeArchiveState or state != expected_state):
+        raise ValueError("P299_NATIVE_COMMIT_PREDECESSOR_CHANGED")
     plan = plan_native_sealed(batch,previous=state.last_manifest)
     if plan is None:
         if state.uncommitted_chunk_names:

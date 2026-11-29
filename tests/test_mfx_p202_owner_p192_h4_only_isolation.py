@@ -133,7 +133,8 @@ class P202P192OwnerD1H4OnlyNativeIsolationTests(TestCase):
             calls.append(("vendor", params["interval"]))
             return results[params["interval"]]
 
-        def committed(store, batch):
+        def committed(store, batch, *, expected_state):
+            self.assertEqual(expected_state, originals[batch.interval])
             calls.append(("commit", batch.interval))
             return NativeCommitReceipt(
                 status="NATIVE_BATCH_COMMITTED", symbol="EUR/USD",

@@ -107,7 +107,8 @@ class P183H4IsolatedOnP171ChangedD1(TestCase):
         def fetch(_url,params):
             calls.append(("vendor",params["interval"]))
             return resp[params["interval"]]
-        def commit(store,b):
+        def commit(store,b,*,expected_state):
+            self.assertEqual(expected_state, canonical[b.interval])
             calls.append(("commit",b.interval))
             return NativeCommitReceipt(
                 status="NATIVE_BATCH_COMMITTED",
