@@ -1,1 +1,1 @@
-{"schema":"MFX_WRITER_V1","batch":"MFX-probe-320","epoch":0,"owner":null,"deadline":0,"pending":null,"operation":null,"pending_digest":null,"last_operation":null,"used_operations":[],"sequence":0,"evidence":"isolated CAS probe bootstrap"}
+{"schema":"MFX_WRITER_V1","batch":"MFX-probe-320","epoch":1,"owner":"probe-a","deadline":2000,"pending":null,"operation":null,"pending_digest":null,"last_operation":null,"used_operations":[],"sequence":1,"evidence":"isolated CAS probe probe-a"}
