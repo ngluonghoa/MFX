@@ -69,7 +69,7 @@ from mfx_cache.native_htf_incremental import (
 )
 from tools.mfx_native_htf_drive_seal import (
     PrivateNativeDriveStore, audit_native_archive, commit_native_batch,
-    native_append_slots_remaining,
+    native_append_slots_remaining, MAX_NATIVE_FILES,
 )
 from tools.run_a04_p45_cloud_twelve_data_cache import _settings, _session
 from tools.run_a04_p46_cloud_batch_cache import quota_headroom
@@ -262,9 +262,27 @@ def main() -> None:
     # hard bounded SHA-auditor constraint, not available Drive quota.
     # Fail all due intervals before spending credits if either cannot
     # safely accept one more immutable Chunk+Manifest pair.
-    for _,_,archive,plan in archives:
-        if (plan.provider_requests_planned
-                and native_append_slots_remaining(archive) < 1):
+    for interval,_,archive,plan in archives:
+        if not plan.provider_requests_planned:
+            continue
+        if interval == "1day" and owner_epoch_d1:
+            # The original V1 archive is read-only here. Reserve slots in
+            # the selected, independently audited epoch, not the frozen V1.
+            if fresh_d1_state is None:
+                raise ValueError("P305_OWNER_EPOCH_CAPACITY_STATE_MISSING")
+            m, c = fresh_d1_state.manifests, fresh_d1_state.chunks
+            orphan = fresh_d1_state.orphan_chunk
+            if (type(m) is not int or type(c) is not int
+                    or not 0 <= m <= MAX_NATIVE_FILES
+                    or not 0 <= c <= MAX_NATIVE_FILES
+                    or c != m + int(orphan is not None)
+                    or (orphan is not None and
+                        (type(orphan) is not str or not orphan))):
+                raise ValueError("P305_OWNER_EPOCH_CAPACITY_STATE_INVALID")
+            if (m >= MAX_NATIVE_FILES
+                    or c >= MAX_NATIVE_FILES + int(orphan is not None)):
+                raise ValueError("P305_OWNER_EPOCH_CAPACITY_EXHAUSTED_NO_VENDOR_CALL")
+        elif native_append_slots_remaining(archive) < 1:
             raise ValueError("P063_NATIVE_CAPACITY_EXHAUSTED_NO_VENDOR_CALL")
     due = [a for a in archives if a[3].provider_requests_planned]
     if not due:
