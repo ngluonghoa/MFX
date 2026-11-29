@@ -53,7 +53,7 @@ from mfx_cache.native_d1_epoch_20261118 import (
     plan_fresh_epoch_seal as plan_nov18_seal,
     commit_fresh_epoch as commit_nov18_epoch,
 )
-from mfx_cache.native_htf_archive import plan_native_sealed, verify_native_sealed
+from mfx_cache.native_htf_archive import MAX_BATCH_BARS, plan_native_sealed, verify_native_sealed
 from mfx_cache.native_htf_revision_diagnostics import (
     QUARANTINE_CODES, summarize_native_revision_quarantine,
 )
@@ -103,10 +103,11 @@ def summarize_incremental_receipts(
                 or r.get("interval") not in NATIVE_INTERVALS
                 or r["interval"] in seen
                 or type(r.get("newly_closed_native_bars")) is not int
-                or r["newly_closed_native_bars"] < 0
+                or not 0 <= r["newly_closed_native_bars"] <= MAX_BATCH_BARS
                 or type(r.get("drive_objects_created_max")) is not int
                 or not 0 <= r["drive_objects_created_max"] <= 2
-                or r.get("broker_orders") != 0):
+                or type(r.get("broker_orders")) is not int
+                or r["broker_orders"] != 0):
             raise ValueError("P060_NATIVE_INVALID_COMMIT_RECEIPT")
         seen.add(r["interval"])
         n = r["newly_closed_native_bars"]
@@ -117,6 +118,9 @@ def summarize_incremental_receipts(
         else:
             if n < 1 or r["drive_objects_created_max"] not in (1,2):
                 raise ValueError("P060_NATIVE_COMMIT_RECEIPT_NO_NEW_BARS")
+            expected_objects = 2 if r["status"] == "NATIVE_BATCH_COMMITTED" else 1
+            if r["drive_objects_created_max"] != expected_objects:
+                raise ValueError("P302_NATIVE_COMMIT_RECEIPT_STATUS_OBJECT_MISMATCH")
             committed.append(r["interval"])
         new_total += n
     return {

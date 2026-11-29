@@ -218,6 +218,29 @@ class P060Tests(unittest.TestCase):
         self.assertNotIn("MFX_NATIVE_INCREMENTAL_WRITER_ACCEPTED",y)
         self.assertNotIn("run_mfx_native_htf_incremental_commit",y)
 
+    def test_p302_commit_and_orphan_statuses_bind_object_counts(self) -> None:
+        for status, count in (("NATIVE_BATCH_COMMITTED", 1),
+                              ("RECOVERED_ORPHAN_AND_COMMITTED", 2)):
+            with self.subTest(status=status), self.assertRaisesRegex(
+                    ValueError, "P302_NATIVE_COMMIT_RECEIPT_STATUS_OBJECT_MISMATCH"):
+                summarize_incremental_receipts([record("4h", status, 1, count)])
+
+    def test_p302_native_receipt_respects_max_batch_bars(self) -> None:
+        with self.assertRaisesRegex(ValueError, "INVALID_COMMIT_RECEIPT"):
+            summarize_incremental_receipts([
+                record("1day", "NATIVE_BATCH_COMMITTED", 121, 2)])
+        valid = summarize_incremental_receipts([
+            record("1day", "NATIVE_BATCH_COMMITTED", 120, 2)])
+        self.assertEqual(valid["total_newly_closed_native_bars"], 120)
+
+    def test_p302_broker_zero_requires_exact_integer(self) -> None:
+        for bad in (False, 0.0, "0", None):
+            r = record("4h", "NO_NEW_CLOSED_NATIVE_BAR", 0, 0)
+            r["broker_orders"] = bad
+            with self.subTest(bad=bad), self.assertRaisesRegex(
+                    ValueError, "INVALID_COMMIT_RECEIPT"):
+                summarize_incremental_receipts([r])
+
 
 if __name__=="__main__":
     unittest.main()
