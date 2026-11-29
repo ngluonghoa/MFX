@@ -313,6 +313,13 @@ def main() -> None:
         if interval=="1day" and owner_epoch_d1:
             if fresh_d1_state is None or fresh_d1_origin is None:
                 raise ValueError("P171_MISSING_REBASE_SOURCE_AUDIT")
+            # Owner epoch uses a distinct planner; do not let its response
+            # exceed the exact requested window or enter forensic paths first.
+            if (type(batch.incomplete_excluded) is not int
+                    or batch.incomplete_excluded < 0
+                    or len(batch.closed_bars) + batch.incomplete_excluded >
+                    int(plan.request["outputsize"])):
+                raise ValueError("P304_OWNER_EPOCH_SOURCE_EXCEEDS_REQUEST_WINDOW")
             try:
                 epoch_plan_seal(
                     batch,state=fresh_d1_state,

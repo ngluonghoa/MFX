@@ -5,7 +5,7 @@ Scripted repository/cache/provider ports, zero network and no broker.
 from __future__ import annotations
 
 from contextlib import ExitStack, redirect_stdout
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from io import StringIO
 import json
 import os
@@ -26,7 +26,7 @@ BEFORE=datetime(2026,11,18,8,0,tzinfo=timezone.utc)
 
 class P192RealWriterCutoffTests(TestCase):
     def run_job(self,*,clock=AFTER,old_owner="false",cutoff="true",
-                missing_nov18=False,revision=False):
+                missing_nov18=False,revision=False,oversized=False):
         store=MemoryEpochStore()
         if revision:
             from test_mfx_p192_d1_nov18_cutoff import source
@@ -46,6 +46,9 @@ class P192RealWriterCutoffTests(TestCase):
             date_labels+=("2026-11-18",)
         if revision:
             date_labels+=("2026-11-19",)
+        if oversized:
+            date_labels=tuple((clock.date()-timedelta(days=i)).isoformat()
+                              for i in range(24,-1,-1))
         d1=envelope("1day",date_labels,amend=(
             "2026-11-18" if revision else "2026-11-11"))
         calls=[]
@@ -136,4 +139,14 @@ class P192RealWriterCutoffTests(TestCase):
             revision=True)
         self.assertEqual(err,"P192_NEW_EPOCH_OVERLAP_REVISION_QUARANTINE")
         self.assertEqual(store.puts,2)
+        self.assertNotIn("MFX_P192_D1_20261118_OWNER_CUTOFF_SHA_READBACK_PASS",log)
+
+    def test_p304_owner_epoch_oversized_due_response_denied_before_forensics(self):
+        err,log,calls,store=self.run_job(
+            clock=datetime(2026,11,19,14,0,tzinfo=timezone.utc),
+            revision=True,oversized=True)
+        self.assertEqual(err,"P304_OWNER_EPOCH_SOURCE_EXCEEDS_REQUEST_WINDOW")
+        self.assertEqual([tf for k,tf in calls if k=="vendor"],["1day"])
+        self.assertEqual(store.puts,2)
+        self.assertNotIn("MFX_P200_",log)
         self.assertNotIn("MFX_P192_D1_20261118_OWNER_CUTOFF_SHA_READBACK_PASS",log)
