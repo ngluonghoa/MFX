@@ -173,6 +173,37 @@ def _confirmed_known_d1_hold(diagnostic: Any) -> bool:
     )
 
 
+def verify_owner_epoch_receipt(receipt: Any, *, proposal: Any, before: Any) -> None:
+    """Bind owner epoch success to the exact preflighted append or no-op."""
+    if proposal is None:
+        expected = {
+            "status": "NO_NEW_CLOSED_D1_FRESH_EPOCH_BAR",
+            "new_bars": 0,
+            "total_bars": (before.last_manifest["total_closed_bars"]
+                           if before.last_manifest else 0),
+            "drive_objects_created_max": 0,
+            "broker_orders": 0,
+            "may_publish_buy_sell": False,
+        }
+    else:
+        _, chunk, _, manifest = proposal
+        expected = {
+            "status": "D1_FRESH_EPOCH_SHA_COMMITTED",
+            "new_bars": len(chunk["bars"]),
+            "total_bars": manifest["total_closed_bars"],
+            "last_native_open_label": manifest["last_native_open_label"],
+            "manifest_sha256": digest(manifest),
+            "drive_objects_created_max": 1 if before.orphan_chunk else 2,
+            "broker_orders": 0,
+            "may_publish_buy_sell": False,
+        }
+    if (type(receipt) is not dict or receipt != expected
+            or any(type(receipt.get(k)) is not int for k in (
+                "new_bars", "total_bars", "drive_objects_created_max", "broker_orders"))
+            or receipt.get("may_publish_buy_sell") is not False):
+        raise ValueError("P310_OWNER_EPOCH_RECEIPT_PREVIEW_MISMATCH")
+
+
 def main() -> None:
     if (os.environ.get("MFX_REAL_CACHE_ENABLED") != "true"
             or os.environ.get("MFX_V2_BATCH_CACHE_ACCEPTED") != "true"
@@ -314,6 +345,7 @@ def main() -> None:
     quarantined_d1: dict[str, Any] | None = None
     quarantined_d1_source: tuple[Any,Any,Any] | None = None
     new_epoch_d1_batch: Any = None
+    new_epoch_d1_plan: Any = None
     p183_p171_hold: dict[str, Any] | None = None
     p202_p192_hold: dict[str, Any] | None = None
     for idx, (interval,store,archive,plan) in enumerate(due):
@@ -339,7 +371,7 @@ def main() -> None:
                     int(plan.request["outputsize"])):
                 raise ValueError("P304_OWNER_EPOCH_SOURCE_EXCEEDS_REQUEST_WINDOW")
             try:
-                epoch_plan_seal(
+                new_epoch_d1_plan = epoch_plan_seal(
                     batch,state=fresh_d1_state,
                     origin_v1_sha=fresh_d1_origin,now_utc=now)
             except ValueError as error:
@@ -753,6 +785,11 @@ def main() -> None:
             if new_epoch_d1_batch is not None else {
                 "status":"D1_EPOCH_NOT_DUE",
                 "new_bars":0,"drive_objects_created_max":0})
+        if new_epoch_d1_batch is not None:
+            verify_owner_epoch_receipt(d1_receipt, proposal=new_epoch_d1_plan,
+                                       before=fresh_d1_state)
+        if receipts:
+            summarize_incremental_receipts(receipts)
         print("MFX_P192_D1_20261118_OWNER_CUTOFF_SHA_READBACK_PASS"
               if owner_cutoff_nov18 else
               "MFX_P171_D1_OWNER_FRESH_EPOCH_SHA_READBACK_PASS")

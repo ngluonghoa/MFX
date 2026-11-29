@@ -28,7 +28,8 @@ BEFORE=datetime(2026,11,18,8,0,tzinfo=timezone.utc)
 class P192RealWriterCutoffTests(TestCase):
     def run_job(self,*,clock=AFTER,old_owner="false",cutoff="true",
                 missing_nov18=False,revision=False,oversized=False,
-                epoch_capacity_full=False,old_v1_capacity_full=False):
+                epoch_capacity_full=False,old_v1_capacity_full=False,
+                forged_receipt=None):
         store=MemoryEpochStore()
         if revision:
             from test_mfx_p192_d1_nov18_cutoff import source
@@ -84,6 +85,9 @@ class P192RealWriterCutoffTests(TestCase):
                                       side_effect=aud))
             stack.enter_context(patch(MODULE+".PrivateD1Nov18Store",
                                       return_value=store))
+            if forged_receipt is not None:
+                stack.enter_context(patch(MODULE+".commit_nov18_epoch",
+                                          return_value=forged_receipt))
             if epoch_capacity_full:
                 epoch_state=audit_fresh_epoch(store, origin_v1_sha=original_sha())
                 stack.enter_context(patch(MODULE+".audit_nov18_epoch",
@@ -171,3 +175,14 @@ class P192RealWriterCutoffTests(TestCase):
         self.assertEqual([tf for kind,tf in calls if kind=="vendor"],["1day"])
         self.assertEqual(store.puts,2)
         self.assertIn("MFX_P192_D1_20261118_OWNER_CUTOFF_SHA_READBACK_PASS",log)
+
+    def test_p310_forged_owner_epoch_receipt_cannot_publish_success(self):
+        err,log,calls,store=self.run_job(forged_receipt={
+            "status":"D1_FRESH_EPOCH_SHA_COMMITTED","new_bars":1,
+            "total_bars":1,"drive_objects_created_max":2,"broker_orders":0,
+            "may_publish_buy_sell":False,
+            "manifest_sha256":"a"*64,"last_native_open_label":"2026-11-18",
+        })
+        self.assertEqual(err,"P310_OWNER_EPOCH_RECEIPT_PREVIEW_MISMATCH")
+        self.assertEqual(store.puts,0)
+        self.assertNotIn("MFX_P192_D1_20261118_OWNER_CUTOFF_SHA_READBACK_PASS",log)
