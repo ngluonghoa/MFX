@@ -148,6 +148,16 @@ def _confirmed_known_d1_hold(diagnostic: Any) -> bool:
     """
     if type(diagnostic) is not dict:
         return False
+    # JSON bool/float compare equal to integer counts in Python. The
+    # exact incident exception requires genuine integer evidence.
+    count_fields = (
+        "numeric_ohlc_changed_count", "overlap_sha_changed_count",
+        "overlap_sha_unchanged_count", "overlap_labels_missing_count",
+        "previous_sha_index_count", "drive_writes",
+        "additional_vendor_calls", "additional_drive_gets", "broker_orders",
+    )
+    if any(type(diagnostic.get(key)) is not int for key in count_fields):
+        return False
     return (
         diagnostic.get("interval") == "1day"
         and diagnostic.get("first_changed_label") == KNOWN_D1_INCIDENT_LABEL

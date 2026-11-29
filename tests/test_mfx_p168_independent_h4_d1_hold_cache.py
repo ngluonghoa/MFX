@@ -134,6 +134,28 @@ class P168IndependentH4OnKnownD1Hold(TestCase):
         self.assertFalse(_confirmed_known_d1_hold(None))
         self.assertFalse(_confirmed_known_d1_hold([]))
 
+    def test_p319_numeric_evidence_requires_exact_integer_types(self):
+        for key, value in diagnostic().items():
+            if type(value) is not int:
+                continue
+            variants = [float(value)]
+            if value in (0, 1):
+                variants.append(bool(value))
+            for replacement in variants:
+                with self.subTest(key=key, replacement=repr(replacement)):
+                    sample = diagnostic()
+                    sample[key] = replacement
+                    self.assertFalse(_confirmed_known_d1_hold(sample))
+
+    def test_p319_wrong_type_d1_evidence_refuses_h4_append(self):
+        fake = diagnostic()
+        fake["numeric_ohlc_changed_count"] = True
+        err, calls, log = self._drive(d1_diagnostic=fake)
+        self.assertEqual(err, "P059_SOURCE_NATIVE_REVISION_QUARANTINE")
+        self.assertNotIn(("commit", "4h"), calls)
+        self.assertNotIn(("commit", "1day"), calls)
+        self.assertNotIn("MFX_P168_H4_ISOLATED", log)
+
     def _drive(self,*,d1_diagnostic=None,h4_invalid=False,
                changed_parent=False,quota=(100,400)):
         states={
