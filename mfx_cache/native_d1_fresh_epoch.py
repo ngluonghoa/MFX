@@ -233,7 +233,9 @@ def plan_fresh_epoch_fetch(
     last = state.last_manifest["last_native_open_label"] if state.last_manifest else None
     eligible = (now_utc-PUBLICATION_BUFFER).astimezone(
         ZoneInfo("Australia/Sydney")).date()-timedelta(days=1)
-    if last is not None and last >= eligible.isoformat():
+    if last is not None and last > eligible.isoformat():
+        raise ValueError("P307_OWNER_EPOCH_TAIL_AHEAD_OF_ELIGIBLE_SESSION")
+    if last == eligible.isoformat():
         return None
     if last is None:
         size = 120

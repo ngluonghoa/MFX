@@ -282,3 +282,11 @@ class OwnerFreshD1EpochTests(TestCase):
                                now_utc=NOW,expected_state=expected)
         self.assertEqual(store.files,original)
         self.assertEqual(store.puts,2)
+
+    def test_p307_legacy_tail_ahead_of_closed_session_is_rejected(self):
+        store,_=prepared()
+        st=audit_fresh_epoch(store,origin_v1_sha=original_sha())
+        self.assertIsNone(plan_fresh_epoch_fetch(state=st,now_utc=datetime(2026,11,14,3,0,tzinfo=timezone.utc)))
+        with self.assertRaisesRegex(ValueError,"P307_OWNER_EPOCH_TAIL_AHEAD_OF_ELIGIBLE_SESSION"):
+            plan_fresh_epoch_fetch(state=st,now_utc=datetime(2026,11,13,3,0,tzinfo=timezone.utc))
+        self.assertEqual(store.puts,2)
