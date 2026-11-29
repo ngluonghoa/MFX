@@ -321,3 +321,12 @@ class OwnerFreshD1EpochTests(TestCase):
                     audit_fresh_epoch(store,origin_v1_sha=original_sha())
                 read.assert_not_called()
         self.assertEqual(store.puts,0)
+
+    def test_p316_owner_epoch_list_changes_before_audit_return(self):
+        store = MemoryEpochStore()
+        for late_manifest in ((PREFIX+"manifest_race.json",), ["invalid"]):
+            with self.subTest(late_manifest=late_manifest), patch.object(
+                    store, "list_names", side_effect=[(), (), late_manifest]):
+                with self.assertRaisesRegex(ValueError, "P316_OWNER_EPOCH_LIST_CHANGED_DURING_AUDIT"):
+                    audit_fresh_epoch(store, origin_v1_sha=original_sha())
+        self.assertEqual(store.puts, 0)
