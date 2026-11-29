@@ -11,7 +11,7 @@ from dataclasses import asdict
 from datetime import datetime, timedelta
 from typing import Any
 
-from mfx_cache.native_fx_htf import NativeFXBar, NativeFXBatch
+from mfx_cache.native_fx_htf import MAX_NATIVE_RECORDS, NativeFXBar, NativeFXBatch
 from mfx_cache.native_htf_revision_candidate import (
     draft_d1_revision_candidate, validate_revision_candidate,
 )
@@ -60,10 +60,14 @@ def _source_payload(batch: NativeFXBatch) -> dict[str, Any]:
             or batch.time_reference != "EXCHANGE_LOCAL_SESSION_DATE"
             or batch.source != "TWELVE_DATA_COMPOSITE_MID"
             or batch.is_provider_native is not True
-            or batch.vendor_calls_made_by_parser != 0
-            or batch.google_drive_writes != 0
-            or batch.confirmed_buy_sell_signals != 0
-            or batch.broker_orders != 0):
+            or type(batch.closed_bars) is not tuple
+            or not 1 <= len(batch.closed_bars) <= MAX_NATIVE_RECORDS
+            or any(type(bar) is not NativeFXBar for bar in batch.closed_bars)
+            or type(batch.incomplete_excluded) is not int
+            or not 0 <= batch.incomplete_excluded <= MAX_NATIVE_RECORDS-len(batch.closed_bars)
+            or any(type(getattr(batch, key)) is not int or getattr(batch, key) != 0
+                   for key in ("vendor_calls_made_by_parser", "google_drive_writes",
+                               "confirmed_buy_sell_signals", "broker_orders"))):
         raise ValueError("P169_NATIVE_D1_SCOPE_OR_AUTHORITY_DENIED")
     body = asdict(batch)
     body["closed_bars"] = [asdict(x) for x in batch.closed_bars]

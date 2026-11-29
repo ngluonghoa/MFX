@@ -222,6 +222,18 @@ class D1QuarantineStageTests(TestCase):
         with self.assertRaisesRegex(ValueError,"EXACT_RECORD_SCHEMA"):
             validate_d1_quarantine_observation({**r,"unverified_go":True})
 
+    def test_p321_source_envelope_rejects_typed_authority_and_count_drift(self):
+        inp = source_input()
+        for key, value in (
+            ("vendor_calls_made_by_parser", False), ("google_drive_writes", 0.0),
+            ("confirmed_buy_sell_signals", False), ("broker_orders", 0.0),
+            ("incomplete_excluded", False), ("incomplete_excluded", -1),
+            ("incomplete_excluded", 120), ("incomplete_excluded", 1.0),
+        ):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                build_d1_quarantine_observation(
+                    **{**inp, "refetched": replace(inp["refetched"], **{key: value})})
+
     def test_21_d1_quarantine_never_clears_source_issue(self):
         s=build_d1_quarantine_observation(**source_input())
         self.assertFalse(s["may_trade"])
