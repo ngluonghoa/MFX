@@ -2,10 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import asdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from typing import Any
 
-from mfx_cache.native_d1_epoch_20261118 import FreshEpochState
+from mfx_cache.native_d1_epoch_20261118 import FreshEpochState, PUBLICATION_BUFFER
 from mfx_cache.native_fx_htf import NativeFXBatch
 from mfx_cache.p207_p192_d1_disjoint_research_fork import PrivateD1ResearchFork
 from mfx_cache.p208_p192_revision_vintage_dryrun import (
@@ -58,6 +59,11 @@ def _verify_existing(
     stamp = _utc(datetime.fromisoformat(observed))
     if stamp.isoformat() != observed or stamp > now:
         raise ValueError("P209_OBSERVATION_CLOCK_INVALID")
+    eligible = (stamp - PUBLICATION_BUFFER).astimezone(
+        ZoneInfo("Australia/Sydney")).date() - timedelta(days=1)
+    if any(date.fromisoformat(row["native_open_label"]) > eligible
+           for row in core["rows"]):
+        raise ValueError("P311_SNAPSHOT_OBSERVATION_BEFORE_CLOSED_PUBLICATION")
     if value != _record(core, observed):
         raise ValueError("P209_RECORD_CONTENT_OR_SHA_DRIFT")
 

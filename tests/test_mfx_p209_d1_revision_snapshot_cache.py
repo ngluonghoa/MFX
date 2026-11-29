@@ -13,7 +13,8 @@ from mfx_cache.p209_d1_revision_snapshot_cache import (
 )
 from mfx_cache.native_d1_epoch_20261118 import PREFIX as P192_PREFIX
 from test_mfx_p171_d1_fresh_epoch import MemoryEpochStore
-from test_mfx_p192_d1_nov18_cutoff import NEXT
+from test_mfx_p192_d1_nov18_cutoff import NEXT, AFTER
+from mfx_cache.td_m5_codec import digest
 from test_mfx_p192_native_writer_nov18 import P192RealWriterCutoffTests
 from test_mfx_p208_p192_revision_vintage_dryrun import candidate
 
@@ -122,3 +123,17 @@ class P209PrivateCacheTests(TestCase):
         self.assertNotIn("PRIVATE ERROR DETAIL", logs)
         self.assertEqual(original.puts, 2)
         self.assertEqual([tf for kind, tf in calls if kind == "vendor"], ["1day"])
+
+    def test_p311_rehashed_snapshot_cannot_claim_earlier_runner_observation(self):
+        sidecar=MemoryEpochStore()
+        stage(sidecar)
+        record=next(iter(sidecar.files["chunk"].values()))
+        record["first_runner_observed_utc"]=AFTER.isoformat()
+        record["record_sha256"]=digest({
+            k:v for k,v in record.items() if k!="record_sha256"})
+        before=deepcopy(sidecar.files)
+        with self.assertRaisesRegex(ValueError,
+                "P311_SNAPSHOT_OBSERVATION_BEFORE_CLOSED_PUBLICATION"):
+            stage(sidecar)
+        self.assertEqual(sidecar.puts,1)
+        self.assertEqual(sidecar.files,before)
