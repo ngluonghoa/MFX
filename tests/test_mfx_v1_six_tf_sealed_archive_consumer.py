@@ -221,7 +221,8 @@ class SealedSixTFConsumerTests(TestCase):
 
     def test_15_native_orphan_chunk_denied(self):
         m, h, d, p = fixtures()
-        d.objects["chunk"]["orphan"] = {}
+        orphan_name = next(iter(d.objects["chunk"])) + "_orphan"
+        d.objects["chunk"][orphan_name] = {}
         with self.assertRaisesRegex(ValueError, "UNCOMMITTED"):
             consume(m, h, d, p)
 

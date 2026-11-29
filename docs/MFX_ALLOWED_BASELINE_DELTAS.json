@@ -2406,8 +2406,8 @@
     {
       "path": "tests/test_mfx_v1_six_tf_sealed_archive_consumer.py",
       "change": "added",
-      "expected_current_sha": "b5120d7e80c8f1cc6a0fc5872b68526438e4dd5a",
-      "reason": "P0.162 8 hermetic tests for production-mode D1 hold, no private pivot/signal evaluation, preserved source SHAs, no IO, cannot auto-unlock from missing 2026-11-11 row, fixtures unaffected."
+      "expected_current_sha": "ad4c141b0769757e780c5970f68f943a3c470054",
+      "reason": "P0.162 8 hermetic tests for production-mode D1 hold, no private pivot/signal evaluation, preserved source SHAs, no IO, cannot auto-unlock from missing 2026-11-11 row, fixtures unaffected. P303: preserve uncommitted-chunk denial using a scoped orphan name, without weakening new listing scope validation."
     },
     {
       "path": "docs/MFX_V1_SEALED_READONLY_CACHE_SIX_TF_CONSUMER.md",
