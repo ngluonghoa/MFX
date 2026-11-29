@@ -8,6 +8,7 @@ from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from dataclasses import replace
 from unittest import TestCase
+from unittest.mock import patch
 
 from mfx_cache.native_d1_epoch_20261118 import (
     PREFIX, SCHEMA, INCIDENT, PUBLICATION_BUFFER, audit_fresh_epoch,
@@ -233,3 +234,17 @@ class P192OwnerD1Nov18EpochTests(TestCase):
         with self.assertRaisesRegex(ValueError,"P308_EPOCH_OBSERVATION_REGRESSION"):
             commit_fresh_epoch(store,batch=source(include19=True),origin_v1_sha=original_sha(),now_utc=NEXT)
         self.assertEqual(store.puts,2)
+
+    def test_p309_epoch_listing_scope_rejected_before_any_read(self):
+        store=MemoryEpochStore()
+        for bucket, listing in (("manifest", ("wrong_manifest",)),
+                                ("chunk", ("wrong_chunk",)),
+                                ("chunk", ([],)),
+                                ("manifest", [PREFIX+"manifest_invalid"])):
+            with self.subTest(bucket=bucket, listing=listing), patch.object(
+                    store, "list_names", side_effect=lambda b: listing if b==bucket else ()), patch.object(
+                    store, "read") as read:
+                with self.assertRaisesRegex(ValueError,"P309_OWNER_EPOCH_LISTING_SCOPE_OR_SHAPE"):
+                    audit_fresh_epoch(store,origin_v1_sha=original_sha())
+                read.assert_not_called()
+        self.assertEqual(store.puts,0)

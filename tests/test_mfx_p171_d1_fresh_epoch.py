@@ -8,6 +8,7 @@ from __future__ import annotations
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 from unittest import TestCase
+from unittest.mock import patch
 from dataclasses import replace
 from pathlib import Path
 
@@ -306,3 +307,17 @@ class OwnerFreshD1EpochTests(TestCase):
         store.files["manifest"][name.rsplit("_",1)[0]+"_"+digest(manifest)+".json"]=manifest
         with self.assertRaisesRegex(ValueError,"P308_EPOCH_OBSERVATION_BEFORE_CLOSED_PUBLICATION"):
             audit_fresh_epoch(store,origin_v1_sha=original_sha())
+
+    def test_p309_epoch_listing_scope_rejected_before_any_read(self):
+        store=MemoryEpochStore()
+        for bucket, listing in (("manifest", ("wrong_manifest",)),
+                                ("chunk", ("wrong_chunk",)),
+                                ("chunk", ([],)),
+                                ("manifest", [PREFIX+"manifest_invalid"])):
+            with self.subTest(bucket=bucket, listing=listing), patch.object(
+                    store, "list_names", side_effect=lambda b: listing if b==bucket else ()), patch.object(
+                    store, "read") as read:
+                with self.assertRaisesRegex(ValueError,"P309_OWNER_EPOCH_LISTING_SCOPE_OR_SHAPE"):
+                    audit_fresh_epoch(store,origin_v1_sha=original_sha())
+                read.assert_not_called()
+        self.assertEqual(store.puts,0)

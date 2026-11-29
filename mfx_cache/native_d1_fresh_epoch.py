@@ -188,6 +188,10 @@ def audit_fresh_epoch(store: Any, *, origin_v1_sha: str) -> FreshEpochState:
         raise ValueError("P171_ORIGINAL_V1_SHA_REQUIRED")
     manifests = store.list_names("manifest")
     chunks = store.list_names("chunk")
+    for bucket, listing in (("manifest", manifests), ("chunk", chunks)):
+        if (type(listing) is not tuple or any(type(n) is not str or
+                not n.startswith(PREFIX + bucket + "_") for n in listing)):
+            raise ValueError("P309_OWNER_EPOCH_LISTING_SCOPE_OR_SHAPE")
     if (type(manifests) is not tuple or type(chunks) is not tuple
             or len(manifests) > MAX_NATIVE_FILES
             or len(chunks) > MAX_NATIVE_FILES
