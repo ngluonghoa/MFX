@@ -42,6 +42,29 @@ jobs:
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 1
+      - name: H2 audit every MFX domain module and static dependency boundary
+        if: matrix.python-version == '3.12'
+        run: python -m tools.mfx_h2_architecture_audit --check --json-out /tmp/mfx-h2.json
+      - name: H3 deep provisional review of all MFX domain modules
+        if: matrix.python-version == '3.12'
+        run: python -m tools.mfx_h3_deep_module_review --check --json-out /tmp/mfx-h3.json --matrix-out /tmp/mfx-h3-matrix.md
+      - name: Emit full H3 matrix for permanent review
+        if: matrix.python-version == '3.12'
+        run: cat /tmp/mfx-h3-matrix.md
+      - name: Preserve architecture and module review evidence
+        if: matrix.python-version == '3.12'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-h2-h3-module-review
+          path: |
+            /tmp/mfx-h2.json
+            /tmp/mfx-h3.json
+            /tmp/mfx-h3-matrix.md
+          if-no-files-found: error
+          retention-days: 14
+      - name: Require exact committed H3 matrix matches regenerated evidence
+        if: matrix.python-version == '3.12'
+        run: diff -u docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md /tmp/mfx-h3-matrix.md
       - name: A03/P0.5 report actual remaining branch arcs in five weak modules
         run: python tools/report_a03_p05_gaps.py
       - name: A03/P0.5b deterministic synthetic arc-feedback mutation campaign

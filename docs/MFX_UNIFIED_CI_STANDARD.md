@@ -35,3 +35,17 @@ Initial PR CI 46181526307 ran all 48 A03 control tests successfully in both matr
 but the old exact 47-test inventory gate rejected the new regression. Raise the pinned
 inventory to 48, retain all 17 mutation sentinels and the fail-closed control test count.
 No test or gate removed; require fresh full CI on the corrected SHA.
+
+## H2/H3 cross-alignment (owner approved 2026-11-29 ICT)
+Read-only MST H2/H3 reference main 077e2d363eab8ccff3bf7dff2091c5c7a9c5f851.
+MFX-only static audit of exact 147 domain modules (30 Forex frozen package, 87 Research,
+30 Cache). H2 checks qualified imports, unresolved module imports, cycles, reverse core
+dependencies and exact committed scope; maps static test imports, not dynamic coverage.
+H3 reports size, branch-score heuristic, long functions, fan-in, bare/silent exceptions and
+duplicate AST bodies. KEEP/IMPROVE are provisional; no code replacement/removal authority.
+Require observed regenerated Markdown matrix to match committed baseline exactly; update
+scope/matrix and pinned parity manifest only under reviewed functional/governance PR.
+H2/H3 reports uploaded from Python 3.12 job, full tests remain on both versions.
+No added job names, permissions, triggers, provider calls or release authority.
+Tools and tests are not domain modules in H2/H3; tests are inspected for static references.
+The original strict typing, mutation, coverage, parity and security gates remain mandatory.
