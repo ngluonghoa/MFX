@@ -5,6 +5,7 @@ Scripted repository/cache/provider ports, zero network and no broker.
 from __future__ import annotations
 
 from contextlib import ExitStack, redirect_stdout
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from io import StringIO
 import json
@@ -26,7 +27,8 @@ BEFORE=datetime(2026,11,18,8,0,tzinfo=timezone.utc)
 
 class P192RealWriterCutoffTests(TestCase):
     def run_job(self,*,clock=AFTER,old_owner="false",cutoff="true",
-                missing_nov18=False,revision=False,oversized=False):
+                missing_nov18=False,revision=False,oversized=False,
+                epoch_capacity_full=False,old_v1_capacity_full=False):
         store=MemoryEpochStore()
         if revision:
             from test_mfx_p192_d1_nov18_cutoff import source
@@ -41,6 +43,8 @@ class P192RealWriterCutoffTests(TestCase):
             "4h":state("4h",(last_h4,)),
             "1day":state("1day",D1_LABELS),
         }
+        if old_v1_capacity_full:
+            archives["1day"] = replace(archives["1day"], manifest_count=256, chunk_count=256)
         date_labels=D1_LABELS+("2026-11-12","2026-11-17")
         if not missing_nov18:
             date_labels+=("2026-11-18",)
@@ -80,8 +84,12 @@ class P192RealWriterCutoffTests(TestCase):
                                       side_effect=aud))
             stack.enter_context(patch(MODULE+".PrivateD1Nov18Store",
                                       return_value=store))
+            if epoch_capacity_full:
+                epoch_state=audit_fresh_epoch(store, origin_v1_sha=original_sha())
+                stack.enter_context(patch(MODULE+".audit_nov18_epoch",
+                    return_value=replace(epoch_state, manifests=256, chunks=256)))
             stack.enter_context(patch(MODULE+"._usage",
-                                      return_value=(100,400)))
+                                      side_effect=lambda key: (calls.append(("usage","quota")) or (100,400))))
             stack.enter_context(patch(MODULE+"._read_payload",
                                       side_effect=get_payload))
             time=stack.enter_context(patch(MODULE+".datetime"))
@@ -150,3 +158,16 @@ class P192RealWriterCutoffTests(TestCase):
         self.assertEqual(store.puts,2)
         self.assertNotIn("MFX_P200_",log)
         self.assertNotIn("MFX_P192_D1_20261118_OWNER_CUTOFF_SHA_READBACK_PASS",log)
+
+    def test_p305_full_active_epoch_blocks_before_any_provider_call(self):
+        err,log,calls,store=self.run_job(epoch_capacity_full=True)
+        self.assertEqual(err,"P305_OWNER_EPOCH_CAPACITY_EXHAUSTED_NO_VENDOR_CALL")
+        self.assertFalse(any(kind in ("vendor","usage") for kind,_ in calls))
+        self.assertEqual(store.puts,0)
+
+    def test_p305_full_frozen_original_does_not_block_separate_epoch(self):
+        err,log,calls,store=self.run_job(old_v1_capacity_full=True)
+        self.assertIsNone(err)
+        self.assertEqual([tf for kind,tf in calls if kind=="vendor"],["1day"])
+        self.assertEqual(store.puts,2)
+        self.assertIn("MFX_P192_D1_20261118_OWNER_CUTOFF_SHA_READBACK_PASS",log)
