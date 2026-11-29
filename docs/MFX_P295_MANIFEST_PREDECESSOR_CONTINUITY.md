@@ -1,3 +1,0 @@
-# P295 — B1 manifest predecessor continuity
-
-B1 latest-manifest reader, B2 full-chain reader and B3B bootstrap/incremental index now independently compute the missing-hour count from the actual predecessor. Root status must be bootstrap/unverified; child status must agree with the computed count. A self-consistent SHA does not prove continuity. Genuine missing hours remain unverified, not inferred market closures. Bounded HOT direct reads remain unchanged. Three synthetic regression methods cover re-sealed lies, root and incremental index. No archive rewrite, provider call, source authority, schedule or signal change.

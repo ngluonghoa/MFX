@@ -1,3 +1,0 @@
-# P298 — P059 native fetch plan/response causal identity
-
-Ordinary P059 plans record the planning UTC timestamp and exact predecessor manifest SHA, and the validator recomputes the complete deterministic plan before accepting a source response. Reject request/status/clock mismatch, response rows exceeding the requested window, or a new native label after the plan's conservative latest expected closed slot. A stale response containing exact overlap alone remains valid. The separate P192 owner epoch path is not promoted or changed; its wrapper plan is not passed to P059 validation. Three regression methods. No provider calls, cadence, source/session approval, cache writes or trading change.

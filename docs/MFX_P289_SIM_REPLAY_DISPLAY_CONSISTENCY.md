@@ -1,3 +1,0 @@
-# P289 — SIM replay presentation and price-side consistency
-
-P033 V1 payload hashes labels, opportunity IDs and external action but not routed role, research hint, display outcome, router version/counts or the computed MID price side. A receipt with unchanged V1 chain could therefore contradict the computed B2/S2 pattern or claim a non-MID input. Bind these deterministic presentation fields and MID to the existing nested gate, including empty NO_SIGNAL routing catalog counts. Three regression methods cover both sides, unchanged chain and empty output. No formula, hash payload, source, cache, schedule or authority change; no actual market or OOS claim.

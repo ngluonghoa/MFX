@@ -1,3 +1,0 @@
-# P293 — B3B sealed-index root and current-generation clocks
-
-The original validator incorrectly required the index root creation time to be later than every subsequent indexed source-hour opening. That fails legitimate rollover after the root creation clock. Root creation is immutable across generations; current update must occur at or after current closed hour end and not after now; creation <= update; root generation creation == update. Existing source readback, parent SHA, ordinal, no-full-rescan next-step, single writer and no-signal gates remain. Three synthetic regression methods, including successive real-hour clock progression and invalid pre-close update. No Drive mutation or activation of disabled index workflow.
