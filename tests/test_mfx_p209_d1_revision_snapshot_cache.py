@@ -137,3 +137,27 @@ class P209PrivateCacheTests(TestCase):
             stage(sidecar)
         self.assertEqual(sidecar.puts,1)
         self.assertEqual(sidecar.files,before)
+
+    def test_p312_unrelated_snapshot_appearance_denies_readback_success(self):
+        sidecar=MemoryEpochStore()
+        stage(sidecar)
+        actual=tuple(sidecar.files["chunk"])
+        before=deepcopy(sidecar.files)
+        with patch.object(sidecar,"list_names",side_effect=[
+                actual, actual+(PREFIX+"a"*64+".json",)]):
+            with self.assertRaisesRegex(ValueError,
+                    "P312_SNAPSHOT_LIST_CHANGED_DURING_WRITE"):
+                stage(sidecar)
+        self.assertEqual(sidecar.files,before)
+        self.assertEqual(sidecar.puts,1)
+
+    def test_p312_malformed_postread_listing_denies_success(self):
+        sidecar=MemoryEpochStore()
+        stage(sidecar)
+        actual=tuple(sidecar.files["chunk"])
+        for later in (list(actual), actual+("foreign",), actual+actual):
+            with self.subTest(later=later), patch.object(
+                    sidecar,"list_names",side_effect=[actual,later]):
+                with self.assertRaisesRegex(ValueError,"P209_SNAPSHOT_LISTING_INVALID"):
+                    stage(sidecar)
+        self.assertEqual(sidecar.puts,1)

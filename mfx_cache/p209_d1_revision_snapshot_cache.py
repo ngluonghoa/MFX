@@ -68,6 +68,16 @@ def _verify_existing(
         raise ValueError("P209_RECORD_CONTENT_OR_SHA_DRIFT")
 
 
+def _snapshot_names(store: Any) -> tuple[str, ...]:
+    names = store.list_names("chunk")
+    if (type(names) is not tuple or len(names) > MAX_NATIVE_FILES
+            or any(type(item) is not str or not item.startswith(PREFIX)
+                   for item in names)
+            or len(names) != len(set(names))):
+        raise ValueError("P209_SNAPSHOT_LISTING_INVALID")
+    return tuple(sorted(names))
+
+
 def cache_revised_d1_snapshot(
     store: Any, *, proposal: PrivateRevisedD1VintageProposal,
     fork: PrivateD1ResearchFork, state: FreshEpochState,
@@ -106,12 +116,7 @@ def cache_revised_d1_snapshot(
         "broker_orders": 0,
     }
     name = PREFIX + digest(core) + ".json"
-    names = store.list_names("chunk")
-    if (type(names) is not tuple or len(names) > MAX_NATIVE_FILES
-            or any(type(item) is not str or not item.startswith(PREFIX)
-                   for item in names)
-            or len(names) != len(set(names))):
-        raise ValueError("P209_SNAPSHOT_LISTING_INVALID")
+    names = _snapshot_names(store)
     created = 0
     if name not in names:
         if len(names) >= MAX_NATIVE_FILES:
@@ -121,8 +126,11 @@ def cache_revised_d1_snapshot(
         created = 1
     observed = store.read("chunk", name)
     _verify_existing(observed, core, now)
-    if store.list_names("chunk").count(name) != 1:
+    final_names = _snapshot_names(store)
+    if name not in final_names:
         raise ValueError("P209_SNAPSHOT_NOT_SINGLETON")
+    if set(final_names) != set(names) | {name}:
+        raise ValueError("P312_SNAPSHOT_LIST_CHANGED_DURING_WRITE")
     if store.read("chunk", name) != observed:
         raise ValueError("P209_SNAPSHOT_READBACK_DRIFT")
     return {
