@@ -43,6 +43,8 @@ class PrivateNativeDriveStore:
     def list_names(self, bucket: str) -> tuple[str, ...]:
         folder, prefix = self._bucket(bucket)
         found: dict[str, str] = {}
+        found_ids: set[str] = set()
+        seen_tokens: set[str] = set()
         token: str | None = None
         page_count = 0
         while True:
@@ -53,7 +55,7 @@ class PrivateNativeDriveStore:
                 "q": (f"'{folder}' in parents and name contains "
                       f"'{prefix}' and trashed = false"),
                 "pageSize": 1000,
-                "fields": "nextPageToken,files(id,name,mimeType,parents)",
+                "fields": "nextPageToken,incompleteSearch,files(id,name,mimeType,parents)",
                 "supportsAllDrives": "true",
                 "includeItemsFromAllDrives": "true",
             }
@@ -67,6 +69,8 @@ class PrivateNativeDriveStore:
             doc = response.json()
             if type(doc) is not dict or type(doc.get("files")) is not list:
                 raise ValueError("P055_NATIVE_DRIVE_BAD_LIST")
+            if doc.get("incompleteSearch", False) is not False:
+                raise ValueError("P300_NATIVE_DRIVE_INCOMPLETE_SEARCH")
             for item in doc["files"]:
                 # Drive's query is server-side discovery, not the authority
                 # for a namespace. Apply a strict exact-prefix filter here:
@@ -90,14 +94,18 @@ class PrivateNativeDriveStore:
                     raise ValueError("P057_NATIVE_DRIVE_BAD_NATIVE_MIME")
                 if item["name"] in found:
                     raise ValueError("P055_NATIVE_DRIVE_DUPLICATE_NAME")
+                if item["id"] in found_ids:
+                    raise ValueError("P300_NATIVE_DRIVE_DUPLICATE_ID")
+                found_ids.add(item["id"])
                 found[item["name"]] = item["id"]
                 if len(found) > MAX_NATIVE_FILES:
                     raise ValueError("P055_NATIVE_DRIVE_ARCHIVE_BOUND")
             next_token = doc.get("nextPageToken")
             if next_token is None:
                 break
-            if type(next_token) is not str or not next_token or next_token == token:
+            if type(next_token) is not str or not next_token or next_token in seen_tokens:
                 raise ValueError("P055_NATIVE_DRIVE_INVALID_PAGE_TOKEN")
+            seen_tokens.add(next_token)
             token = next_token
         self._ids.update({(bucket,name):id for name,id in found.items()})
         return tuple(sorted(found))
