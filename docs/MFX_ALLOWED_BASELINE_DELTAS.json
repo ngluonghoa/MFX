@@ -2904,13 +2904,13 @@
     {
       "path": "mfx_cache/native_d1_fresh_epoch.py",
       "change": "added",
-      "expected_current_sha": "eb834e2e366303e1b4a471ed96e21d93a00c3d97",
+      "expected_current_sha": "b80ab1fe7a86b74e0b38df9e92cc32a57028a60a",
       "reason": "P0.171 owner-approved 11 Nov 2026 native Sydney-local D1 refetch starts disjoint fresh epoch with independently SHA-attested old V1 parent, append-only source overlap, strict readbacks and no signals/trading. P306: bind selected D1 epoch commit to exact previously audited state; preserve legacy optional direct API; no rebaseline or release authority."
     },
     {
       "path": "tests/test_mfx_p171_d1_fresh_epoch.py",
       "change": "added",
-      "expected_current_sha": "38451787ce09fc185de131111b8b7c3124fcccb3",
+      "expected_current_sha": "a3c50bb48932bc089f589ade7fc077566bad52b8",
       "reason": "P0.171 hermetic owner D1 refetch, changed source, immutable V1, SHA/parent, idempotency, crash and rights negative tests. P0.192 adapts old P171 scheduled-writer assertion to owner-selected 18-Nov P192 flag while requiring the old P171 archive remains audited read-only and the cadence/lock unchanged. P306: bind selected D1 epoch commit to exact previously audited state; preserve legacy optional direct API; no rebaseline or release authority."
     },
     {
@@ -3162,13 +3162,13 @@
     {
       "path": "mfx_cache/native_d1_epoch_20261118.py",
       "change": "added",
-      "expected_current_sha": "04e9f1f3bac2cbf419fde75c81faea171d147679",
+      "expected_current_sha": "a18888922ca3b37b2c1f8bbcdc912f3279be501a",
       "reason": "P0.192 approved prospective Sydney-local 18-Nov D1 sealed source-only epoch and negative hermetic QA, distinct private Drive prefix, read-only SHA auditor and owner scope evidence. Historical V1 and P171 archives immutable; source numerical B2/S2 0/36, licensed provider rights, true publisher first-known and OOS not granted; no broker. Enforce source Sydney-local close plus 2m15s grace at both request planning and immutable storage boundary, rejecting forged open/future D1 NativeFXBatch; dedicated negative hermetic QA. P306: bind selected D1 epoch commit to exact previously audited state; preserve legacy optional direct API; no rebaseline or release authority."
     },
     {
       "path": "tests/test_mfx_p192_d1_nov18_cutoff.py",
       "change": "added",
-      "expected_current_sha": "f2ffad184964130106c4752166c8b38ddfb7e14a",
+      "expected_current_sha": "89c7bf7e7c3f5bfd40de4f17a0eda36ac5c3f6de",
       "reason": "P0.192 approved prospective Sydney-local 18-Nov D1 sealed source-only epoch and negative hermetic QA, distinct private Drive prefix, read-only SHA auditor and owner scope evidence. Historical V1 and P171 archives immutable; source numerical B2/S2 0/36, licensed provider rights, true publisher first-known and OOS not granted; no broker. Enforce source Sydney-local close plus 2m15s grace at both request planning and immutable storage boundary, rejecting forged open/future D1 NativeFXBatch; dedicated negative hermetic QA. P306: bind selected D1 epoch commit to exact previously audited state; preserve legacy optional direct API; no rebaseline or release authority."
     },
     {
@@ -4560,7 +4560,7 @@
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "72c617c8945d030ec6be73582daca40c6d7d4dd5",
+      "expected_current_sha": "ebd389e6017fe829cab5a1f707204718e8916a7a",
       "reason": "P306+ reviewed H3 expected matrix from exact source delta; mandatory independent CI exact regeneration comparison; no automatic rebaseline or domain disposition approval."
     }
   ]

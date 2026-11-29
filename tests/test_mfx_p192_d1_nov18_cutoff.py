@@ -14,6 +14,7 @@ from mfx_cache.native_d1_epoch_20261118 import (
     plan_fresh_epoch_fetch, plan_fresh_epoch_seal, commit_fresh_epoch,
     PrivateD1FreshEpochStore,
 )
+from mfx_cache.td_m5_codec import digest
 from test_mfx_p171_d1_fresh_epoch import MemoryEpochStore, original_sha
 from test_mfx_p168_independent_h4_d1_hold_cache import D1_LABELS, batch
 
@@ -214,4 +215,21 @@ class P192OwnerD1Nov18EpochTests(TestCase):
         self.assertIsNone(plan_fresh_epoch_fetch(state=st,now_utc=AFTER))
         with self.assertRaisesRegex(ValueError,"P307_OWNER_EPOCH_TAIL_AHEAD_OF_ELIGIBLE_SESSION"):
             plan_fresh_epoch_fetch(state=st,now_utc=BEFORE)
+        self.assertEqual(store.puts,2)
+
+    def test_p308_rehashed_manifest_cannot_claim_prepublication_observation(self):
+        store,_=new_store()
+        commit_fresh_epoch(store,batch=source(),origin_v1_sha=original_sha(),now_utc=AFTER)
+        name=next(iter(store.files["manifest"]))
+        manifest=store.files["manifest"].pop(name)
+        manifest["first_observed_runner_utc"]=BEFORE.isoformat()
+        store.files["manifest"][name.rsplit("_",1)[0]+"_"+digest(manifest)+".json"]=manifest
+        with self.assertRaisesRegex(ValueError,"P308_EPOCH_OBSERVATION_BEFORE_CLOSED_PUBLICATION"):
+            audit_fresh_epoch(store,origin_v1_sha=original_sha())
+
+    def test_p308_later_candle_cannot_be_committed_with_regressed_observation_clock(self):
+        store,_=new_store()
+        commit_fresh_epoch(store,batch=source(),origin_v1_sha=original_sha(),now_utc=NEXT+timedelta(hours=1))
+        with self.assertRaisesRegex(ValueError,"P308_EPOCH_OBSERVATION_REGRESSION"):
+            commit_fresh_epoch(store,batch=source(include19=True),origin_v1_sha=original_sha(),now_utc=NEXT)
         self.assertEqual(store.puts,2)
