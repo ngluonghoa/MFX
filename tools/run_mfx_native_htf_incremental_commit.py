@@ -183,6 +183,41 @@ def _confirmed_known_d1_hold(diagnostic: Any) -> bool:
     )
 
 
+def verify_legacy_quarantine_receipt(receipt: Any, *, closed_bars: int,
+                                     observed_at_utc: Any) -> None:
+    """No H4 append or public summary until the isolated receipt is exact."""
+    from datetime import datetime as ReceiptDatetime
+    keys = {"status", "observations_created", "closed_bars_custodied",
+            "first_runner_observation_utc", "d1_canonical_writes",
+            "may_publish_buy_sell"}
+    if (type(receipt) is not dict or set(receipt) != keys
+            or type(receipt.get("status")) is not str
+            or any(type(receipt.get(key)) is not int for key in (
+                "observations_created", "closed_bars_custodied",
+                "d1_canonical_writes"))
+            or receipt["d1_canonical_writes"] != 0
+            or receipt["may_publish_buy_sell"] is not False
+            or receipt["closed_bars_custodied"] != closed_bars):
+        raise ValueError("P169_D1_QUARANTINE_AUTHORITY_DRIFT")
+    status_counts = {
+        "D1_QUARANTINE_NEW_SHA_SOURCE_SEALED": 1,
+        "D1_QUARANTINE_IDENTICAL_SOURCE_ALREADY_SEALED": 0,
+    }
+    if status_counts.get(receipt["status"]) != receipt["observations_created"]:
+        raise ValueError("P320_D1_QUARANTINE_RECEIPT_STATUS_COUNT")
+    stamp = receipt["first_runner_observation_utc"]
+    if type(stamp) is not str:
+        raise ValueError("P320_D1_QUARANTINE_RECEIPT_CLOCK")
+    try:
+        first = ReceiptDatetime.fromisoformat(stamp)
+    except ValueError as exc:
+        raise ValueError("P320_D1_QUARANTINE_RECEIPT_CLOCK") from exc
+    if (first.utcoffset() != timedelta(0) or first.isoformat() != stamp
+            or first > observed_at_utc
+            or (receipt["observations_created"] == 1 and first != observed_at_utc)):
+        raise ValueError("P320_D1_QUARANTINE_RECEIPT_CLOCK")
+
+
 def verify_owner_epoch_receipt(receipt: Any, *, proposal: Any, before: Any) -> None:
     """Bind owner epoch success to the exact preflighted append or no-op."""
     if proposal is None:
@@ -770,9 +805,8 @@ def main() -> None:
             sha_verified_recent=old_sha_rows, refetched=fresh,
             observed_at_utc=now,
         )
-        if (staging["d1_canonical_writes"] != 0
-                or staging["may_publish_buy_sell"] is not False):
-            raise ValueError("P169_D1_QUARANTINE_AUTHORITY_DRIFT")
+        verify_legacy_quarantine_receipt(
+            staging, closed_bars=len(fresh.closed_bars), observed_at_utc=now)
         # Existing independent H4 path can still append with the ORIGINAL
         # immutable 2-object readback writer; no H4 vendor-call increase.
         h4_summary: dict[str, Any] = {
