@@ -18,7 +18,7 @@ from mfx_cache.native_htf_archive import plan_native_sealed
 from tools.mfx_native_htf_drive_seal import NativeArchiveState
 from test_a04_p59_native_incremental import exact_native_receipt
 from tools.run_mfx_native_htf_incremental_commit import (
-    _confirmed_known_d1_hold, main,
+    _confirmed_known_d1_hold, main, verify_legacy_quarantine_receipt,
 )
 
 MODULE="tools.run_mfx_native_htf_incremental_commit"
@@ -156,8 +156,47 @@ class P168IndependentH4OnKnownD1Hold(TestCase):
         self.assertNotIn(("commit", "1day"), calls)
         self.assertNotIn("MFX_P168_H4_ISOLATED", log)
 
+    @staticmethod
+    def _valid_staging_receipt():
+        return {
+            "status": "D1_QUARANTINE_NEW_SHA_SOURCE_SEALED",
+            "observations_created": 1,
+            "closed_bars_custodied": 17,
+            "first_runner_observation_utc": NOW.isoformat(),
+            "d1_canonical_writes": 0,
+            "may_publish_buy_sell": False,
+        }
+
+    def test_p320_staging_receipt_exact_status_counts_and_clock(self):
+        good = self._valid_staging_receipt()
+        verify_legacy_quarantine_receipt(good, closed_bars=17, observed_at_utc=NOW)
+        reused = {**good, "status": "D1_QUARANTINE_IDENTICAL_SOURCE_ALREADY_SEALED",
+                  "observations_created": 0,
+                  "first_runner_observation_utc": (NOW-timedelta(hours=1)).isoformat()}
+        verify_legacy_quarantine_receipt(reused, closed_bars=17, observed_at_utc=NOW)
+        for key, val in (
+            ("observations_created", True), ("observations_created", 0),
+            ("closed_bars_custodied", 16), ("closed_bars_custodied", 17.0),
+            ("d1_canonical_writes", False), ("may_publish_buy_sell", 0),
+            ("status", "UNKNOWN"), ("first_runner_observation_utc", None),
+            ("first_runner_observation_utc", (NOW+timedelta(hours=1)).isoformat()),
+            ("first_runner_observation_utc", (NOW-timedelta(hours=1)).isoformat()),
+            ("raw_price", "private"),
+        ):
+            with self.subTest(key=key, val=val), self.assertRaises(ValueError):
+                verify_legacy_quarantine_receipt(
+                    {**good, key: val}, closed_bars=17, observed_at_utc=NOW)
+
+    def test_p320_invalid_staging_receipt_blocks_h4_and_public_summary(self):
+        err, calls, log = self._drive(staging_receipt={
+            **self._valid_staging_receipt(), "d1_canonical_writes": False})
+        self.assertEqual(err, "P169_D1_QUARANTINE_AUTHORITY_DRIFT")
+        self.assertNotIn(("commit", "4h"), calls)
+        self.assertNotIn(("commit", "1day"), calls)
+        self.assertNotIn("MFX_P168_H4_ISOLATED", log)
+
     def _drive(self,*,d1_diagnostic=None,h4_invalid=False,
-               changed_parent=False,quota=(100,400)):
+               changed_parent=False,quota=(100,400), staging_receipt=None):
         states={
             "4h":state("4h",H4_LABELS),
             "1day":state("1day",D1_LABELS),
@@ -205,14 +244,9 @@ class P168IndependentH4OnKnownD1Hold(TestCase):
             stack.enter_context(patch(f"{MODULE}.PrivateD1QuarantineStore",
                                       return_value="sim-quarantine-store"))
             stack.enter_context(patch(f"{MODULE}.stage_d1_quarantine_snapshot",
-                                      return_value={
-                                          "status":"D1_QUARANTINE_NEW_SHA_SOURCE_SEALED",
-                                          "observations_created":1,
-                                          "closed_bars_custodied":17,
-                                          "first_runner_observation_utc":NOW.isoformat(),
-                                          "d1_canonical_writes":0,
-                                          "may_publish_buy_sell":False,
-                                      }))
+                                      return_value=(
+                                          self._valid_staging_receipt()
+                                          if staging_receipt is None else staging_receipt)))
             stack.enter_context(patch(f"{MODULE}.classify_stored_vs_refetched_native",
                 return_value=diagnostic() if d1_diagnostic is None
                 else d1_diagnostic))
