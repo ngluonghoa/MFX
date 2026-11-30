@@ -238,3 +238,23 @@ class P170D1QuarantineReadonlyTests(TestCase):
                     ValueError, "P326_QUARANTINE_READER_NAMESPACE_CHANGED"):
                 verify(MovingStore(final), sha)
         self.assertEqual(store.create_calls, 1)
+
+    def test_22_valid_same_name_replacement_between_reads_is_rejected(self):
+        from mfx_cache.native_d1_quarantine_stage import build_d1_quarantine_observation
+        store, sha = prepared()
+        replacement = build_d1_quarantine_observation(
+            **source_input(NOW + timedelta(minutes=10)))
+        original_read = store.read
+        calls = [0]
+
+        def changed(bucket, name):
+            calls[0] += 1
+            original = original_read(bucket, name)
+            self.assertEqual(original["observation_identity_sha256"],
+                             replacement["observation_identity_sha256"])
+            return original if calls[0] == 1 else deepcopy(replacement)
+
+        store.read = changed
+        with self.assertRaisesRegex(ValueError, "P327_QUARANTINE_READER_RECORD_CHANGED"):
+            verify(store, sha)
+        self.assertEqual(store.create_calls, 1)
