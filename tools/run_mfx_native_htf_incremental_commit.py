@@ -76,6 +76,13 @@ from tools.run_a04_p46_cloud_batch_cache import quota_headroom
 from tools.run_mfx_native_htf_probe import _usage, _read_payload, TIME_SERIES_URL
 
 
+def _same_audited_state(observed: Any, expected: Any) -> bool:
+    """Typed exact state comparison; Python bool/int equality is insufficient."""
+    return (type(observed) is type(expected)
+            and observed == expected
+            and digest(asdict(observed)) == digest(asdict(expected)))
+
+
 def summarize_incremental_receipts(
     receipts: list[dict[str,Any]],
 ) -> dict[str,Any]:
@@ -696,7 +703,7 @@ def main() -> None:
     for interval,store,archive in to_reaudit:
         state = audit_native_archive(
             store,symbol=SYMBOL,interval=interval)
-        if state != archive:
+        if not _same_audited_state(state, archive):
             raise ValueError("P059_NATIVE_ARCHIVE_CHANGED_DURING_FETCH")
 
     if p202_p192_hold is not None:
@@ -711,9 +718,9 @@ def main() -> None:
                 or not eligible_p192_h4_only(
                     p202_p192_hold, fresh_d1_state)):
             raise ValueError("P202_UNAUTHORIZED_P192_H4_ISOLATION")
-        if audit_nov18_epoch(
+        if not _same_audited_state(audit_nov18_epoch(
                 fresh_d1_store, origin_v1_sha=fresh_d1_origin
-        ) != fresh_d1_state:
+        ), fresh_d1_state):
             raise ValueError("P202_P192_EPOCH_CHANGED_BEFORE_H4")
         _, h4_batch, h4_store, h4_archive = prepared[0]
         h4_plan = plan_native_sealed(
@@ -757,9 +764,9 @@ def main() -> None:
                 or len(prepared)!=1 or prepared[0][0]!="4h"
                 or not eligible_for_h4_only(p183_p171_hold,fresh_d1_state)):
             raise ValueError("P183_UNAUTHORIZED_SOURCE_OR_SCOPE")
-        if audit_fresh_epoch(
+        if not _same_audited_state(audit_fresh_epoch(
                 fresh_d1_store,origin_v1_sha=fresh_d1_origin
-        )!=fresh_d1_state:
+        ), fresh_d1_state):
             raise ValueError("P183_FRESH_D1_PARENT_CHANGED_BEFORE_H4")
         _,h4_batch,h4_store,h4_archive=prepared[0]
         h4_plan=plan_native_sealed(
@@ -849,8 +856,8 @@ def main() -> None:
     if owner_epoch_d1:
         if fresh_d1_store is None or fresh_d1_state is None or fresh_d1_origin is None:
             raise ValueError("P171_D1_REBASE_STATE_REQUIRED")
-        if epoch_audit(fresh_d1_store,
-                            origin_v1_sha=fresh_d1_origin)!=fresh_d1_state:
+        if not _same_audited_state(epoch_audit(
+                fresh_d1_store, origin_v1_sha=fresh_d1_origin), fresh_d1_state):
             raise ValueError("P171_D1_EPOCH_CHANGED_DURING_FETCH")
         receipts = [commit_bound_native(store, batch, archive)
                     for _,batch,store,archive in prepared]
