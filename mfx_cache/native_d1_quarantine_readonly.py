@@ -50,6 +50,7 @@ def audit_d1_quarantine_readonly(
     latest: datetime | None = None
     total_bars = 0
     identities: set[str] = set()
+    observed_hashes: dict[str, str] = {}
     for name in names:
         record = validate_d1_quarantine_observation(
             store.read("chunk", name))
@@ -65,7 +66,12 @@ def audit_d1_quarantine_readonly(
         earliest = observed if earliest is None else min(earliest, observed)
         latest = observed if latest is None else max(latest, observed)
         total_bars += len(record["source_batch"]["closed_bars"])
+        observed_hashes[name] = record["record_sha256"]
 
+    for name, expected_sha in observed_hashes.items():
+        reread = validate_d1_quarantine_observation(store.read("chunk", name))
+        if reread["record_sha256"] != expected_sha:
+            raise ValueError("P327_QUARANTINE_READER_RECORD_CHANGED")
     final_names = store.list_names("chunk")
     if (type(final_names) is not tuple
             or any(type(name) is not str for name in final_names)
