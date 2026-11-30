@@ -15,6 +15,7 @@ from mfx_cache.native_d1_quarantine_stage import (
     build_d1_quarantine_observation,
     stage_d1_quarantine_snapshot, validate_d1_quarantine_observation,
 )
+from mfx_cache.td_m5_codec import digest
 from tools.run_a04_p45_cloud_twelve_data_cache import CHUNK_FOLDER
 from test_mfx_p168_independent_h4_d1_hold_cache import (
     D1_LABELS, NOW, batch, state,
@@ -233,6 +234,41 @@ class D1QuarantineStageTests(TestCase):
             with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                 build_d1_quarantine_observation(
                     **{**inp, "refetched": replace(inp["refetched"], **{key: value})})
+
+    def test_p322_rehashed_nonincident_source_row_is_not_trusted(self):
+        original = build_d1_quarantine_observation(**source_input())
+        for key, value in (
+            ("symbol", "GBP/USD"), ("open", "NaN"),
+            ("broker_orders", False), ("native_open_label", "2026-11-15"),
+        ):
+            rec = deepcopy(original)
+            rec["source_batch"]["closed_bars"][-1][key] = value
+            rec["source_batch_sha256"] = digest(rec["source_batch"])
+            rec["observation_identity_sha256"] = digest({
+                "schema": rec["schema"],
+                "original_manifest_sha256": rec["original_manifest_sha256"],
+                "source_batch_sha256": rec["source_batch_sha256"],
+                "candidate_bar_sha256": rec["candidate_receipt"]["candidate_bar_sha256"],
+            })
+            rec["record_sha256"] = digest({k: v for k, v in rec.items()
+                                           if k != "record_sha256"})
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                validate_d1_quarantine_observation(rec)
+
+    def test_p322_rehashed_source_row_order_is_not_trusted(self):
+        rec = build_d1_quarantine_observation(**source_input())
+        rec["source_batch"]["closed_bars"].reverse()
+        rec["source_batch_sha256"] = digest(rec["source_batch"])
+        rec["observation_identity_sha256"] = digest({
+            "schema": rec["schema"],
+            "original_manifest_sha256": rec["original_manifest_sha256"],
+            "source_batch_sha256": rec["source_batch_sha256"],
+            "candidate_bar_sha256": rec["candidate_receipt"]["candidate_bar_sha256"],
+        })
+        rec["record_sha256"] = digest({k: v for k, v in rec.items()
+                                       if k != "record_sha256"})
+        with self.assertRaisesRegex(ValueError, "P322_QUARANTINE_ROW_ORDER"):
+            validate_d1_quarantine_observation(rec)
 
     def test_21_d1_quarantine_never_clears_source_issue(self):
         s=build_d1_quarantine_observation(**source_input())
