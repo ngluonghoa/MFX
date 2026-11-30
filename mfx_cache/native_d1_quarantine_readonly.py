@@ -66,6 +66,11 @@ def audit_d1_quarantine_readonly(
         latest = observed if latest is None else max(latest, observed)
         total_bars += len(record["source_batch"]["closed_bars"])
 
+    final_names = store.list_names("chunk")
+    if (type(final_names) is not tuple
+            or any(type(name) is not str for name in final_names)
+            or sorted(final_names) != sorted(names)):
+        raise ValueError("P326_QUARANTINE_READER_NAMESPACE_CHANGED")
     if earliest is None or latest is None:
         raise ValueError("P170_QUARANTINE_EMPTY_AFTER_VALIDATION")
     return {

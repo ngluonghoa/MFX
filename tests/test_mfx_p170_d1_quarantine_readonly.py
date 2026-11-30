@@ -215,3 +215,26 @@ class P170D1QuarantineReadonlyTests(TestCase):
             audit_d1_quarantine_readonly(
                 WrongBucket(), canonical_d1_manifest_sha256=sha,
                 now_utc=NOW+timedelta(hours=1))["drive_writes"], 0)
+
+    def test_21_namespace_changes_during_read_are_rejected(self):
+        store, sha = prepared()
+        name = next(iter(store.data))
+
+        class MovingStore:
+            def __init__(self, final):
+                self.final = final
+                self.calls = 0
+
+            def list_names(self, bucket):
+                self.calls += 1
+                return (name,) if self.calls == 1 else self.final
+
+            def read(self, bucket, requested):
+                return store.read(bucket, requested)
+
+        for final in ((), (name, name), (name, PREFIX+"0"*64+".json"),
+                      [name], (name, 123)):
+            with self.subTest(final=final), self.assertRaisesRegex(
+                    ValueError, "P326_QUARANTINE_READER_NAMESPACE_CHANGED"):
+                verify(MovingStore(final), sha)
+        self.assertEqual(store.create_calls, 1)
