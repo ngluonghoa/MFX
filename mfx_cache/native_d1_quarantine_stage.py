@@ -251,7 +251,7 @@ def stage_d1_quarantine_snapshot(
             store.read("chunk",name))
         if (previous_record["observation_identity_sha256"]
                 != record["observation_identity_sha256"]
-                or previous_record["source_batch"] != record["source_batch"]
+                or digest(previous_record["source_batch"]) != digest(record["source_batch"])
                 or previous_record["original_manifest_sha256"]
                     != record["original_manifest_sha256"]
                 or previous_record["observed_at_runner_utc"]
@@ -259,6 +259,10 @@ def stage_d1_quarantine_snapshot(
             raise ValueError("P169_QUARANTINE_COLLISION_OR_CLOCK_ROLLBACK")
         if _quarantine_listing(store) != names:
             raise ValueError("P323_QUARANTINE_NAMESPACE_CHANGED_ON_REUSE")
+        observed_sha = digest(previous_record)
+        if digest(validate_d1_quarantine_observation(
+                store.read("chunk", name))) != observed_sha:
+            raise ValueError("P324_QUARANTINE_REUSE_READBACK_CHANGED")
         return {
             "status": "D1_QUARANTINE_IDENTICAL_SOURCE_ALREADY_SEALED",
             "observations_created": 0,
@@ -271,12 +275,16 @@ def stage_d1_quarantine_snapshot(
     if len(names) >= MAX_OBSERVATIONS:
         raise ValueError("P169_QUARANTINE_CAPACITY_REQUIRES_SAFE_EXPANSION")
     store.put_if_absent("chunk",name,record)
-    if store.read("chunk",name) != record:
+    expected_sha = digest(record)
+    if digest(validate_d1_quarantine_observation(
+            store.read("chunk", name))) != expected_sha:
         raise ValueError("P169_QUARANTINE_WRITE_READBACK_MISMATCH")
     names_after = _quarantine_listing(store)
     if names_after != tuple(sorted((*names, name))):
         raise ValueError("P169_QUARANTINE_POSTWRITE_NOT_SINGLETON")
-    validate_d1_quarantine_observation(store.read("chunk",name))
+    if digest(validate_d1_quarantine_observation(
+            store.read("chunk", name))) != expected_sha:
+        raise ValueError("P324_QUARANTINE_POSTWRITE_READBACK_CHANGED")
     return {
         "status": "D1_QUARANTINE_NEW_SHA_SOURCE_SEALED",
         "observations_created": 1,
