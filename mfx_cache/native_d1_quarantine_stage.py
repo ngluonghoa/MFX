@@ -8,10 +8,12 @@ are not readable/writable through the quarantine-only object prefix.
 from __future__ import annotations
 
 from dataclasses import asdict
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
+from zoneinfo import ZoneInfo
 from typing import Any
 
 from mfx_cache.native_fx_htf import MAX_NATIVE_RECORDS, NativeFXBar, NativeFXBatch
+from mfx_cache.native_htf_archive import _bar_valid
 from mfx_cache.native_htf_revision_candidate import (
     draft_d1_revision_candidate, validate_revision_candidate,
 )
@@ -134,6 +136,21 @@ def build_d1_quarantine_observation(
     return validate_d1_quarantine_observation(body)
 
 
+def _validate_source_rows(batch: NativeFXBatch, stamp: datetime) -> None:
+    """Revalidate every persisted row and its closed-session observation."""
+    symbol, interval, zone = SOURCE
+    observed_day = stamp.astimezone(ZoneInfo(zone)).date()
+    labels = []
+    for bar in batch.closed_bars:
+        _bar_valid(bar, symbol=symbol, interval=interval, zone=zone)
+        if (type(bar.broker_orders) is not int
+                or date.fromisoformat(bar.native_open_label) >= observed_day):
+            raise ValueError("P322_QUARANTINE_ROW_AUTHORITY_OR_CAUSALITY")
+        labels.append(bar.native_open_label)
+    if labels != sorted(set(labels)):
+        raise ValueError("P322_QUARANTINE_ROW_ORDER_OR_DUPLICATE")
+
+
 def validate_d1_quarantine_observation(value: Any) -> dict[str, Any]:
     if type(value) is not dict or frozenset(value) != RECORD_KEYS:
         raise ValueError("P169_QUARANTINE_EXACT_RECORD_SCHEMA")
@@ -179,6 +196,7 @@ def validate_d1_quarantine_observation(value: Any) -> dict[str, Any]:
     if (_source_payload(reconstructed) != raw
             or digest(raw) != value["source_batch_sha256"]):
         raise ValueError("P169_QUARANTINE_SOURCE_PAYLOAD_SHA_DRIFT")
+    _validate_source_rows(reconstructed, stamp)
     by_label = {r.native_open_label:r for r in reconstructed.closed_bars}
     if (len(by_label) != len(reconstructed.closed_bars)
             or "2026-11-11" not in by_label

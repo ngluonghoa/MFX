@@ -42,9 +42,9 @@ these require separate consumer, migration and rollback evidence.
 | mfx_cache.native_d1_epoch_20261118 | mfx_cache | 396 | 38 | 70 | 10 | IMPROVE | HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_cache.native_d1_fresh_epoch | mfx_cache | 386 | 38 | 66 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.native_d1_quarantine_readonly | mfx_cache | 90 | 23 | 72 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_cache.native_d1_quarantine_stage | mfx_cache | 258 | 27 | 61 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_cache.native_d1_quarantine_stage | mfx_cache | 276 | 27 | 61 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.native_fx_htf | mfx_cache | 204 | 39 | 104 | 27 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
-| mfx_cache.native_htf_archive | mfx_cache | 315 | 33 | 89 | 9 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_cache.native_htf_archive | mfx_cache | 315 | 33 | 89 | 10 | IMPROVE | HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_cache.native_htf_incremental | mfx_cache | 181 | 24 | 83 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.native_htf_revision_candidate | mfx_cache | 273 | 40 | 129 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_cache.native_htf_revision_diagnostics | mfx_cache | 84 | 23 | 63 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
