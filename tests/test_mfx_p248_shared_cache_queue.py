@@ -16,6 +16,7 @@ EXPECTED = frozenset((
     "mfx-native-htf-incremental-preview.yml",
     "mfx-native-htf-manual-probe.yml",
     "mfx-oauth-drive-bootstrap.yml",
+    "mfx-p330-h4-orphan-recovery.yml",
     "mfx-v1-manual-drive-six-tf-readonly.yml",
     "mfx-warm-promotion.yml",
     "twelve-data-cache.yml",
@@ -68,3 +69,12 @@ class SharedCacheQueueTests(unittest.TestCase):
         self.assertNotIn("\n  schedule:", manual)
         self.assertIn("confirm_read_only == 'READ_ONLY_NO_SIGNAL'", manual)
         self.assertIn("MFX_V1_SIX_TF_MANUAL_READONLY_APPROVED == 'true'", manual)
+
+    def test_p330_entrypoint_stays_manual_and_incident_scoped(self) -> None:
+        manual = (ROOT / "mfx-p330-h4-orphan-recovery.yml").read_text(
+            encoding="utf-8")
+        self.assertIn("  workflow_dispatch:", manual)
+        self.assertNotIn("\n  push:", manual)
+        self.assertNotIn("\n  schedule:", manual)
+        self.assertIn("RECOVER_H4_93_94", manual)
+        self.assertNotIn("TWELVE_DATA_API_KEY", manual)

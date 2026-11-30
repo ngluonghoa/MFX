@@ -3882,8 +3882,8 @@
     {
       "path": "tests/test_mfx_p248_shared_cache_queue.py",
       "change": "added",
-      "expected_current_sha": "f4f5c33a0d983d075d08bac61d9add9e131936f2",
-      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority."
+      "expected_current_sha": "48d5eab93bdf983b2ddef71443960732a96d93e3",
+      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key."
     },
     {
       "path": "docs/MFX_P248_SHARED_CACHE_QUEUE_PENDING_PROTECTION.md",
