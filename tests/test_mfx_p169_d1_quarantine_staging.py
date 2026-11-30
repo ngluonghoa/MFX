@@ -270,6 +270,37 @@ class D1QuarantineStageTests(TestCase):
         with self.assertRaisesRegex(ValueError, "P322_QUARANTINE_ROW_ORDER"):
             validate_d1_quarantine_observation(rec)
 
+    def test_p323_malformed_or_duplicate_listing_refuses_initial_write(self):
+        canonical = PREFIX + "0" * 64 + ".json"
+        for listing in (
+            [canonical], (canonical, canonical), (PREFIX+"not-a-sha.json",),
+            (PREFIX+"F"*64+".json",), ("other_namespace.json",),
+            (canonical, False),
+        ):
+            store = FakeStore()
+            store.list_names = lambda bucket: listing
+            with self.subTest(listing=listing), self.assertRaisesRegex(
+                    ValueError, "INVALID_LISTING"):
+                stage_d1_quarantine_snapshot(store, **source_input())
+            self.assertEqual(store.create_calls, 0)
+
+    def test_p323_append_or_reuse_namespace_drift_refuses_success(self):
+        extra = PREFIX + "0" * 64 + ".json"
+        for reuse in (False, True):
+            store = FakeStore()
+            if reuse:
+                stage_d1_quarantine_snapshot(store, **source_input())
+            original_list = store.list_names
+            calls = [0]
+            def changed(bucket):
+                calls[0] += 1
+                names = original_list(bucket)
+                return names if calls[0] == 1 else tuple(sorted((*names, extra)))
+            store.list_names = changed
+            with self.subTest(reuse=reuse), self.assertRaises(ValueError):
+                stage_d1_quarantine_snapshot(store, **source_input())
+            self.assertEqual(store.create_calls, 1)
+
     def test_21_d1_quarantine_never_clears_source_issue(self):
         s=build_d1_quarantine_observation(**source_input())
         self.assertFalse(s["may_trade"])
