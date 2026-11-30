@@ -6,6 +6,7 @@ reused. All tests are scripted offline; no real Twelve Data or Drive calls.
 from __future__ import annotations
 
 from contextlib import ExitStack, redirect_stdout
+from dataclasses import replace
 from datetime import datetime, timedelta, timezone
 from io import StringIO
 import json
@@ -18,7 +19,7 @@ from mfx_cache.native_htf_archive import plan_native_sealed
 from tools.mfx_native_htf_drive_seal import NativeArchiveState
 from test_a04_p59_native_incremental import exact_native_receipt
 from tools.run_mfx_native_htf_incremental_commit import (
-    _confirmed_known_d1_hold, main, verify_legacy_quarantine_receipt,
+    _confirmed_known_d1_hold, _same_audited_state, main, verify_legacy_quarantine_receipt,
 )
 
 MODULE="tools.run_mfx_native_htf_incremental_commit"
@@ -206,6 +207,8 @@ class P168IndependentH4OnKnownD1Hold(TestCase):
             calls.append(("audit",interval))
             if changed_parent and len([x for x in calls
                                       if x==("audit","1day")])==2:
+                if changed_parent == "typed-count":
+                    return replace(states[interval], manifest_count=True)
                 return state("1day",D1_LABELS[:-1])
             return states[interval]
         responses={
@@ -293,6 +296,28 @@ class P168IndependentH4OnKnownD1Hold(TestCase):
         self.assertIn("P059_NATIVE_ARCHIVE_CHANGED_DURING_FETCH",err)
         self.assertNotIn(("commit","4h"),calls)
         self.assertNotIn(("commit","1day"),calls)
+
+    def test_p328_exact_typed_reaudit_blocks_h4(self):
+        original = state("1day", D1_LABELS)
+        alias = replace(original, manifest_count=True)
+        self.assertEqual(original, alias)
+        self.assertFalse(_same_audited_state(alias, original))
+        self.assertTrue(_same_audited_state(original, original))
+        err, calls, log = self._drive(changed_parent="typed-count")
+        self.assertEqual(err, "P059_NATIVE_ARCHIVE_CHANGED_DURING_FETCH")
+        self.assertNotIn(("commit", "4h"), calls)
+        self.assertNotIn(("commit", "1day"), calls)
+        self.assertNotIn("MFX_P168_H4_ISOLATED", log)
+
+    def test_p328_owner_epoch_audited_state_types_are_exact(self):
+        from mfx_cache.native_d1_fresh_epoch import FreshEpochState
+        from mfx_cache.native_d1_epoch_20261118 import FreshEpochState as Nov18State
+        for cls in (FreshEpochState, Nov18State):
+            original = cls(None, 0, 0, None)
+            alias = replace(original, chunks=False)
+            self.assertEqual(original, alias)
+            self.assertFalse(_same_audited_state(alias, original))
+            self.assertTrue(_same_audited_state(original, original))
 
     def test_07_quota_insufficient_prevents_both_vendor_and_drive(self):
         err,calls,log=self._drive(quota=(399,400))
