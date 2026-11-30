@@ -54,7 +54,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_cache.p185_p171_d1_revision_review | mfx_cache | 232 | 38 | 76 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.p186_p171_revision_observation_lineage | mfx_cache | 227 | 32 | 67 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.p200_p192_d1_sha_diff_forensics | mfx_cache | 131 | 37 | 108 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_cache.p202_p192_h4_only_isolation | mfx_cache | 86 | 23 | 54 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_cache.p202_p192_h4_only_isolation | mfx_cache | 90 | 28 | 58 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.p204_p192_d1_revision_review | mfx_cache | 250 | 29 | 77 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.p207_p192_d1_disjoint_research_fork | mfx_cache | 182 | 31 | 81 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.p208_p192_revision_vintage_dryrun | mfx_cache | 226 | 33 | 100 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |

@@ -39,7 +39,8 @@ def eligible_p192_h4_only(report: Any, state: FreshEpochState) -> bool:
     if (type(report) is not dict or frozenset(report) !=
             EXPECTED_DIAGNOSTIC_KEYS
             or type(state) is not FreshEpochState
-            or state.manifests != 1 or state.chunks != 1
+            or type(state.manifests) is not int or state.manifests != 1
+            or type(state.chunks) is not int or state.chunks != 1
             or state.orphan_chunk is not None
             or type(state.last_manifest) is not dict):
         return False
@@ -47,13 +48,16 @@ def eligible_p192_h4_only(report: Any, state: FreshEpochState) -> bool:
     if (m.get("schema") != D1_SCHEMA
             or m.get("owner_rebaseline_date") != "2026-11-18"
             or m.get("last_native_open_label") != "2026-11-18"
+            or type(m.get("total_closed_bars")) is not int
             or m.get("total_closed_bars") != 1
+            or type(m.get("batch_count")) is not int
             or m.get("batch_count") != 1
             or m.get("owner_approved_cache_rebaseline") is not True
             or m.get("publisher_first_known_verified") is not False
             or m.get("may_publish_buy_sell") is not False
             or type(m.get("recent_native_bar_index")) is not list
             or len(m["recent_native_bar_index"]) != 1
+            or type(m["recent_native_bar_index"][0]) is not dict
             or m["recent_native_bar_index"][0].get("label") != "2026-11-18"):
         return False
     expected: dict[str, object] = {

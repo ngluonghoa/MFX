@@ -102,6 +102,24 @@ class P202P192OwnerD1H4OnlyNativeIsolationTests(TestCase):
             with self.subTest(state=invalid):
                 self.assertFalse(eligible_p192_h4_only(r, invalid))
 
+    def test_p325_epoch_count_types_and_index_shape_fail_closed(self):
+        report, st = real_numeric_report()
+        for key in ("manifests", "chunks"):
+            for val in (True, 1.0):
+                with self.subTest(key=key, val=val):
+                    self.assertFalse(eligible_p192_h4_only(
+                        report, replace(st, **{key: val})))
+        for key in ("total_closed_bars", "batch_count"):
+            for val in (True, 1.0):
+                with self.subTest(key=key, val=val):
+                    self.assertFalse(eligible_p192_h4_only(report, replace(
+                        st, last_manifest={**st.last_manifest, key: val})))
+        for val in (None, "2026-11-18", 1, []):
+            with self.subTest(index=val):
+                self.assertFalse(eligible_p192_h4_only(report, replace(
+                    st, last_manifest={**st.last_manifest,
+                                       "recent_native_bar_index": [val]})))
+
     def run_fake(self, *, missing=False, h4_bad=False,
                  h4_not_due=False, d1_v1_changed=False,
                  quota=(100, 400), p192_reaudit_changed=False):
