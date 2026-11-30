@@ -3882,8 +3882,8 @@
     {
       "path": "tests/test_mfx_p248_shared_cache_queue.py",
       "change": "added",
-      "expected_current_sha": "f4f5c33a0d983d075d08bac61d9add9e131936f2",
-      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority."
+      "expected_current_sha": "48d5eab93bdf983b2ddef71443960732a96d93e3",
+      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key."
     },
     {
       "path": "docs/MFX_P248_SHARED_CACHE_QUEUE_PENDING_PROTECTION.md",
@@ -4622,6 +4622,24 @@
       "change": "added",
       "expected_current_sha": "e357be8e495cd6b5042844b73366cd44864232e7",
       "reason": "Owner-approved MFX cooperative Single Writer Option A; exact state-only CAS, fencing, durable intent, controlled migration hold, synthetic tests and isolated live connector contention evidence. Governance only, no runtime/provider/schedule/MST changes or functional credit."
+    },
+    {
+      "path": "tools/run_mfx_p330_h4_orphan_recovery.py",
+      "change": "added",
+      "expected_current_sha": "dc58febbb901b3f412d0efe6dea66f7a6945b4f5",
+      "reason": "Owner-approved 2026-11-30 P330 controlled H4 incident manifest-only recovery; one exact 93/94 archive, full re-audit, no provider, chunk overwrite, D1/M5, new schedule or trading. Manual dispatch only and hermetic negative tests."
+    },
+    {
+      "path": "tests/test_mfx_p330_h4_orphan_recovery.py",
+      "change": "added",
+      "expected_current_sha": "3ab2233585e821be2ae4e64d3d82bb63df1d8b89",
+      "reason": "Owner-approved 2026-11-30 P330 controlled H4 incident manifest-only recovery; one exact 93/94 archive, full re-audit, no provider, chunk overwrite, D1/M5, new schedule or trading. Manual dispatch only and hermetic negative tests."
+    },
+    {
+      "path": ".github/workflows/mfx-p330-h4-orphan-recovery.yml",
+      "change": "added",
+      "expected_current_sha": "e6f245b4b7ce2ffe1cc6bbbffd5eb5a7e3d9426f",
+      "reason": "Owner-approved 2026-11-30 P330 controlled H4 incident manifest-only recovery; one exact 93/94 archive, full re-audit, no provider, chunk overwrite, D1/M5, new schedule or trading. Manual dispatch only and hermetic negative tests."
     }
   ]
 }

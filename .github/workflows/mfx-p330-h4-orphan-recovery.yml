@@ -1,0 +1,42 @@
+name: MFX P330 One-time H4 orphan manifest recovery (NO vendor or trading)
+on:
+  workflow_dispatch:
+    inputs:
+      confirmation:
+        description: "Owner-approved incident only: type RECOVER_H4_93_94"
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: mfx-twelvedata-private-cache
+  cancel-in-progress: false
+  queue: max
+jobs:
+  recover-h4-manifest:
+    if: ${{ github.repository == 'ngluonghoa/MFX' && github.ref == 'refs/heads/main' && inputs.confirmation == 'RECOVER_H4_93_94' && vars.MFX_REAL_CACHE_ENABLED == 'true' && vars.MFX_V2_BATCH_CACHE_ACCEPTED == 'true' && vars.MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Checkout exact protected source
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Install pinned OAuth HTTPS requirements
+        run: python -m pip install --disable-pip-version-check requests==2.32.5 google-auth==2.43.0
+      - name: Recover one manifest only after exact re-audit
+        env:
+          PYTHONPATH: src:.
+          MFX_P330_RECOVERY_CONFIRMATION: ${{ inputs.confirmation }}
+          MFX_REAL_CACHE_ENABLED: "true"
+          MFX_V2_BATCH_CACHE_ACCEPTED: "true"
+          MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED: "true"
+          MFX_GDRIVE_OAUTH_CLIENT_ID: ${{ secrets.MFX_GDRIVE_OAUTH_CLIENT_ID }}
+          MFX_GDRIVE_OAUTH_CLIENT_SECRET: ${{ secrets.MFX_GDRIVE_OAUTH_CLIENT_SECRET }}
+          MFX_GDRIVE_OAUTH_REFRESH_TOKEN: ${{ secrets.MFX_GDRIVE_OAUTH_REFRESH_TOKEN }}
+          MFX_CACHE_CHUNK_FOLDER_ID: ${{ vars.MFX_CACHE_CHUNK_FOLDER_ID }}
+          MFX_CACHE_MANIFEST_FOLDER_ID: ${{ vars.MFX_CACHE_MANIFEST_FOLDER_ID }}
+        run: python -m tools.run_mfx_p330_h4_orphan_recovery
