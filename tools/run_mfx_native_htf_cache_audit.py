@@ -29,7 +29,7 @@ from mfx_research.p193_owner_nov18_active_d1_reader import (
 )
 from tools.mfx_native_htf_drive_seal import (
     MAX_NATIVE_FILES, NativeArchiveState, PrivateNativeDriveStore,
-    audit_native_archive, native_append_slots_remaining,
+    audit_native_archive, inspect_native_orphan, native_append_slots_remaining,
 )
 from tools.run_a04_p45_cloud_twelve_data_cache import (
     _drive_auth_info, _require_oauth_cache_folders, _session,
@@ -90,6 +90,20 @@ def audit_native_cache(
     if state.last_manifest is None or state.manifest_count < 1:
         raise ValueError("P058_NATIVE_CACHE_NOT_BOOTSTRAPPED")
     if state.uncommitted_chunk_names:
+        print("MFX_P329_NATIVE_ORPHAN_READONLY_DIAGNOSTIC " + json.dumps({
+            "interval": interval,
+            "manifest_count": state.manifest_count,
+            "chunk_count": state.chunk_count,
+            "uncommitted_chunks": len(state.uncommitted_chunk_names),
+            "orphan_status": inspect_native_orphan(
+                store, state, symbol=SYMBOL, interval=interval),
+            "observed_parent_only": True,
+            "recovery_authorized": False,
+            "source_admitted": False,
+            "provider_price_requests": 0,
+            "drive_writes": 0,
+            "broker_orders": 0,
+        }, sort_keys=True))
         raise ValueError("P058_UNCOMMITTED_NATIVE_CHUNK_REQUIRES_REVIEW")
     if state.chunk_count != state.manifest_count:
         raise ValueError("P058_NATIVE_CHUNK_MANIFEST_COUNT_MISMATCH")

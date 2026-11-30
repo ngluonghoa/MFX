@@ -276,6 +276,46 @@ def audit_native_archive(
     )
 
 
+def inspect_native_orphan(
+    store: Any, state: NativeArchiveState, *, symbol: str, interval: str,
+) -> str:
+    """Bounded, redacted diagnosis only; never grants recovery authority.
+
+    Reconstruct against the already audited, observed parent and re-read
+    the exact orphan bytes. This is not a new full archive snapshot, a
+    session-close proof, or permission to write the missing Manifest.
+    """
+    if (type(state) is not NativeArchiveState
+            or type(state.uncommitted_chunk_names) is not tuple
+            or len(state.uncommitted_chunk_names) != 1
+            or type(state.manifest_count) is not int
+            or type(state.chunk_count) is not int
+            or state.chunk_count != state.manifest_count + 1):
+        return "ORPHAN_STATE_INVALID"
+    name = state.uncommitted_chunk_names[0]
+    try:
+        if type(name) is not str or not name.startswith(
+                _scope(symbol, interval) + "_chunk_"):
+            return "ORPHAN_SCOPE_MISMATCH"
+        raw = store.read("chunk", name)
+        observed_sha = digest(raw)
+        batch = _batch_from_chunk(raw)
+        candidate = plan_native_sealed(batch, previous=state.last_manifest)
+        if (candidate is None or candidate.symbol != symbol
+                or candidate.interval != interval
+                or candidate.chunk_name != name
+                or candidate.chunk_sha256 != observed_sha
+                or digest(candidate.chunk) != observed_sha):
+            return "ORPHAN_NOT_RECONSTRUCTABLE"
+        if digest(store.read("chunk", name)) != observed_sha:
+            return "ORPHAN_CHANGED_ON_READBACK"
+        return "ORPHAN_RECONSTRUCTS_AT_OBSERVED_PARENT"
+    except Exception:
+        # This is a supplementary failure diagnostic, not an acceptance
+        # path. Never print raw exception text, object IDs or source rows.
+        return "ORPHAN_READ_OR_VALIDATION_FAILED"
+
+
 def commit_native_batch(
     store: Any, batch: NativeFXBatch, *,
     expected_state: NativeArchiveState | None = None,

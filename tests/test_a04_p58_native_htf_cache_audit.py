@@ -137,6 +137,53 @@ class P058NativeAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"UNCOMMITTED_NATIVE_CHUNK"):
             audit_native_cache(s,interval="4h",now_utc=NOW)
 
+    def test_p329_exact_orphan_diagnostic_still_fails_closed(self) -> None:
+        s = h4()
+        parent = next(iter(s.data["manifest"].values()))
+        p = plan_native_sealed(native("4h", ("2026-11-11 04:00:00",)),
+                               previous=parent)
+        assert p is not None
+        s.data["chunk"][p.chunk_name] = copy.deepcopy(p.chunk)
+        before = copy.deepcopy(s.data)
+        output = StringIO()
+        with redirect_stdout(output), self.assertRaisesRegex(
+                ValueError, "UNCOMMITTED_NATIVE_CHUNK"):
+            audit_native_cache(s, interval="4h",
+                               now_utc=datetime(2026,11,11,9,15,tzinfo=UTC))
+        prefix, payload = output.getvalue().strip().split(" ", 1)
+        self.assertEqual(prefix, "MFX_P329_NATIVE_ORPHAN_READONLY_DIAGNOSTIC")
+        result = json.loads(payload)
+        self.assertEqual(result["orphan_status"],
+                         "ORPHAN_RECONSTRUCTS_AT_OBSERVED_PARENT")
+        self.assertEqual(result["interval"], "4h")
+        self.assertEqual(result["uncommitted_chunks"], 1)
+        self.assertEqual(result["drive_writes"], 0)
+        self.assertIs(result["recovery_authorized"], False)
+        self.assertIs(result["source_admitted"], False)
+        self.assertNotIn(p.chunk_name, payload)
+        self.assertNotIn("1.1030", payload)
+        self.assertEqual(s.data, before)
+
+    def test_p329_orphan_digest_alias_denied_without_leaking(self) -> None:
+        s = h4()
+        parent = next(iter(s.data["manifest"].values()))
+        p = plan_native_sealed(native("4h", ("2026-11-11 04:00:00",)),
+                               previous=parent)
+        assert p is not None
+        orphan = copy.deepcopy(p.chunk)
+        orphan["broker_orders"] = False
+        s.data["chunk"][p.chunk_name] = orphan
+        before = copy.deepcopy(s.data)
+        output = StringIO()
+        with redirect_stdout(output), self.assertRaisesRegex(
+                ValueError, "UNCOMMITTED_NATIVE_CHUNK"):
+            audit_native_cache(s, interval="4h",
+                               now_utc=datetime(2026,11,11,9,15,tzinfo=UTC))
+        result = json.loads(output.getvalue().strip().split(" ", 1)[1])
+        self.assertEqual(result["orphan_status"], "ORPHAN_NOT_RECONSTRUCTABLE")
+        self.assertIs(result["recovery_authorized"], False)
+        self.assertEqual(s.data, before)
+
     def test_10_full_parent_chain_is_checked_not_just_tail(self) -> None:
         s=ReadOnlyFakeStore()
         s.seed(native("4h",("2026-11-10 16:00:00","2026-11-10 20:00:00")))
