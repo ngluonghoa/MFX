@@ -301,6 +301,28 @@ class D1QuarantineStageTests(TestCase):
                 stage_d1_quarantine_snapshot(store, **source_input())
             self.assertEqual(store.create_calls, 1)
 
+    def test_p324_valid_same_name_replacement_between_reads_is_rejected(self):
+        replacement = build_d1_quarantine_observation(
+            **source_input(NOW + timedelta(hours=1)))
+        for reuse in (False, True):
+            store = FakeStore()
+            if reuse:
+                stage_d1_quarantine_snapshot(store, **source_input())
+            original_read = store.read
+            calls = [0]
+            def changed(bucket, name):
+                calls[0] += 1
+                original = original_read(bucket, name)
+                self.assertEqual(original["observation_identity_sha256"],
+                                 replacement["observation_identity_sha256"])
+                return original if calls[0] == 1 else deepcopy(replacement)
+            store.read = changed
+            run_input = source_input(NOW + timedelta(hours=2)) if reuse else source_input()
+            with self.subTest(reuse=reuse), self.assertRaisesRegex(
+                    ValueError, "P324_QUARANTINE_.*READBACK_CHANGED"):
+                stage_d1_quarantine_snapshot(store, **run_input)
+            self.assertEqual(store.create_calls, 1)
+
     def test_21_d1_quarantine_never_clears_source_issue(self):
         s=build_d1_quarantine_observation(**source_input())
         self.assertFalse(s["may_trade"])
