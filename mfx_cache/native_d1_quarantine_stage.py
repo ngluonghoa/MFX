@@ -11,6 +11,7 @@ from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from typing import Any
+import re
 
 from mfx_cache.native_fx_htf import MAX_NATIVE_RECORDS, NativeFXBar, NativeFXBatch
 from mfx_cache.native_htf_archive import _bar_valid
@@ -213,6 +214,18 @@ def validate_d1_quarantine_observation(value: Any) -> dict[str, Any]:
     return value
 
 
+def _quarantine_listing(store: Any) -> tuple[str, ...]:
+    """Bounded exact scoped object names; reject duplicate Drive entries."""
+    names = store.list_names("chunk")
+    if (type(names) is not tuple or len(names) > MAX_OBSERVATIONS
+            or any(type(name) is not str or re.fullmatch(
+                re.escape(PREFIX) + r"[0-9a-f]{64}\.json", name) is None
+                for name in names)
+            or len(names) != len(set(names))):
+        raise ValueError("P169_QUARANTINE_INVALID_LISTING")
+    return tuple(sorted(names))
+
+
 def stage_d1_quarantine_snapshot(
     store: Any, *, previous: dict[str, Any],
     sha_verified_recent: tuple[NativeFXBar, ...],
@@ -232,11 +245,7 @@ def stage_d1_quarantine_snapshot(
             or not callable(getattr(store,"put_if_absent",None))):
         raise ValueError("P169_APPEND_ONLY_QUARANTINE_STORE_REQUIRED")
     name = PREFIX + record["observation_identity_sha256"] + ".json"
-    names = store.list_names("chunk")
-    if type(names) is not tuple or any(
-            type(x) is not str or not x.startswith(PREFIX)
-            for x in names):
-        raise ValueError("P169_QUARANTINE_INVALID_LISTING")
+    names = _quarantine_listing(store)
     if name in names:
         previous_record = validate_d1_quarantine_observation(
             store.read("chunk",name))
@@ -248,6 +257,8 @@ def stage_d1_quarantine_snapshot(
                 or previous_record["observed_at_runner_utc"]
                     > observed_at_utc.isoformat()):
             raise ValueError("P169_QUARANTINE_COLLISION_OR_CLOCK_ROLLBACK")
+        if _quarantine_listing(store) != names:
+            raise ValueError("P323_QUARANTINE_NAMESPACE_CHANGED_ON_REUSE")
         return {
             "status": "D1_QUARANTINE_IDENTICAL_SOURCE_ALREADY_SEALED",
             "observations_created": 0,
@@ -262,8 +273,8 @@ def stage_d1_quarantine_snapshot(
     store.put_if_absent("chunk",name,record)
     if store.read("chunk",name) != record:
         raise ValueError("P169_QUARANTINE_WRITE_READBACK_MISMATCH")
-    names_after = store.list_names("chunk")
-    if names_after.count(name) != 1:
+    names_after = _quarantine_listing(store)
+    if names_after != tuple(sorted((*names, name))):
         raise ValueError("P169_QUARANTINE_POSTWRITE_NOT_SINGLETON")
     validate_d1_quarantine_observation(store.read("chunk",name))
     return {
