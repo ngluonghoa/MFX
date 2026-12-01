@@ -108,6 +108,7 @@
     "mfx_research/p429_sim_compression_research.py",
     "mfx_research/p443_sim_momentum_research.py",
     "mfx_research/p456_sim_false_break_research.py",
+    "mfx_research/p471_sim_major_reversal_research.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",

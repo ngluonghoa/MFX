@@ -1,0 +1,101 @@
+"""E01 B1/S1 major reversal offline SIM research.
+
+D1 is synthetic only; no source admission, numerical approval or actionable signal.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from forex_trading.market_data import MarketBar, Timeframe
+from forex_trading.quotes import ensure_utc
+from mfx_research.causal_multitf_context import _validate_closed_synthetic
+from mfx_research.confirmed_swings import SyntheticPivotParameters
+from mfx_research.p044_sim_range_rejection import _id
+
+VERSION = "MFX_P471_SIM_E01_MAJOR_REVERSAL_V1"
+
+
+@dataclass(frozen=True, slots=True)
+class MajorReversalPolicy:
+    version: str
+    pivot: SyntheticPivotParameters
+    context_count: int
+    h1_tr_period: int
+    max_trigger_bars: int
+    max_confirm_days: int
+
+    def __post_init__(self) -> None:
+        _id(self.version, "major_reversal")
+        if type(self.pivot) is not SyntheticPivotParameters:
+            raise TypeError("P471_EXACT_PIVOT_POLICY")
+        minimum = self.pivot.left_bars+self.pivot.right_bars+4
+        for field, lo, hi in (("context_count",minimum,64), ("h1_tr_period",2,24),
+                              ("max_trigger_bars",2,96), ("max_confirm_days",3,16)):
+            v = getattr(self, field)
+            if type(v) is not int or not lo <= v <= hi:
+                raise ValueError("P471_EXPLICIT_BOUNDS:"+field)
+
+
+@dataclass(frozen=True, slots=True)
+class MajorReversalBars:
+    d1: tuple[MarketBar, ...]
+    h4: tuple[MarketBar, ...]
+    h1: tuple[MarketBar, ...]
+    m15: tuple[MarketBar, ...]
+    confirm_h4: tuple[MarketBar, ...]
+    confirm_d1: tuple[MarketBar, ...]
+
+
+def _major_exact_rows(rows: tuple[MarketBar, ...], minimum: int, maximum: int) -> None:
+    if type(rows) is not tuple or not minimum <= len(rows) <= maximum:
+        raise ValueError("P471_BOUNDED_EXACT_WINDOW")
+    if any(type(b) is not MarketBar for b in rows):
+        raise TypeError("P471_EXACT_MARKET_BAR")
+
+
+def _major_cutoff(data: MajorReversalBars, policy: MajorReversalPolicy) -> datetime:
+    for rows in (data.d1,data.h4):
+        _major_exact_rows(rows,policy.context_count,policy.context_count)
+    _major_exact_rows(data.h1,policy.h1_tr_period+1,policy.h1_tr_period+1)
+    _major_exact_rows(data.m15,1,policy.max_trigger_bars)
+    _major_exact_rows(data.confirm_h4,0,policy.max_confirm_days*6)
+    _major_exact_rows(data.confirm_d1,0,policy.max_confirm_days)
+    cutoff = data.m15[0].key.bar_start_utc
+    if any((cutoff.hour,cutoff.minute,cutoff.second,cutoff.microsecond)):
+        raise ValueError("P471_SIM_DAY_START")
+    if any(rows[-1].key.bar_end_utc != cutoff for rows in (data.d1,data.h4,data.h1)):
+        raise ValueError("P471_EXACT_PRIOR_D1_H4_H1_CUTOFF")
+    return cutoff
+
+
+def _major_continuing_stream(prior: tuple[MarketBar, ...], later: tuple[MarketBar, ...]) -> None:
+    if not later:
+        return
+    a,b = prior[-1],later[0]
+    if (a.key.bar_end_utc != b.key.bar_start_utc
+            or a.observation.stream_id != b.observation.stream_id
+            or a.key.aggregation_version != b.key.aggregation_version
+            or a.first_known_utc > b.first_known_utc):
+        raise ValueError("P471_CONTINUING_HTF_LINEAGE")
+
+
+def validate_major_reversal_inputs(data: MajorReversalBars, policy: MajorReversalPolicy,
+                                   decision: datetime) -> datetime:
+    if type(data) is not MajorReversalBars or type(policy) is not MajorReversalPolicy:
+        raise TypeError("P471_TYPED_MAJOR_INPUTS")
+    ensure_utc(decision,"decision")
+    cutoff = _major_cutoff(data,policy)
+    first = data.m15[0]
+    pair,provider,calendar = (first.key.instrument_version,first.observation.provider_id,
+                              first.key.calendar_version)
+    if calendar != "SIM:UTC-CLOSED":
+        raise ValueError("P471_EXPLICIT_SIM_CALENDAR")
+    for rows,tf,asof in ((data.d1,Timeframe.D1,cutoff),(data.h4,Timeframe.H4,cutoff),
+                        (data.h1,Timeframe.H1,cutoff),(data.m15,Timeframe.M15,decision),
+                        (data.confirm_h4,Timeframe.H4,decision),(data.confirm_d1,Timeframe.D1,decision)):
+        if rows:
+            _validate_closed_synthetic(rows,tf,asof,pair,provider,calendar)
+    _major_continuing_stream(data.h4,data.confirm_h4)
+    _major_continuing_stream(data.d1,data.confirm_d1)
+    return cutoff

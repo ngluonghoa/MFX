@@ -1,0 +1,67 @@
+"""Hermetic E01 major reversal synthetic fixtures."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+import unittest
+
+from forex_trading.market_data import (
+    BarCoverage, BarLifecycle, BarSide, MarketBar, MarketBarKey,
+    Observation, SourceQuality, Timeframe,
+)
+from mfx_research.confirmed_swings import SyntheticPivotParameters
+from mfx_research.p471_sim_major_reversal_research import (
+    MajorReversalBars, MajorReversalPolicy, validate_major_reversal_inputs,
+)
+
+D=Decimal
+T=datetime(2026,11,10,0,tzinfo=timezone.utc)
+
+
+def bar(tf,end,high,low,close):
+    span={Timeframe.D1:timedelta(days=1),Timeframe.H4:timedelta(hours=4),
+          Timeframe.H1:timedelta(hours=1),Timeframe.M15:timedelta(minutes=15)}[tf]
+    key=MarketBarKey("SIM:EURUSD",tf,end-span,end,"SIM:UTC-CLOSED","SIM:AGG",BarSide.MID)
+    obs=Observation("SIM:OFFLINE","SIM:"+tf.value,"SIM:IN_MEMORY","SIM:REV1",
+                    "a"*64,end,end,"SIM:UTC","SYNTHETIC_ONLY")
+    return MarketBar(key,obs,1,end,D(close),D(high),D(low),D(close),
+                     BarLifecycle.CLOSED,BarCoverage.COMPLETE,SourceQuality.VERIFIED)
+
+
+def fixture():
+    trend=(("1.220","1.190","1.210"),("1.230","1.200","1.220"),
+           ("1.215","1.180","1.190"),("1.220","1.190","1.205"),
+           ("1.205","1.170","1.180"),("1.210","1.180","1.200"),
+           ("1.200","1.175","1.185"))
+    daily=tuple(bar(Timeframe.D1,T-timedelta(days=len(trend)-1-i),*x) for i,x in enumerate(trend))
+    h4=tuple(bar(Timeframe.H4,T-timedelta(hours=4*(len(trend)-1-i)),*x) for i,x in enumerate(trend))
+    h1=tuple(bar(Timeframe.H1,T-timedelta(hours=3-i),"1.194","1.175","1.185") for i in range(4))
+    m15=(bar(Timeframe.M15,T+timedelta(minutes=15),"1.180","1.168","1.171"),
+         bar(Timeframe.M15,T+timedelta(minutes=30),"1.190","1.170","1.184"))
+    confirm=(("1.215","1.170","1.212"),("1.230","1.190","1.225"),
+             ("1.225","1.200","1.212"),("1.235","1.210","1.230"))
+    ch4=tuple(bar(Timeframe.H4,T+timedelta(hours=4*(i+1)),*x) for i,x in enumerate(confirm))
+    cd=tuple(bar(Timeframe.D1,T+timedelta(days=i+1),*x) for i,x in enumerate(confirm))
+    p=MajorReversalPolicy("SIM:E01",SyntheticPivotParameters("SIM:PIVOT",1,1),7,3,96,8)
+    return MajorReversalBars(daily,h4,h1,m15,ch4,cd),p,T+timedelta(days=4)
+
+
+class MajorReversalResearchTests(unittest.TestCase):
+    def test_p471_exact_prior_sim_d1_h4_h1_and_post_context_lineage(self):
+        data,p,decision=fixture()
+        self.assertEqual(validate_major_reversal_inputs(data,p,decision),T)
+        self.assertEqual(validate_major_reversal_inputs(replace(data,confirm_h4=(),confirm_d1=()),
+                         p,T+timedelta(minutes=30)),T)
+        with self.assertRaises(ValueError):
+            validate_major_reversal_inputs(data,p,T+timedelta(days=1))
+        with self.assertRaisesRegex(ValueError,"BOUNDED"):
+            validate_major_reversal_inputs(replace(data,d1=data.d1[:-1]),p,decision)
+        mixed=tuple(replace(b,observation=replace(b.observation,stream_id="SIM:OTHER"))
+                    for b in data.confirm_d1)
+        with self.assertRaisesRegex(ValueError,"LINEAGE"):
+            validate_major_reversal_inputs(replace(data,confirm_d1=mixed),p,decision)
+        late=replace(data.d1[-1],observation=replace(data.d1[-1].observation,
+                     retrieved_at_utc=T+timedelta(seconds=1)))
+        with self.assertRaises(ValueError):
+            validate_major_reversal_inputs(replace(data,d1=data.d1[:-1]+(late,)),p,decision)
+        with self.assertRaises(ValueError):
+            replace(p,context_count=True)
