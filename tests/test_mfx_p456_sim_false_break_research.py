@@ -61,3 +61,16 @@ class FalseBreakResearchTests(unittest.TestCase):
             validate_false_break_inputs(replace(data,confirm_h4=changed),p,decision)
         with self.assertRaisesRegex(ValueError,"BOUNDED"):
             validate_false_break_inputs(replace(data,confirm_h1=list(data.confirm_h1)),p,decision)
+
+    def test_p457_preknown_opposite_breakout_and_bilateral_reclaim_level(self):
+        from mfx_research.p456_sim_false_break_research import observe_false_break_context
+        data,p,decision=fixture()
+        ctx=observe_false_break_context("S6",data,p,decision)
+        self.assertEqual((ctx.level,ctx.known_at),(D("1.120"),T))
+        self.assertNotEqual(ctx.breakout.h4.event_id,ctx.breakout.h1.event_id)
+        self.assertIsNone(observe_false_break_context("FX-B9",data,p,decision))
+        weak=replace(data.breakout.h1[-1],close=D("1.120"))
+        bad=replace(data,breakout=replace(data.breakout,h1=data.breakout.h1[:-1]+(weak,)))
+        self.assertIsNone(observe_false_break_context("S6",bad,p,decision))
+        with self.assertRaisesRegex(ValueError,"ONLY_E08"):
+            observe_false_break_context("B5",data,p,decision)
