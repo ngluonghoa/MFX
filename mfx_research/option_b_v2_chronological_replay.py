@@ -253,3 +253,25 @@ def verify_option_b_v2_replay(
     if report != recreated:
         raise ValueError("P165_REPLAY_CHAIN_OR_AUTHORITY_DRIFT")
     return True
+
+def verify_frozen_replay_source(report: OptionBReplayReceipt) -> int:
+    """Verify one immutable SIM observation per source slot across decisions.
+
+    A valid individual snapshot is not enough to establish a common cohort.
+    This stricter validation rejects conflicting overlapping source evidence;
+    it does not establish real publisher custody or real historical OOS.
+    """
+    verify_option_b_v2_replay(report)
+    slots = {}
+    for step in report.steps:
+        snap = step.snapshot
+        bars = (snap.bars.daily + snap.bars.four_hour + snap.bars.hourly
+                + snap.bars.micro_seed_m15 + snap.bars.trigger_m15
+                + snap.confirmed_m15_history)
+        for bar in bars:
+            key = (bar.key, bar.observation.provider_id, bar.observation.stream_id)
+            evidence = _digest(bar)
+            if key in slots and slots[key] != evidence:
+                raise ValueError("P338_FROZEN_REPLAY_SOURCE_CONFLICT")
+            slots[key] = evidence
+    return len(slots)

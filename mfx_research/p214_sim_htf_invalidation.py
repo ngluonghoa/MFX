@@ -118,6 +118,7 @@ def check_sim_setup_invalidation(
                            or b.key.bar_end_utc <= snapshot.decision_utc
                            for b in path)):
                 raise ValueError("P214_GAP_OR_SETUP_SOURCE_DRIFT")
+        _require_monotonic_availability(path)
         breach = next((b for b in path
                        if (b.close < boundary if long else b.close > boundary)), None)
         known = None if breach is None else max(
@@ -125,7 +126,8 @@ def check_sim_setup_invalidation(
             breach.observation.retrieved_at_utc,
         )
         tip = path[-1].key.bar_end_utc if path else last.key.bar_end_utc
-        complete = bool(path) and tip + _DURATIONS[tf] > evaluation_utc
+        # The validated pre-trigger tip covers the grid until the next close.
+        complete = tip + _DURATIONS[tf] > evaluation_utc
         status = ("INVALIDATED" if breach is not None else
                   "INTACT_THROUGH_CLOSED_GRID" if complete else "UNKNOWN_INCOMPLETE")
         results.append(SimFrameInvalidation(tf, status, anchor, len(path), known))
@@ -134,3 +136,9 @@ def check_sim_setup_invalidation(
                    r.status == "INTACT_THROUGH_CLOSED_GRID" for r in results)
                else "UNKNOWN_INCOMPLETE")
     return SimSetupInvalidation(snapshot.rule_id, overall, tuple(results))
+
+def _require_monotonic_availability(path: tuple[MarketBar, ...]) -> None:
+    clocks = tuple(max(b.first_known_utc, b.observation.first_known_utc,
+                       b.observation.retrieved_at_utc) for b in path)
+    if any(a > b for a, b in zip(clocks, clocks[1:])):
+        raise ValueError("P341_HTF_AVAILABILITY_ORDER")

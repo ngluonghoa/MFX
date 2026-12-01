@@ -13,7 +13,7 @@ from mfx_research.mfx_b2s2_confirmed_policy_v2 import (
 from mfx_research.offline_ema_signals import CandidateAction
 from mfx_research.option_b_v2_chronological_replay import (
     MAX_SNAPSHOTS, OptionBReplaySnapshot, replay_option_b_v2,
-    verify_option_b_v2_replay,
+    verify_option_b_v2_replay, verify_frozen_replay_source,
 )
 from test_mfx_v1_p161_option_b_confirmed_b2s2_v2 import inputs
 
@@ -283,3 +283,18 @@ class OptionBV2ChronologicalReplayTests(TestCase):
         for r in (None,{},[]):
             with self.subTest(r=r),self.assertRaises(TypeError):
                 verify_option_b_v2_replay(r)
+
+    def test_p338_frozen_cohort_deduplicates_shared_source_slots(self):
+        initial = snapshot()
+        repeat = replace(initial, decision_utc=initial.decision_utc+timedelta(seconds=1))
+        single = verify_frozen_replay_source(replay(initial))
+        self.assertGreater(single, 0)
+        self.assertEqual(verify_frozen_replay_source(replay(initial, repeat)), single)
+        self.assertGreater(verify_frozen_replay_source(
+            replay(initial, future(snapshot("S2"), days=60))), single)
+
+    def test_p338_individually_valid_overlapping_snapshots_conflict(self):
+        report = replay(snapshot("B2"), future(snapshot("S2")))
+        self.assertTrue(verify_option_b_v2_replay(report))
+        with self.assertRaisesRegex(ValueError, "P338_FROZEN_REPLAY_SOURCE_CONFLICT"):
+            verify_frozen_replay_source(report)

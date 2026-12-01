@@ -78,8 +78,8 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.offline_ema_signals | mfx_research | 158 | 34 | 90 | 13 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.ohlc_first_optional_bidask_policy | mfx_research | 99 | 26 | 46 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.option_b_v2_bidask_replay_bridge | mfx_research | 261 | 30 | 107 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.option_b_v2_chronological_replay | mfx_research | 255 | 27 | 105 | 7 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.option_b_v2_exit_touch_audit | mfx_research | 305 | 55 | 145 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.option_b_v2_chronological_replay | mfx_research | 277 | 27 | 105 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.option_b_v2_exit_touch_audit | mfx_research | 321 | 56 | 147 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p022_policy_casebook | mfx_research | 349 | 24 | 123 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p024_structure_event_gate | mfx_research | 345 | 37 | 84 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p025_mock_cloud_journal | mfx_research | 536 | 19 | 34 | 1 | IMPROVE | FILE_500_PLUS |
@@ -107,11 +107,11 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p206_b2s2_external_decision_contract | mfx_research | 202 | 37 | 67 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p211_private_revised_six_tf | mfx_research | 130 | 38 | 70 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p213_purged_sim_fold | mfx_research | 145 | 15 | 56 | 2 | KEEP | none |
-| mfx_research.p214_sim_htf_invalidation | mfx_research | 136 | 32 | 69 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.p214_sim_htf_invalidation | mfx_research | 144 | 31 | 71 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p215_sim_structural_tp1 | mfx_research | 149 | 31 | 76 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p216_structural_sim_fold | mfx_research | 155 | 21 | 60 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p217_conditional_sim_outcomes | mfx_research | 161 | 18 | 45 | 1 | KEEP | none |
-| mfx_research.p218_sim_monitoring_lifecycle | mfx_research | 183 | 19 | 51 | 2 | KEEP | none |
+| mfx_research.p218_sim_monitoring_lifecycle | mfx_research | 185 | 20 | 53 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p219_m5_archive_time_prefixes | mfx_research | 180 | 23 | 79 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p220_private_observed_six_tf | mfx_research | 521 | 50 | 101 | 1 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p227_pretrigger_h1 | mfx_research | 148 | 27 | 68 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
@@ -124,10 +124,10 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p249_b2s2_sim_profile | mfx_research | 108 | 11 | 35 | 4 | KEEP | none |
 | mfx_research.p250_shared_sim_mirror | mfx_research | 130 | 16 | 73 | 0 | KEEP | none |
 | mfx_research.p251_shared_structural_fold | mfx_research | 66 | 5 | 13 | 1 | KEEP | none |
-| mfx_research.p252_shared_sim_lifecycle | mfx_research | 48 | 4 | 9 | 1 | KEEP | none |
+| mfx_research.p252_shared_sim_lifecycle | mfx_research | 139 | 7 | 14 | 1 | KEEP | none |
 | mfx_research.p253_massive_bbo_schema_sim | mfx_research | 79 | 13 | 20 | 0 | KEEP | none |
 | mfx_research.p254_d1_research_vintage | mfx_research | 50 | 14 | 30 | 3 | KEEP | none |
-| mfx_research.p255_shared_cost_stress | mfx_research | 83 | 18 | 38 | 0 | KEEP | none |
+| mfx_research.p255_shared_cost_stress | mfx_research | 147 | 18 | 48 | 0 | KEEP | none |
 | mfx_research.p256_ema_watch | mfx_research | 95 | 17 | 22 | 6 | KEEP | none |
 | mfx_research.p257_previous_session_watch | mfx_research | 57 | 10 | 24 | 2 | KEEP | none |
 | mfx_research.p258_session_reclaim_reject | mfx_research | 37 | 3 | 17 | 1 | KEEP | none |

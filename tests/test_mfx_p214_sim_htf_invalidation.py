@@ -80,9 +80,17 @@ class P214Tests(TestCase):
             self.assertEqual(self.check(s, Timeframe.H1, (b,), buffer=D("0.0002")).status,
                              "INTACT_THROUGH_CLOSED_GRID")
 
-    def test_missing_path_is_unknown(self):
-        s = snapshot()
-        self.assertEqual(self.check(s, Timeframe.H1, ()).status, "UNKNOWN_INCOMPLETE")
+    def test_p342_empty_path_is_unknown_only_when_next_close_due(self):
+        for rule in ("B2", "S2"):
+            s = snapshot(rule)
+            for tf, prior, interval in ((Timeframe.H1, s.bars.hourly[-1], timedelta(hours=1)),
+                                        (Timeframe.H4, s.bars.four_hour[-1], timedelta(hours=4))):
+                due = prior.key.bar_end_utc + interval
+                self.assertGreater(due, s.decision_utc)
+                self.assertEqual(self.check(s, tf, (), now=due-timedelta(microseconds=1)).status,
+                                 "INTACT_THROUGH_CLOSED_GRID")
+                self.assertEqual(self.check(s, tf, (), now=due).status,
+                                 "UNKNOWN_INCOMPLETE")
 
     def test_later_missing_slot_is_unknown(self):
         s = snapshot()
@@ -108,3 +116,16 @@ class P214Tests(TestCase):
                                ((Timeframe.H1,), D("-1"))):
             with self.assertRaises(ValueError):
                 SimInvalidationPolicy(frames, buffer)
+
+    def test_p341_retrieval_order_cannot_invert_invalidation_history(self):
+        from test_mfx_p165_option_b_v2_chronological_replay import shift_bar
+        s = snapshot()
+        b = later(s, Timeframe.H1, levels(s)[0])
+        next_bar = shift_bar(b, timedelta(hours=1))
+        delayed = replace(b, observation=replace(
+            b.observation, retrieved_at_utc=next_bar.first_known_utc+timedelta(seconds=1)))
+        now = next_bar.first_known_utc+timedelta(seconds=2)
+        self.assertEqual(self.check(s, Timeframe.H1, (b, next_bar), now=now).status,
+                         "INTACT_THROUGH_CLOSED_GRID")
+        with self.assertRaisesRegex(ValueError, "P341_HTF_AVAILABILITY_ORDER"):
+            self.check(s, Timeframe.H1, (delayed, next_bar), now=now)

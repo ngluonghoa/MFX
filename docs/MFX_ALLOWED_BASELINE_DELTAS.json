@@ -2802,13 +2802,13 @@
     {
       "path": "mfx_research/option_b_v2_chronological_replay.py",
       "change": "added",
-      "expected_current_sha": "1f83d01ad131e205612820964e437daa174b0639",
+      "expected_current_sha": "f4da0f985850269d7ef69fcd1f0e31bfa2877c0d",
       "reason": "P0.165 bounded causal chronological Option B v2 SIM replay, source identity dedup and SHA chain with zero real source rights. P271 explicit unified mode candidate route."
     },
     {
       "path": "tests/test_mfx_p165_option_b_v2_chronological_replay.py",
       "change": "added",
-      "expected_current_sha": "a0fdff25cffbc582655576e954d5ebcf2703d55e",
+      "expected_current_sha": "bd43a87d886f4a2d303c7a0f289956460bec4c73",
       "reason": "P0.165 22 actual P0.161 synthetic replay test cases: B2/S2 chronology, conflicts, edits, replay validation and privacy. PR QA fix: malformed synthetic shifted M15 now keeps CLOSED first-known after shifted end, so intended gap validator is reached."
     },
     {
@@ -2838,13 +2838,13 @@
     {
       "path": "mfx_research/option_b_v2_exit_touch_audit.py",
       "change": "added",
-      "expected_current_sha": "29a359055b6419bf7f5a89a471041b568bc14dc7",
+      "expected_current_sha": "334705f44f74071a7b04871afc3e2ffbc2c36e27",
       "reason": "P0.167 SIM M5 BID/ASK postentry stop/target touch and collision ambiguity evaluator, source-causal, no-fill no-PnL."
     },
     {
       "path": "tests/test_mfx_p167_option_b_v2_exit_touch_audit.py",
       "change": "added",
-      "expected_current_sha": "e3cb5fd46ab4a294b35f775374048bfad88515fe",
+      "expected_current_sha": "def687da6d29486da144933d8dbe5aa63dddd702",
       "reason": "P0.167 26 hermetic side-specific M5 exit touch/collision source-identity and report tamper tests."
     },
     {
@@ -3498,13 +3498,13 @@
     {
       "path": "mfx_research/p214_sim_htf_invalidation.py",
       "change": "added",
-      "expected_current_sha": "e805195fdd17a2467e15d44d50095476ae16dd2f",
+      "expected_current_sha": "c0f039942c0c026a447894f6e3ac028afbc0dd1b",
       "reason": "P214 source-aligned symmetric closed H1/H4 setup invalidation SIM experiment, explicit buffer and selected frames, causal same-source future bars, eight tests, no source approvals or provider/Drive/broker operations."
     },
     {
       "path": "tests/test_mfx_p214_sim_htf_invalidation.py",
       "change": "added",
-      "expected_current_sha": "7f91d79c21069eef9e18b73e17bc093ef1db5904",
+      "expected_current_sha": "696f475a87f788e21587efe6a6e1686b0d01cdc8",
       "reason": "P214 source-aligned symmetric closed H1/H4 setup invalidation SIM experiment, explicit buffer and selected frames, causal same-source future bars, eight tests, no source approvals or provider/Drive/broker operations."
     },
     {
@@ -3570,13 +3570,13 @@
     {
       "path": "mfx_research/p218_sim_monitoring_lifecycle.py",
       "change": "added",
-      "expected_current_sha": "7e48fb724d6db53632acf2187fd936cf45df80be",
+      "expected_current_sha": "5318b7fab25ad3ead96e35f44252827561fba8e8",
       "reason": "P218 causal shared SIM monitoring expiry and P214 HTF invalidation versus P217 first touch, fold/knowledge checks and ten tests; no official approval, market fills, provider/Drive/broker operations."
     },
     {
       "path": "tests/test_mfx_p218_sim_monitoring_lifecycle.py",
       "change": "added",
-      "expected_current_sha": "fee619aa4ef9445ba2f4bc441ae63bf10e1a18d7",
+      "expected_current_sha": "f0a4c6e91ce330b48ab4a1d69a6ac28e98c7deac",
       "reason": "P218 causal shared SIM monitoring expiry and P214 HTF invalidation versus P217 first touch, fold/knowledge checks and ten tests; no official approval, market fills, provider/Drive/broker operations."
     },
     {
@@ -3954,13 +3954,13 @@
     {
       "path": "mfx_research/p252_shared_sim_lifecycle.py",
       "change": "added",
-      "expected_current_sha": "c6b7a14c3bc57ac80314c0f587f9b5a9d9313d6d",
+      "expected_current_sha": "589aa19f20d991e8a63e675b30de73d27f2fdfaf",
       "reason": "P252 Research-only shared profile lifecycle, no production promotion"
     },
     {
       "path": "tests/test_mfx_p252_shared_sim_lifecycle.py",
       "change": "added",
-      "expected_current_sha": "87120551cf500713966aefd0232d9bc82f358a7f",
+      "expected_current_sha": "7a61fb085e4fd95a76b6b809728d28314c5c0e23",
       "reason": "P252 Research-only shared profile lifecycle, no production promotion"
     },
     {
@@ -4008,13 +4008,13 @@
     {
       "path": "mfx_research/p255_shared_cost_stress.py",
       "change": "added",
-      "expected_current_sha": "f58c67531e4032d56ea3d9707314feb37128b414",
+      "expected_current_sha": "c34166064bfe558d2159e467c9547621b876e9d9",
       "reason": "P255 fixed accepted targets, adverse per-unit fee stress, monotonicity and receipt integrity; synthetic only; not historical calibration or signal release."
     },
     {
       "path": "tests/test_mfx_p255_shared_cost_stress.py",
       "change": "added",
-      "expected_current_sha": "39a39379b4a4048f60042c3c3153ef8f10ffc4c5",
+      "expected_current_sha": "e3ec8b148282771e00a2ba28b67425daa2eb439f",
       "reason": "P255 fixed accepted targets, adverse per-unit fee stress, monotonicity and receipt integrity; synthetic only; not historical calibration or signal release."
     },
     {
@@ -4560,7 +4560,7 @@
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "eed5ace078a1b2b3400b911305b86f3c80198086",
+      "expected_current_sha": "e1a2aa7a2c949e02953d28ea308f3276101ac525",
       "reason": "P306+ reviewed H3 expected matrix from exact source delta; mandatory independent CI exact regeneration comparison; no automatic rebaseline or domain disposition approval. P314: require exact canonical record digest, including boolean/integer identity, and immutable readback fingerprint; H3 predicted matrix independently regenerated by CI. P316: require stable exact owner epoch namespace membership at end of independent SHA audit; hermetic race tests; predicted H3 matrix requires actual CI match. P321: legacy quarantine source envelope exact typed zero authority, tuple rows and bounded closed/incomplete count; hermetic regression; reviewed expected H3 LOC change only, measured regeneration mandatory. P322: independent quarantine read validates every typed persisted row, original Sydney session closure and ordered unique labels; rehashed nonincident negative regressions; predicted H3 LOC/fan-in subject to independent measured CI. P323: bounded canonical unique quarantine namespace and exact append/reuse membership readback; two hermetic negative regressions, no vendor or canonical mutation. Predicted H3 LOC/longest subject to measured CI. P324: exact canonical quarantine snapshot content and independent second digest readback on append/reuse; reject valid same-name replacement; hermetic regression. Predicted H3 LOC/longest subject to measured CI. P325: P192 H4 isolation gate requires exact typed epoch/manifest counts and dict index entry before access; hermetic negative regression. Predicted H3 measured regeneration required. P326: independent legacy quarantine read-only audit requires exact stable namespace membership after reading; hermetic negative regression; H3 predicted pending independent CI. P327: independent legacy quarantine read-only audit requires second validated per-name exact record hash before final namespace verification; regression detects valid same-name replacement; H3 predicted pending independent CI. P333: exact independently measured CI H3 LOC 315→317 for native_htf_archive only; no disposition changes."
     },
     {

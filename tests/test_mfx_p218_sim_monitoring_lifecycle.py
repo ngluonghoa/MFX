@@ -103,3 +103,17 @@ class P218MonitoringTests(TestCase):
         self.assertFalse(d["historical_oos_qualified"])
         self.assertTrue(d["expiry_is_candidate_monitoring_cutoff_only"])
         self.assertNotIn("lower_r", str(d))
+
+    def test_p343_late_touch_publication_is_not_causal_monitoring_evidence(self):
+        b = scenario_bar(self.a, "both")
+        cutoff = self.a.bars.trigger_m15[-1].key.bar_end_utc+timedelta(minutes=15)
+        for retrieval in (cutoff, cutoff+timedelta(seconds=1)):
+            delayed = replace(b, observation=replace(b.observation, retrieved_at_utc=retrieval))
+            source = self.fixture.run_fold(paths=((delayed,), (scenario_bar(self.b, "both"),)))
+            r = evaluate_sim_monitoring_lifecycle(
+                source, (SimHTFPath((), ()),)*2,
+                policy=SimMonitoringPolicy(SimInvalidationPolicy(
+                    (Timeframe.H1, Timeframe.H4), D("0")), 1))
+            self.assertEqual(r.train[0].state, "UNRESOLVED_TOUCH_NOT_AVAILABLE_BEFORE_CUTOFF")
+            self.assertIsNone(r.train[0].lower_r)
+            self.assertIsNotNone(r.test[0].lower_r)

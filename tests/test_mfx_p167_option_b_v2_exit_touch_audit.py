@@ -352,3 +352,23 @@ class P167BidAskExitTouchTests(TestCase):
         with self.assertRaisesRegex(ValueError,"CHAIN_OR_RIGHTS_DRIFT"):
             verify_option_b_v2_sim_exit_touch_audit(
                 replace(a,paths=((revised,),)))
+
+    def test_p339_reject_off_grid_exit_candle_before_touch_classification(self):
+        from test_mfx_p165_option_b_v2_chronological_replay import shift_bar
+        s, r = case()
+        b = make_bar(s, "both")
+        for delta in (timedelta(minutes=1), timedelta(seconds=1)):
+            with self.subTest(delta=delta), self.assertRaisesRegex(ValueError, "NONCAUSAL"):
+                audit(s, r, (shift_bar(b, delta),))
+        self.assertEqual(audit(s, r, (b,)).steps[0].status, AMBIGUOUS)
+
+    def test_p340_overlapping_exit_paths_cannot_restate_same_slot(self):
+        from mfx_research.option_b_v2_exit_touch_audit import _require_frozen_exit_paths
+        s, _ = case()
+        b = make_bar(s, "none")
+        _require_frozen_exit_paths(((b,), (b,)))
+        other = make_bar(s, "target")
+        with self.assertRaisesRegex(ValueError, "P340_EXIT_PATH_SOURCE_CONFLICT"):
+            _require_frozen_exit_paths(((b,), (other,)))
+        _require_frozen_exit_paths(((b,), (replace(other, key=replace(
+            other.key, side=BarSide.ASK)),)))
