@@ -239,3 +239,23 @@ class BreakRetestTests(unittest.TestCase):
                        replace(a,action="SELL")):
             with self.assertRaisesRegex(ValueError,"MISMATCH"):
                 verify_paired_break_retest_research(forged,data,p,decision,risk)
+
+    def test_p428_causal_prefix_replay_rejects_rewritten_and_already_open_bars(self):
+        from mfx_research.p416_sim_break_retest_research import (
+            RetestRiskPolicy, BreakRetestReplayWindow, replay_break_retest_research,
+        )
+        data,p,decision=fixture()
+        risk=RetestRiskPolicy("SIM:TEST",D("0.001"),D("0.1"),True)
+        prior=BreakRetestReplayWindow(replace(data,retest=data.retest[:2]),T+timedelta(minutes=30))
+        current=BreakRetestReplayWindow(data,decision)
+        a,b=replay_break_retest_research((prior,current),p,risk)
+        self.assertEqual(a.long.phase_flags,(True,True,True,False))
+        self.assertEqual(b.long.phase_flags,(True,True,True,True))
+        self.assertEqual(a.long.watch,b.long.watch)
+        altered=replace(data.retest[0],high=D("1.131"))
+        changed=replace(current,bars=replace(data,retest=(altered,)+data.retest[1:]))
+        with self.assertRaisesRegex(ValueError,"HISTORY_REWRITE"):
+            replay_break_retest_research((prior,changed),p,risk)
+        with self.assertRaisesRegex(ValueError,"ALREADY_OPEN"):
+            replay_break_retest_research((replace(prior,decision_utc=prior.decision_utc+timedelta(seconds=1)),
+                                          current),p,risk)

@@ -413,3 +413,39 @@ def verify_paired_break_retest_research(receipt: object, bars: BreakRetestBars,
     if not _same_typed_receipt(receipt, fresh):
         raise ValueError("P427_PAIRED_E05_MISMATCH")
     return fresh
+
+@dataclass(frozen=True, slots=True)
+class BreakRetestReplayWindow:
+    bars: BreakRetestBars
+    decision_utc: datetime
+
+
+def _validate_retest_expansion(previous: BreakRetestReplayWindow,
+                               current: BreakRetestReplayWindow) -> None:
+    old, new = previous.bars, current.bars
+    count = len(old.retest)
+    if current.decision_utc <= previous.decision_utc or len(new.retest) <= count:
+        raise ValueError("P428_STRICTLY_EXPANDING_REPLAY_REQUIRED")
+    if (not _same_typed_receipt(old.h4, new.h4) or not _same_typed_receipt(old.h1, new.h1)
+            or not _same_typed_receipt(old.retest, new.retest[:count])):
+        raise ValueError("P428_REPLAY_HISTORY_REWRITE")
+    if new.retest[count].key.bar_start_utc < previous.decision_utc:
+        raise ValueError("P428_REPLAY_NEW_BAR_ALREADY_OPEN")
+
+
+def replay_break_retest_research(windows: tuple[BreakRetestReplayWindow, ...],
+                                  policy: BreakRetestPolicy,
+                                  risk: RetestRiskPolicy) -> tuple[PairedBreakRetestResearch, ...]:
+    if type(windows) is not tuple or not 1 <= len(windows) <= 128:
+        raise ValueError("P428_BOUNDED_REPLAY_WINDOWS_REQUIRED")
+    results = []
+    previous = None
+    for window in windows:
+        if type(window) is not BreakRetestReplayWindow:
+            raise TypeError("P428_TYPED_REPLAY_WINDOW_REQUIRED")
+        validate_break_retest_windows(window.bars, policy, window.decision_utc)
+        if previous is not None:
+            _validate_retest_expansion(previous, window)
+        results.append(compute_paired_break_retest_research(window.bars, policy, window.decision_utc, risk))
+        previous = window
+    return tuple(results)
