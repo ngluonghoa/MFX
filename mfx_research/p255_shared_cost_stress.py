@@ -7,8 +7,10 @@ from decimal import Decimal
 from forex_trading.model import ActionIntent
 from mfx_research.bidask_cost_aware_sim_risk import evaluate_cost_aware_sim_risk
 from mfx_research.p249_b2s2_sim_profile import read_shared_sim_profile
+from mfx_research.option_b_v2_chronological_replay import verify_frozen_replay_source
 from mfx_research.p252_shared_sim_lifecycle import (
-    SharedSimLifecycle, verify_shared_sim_lifecycle,
+    SharedSimLifecycle, verify_shared_sim_lifecycle, MonitoringScenarioStats,
+    DisjointScenarioCohort, summarize_shared_lifecycle, select_disjoint_shared_cohorts,
 )
 
 VERSION = "MFX_P255_FIXED_TARGET_SIM_COST_STRESS_V1"
@@ -97,4 +99,49 @@ def verify_fixed_target_stress(receipt: FixedTargetStress) -> bool:
         raise TypeError("P255_TYPED_STRESS_REQUIRED")
     if stress_fixed_targets(receipt.lifecycle, receipt.fee_increments) != receipt:
         raise ValueError("P255_STRESS_RECEIPT_DRIFT")
+    return True
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class SharedValidationReceipt:
+    cost: FixedTargetStress = field(repr=False)
+    frozen_source_slots: int
+    train: MonitoringScenarioStats = field(repr=False)
+    test: MonitoringScenarioStats = field(repr=False)
+    disjoint_train: DisjointScenarioCohort = field(repr=False)
+    disjoint_test: DisjointScenarioCohort = field(repr=False)
+
+    def public_summary(self):
+        return {
+            "version": "MFX_P347_SHARED_SIM_VALIDATION_V1",
+            "frozen_sim_source_slots": self.frozen_source_slots,
+            "train": self.train.public_counts(), "test": self.test.public_counts(),
+            "disjoint_train": self.disjoint_train.public_counts(),
+            "disjoint_test": self.disjoint_test.public_counts(),
+            "cost_stress_by_fold": self.cost.public_summary()["cost_stress_by_fold"],
+            "simulated_only": True, "calibrated": False,
+            "historical_oos_qualified": False, "actual_fill_verified": False,
+            "realized_performance_verified": False, "numeric_source_approved": False,
+            "action": "NO_SIGNAL", "stage": "UNVERIFIED",
+            "may_publish_buy_sell": False, "may_trade": False,
+            "broker_orders": 0, "provider_requests": 0, "drive_writes": 0,
+        }
+
+
+def validate_shared_sim_lifecycle(lifecycle: SharedSimLifecycle,
+                                  fee_increments: tuple[Decimal, ...]) -> SharedValidationReceipt:
+    """One deterministic Validation report for the pinned research profile."""
+    cost = stress_fixed_targets(lifecycle, fee_increments)
+    slots = verify_frozen_replay_source(lifecycle.structural.receipt.audit.prior.replay)
+    train, test = summarize_shared_lifecycle(lifecycle)
+    disjoint_train, disjoint_test = select_disjoint_shared_cohorts(lifecycle)
+    return SharedValidationReceipt(cost, slots, train, test, disjoint_train, disjoint_test)
+
+
+def verify_shared_validation_receipt(receipt: SharedValidationReceipt) -> bool:
+    if type(receipt) is not SharedValidationReceipt or type(receipt.cost) is not FixedTargetStress:
+        raise TypeError("P347_EXACT_VALIDATION_RECEIPT_REQUIRED")
+    rebuilt = validate_shared_sim_lifecycle(receipt.cost.lifecycle, receipt.cost.fee_increments)
+    if receipt != rebuilt:
+        raise ValueError("P347_VALIDATION_RECEIPT_DRIFT")
     return True
