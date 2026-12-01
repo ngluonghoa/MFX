@@ -41,6 +41,7 @@ from mfx_research.b2_s2_source_computation_crosswalk import (
 from mfx_research.sealed_private_m15_microbreak import (
     PrivateMicroBreakReceipt, compute_private_sealed_m15_microbreak,
 )
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p177_real_source_b2s2_readiness import (
     PrivateB2S2Readiness, compute_private_option_b2s2_requirements,
 )
@@ -606,10 +607,11 @@ def safe_summary(
     # directional crosses, candidate pivot prices, or exact market levels.
     b2s2=evidence.private_b2s2_source_readiness
     if (type(b2s2) is not PrivateB2S2Readiness
-            or b2s2 != compute_private_option_b2s2_requirements(
-                multibar, technical,evidence.private_pivot_sensitivity,
-                microbreak,
-                active_d1_source_epoch=evidence.active_d1_source_epoch)
+            or not _same_typed_receipt(
+                b2s2, compute_private_option_b2s2_requirements(
+                    multibar, technical,evidence.private_pivot_sensitivity,
+                    microbreak,
+                    active_d1_source_epoch=evidence.active_d1_source_epoch))
             or b2s2.public_action!="NO_SIGNAL" or b2s2.stage!="UNVERIFIED"
             or b2s2.numeric_policy_approved or b2s2.may_trade
             or b2s2.may_publish_buy_sell
