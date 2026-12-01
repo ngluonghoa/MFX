@@ -10,6 +10,7 @@ from mfx_research.p249_b2s2_sim_profile import read_shared_sim_profile
 from mfx_research.p251_shared_structural_fold import run_shared_structural_fold
 from mfx_research.p252_shared_sim_lifecycle import (
     run_shared_sim_lifecycle, verify_shared_sim_lifecycle, summarize_shared_lifecycle,
+    select_disjoint_shared_cohorts, _disjoint_window_indices,
 )
 import test_mfx_p216_structural_sim_fold as fixture216
 from test_mfx_p167_option_b_v2_exit_touch_audit import make_bar
@@ -105,3 +106,22 @@ class P252Tests(TestCase):
         self.assertIsNone(test.conditional_subset_lower_mean_r)
         self.assertNotIn("mean_r", str(train.public_counts()))
         self.assertFalse(train.public_counts()["realized_performance_verified"])
+
+    def test_p346_disjoint_selection_reserves_full_horizon(self):
+        start = self.snaps[0].decision_utc
+        times = tuple((i, start+timedelta(minutes=m),
+                       start+timedelta(minutes=m+60))
+                      for i, m in enumerate((0, 30, 60, 90, 120)))
+        self.assertEqual(_disjoint_window_indices(times), ((0, 2, 4), (1, 3)))
+        with self.assertRaisesRegex(ValueError, "P346_INVALID_CHRONOLOGICAL_HORIZON"):
+            _disjoint_window_indices((times[1], times[0]))
+
+    def test_p346_unresolved_plans_remain_in_disjoint_cohorts(self):
+        life = run_shared_sim_lifecycle(self.fold(), (SimHTFPath((), ()),)*2)
+        train, test = select_disjoint_shared_cohorts(life)
+        self.assertEqual(train.selected_indices, (0,))
+        self.assertEqual(test.selected_indices, (1,))
+        for cohort in (train, test):
+            self.assertEqual(cohort.overlap_excluded_indices, ())
+            self.assertEqual(cohort.scenarios.unresolved, 1)
+            self.assertFalse(cohort.public_counts()["statistical_independence_proven"])

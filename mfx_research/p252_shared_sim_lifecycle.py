@@ -1,6 +1,7 @@
 """P252: freeze the P249 profile through P251/P218 SIM lifecycle."""
 from dataclasses import dataclass, field
 from fractions import Fraction
+from datetime import datetime
 
 from mfx_research.p218_sim_monitoring_lifecycle import (
     SimHTFPath, SimMonitoringOutcome, SimMonitoringReport, evaluate_sim_monitoring_lifecycle,
@@ -87,3 +88,52 @@ def summarize_shared_lifecycle(lifecycle: SharedSimLifecycle):
     verify_shared_sim_lifecycle(lifecycle)
     return (_scenario_stats(lifecycle.monitoring.train),
             _scenario_stats(lifecycle.monitoring.test))
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class DisjointScenarioCohort:
+    selected_indices: tuple[int, ...] = field(repr=False)
+    overlap_excluded_indices: tuple[int, ...] = field(repr=False)
+    scenarios: MonitoringScenarioStats = field(repr=False)
+
+    def public_counts(self):
+        return {"selected_windows": len(self.selected_indices),
+                "overlapping_windows_excluded": len(self.overlap_excluded_indices),
+                "scenarios": self.scenarios.public_counts(),
+                "statistical_independence_proven": False}
+
+
+def _disjoint_window_indices(windows: tuple[tuple[int, datetime, datetime], ...]):
+    """Greedy chronological selection using fixed horizon, never touch outcomes."""
+    chosen, excluded = [], []
+    prior_start = prior_end = None
+    for index, start, end in windows:
+        if start >= end or (prior_start is not None and start <= prior_start):
+            raise ValueError("P346_INVALID_CHRONOLOGICAL_HORIZON")
+        prior_start = start
+        if prior_end is not None and start < prior_end:
+            excluded.append(index)
+        else:
+            chosen.append(index)
+            prior_end = end
+    return tuple(chosen), tuple(excluded)
+
+
+def _disjoint_fold(lifecycle: SharedSimLifecycle, rows: tuple[SimMonitoringOutcome, ...]):
+    source = lifecycle.structural.receipt
+    windows = []
+    for row in rows:
+        plan = source.structural[row.index]
+        if plan is not None and plan.planned_exits is not None:
+            decision = source.audit.prior.replay.steps[row.index].snapshot.decision_utc
+            windows.append((row.index, decision, decision+source.fold_plan.outcome_horizon))
+    chosen, excluded = _disjoint_window_indices(tuple(windows))
+    selected_rows = tuple(r for r in rows if r.index in chosen)
+    return DisjointScenarioCohort(chosen, excluded, _scenario_stats(selected_rows))
+
+
+def select_disjoint_shared_cohorts(lifecycle: SharedSimLifecycle):
+    """Separate train/test cohorts; unresolved windows still occupy their horizon."""
+    verify_shared_sim_lifecycle(lifecycle)
+    return (_disjoint_fold(lifecycle, lifecycle.monitoring.train),
+            _disjoint_fold(lifecycle, lifecycle.monitoring.test))
