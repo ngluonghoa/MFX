@@ -6,12 +6,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p044_sim_range_rejection import _id
+
+from mfx_research.shared_pivot_selection import strict_pivot_indices
+from mfx_research.shared_pivot_trend import trend_from_pivot_prices
 
 VERSION = "MFX_P471_SIM_E01_MAJOR_REVERSAL_V1"
 
@@ -99,3 +103,51 @@ def validate_major_reversal_inputs(data: MajorReversalBars, policy: MajorReversa
     _major_continuing_stream(data.h4,data.confirm_h4)
     _major_continuing_stream(data.d1,data.confirm_d1)
     return cutoff
+
+
+@dataclass(frozen=True, slots=True)
+class MajorPivot:
+    kind: str
+    index: int
+    price: Decimal
+    end: datetime
+    known_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class MajorTrend:
+    timeframe: Timeframe
+    direction: str
+    pivots: tuple[MajorPivot, ...]
+
+
+def _major_known_at(bar: MarketBar) -> datetime:
+    return max(bar.first_known_utc,bar.observation.retrieved_at_utc)
+
+
+def _major_pivots(rows: tuple[MarketBar, ...], policy: SyntheticPivotParameters,
+                  asof: datetime) -> tuple[MajorPivot, ...]:
+    prices = tuple((b.high,b.low) for b in rows)
+    found = []
+    for i, kind in strict_pivot_indices(prices,policy.left_bars,policy.right_bars):
+        window = rows[i-policy.left_bars:i+policy.right_bars+1]
+        known = max(_major_known_at(b) for b in window)
+        if known <= asof:
+            candidate = rows[i]
+            price = candidate.high if kind == "HIGH" else candidate.low
+            found.append(MajorPivot(kind,i,price,candidate.key.bar_end_utc,known))
+    return tuple(found)
+
+
+def _major_trend(rows: tuple[MarketBar, ...], policy: SyntheticPivotParameters,
+                  asof: datetime) -> MajorTrend:
+    pivots = _major_pivots(rows,policy,asof)
+    highs = tuple(p.price for p in pivots if p.kind == "HIGH")
+    lows = tuple(p.price for p in pivots if p.kind == "LOW")
+    return MajorTrend(rows[0].key.timeframe,trend_from_pivot_prices(highs,lows),pivots)
+
+
+def observe_major_trends(data: MajorReversalBars, policy: MajorReversalPolicy,
+                         decision: datetime) -> tuple[MajorTrend, MajorTrend]:
+    cutoff = validate_major_reversal_inputs(data,policy,decision)
+    return _major_trend(data.d1,policy.pivot,cutoff), _major_trend(data.h4,policy.pivot,cutoff)

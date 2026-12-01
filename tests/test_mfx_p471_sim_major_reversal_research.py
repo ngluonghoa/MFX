@@ -65,3 +65,15 @@ class MajorReversalResearchTests(unittest.TestCase):
             validate_major_reversal_inputs(replace(data,d1=data.d1[:-1]+(late,)),p,decision)
         with self.assertRaises(ValueError):
             replace(p,context_count=True)
+
+    def test_p472_prior_d1_h4_trends_use_only_confirmed_causal_pivots(self):
+        from mfx_research.p471_sim_major_reversal_research import observe_major_trends
+        data,p,decision=fixture()
+        for v in observe_major_trends(data,p,decision):
+            self.assertEqual(v.direction,"DOWN")
+            self.assertEqual(tuple(x.price for x in v.pivots if x.kind=="LOW"),(D("1.180"),D("1.170")))
+            self.assertEqual(tuple(x.price for x in v.pivots if x.kind=="HIGH"),(D("1.230"),D("1.220"),D("1.210")))
+            self.assertTrue(all(x.known_at<=T for x in v.pivots))
+        wider=replace(p,pivot=replace(p.pivot,left_bars=2,right_bars=2),context_count=8)
+        with self.assertRaises(ValueError):
+            observe_major_trends(data,wider,decision)
