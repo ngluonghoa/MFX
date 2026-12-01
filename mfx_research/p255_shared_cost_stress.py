@@ -12,6 +12,7 @@ from mfx_research.p252_shared_sim_lifecycle import (
 )
 
 VERSION = "MFX_P255_FIXED_TARGET_SIM_COST_STRESS_V1"
+SPLITS = ("train", "test", "excluded")
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -20,6 +21,8 @@ class FixedTargetStress:
     fee_increments: tuple[Decimal, ...] = field(repr=False)
     eligible_count: int
     pass_counts: tuple[int, ...]
+    split_eligible_counts: tuple[int, ...]
+    split_pass_counts: tuple[tuple[int, ...], ...]
 
     def public_summary(self):
         return {
@@ -27,6 +30,10 @@ class FixedTargetStress:
             "structural_plans_checked": self.eligible_count,
             "scenario_count": len(self.fee_increments),
             "net_r_pass_counts": self.pass_counts,
+            "cost_stress_by_fold": {
+                name: {"structural_plans_checked": self.split_eligible_counts[i],
+                       "net_r_pass_counts": self.split_pass_counts[i]}
+                for i, name in enumerate(SPLITS)},
             "fixed_target_no_reselection": True,
             "calibrated": False, "historical_oos_qualified": False,
             "performance_computed": False, "action": "NO_SIGNAL",
@@ -48,13 +55,19 @@ def stress_fixed_targets(lifecycle: SharedSimLifecycle,
     receipt = lifecycle.structural.receipt
     counts = [0] * len(fee_increments)
     eligible = 0
-    for step, supplied, plan in zip(receipt.audit.prior.replay.steps,
-                                    receipt.inputs, receipt.structural):
+    membership = (dict.fromkeys(receipt.fold.training_indices, "train")
+                  | dict.fromkeys(receipt.fold.test_indices, "test"))
+    split_eligible = dict.fromkeys(SPLITS, 0)
+    split_counts = {name: [0] * len(fee_increments) for name in SPLITS}
+    for index, (step, supplied, plan) in enumerate(zip(
+            receipt.audit.prior.replay.steps, receipt.inputs, receipt.structural)):
         if plan is None or plan.planned_exits is None:
             continue
         if supplied is None or plan.economics is None:
             raise ValueError("P255_ACCEPTED_PLAN_WITHOUT_INPUT")
         eligible += 1
+        bucket = membership.get(index, "excluded")
+        split_eligible[bucket] += 1
         intent = (ActionIntent.ENTRY_LONG if step.snapshot.rule_id == "B2"
                   else ActionIntent.ENTRY_SHORT)
         prior = plan.economics.experimental_net_risk_reward
@@ -71,8 +84,12 @@ def stress_fixed_targets(lifecycle: SharedSimLifecycle,
                     or result.experimental_net_risk_reward > prior):
                 raise ValueError("P255_FIXED_TARGET_ECONOMICS_DRIFT")
             prior = result.experimental_net_risk_reward
-            counts[i] += int(prior >= profile.structural.min_net_r)
-    return FixedTargetStress(lifecycle, fee_increments, eligible, tuple(counts))
+            passed = int(prior >= profile.structural.min_net_r)
+            counts[i] += passed
+            split_counts[bucket][i] += passed
+    return FixedTargetStress(lifecycle, fee_increments, eligible, tuple(counts),
+                             tuple(split_eligible[name] for name in SPLITS),
+                             tuple(tuple(split_counts[name]) for name in SPLITS))
 
 
 def verify_fixed_target_stress(receipt: FixedTargetStress) -> bool:

@@ -53,3 +53,23 @@ class P255Tests(TestCase):
         for k in ("calibrated", "historical_oos_qualified", "performance_computed",
                   "may_publish_buy_sell", "may_trade"):
             self.assertFalse(s[k])
+
+    def test_p344_cost_stress_distinguishes_train_test_and_purged(self):
+        r = stress_fixed_targets(self.life, self.grid)
+        self.assertEqual(r.split_eligible_counts, (1, 1, 0))
+        self.assertEqual(r.split_pass_counts[0][0], 1)
+        self.assertEqual(r.split_pass_counts[1][0], 1)
+        self.assertEqual(r.split_pass_counts[2], (0, 0, 0))
+        self.assertEqual(tuple(map(sum, zip(*r.split_pass_counts))), r.pass_counts)
+        source = self.fold.receipt
+        plan = replace(source.fold_plan, train_end=source.audit.prior.replay.steps[0]
+                       .snapshot.decision_utc+timedelta(minutes=10))
+        fold = run_shared_structural_fold(
+            tuple(s.snapshot for s in source.audit.prior.replay.steps),
+            source.inputs, source.audit.paths, fold_plan=plan,
+            evaluation_utc=source.audit.evaluation_utc)
+        life = run_shared_sim_lifecycle(fold, (SimHTFPath((), ()),)*2)
+        stress = stress_fixed_targets(life, self.grid)
+        self.assertEqual(stress.split_eligible_counts, (0, 1, 1))
+        self.assertEqual(stress.public_summary()["cost_stress_by_fold"]["excluded"]
+                         ["structural_plans_checked"], 1)

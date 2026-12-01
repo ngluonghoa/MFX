@@ -127,7 +127,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p252_shared_sim_lifecycle | mfx_research | 48 | 4 | 9 | 1 | KEEP | none |
 | mfx_research.p253_massive_bbo_schema_sim | mfx_research | 79 | 13 | 20 | 0 | KEEP | none |
 | mfx_research.p254_d1_research_vintage | mfx_research | 50 | 14 | 30 | 3 | KEEP | none |
-| mfx_research.p255_shared_cost_stress | mfx_research | 83 | 18 | 38 | 0 | KEEP | none |
+| mfx_research.p255_shared_cost_stress | mfx_research | 100 | 18 | 48 | 0 | KEEP | none |
 | mfx_research.p256_ema_watch | mfx_research | 95 | 17 | 22 | 6 | KEEP | none |
 | mfx_research.p257_previous_session_watch | mfx_research | 57 | 10 | 24 | 2 | KEEP | none |
 | mfx_research.p258_session_reclaim_reject | mfx_research | 37 | 3 | 17 | 1 | KEEP | none |
