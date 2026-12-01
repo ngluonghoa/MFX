@@ -61,3 +61,17 @@ class FirstPivotResearchTests(unittest.TestCase):
             _validate_windows(replace(data,four_hour=data.four_hour[:-1]+(late,)),p,decision)
         with self.assertRaises(TypeError):
             replace(p,pullback=object())
+
+
+    def test_p404_pivots_exclude_reversal_bar_and_late_right_bar_retrieval(self):
+        from mfx_research.p403_sim_first_pivot_research import preknown_structure_pivots
+        data,p,decision=fixture()
+        scans=preknown_structure_pivots(data,p,decision)
+        for scan,bars in zip(scans,(data.four_hour,data.hourly)):
+            self.assertEqual(tuple(x.index for x in scan),(1,2,3,4,5))
+            self.assertTrue(all(x.known_at<=bars[-1].key.bar_start_utc for x in scan))
+            self.assertEqual(scan[-1].price,D("1.115"))
+        late=replace(data.hourly[-2],observation=replace(data.hourly[-2].observation,
+                     retrieved_at_utc=T-timedelta(minutes=30)))
+        scans=preknown_structure_pivots(replace(data,hourly=data.hourly[:-2]+(late,data.hourly[-1])),p,decision)
+        self.assertEqual(tuple(x.index for x in scans[1]),(1,2,3,4))

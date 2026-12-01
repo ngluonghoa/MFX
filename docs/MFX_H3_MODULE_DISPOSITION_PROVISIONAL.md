@@ -139,7 +139,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p278_d1_vintage_research | mfx_research | 196 | 18 | 71 | 1 | KEEP | none |
 | mfx_research.p381_remaining_entry_owner_review | mfx_research | 262 | 6 | 17 | 0 | KEEP | none |
 | mfx_research.p392_sim_range_stage_research | mfx_research | 332 | 11 | 26 | 0 | KEEP | none |
-| mfx_research.p403_sim_first_pivot_research | mfx_research | 63 | 11 | 24 | 0 | KEEP | none |
+| mfx_research.p403_sim_first_pivot_research | mfx_research | 96 | 11 | 24 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
@@ -148,7 +148,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.shared_b2s2_decision | mfx_research | 52 | 18 | 32 | 2 | KEEP | none |
 | mfx_research.shared_b2s2_geometry | mfx_research | 38 | 7 | 14 | 5 | KEEP | none |
 | mfx_research.shared_h1_features | mfx_research | 47 | 6 | 12 | 3 | KEEP | none |
-| mfx_research.shared_pivot_selection | mfx_research | 24 | 8 | 15 | 4 | KEEP | none |
+| mfx_research.shared_pivot_selection | mfx_research | 24 | 8 | 15 | 5 | KEEP | none |
 | mfx_research.shared_pivot_trend | mfx_research | 21 | 7 | 11 | 2 | KEEP | none |
 | mfx_research.signal_only_six_tf_response | mfx_research | 290 | 93 | 117 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.six_tf_private_candle_geometry | mfx_research | 237 | 25 | 56 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
