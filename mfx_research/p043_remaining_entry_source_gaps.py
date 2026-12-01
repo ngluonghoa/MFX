@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from hashlib import sha1
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from forex_trading.catalog import ZONES, validate_catalog
 from mfx_research.p027_signal_source_audit import SOURCE_ANCHORS
@@ -266,12 +266,14 @@ def _same_json(actual: object, expected: Any) -> bool:
     if type(actual) is not type(expected):
         return False
     if type(expected) is dict:
-        return (all(type(k) is str for k in actual) and set(actual) == set(expected)
-                and all(_same_json(actual[k], expected[k]) for k in expected))
+        mapping = cast(dict[str, Any], actual)
+        return (all(type(k) is str for k in mapping) and set(mapping) == set(expected)
+                and all(_same_json(mapping[k], expected[k]) for k in expected))
     if type(expected) is list:
-        return len(actual) == len(expected) and all(
-            _same_json(a, b) for a, b in zip(actual, expected))
-    return actual == expected
+        sequence = cast(list[Any], actual)
+        return len(sequence) == len(expected) and all(
+            _same_json(a, b) for a, b in zip(sequence, expected))
+    return bool(actual == expected)
 
 
 def review_14_unapproved_entries(audit: object) -> RemainingEntryGapReport:

@@ -188,5 +188,20 @@ class P043RemainingEntryGapTests(unittest.TestCase):
         self.assertEqual(verify_remaining_entry_gap_report(r),r)
 
 
+    def test_p391_recursive_json_parity_rejects_nested_numeric_aliases(self):
+        from mfx_research.p043_remaining_entry_source_gaps import _same_json
+        expected = {"x": [{"flag": True, "count": 1}, None], "y": "source"}
+        self.assertTrue(_same_json(deepcopy(expected), expected))
+        for changed in (
+            {"x": [{"flag": 1, "count": 1}, None], "y": "source"},
+            {"x": [{"flag": True, "count": 1.0}, None], "y": "source"},
+            {"x": ({"flag": True, "count": 1}, None), "y": "source"},
+            {"x": [{"flag": True, "count": 1}], "y": "source"},
+            {"x": [{"flag": True, "count": 1}, None], "y": "source", "z": 0},
+        ):
+            with self.subTest(changed=changed):
+                self.assertFalse(_same_json(changed, expected))
+
+
 if __name__ == "__main__":
     unittest.main()
