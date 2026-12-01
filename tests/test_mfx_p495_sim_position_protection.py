@@ -7,7 +7,7 @@ from forex_trading.quotes import Quote,QuoteQuality
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from forex_trading.market_data import (BarCoverage,BarLifecycle,BarSide,MarketBar,MarketBarKey,Observation,SourceQuality,Timeframe)
 
-from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro,SimProtectionQuotePolicy,observe_sim_protection_quote
+from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro,SimProtectionQuotePolicy,observe_sim_protection_quote,observe_sim_protection_warning
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -150,3 +150,22 @@ class SimPositionProtectionTests(unittest.TestCase):
                           replace(q,ask=D("1.210"))))
         with self.assertRaises(ValueError):
             observe_sim_protection_quote("S3",data,pivot,decision,levels,p,qp,replace(q,provider="LIVE"))
+
+    def test_p502_only_matching_sim_position_can_have_protective_hypothesis(self):
+        data,decision=fixture()
+        pivot=SyntheticPivotParameters("SIM:PIVOT",1,1)
+        levels=SimProtectionLevelPolicy("SIM:LEVEL",3,D("0.5"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        p=replace(position(),planned_target=D("1.190"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.168"),D("1.1682"),QuoteQuality.VERIFIED)
+        a=observe_sim_protection_warning("S3",data,pivot,decision,levels,p,qp,q)
+        self.assertTrue(a.research_protective_warning)
+        self.assertFalse(a.watch_only)
+        self.assertFalse(any((a.may_publish,a.may_auto_exit,a.may_open_position,a.actual_fill_verified)))
+        self.assertEqual(a.action,"NO_SIGNAL")
+        b=observe_sim_protection_warning("S3",data,pivot,decision,levels,None,qp,q)
+        self.assertTrue(b.watch_only)
+        self.assertFalse(b.research_protective_warning)
+        early=T+timedelta(minutes=15)
+        stale=replace(q,event_time_utc=early,first_known_utc=early)
+        self.assertFalse(observe_sim_protection_warning("S3",data,pivot,decision,levels,p,qp,stale).research_protective_warning)

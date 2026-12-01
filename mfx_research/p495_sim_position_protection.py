@@ -287,3 +287,31 @@ def observe_sim_protection_quote(label: str, data: SimProtectionBars,
     price=quote.bid if long else quote.ask
     reached=price>=a.level.research_target if long else price<=a.level.research_target
     return SimProtectionQuoteObservation(a,quote,"BID" if long else "ASK",price,reached)
+
+
+@dataclass(frozen=True, slots=True)
+class SimProtectionWarning:
+    role: SimProtectionRole
+    micro: SimProtectionMicro | None
+    observed_quote: SimProtectionQuoteObservation | None
+    research_protective_warning: bool
+    watch_only: bool
+    actual_fill_verified: bool = False
+    action: str = "NO_SIGNAL"
+    may_publish: bool = False
+    may_auto_exit: bool = False
+    may_open_position: bool = False
+
+
+def observe_sim_protection_warning(label: str, data: SimProtectionBars,
+                                    pivot: SyntheticPivotParameters, decision: datetime,
+                                    levels: SimProtectionLevelPolicy,
+                                    position: SimOpenProtectionPosition | None,
+                                    qp: SimProtectionQuotePolicy, quote: Quote) -> SimProtectionWarning:
+    role=observe_sim_protection_role(label,position,decision)
+    micro=observe_sim_protection_micro(label,data,pivot,decision,levels,position)
+    q=observe_sim_protection_quote(label,data,pivot,decision,levels,position,qp,quote)
+    causal_micro=(micro is not None and q is not None and micro.known_at<=q.quote.event_time_utc)
+    target=(q is not None and q.target_reached_by_quote)
+    warning=role.research_position_present and (causal_micro or target)
+    return SimProtectionWarning(role,micro,q,warning,not role.research_position_present)

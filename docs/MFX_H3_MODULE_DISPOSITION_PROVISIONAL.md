@@ -146,7 +146,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p456_sim_false_break_research | mfx_research | 609 | 13 | 25 | 0 | IMPROVE | FILE_500_PLUS |
 | mfx_research.p471_sim_major_reversal_research | mfx_research | 714 | 9 | 19 | 2 | IMPROVE | FILE_500_PLUS |
 | mfx_research.p485_sim_countertrend_watch | mfx_research | 342 | 8 | 22 | 0 | KEEP | none |
-| mfx_research.p495_sim_position_protection | mfx_research | 289 | 12 | 24 | 0 | KEEP | none |
+| mfx_research.p495_sim_position_protection | mfx_research | 317 | 12 | 24 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
