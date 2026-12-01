@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from hashlib import sha256
 import json
 
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p188_b2s2_numeric_owner_review_candidates import (
     EXTERNAL_UNRESOLVED, POLICY_STATUS, UNRESOLVED_STATUS,
     compile_p188_review_draft,
@@ -120,6 +121,8 @@ class P206ReviewReceipt:
     broker_orders: int = 0
 
     def public_summary(self) -> dict[str, object]:
+        if not _same_typed_receipt(self, compile_p206_remaining_decisions()):
+            raise ValueError("P206_PUBLIC_REVIEW_RECEIPT_DRIFT")
         return {
             "schema": self.version,
             "review_question_pairs": self.complete_source_review_questions,

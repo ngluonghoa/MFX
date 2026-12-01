@@ -130,5 +130,15 @@ class TestP206RemainingSeven(unittest.TestCase):
         self.assertEqual(self.report.original_source_numeric_approvals, 0)
 
 
+    def test_p375_public_external_review_rebuilds_receipt(self):
+        for r in (replace(self.report,original_source_numeric_pending=35),
+                  replace(self.report,original_source_numeric_approvals=False),
+                  replace(self.report,review_digest_sha256="f"*64),
+                  replace(self.report,external=self.report.external[:-1])):
+            with self.assertRaisesRegex(ValueError,"PUBLIC_REVIEW_RECEIPT"):
+                r.public_summary()
+        self.assertEqual(self.report.public_summary()["action"],"NO_SIGNAL")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -91,7 +91,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p032_synthetic_ohlc_bridge | mfx_research | 234 | 41 | 108 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p033_asof_sim_replay | mfx_research | 392 | 118 | 124 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p034_sim_adversarial_review | mfx_research | 492 | 34 | 149 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 3 | KEEP | none |
+| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 4 | KEEP | none |
 | mfx_research.p043_remaining_entry_source_gaps | mfx_research | 262 | 63 | 138 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p044_sim_range_rejection | mfx_research | 296 | 58 | 143 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p152_sim_signal_risk_vertical_slice | mfx_research | 205 | 39 | 89 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
@@ -104,7 +104,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p188_b2s2_numeric_owner_review_candidates | mfx_research | 282 | 18 | 84 | 2 | KEEP | none |
 | mfx_research.p189_b2s2_executable_ohlc_mirror | mfx_research | 261 | 23 | 75 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p193_owner_nov18_active_d1_reader | mfx_research | 140 | 36 | 76 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.p206_b2s2_external_decision_contract | mfx_research | 202 | 37 | 67 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.p206_b2s2_external_decision_contract | mfx_research | 205 | 37 | 67 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p211_private_revised_six_tf | mfx_research | 130 | 38 | 70 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p213_purged_sim_fold | mfx_research | 145 | 15 | 56 | 2 | KEEP | none |
 | mfx_research.p214_sim_htf_invalidation | mfx_research | 144 | 31 | 71 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
