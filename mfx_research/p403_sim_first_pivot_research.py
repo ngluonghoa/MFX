@@ -151,3 +151,34 @@ def agreed_reversal_context(rule: str, data: FirstPivotBars, policy: FirstPivotP
     levels = (h4.invalidation_level, h1.invalidation_level)
     level = max(levels) if rule == "B4" else min(levels)
     return AgreedReversal(h4, h1, level, max(h4.known_at, h1.known_at))
+
+@dataclass(frozen=True, slots=True)
+class PullbackWatch:
+    index: int
+    known_at: datetime
+
+
+def _known(bar: MarketBar) -> datetime:
+    return max(bar.first_known_utc, bar.observation.retrieved_at_utc)
+
+
+def _preserves_structure(rule: str, bar: MarketBar, level: Decimal) -> bool:
+    return bar.low > level if rule == "B4" else bar.high < level
+
+
+def observe_first_pullback(rule: str, data: FirstPivotBars, policy: FirstPivotPolicy,
+                           decision_utc: datetime) -> PullbackWatch | None:
+    context = agreed_reversal_context(rule, data, policy, decision_utc)
+    if context is None:
+        return None
+    prior = data.hourly[-1]
+    for index, bar in enumerate(data.pullback_m15):
+        if _known(prior) > bar.key.bar_start_utc:
+            return None
+        if not _preserves_structure(rule, bar, context.invalidation_level):
+            return None
+        adverse = bar.close < prior.close if rule == "B4" else bar.close > prior.close
+        if adverse:
+            return PullbackWatch(index, _known(bar))
+        prior = bar
+    return None

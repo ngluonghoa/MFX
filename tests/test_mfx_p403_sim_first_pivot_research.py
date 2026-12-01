@@ -101,3 +101,16 @@ class FirstPivotResearchTests(unittest.TestCase):
         self.assertIsNone(agreed_reversal_context(
             "B4",replace(data,hourly=data.hourly[:-1]+(weak,)),p,decision))
         self.assertIsNone(agreed_reversal_context("S5",data,p,decision))
+
+    def test_p407_first_pullback_preserves_structure_and_preknown_prior_close(self):
+        from mfx_research.p403_sim_first_pivot_research import observe_first_pullback
+        data,p,decision=fixture()
+        watch=observe_first_pullback("B4",data,p,decision)
+        self.assertEqual((watch.index,watch.known_at),(1,T+timedelta(minutes=30)))
+        first=data.pullback_m15[0]
+        breached=replace(first,low=D("1.080"))
+        self.assertIsNone(observe_first_pullback(
+            "B4",replace(data,pullback_m15=(breached,)+data.pullback_m15[1:]),p,decision))
+        late=replace(first,observation=replace(first.observation,retrieved_at_utc=T+timedelta(minutes=16)))
+        self.assertIsNone(observe_first_pullback(
+            "B4",replace(data,pullback_m15=(late,)+data.pullback_m15[1:]),p,decision))
