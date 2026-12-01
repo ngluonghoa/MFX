@@ -9,6 +9,7 @@ from mfx_research.six_tf_readonly_context import (
 )
 from mfx_research.six_tf_sealed_archive_consumer import (
     VERSION as SEALED_VERSION, SealedArchiveSixTFReceipt,
+    D1_HOLD_PUBLIC_STATUS, D1_KNOWN_SOURCE_REVISION_INCIDENT,
 )
 from mfx_research.signal_only_six_tf_response import (
     FULL_MODE, ROLLING_MODE, build_signal_only_research_response,
@@ -182,3 +183,132 @@ class SignalOnlySixTFResponseTests(TestCase):
         r=build_signal_only_research_response(sealed())
         with self.assertRaises(Exception):
             r.action="BUY"
+
+    def test_p348_typed_receipt_before_dereference_and_exact_frame_accounting(self):
+        for bad in (None, {}, object()):
+            with self.subTest(bad=type(bad)), self.assertRaisesRegex(
+                    TypeError, "TYPED_SEALED_RECEIPT"):
+                build_signal_only_research_response(bad)
+        with self.assertRaisesRegex(TypeError, "TYPED_SEALED_RECEIPT"):
+            build_signal_only_research_response(sealed(t=None, technical=object()))
+        for frames in (None, [], iter(())):
+            with self.subTest(frames=type(frames)), self.assertRaisesRegex(
+                    ValueError, "SIX_FRAME_COVERAGE_DRIFT"):
+                build_signal_only_research_response(sealed(replace(technical(), frames=frames)))
+        with self.assertRaisesRegex(ValueError, "FRAME_AUTHORITY_OR_SIDE_DRIFT"):
+            build_signal_only_research_response(sealed(replace(technical(), frames=(object(),))))
+        for bad in (replace(technical(("M5",)), total_frames=True),
+                    replace(technical(), research_technical_context_complete=1)):
+            with self.assertRaisesRegex(ValueError, "SIX_FRAME_COVERAGE_DRIFT"):
+                build_signal_only_research_response(sealed(bad))
+        self.assertEqual(build_signal_only_research_response(sealed()).frames_present, FRAMES)
+
+    def test_p349_chain_counts_conserve_full_and_unread_coverage(self):
+        for delta in ({"m5_manifest_pairs_full_sha": True},
+                      {"h4_manifest_pairs_full_sha": 2.0},
+                      {"m5_historical_raw_chunks_not_reread": False},
+                      {"m5_total_archived_manifest_pairs": 3,
+                       "m5_total_manifest_parent_chain_verified": 3}):
+            with self.subTest(delta=delta), self.assertRaisesRegex(
+                    ValueError, "INVALID_SEALED_CHAIN_COUNTS"):
+                build_signal_only_research_response(sealed(**delta))
+        for delta in ({"m5_recent_raw_sha_verified": False},
+                      {"m5_full_historical_raw_sha_verified": 1},
+                      {"m5_manifest_pairs_full_sha": 257,
+                       "m5_total_archived_manifest_pairs": 257,
+                       "m5_total_manifest_parent_chain_verified": 257}):
+            with self.subTest(delta=delta), self.assertRaisesRegex(
+                    ValueError, "FORGED_FULL_SHA_MODE"):
+                build_signal_only_research_response(sealed(**delta))
+        rolling = sealed(m5_sha_audit_mode=ROLLING_MODE,
+                         m5_manifest_pairs_full_sha=256,
+                         m5_total_archived_manifest_pairs=300,
+                         m5_total_manifest_parent_chain_verified=300,
+                         m5_historical_raw_chunks_not_reread=44,
+                         m5_full_historical_raw_sha_verified=False,
+                         all_three_bounded_sha_chains_verified=False)
+        self.assertEqual(build_signal_only_research_response(rolling).action, "NO_SIGNAL")
+        with self.assertRaisesRegex(ValueError, "INVALID_SEALED_CHAIN_COUNTS"):
+            build_signal_only_research_response(replace(rolling, m5_historical_raw_chunks_not_reread=43))
+        for delta in ({"m5_manifest_pairs_full_sha": 255,
+                       "m5_historical_raw_chunks_not_reread": 45},
+                      {"m5_total_archived_manifest_pairs": 1025,
+                       "m5_total_manifest_parent_chain_verified": 1025,
+                       "m5_historical_raw_chunks_not_reread": 769}):
+            with self.subTest(delta=delta), self.assertRaisesRegex(
+                    ValueError, "FORGED_ROLLING_SHA_MODE"):
+                build_signal_only_research_response(replace(rolling, **delta))
+
+    def test_p350_fingerprint_binds_audit_coverage_even_with_same_manifest_tips(self):
+        baseline = build_signal_only_research_response(sealed())
+        for changes in ({"h4_manifest_pairs_full_sha": 3},
+                        {"d1_manifest_pairs_full_sha": 3},
+                        {"m5_manifest_pairs_full_sha": 3,
+                         "m5_total_archived_manifest_pairs": 3,
+                         "m5_total_manifest_parent_chain_verified": 3}):
+            with self.subTest(changes=changes):
+                altered = build_signal_only_research_response(sealed(**changes))
+                self.assertEqual(altered.source_manifest_tips, baseline.source_manifest_tips)
+                self.assertNotEqual(altered.evidence_fingerprint_sha256,
+                                    baseline.evidence_fingerprint_sha256)
+                self.assertEqual(altered.action, "NO_SIGNAL")
+        self.assertEqual(build_signal_only_research_response(sealed()), baseline)
+
+    def test_p351_renderer_binds_and_validates_d1_epoch_lineage(self):
+        baseline = build_signal_only_research_response(sealed())
+        nov18 = sealed(active_d1_source_epoch="P192_D1_FRESH_20261118",
+                       archived_v1_d1_manifest_tip_sha256="d"*64,
+                       new_epoch_d1_rows_in_context=1)
+        r = build_signal_only_research_response(nov18)
+        self.assertNotEqual(r.evidence_fingerprint_sha256,
+                            baseline.evidence_fingerprint_sha256)
+        self.assertEqual(r.action, "NO_SIGNAL")
+        for bad in (replace(nov18, original_preincident_d1_rows_verified=1),
+                    replace(nov18, active_d1_composed_history_sha256=HEX),
+                    replace(nov18, new_epoch_d1_rows_in_context=True),
+                    replace(nov18, new_epoch_d1_rows_in_context=0),
+                    replace(nov18, archived_v1_d1_manifest_tip_sha256="c"*64),
+                    replace(nov18, active_d1_source_epoch="UNKNOWN"),
+                    sealed(original_preincident_d1_rows_verified=1)):
+            with self.subTest(bad=bad.active_d1_source_epoch), self.assertRaisesRegex(
+                    ValueError, "D1_"):
+                build_signal_only_research_response(bad)
+        nov11 = replace(nov18, active_d1_source_epoch="P171_D1_FRESH_20261111",
+                        active_d1_composed_history_sha256=HEX,
+                        original_preincident_d1_rows_verified=2)
+        self.assertEqual(build_signal_only_research_response(nov11).action, "NO_SIGNAL")
+        with self.assertRaisesRegex(ValueError, "D1_P171_COMPOSITION_REQUIRED"):
+            build_signal_only_research_response(replace(nov11, original_preincident_d1_rows_verified=0))
+
+    def test_p352_held_receipt_denies_every_private_research_branch(self):
+        held = sealed(status=D1_HOLD_PUBLIC_STATUS,
+                      native_d1_numeric_revision_quarantine_active=True,
+                      native_d1_numeric_revision_quarantine_incident=D1_KNOWN_SOURCE_REVISION_INCIDENT,
+                      private_signal_research_suppressed_by_d1_hold=True)
+        result = build_signal_only_research_response(held)
+        self.assertEqual(result.technical_status, "SIX_TF_SOURCE_QUARANTINED_NO_SIGNAL")
+        for name in ("private_multibar", "private_pivot_sensitivity",
+                     "private_m15_microbreak", "private_m15_prefix_replay",
+                     "private_b2s2_source_readiness", "private_revised_d1_six_tf",
+                     "private_observed_replay"):
+            with self.subTest(name=name), self.assertRaisesRegex(
+                    ValueError, "D1_SOURCE_HOLD_RECEIPT_DRIFT"):
+                build_signal_only_research_response(replace(held, **{name: object()}))
+
+    def test_p353_exact_authority_and_zero_counter_types(self):
+        for changes in ({"may_trade": 0}, {"provider_account_data_rights_verified": None},
+                        {"broker_orders": False}, {"drive_cache_writes": 0.0},
+                        {"github_reviewed_m5_anchors_checked": 1}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(
+                    ValueError, "FORGED_SOURCE"):
+                build_signal_only_research_response(sealed(**changes))
+        for changes in ({"may_publish_verified_buy_sell": 0},
+                        {"provider_requests": False}, {"broker_orders": 0.0}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(
+                    ValueError, "FORGED_SOURCE"):
+                build_signal_only_research_response(sealed(replace(technical(), **changes)))
+        t = technical()
+        bad = replace(t.frames[0], verified_feed_subscription=None)
+        with self.assertRaisesRegex(ValueError, "FRAME_AUTHORITY_OR_SIDE"):
+            build_signal_only_research_response(sealed(replace(t, frames=(bad,)+t.frames[1:])))
+        self.assertEqual(build_signal_only_research_response(sealed()).broker_orders, 0)

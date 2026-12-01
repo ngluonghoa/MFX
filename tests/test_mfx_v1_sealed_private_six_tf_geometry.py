@@ -325,3 +325,20 @@ class V1PrivateSixTfGeometryTests(TestCase):
         self.assertEqual(r.action,"NO_SIGNAL")
         self.assertFalse(r.indicator_trend_or_confirmed_pivot_inferred)
         self.assertFalse(r.may_publish_prices_or_derived_signals)
+
+    def test_p357_geometry_rechecks_causal_frame_windows_and_sydney_freshness(self):
+        receipt = mocked()
+        for frame in ("M5", "M15", "M30", "H1"):
+            with self.subTest(frame=frame), self.assertRaisesRegex(
+                    ValueError, "INTRADAY_WINDOW_OR_FRESHNESS_DRIFT"):
+                result(changed(receipt, frame=frame,
+                               source_label="2020-01-01T00:00:00+00:00"))
+        with self.assertRaisesRegex(ValueError, "H4_WINDOW_OR_FRESHNESS_DRIFT"):
+            result(changed(receipt, frame="H4",
+                           source_label="2020-01-01 00:00:00"))
+        for label in ("2000-01-01", "2099-01-01"):
+            with self.subTest(label=label), self.assertRaisesRegex(
+                    ValueError, "D1_SESSION_STALE_OR_NOT_CLOSED"):
+                result(changed(receipt, frame="D1", source_label=label))
+        self.assertTrue(result(receipt).technical_six_frame_complete)
+        self.assertFalse(result(mocked(asof=ASOF+timedelta(minutes=18))).technical_six_frame_complete)

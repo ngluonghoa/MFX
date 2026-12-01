@@ -13,6 +13,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal, InvalidOperation
 from hashlib import sha256
 import json
+from zoneinfo import ZoneInfo
 
 from mfx_cache.td_m5_codec import SYMBOL
 from mfx_research.ohlc_first_optional_bidask_policy import (
@@ -22,7 +23,9 @@ from mfx_research.signal_only_six_tf_response import (
     build_signal_only_research_response,
 )
 from mfx_research.six_tf_readonly_context import (
-    FRAMES, ReadonlyTimeframeEvidence,
+    FRAMES, GRACE, MAX_D1_SESSION_DATE_AGE, MAX_H4_AGE, SYDNEY,
+    ReadonlyTimeframeEvidence, _expected_last_closed, _native_local_date,
+    _native_utc_start,
 )
 from mfx_research.six_tf_sealed_archive_consumer import SealedArchiveSixTFReceipt
 
@@ -41,6 +44,7 @@ _EXPECTED_TIME_BASIS = {
     "D1": "EXCHANGE_LOCAL_SESSION_DATE",
 }
 _NATIVE_FRAMES = frozenset(("M5", "H4", "D1"))
+_INTRADAY_WIDTHS = {"M5": 5, "M15": 15, "M30": 30, "H1": 60}
 
 
 def _price(raw: str, field: str) -> Decimal:
@@ -67,14 +71,33 @@ def _scope(frame: ReadonlyTimeframeEvidence, asof: datetime) -> None:
     if frame.frame == "D1":
         if frame.end_utc is not None:
             raise ValueError("V1_GEOMETRY_D1_SESSION_CANNOT_CLAIM_UTC_CLOSE")
+        lag = (asof.astimezone(ZoneInfo(SYDNEY)).date() -
+               _native_local_date(frame.source_label)).days
+        if not 1 <= lag <= MAX_D1_SESSION_DATE_AGE:
+            raise ValueError("V1_GEOMETRY_D1_SESSION_STALE_OR_NOT_CLOSED")
     else:
         try:
             end = datetime.fromisoformat(frame.end_utc)
         except (TypeError, ValueError) as exc:
             raise ValueError("V1_GEOMETRY_INVALID_FRAME_END_UTC") from exc
         if (end.tzinfo is None or end.utcoffset() != timedelta(0)
-                or end > asof):
+                or not frame.end_utc.endswith("+00:00") or end > asof - GRACE):
             raise ValueError("V1_GEOMETRY_OPEN_OR_FUTURE_FRAME_DENIED")
+        if frame.frame == "H4":
+            start = _native_utc_start(frame.source_label)
+            if end != start + timedelta(hours=4) or asof - end > MAX_H4_AGE:
+                raise ValueError("V1_GEOMETRY_H4_WINDOW_OR_FRESHNESS_DRIFT")
+        else:
+            width = _INTRADAY_WIDTHS[frame.frame]
+            try:
+                start = datetime.fromisoformat(frame.source_label)
+            except (TypeError, ValueError) as exc:
+                raise ValueError("V1_GEOMETRY_INVALID_FRAME_START_UTC") from exc
+            if (start.tzinfo is None or start.utcoffset() != timedelta(0)
+                    or not frame.source_label.endswith("+00:00")
+                    or end - start != timedelta(minutes=width)
+                    or end != _expected_last_closed(asof, width)):
+                raise ValueError("V1_GEOMETRY_INTRADAY_WINDOW_OR_FRESHNESS_DRIFT")
 
 
 @dataclass(frozen=True, slots=True)

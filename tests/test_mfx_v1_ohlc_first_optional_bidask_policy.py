@@ -12,7 +12,7 @@ from mfx_research.ohlc_first_optional_bidask_policy import (
     VERSION, classify_ohlc_first_mode,
 )
 from mfx_research.signal_only_six_tf_response import (
-    build_signal_only_research_response,
+    D1_HOLD_PUBLIC_STATUS, build_signal_only_research_response,
 )
 from tools.run_mfx_v1_manual_drive_six_tf import safe_summary
 from test_mfx_v1_signal_only_six_tf_response import (
@@ -214,3 +214,53 @@ class MfxOhlcFirstOptionalBidaskPolicyTests(TestCase):
         self.assertFalse(s.requires_mt4_or_mt5_terminal)
         self.assertFalse(s.publishable_buy_sell)
         self.assertEqual(s.provider_requests,0)
+
+    def test_p354_mode_classifier_cannot_launder_quarantine_or_missing_reason(self):
+        report = full()
+        for bad in (replace(report, technical_status="SIX_TF_SOURCE_QUARANTINED_NO_SIGNAL"),
+                    replace(report, reason_codes=(D1_HOLD_PUBLIC_STATUS,)+report.reason_codes)):
+            with self.assertRaisesRegex(ValueError, "SOURCE_QUARANTINED"):
+                classify_ohlc_first_mode(bad)
+        missing = incomplete()
+        for bad in (replace(missing, reason_codes=tuple(
+                        x for x in missing.reason_codes if x != "FRAME_MISSING_OR_STALE_M5")),
+                    replace(report, reason_codes=report.reason_codes+("FRAME_MISSING_OR_STALE_M5",)),
+                    replace(report, reason_codes=report.reason_codes+(report.reason_codes[0],)),
+                    replace(report, reason_codes=report.reason_codes+(None,))):
+            with self.assertRaisesRegex(ValueError, "FRAME_OR_SOURCE_REASON_DRIFT"):
+                classify_ohlc_first_mode(bad)
+        self.assertTrue(classify_ohlc_first_mode(full()).sealed_six_frame_context_complete)
+        self.assertFalse(classify_ohlc_first_mode(incomplete()).sealed_six_frame_context_complete)
+
+    def test_p355_direct_mode_receipt_cannot_carry_actionable_fields_or_aliases(self):
+        report = full()
+        for field in ("zone_label", "entry_price", "stop_loss", "take_profit",
+                      "net_risk_reward", "publisher_first_known_utc"):
+            with self.subTest(field=field), self.assertRaisesRegex(
+                    ValueError, "FORGED_RIGHTS"):
+                classify_ohlc_first_mode(replace(report, **{field: "UNVERIFIED_VALUE"}))
+        for changes in ({"schema_version": "UNKNOWN"},
+                        {"may_trade": 0},
+                        {"account_data_rights_verified": None},
+                        {"broker_orders": False},
+                        {"provider_requests": 0.0}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(
+                    ValueError, "FORGED_RIGHTS"):
+                classify_ohlc_first_mode(replace(report, **changes))
+        self.assertFalse(classify_ohlc_first_mode(report).publishable_buy_sell)
+
+    def test_p356_mode_projection_requires_exact_source_identity_and_utc(self):
+        report = full()
+        for changes in ({"source_manifest_tips": tuple(reversed(report.source_manifest_tips))},
+                        {"source_manifest_tips": (("M5", "a"*64),)*3},
+                        {"source_manifest_tips": (("M5", "a"*64), ("H4",), ("D1", "c"*64))},
+                        {"evidence_fingerprint_sha256": "A"*64},
+                        {"evidence_fingerprint_sha256": None}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(
+                    ValueError, "SOURCE_IDENTITY_DRIFT"):
+                classify_ohlc_first_mode(replace(report, **changes))
+        for stamp in (None, "2026-11-12T12:00:00", "2026-11-12T19:00:00+07:00"):
+            with self.subTest(stamp=stamp), self.assertRaisesRegex(
+                    ValueError, "ASOF_UTC_REQUIRED"):
+                classify_ohlc_first_mode(replace(report, asof_utc=stamp))
+        self.assertTrue(classify_ohlc_first_mode(report).sealed_six_frame_context_complete)

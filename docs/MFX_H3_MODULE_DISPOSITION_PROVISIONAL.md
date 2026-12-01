@@ -76,7 +76,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.mfx_b2s2_confirmed_policy_v2 | mfx_research | 312 | 37 | 105 | 15 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.mfx_b2s2_independent_policy_draft | mfx_research | 271 | 27 | 61 | 6 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.offline_ema_signals | mfx_research | 158 | 34 | 90 | 13 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
-| mfx_research.ohlc_first_optional_bidask_policy | mfx_research | 99 | 26 | 46 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.ohlc_first_optional_bidask_policy | mfx_research | 136 | 37 | 61 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.option_b_v2_bidask_replay_bridge | mfx_research | 261 | 30 | 107 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.option_b_v2_chronological_replay | mfx_research | 277 | 27 | 105 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.option_b_v2_exit_touch_audit | mfx_research | 321 | 56 | 147 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
@@ -147,8 +147,8 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.shared_h1_features | mfx_research | 47 | 6 | 12 | 3 | KEEP | none |
 | mfx_research.shared_pivot_selection | mfx_research | 24 | 8 | 15 | 4 | KEEP | none |
 | mfx_research.shared_pivot_trend | mfx_research | 21 | 7 | 11 | 2 | KEEP | none |
-| mfx_research.signal_only_six_tf_response | mfx_research | 221 | 79 | 93 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.six_tf_private_candle_geometry | mfx_research | 214 | 14 | 56 | 0 | KEEP | none |
+| mfx_research.signal_only_six_tf_response | mfx_research | 290 | 93 | 117 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.six_tf_private_candle_geometry | mfx_research | 237 | 25 | 56 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.six_tf_readonly_context | mfx_research | 303 | 33 | 82 | 20 | IMPROVE | HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.six_tf_sealed_archive_consumer | mfx_research | 601 | 96 | 303 | 6 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.source_parameter_review | mfx_research | 203 | 18 | 80 | 8 | KEEP | none |
