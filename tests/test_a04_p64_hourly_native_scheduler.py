@@ -71,7 +71,9 @@ class HourlyP064Tests(TestCase):
         self.assertEqual(y.count('cron: "25 * * * *"'),1)
         self.assertIn("workflow_dispatch:",y)
         self.assertIn("schedule:",y)
-        self.assertIn("timeout-minutes: 12",y)
+        self.assertIn("timeout-minutes: 25",y)
+        self.assertIn("MFX_P331_NATIVE_JOB_DEADLINE_NS",y)
+        self.assertIn('MFX_P331_NATIVE_BUDGET_REQUIRED: "true"',y)
 
     def test_02_all_other_hourly_jobs_staggered_and_shared_lock(self) -> None:
         schedules={
