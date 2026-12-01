@@ -74,6 +74,33 @@ def _sha(value: str, field: str) -> None:
         raise ValueError("V1_SIGNAL_ONLY_INVALID_SOURCE_SHA:" + field)
 
 
+def _require_d1_epoch(receipt: SealedArchiveSixTFReceipt) -> None:
+    epoch = receipt.active_d1_source_epoch
+    old_tip = receipt.archived_v1_d1_manifest_tip_sha256
+    composition = receipt.active_d1_composed_history_sha256
+    old_rows = receipt.original_preincident_d1_rows_verified
+    fresh_rows = receipt.new_epoch_d1_rows_in_context
+    if (type(old_rows) is not int or type(fresh_rows) is not int
+            or min(old_rows, fresh_rows) < 0):
+        raise ValueError("V1_SIGNAL_ONLY_D1_EPOCH_COUNTS")
+    if epoch == "LEGACY_D1_V1":
+        if old_tip != "" or composition != "" or old_rows != 0 or fresh_rows != 0:
+            raise ValueError("V1_SIGNAL_ONLY_D1_LEGACY_LINEAGE_DRIFT")
+        return
+    if (epoch not in ("P171_D1_FRESH_20261111", "P192_D1_FRESH_20261118")
+            or receipt.status == D1_HOLD_PUBLIC_STATUS):
+        raise ValueError("V1_SIGNAL_ONLY_D1_EPOCH_SCOPE_DRIFT")
+    _sha(old_tip, "archived_v1_d1")
+    if old_tip == receipt.d1_manifest_tip_sha256 or fresh_rows < 1:
+        raise ValueError("V1_SIGNAL_ONLY_D1_EPOCH_LINEAGE_DRIFT")
+    if epoch == "P171_D1_FRESH_20261111":
+        _sha(composition, "d1_composed_history")
+        if old_rows < 1:
+            raise ValueError("V1_SIGNAL_ONLY_D1_P171_COMPOSITION_REQUIRED")
+    elif composition != "" or old_rows != 0:
+        raise ValueError("V1_SIGNAL_ONLY_D1_P192_NO_PRE_CUTOFF_SOURCE")
+
+
 def _require_unprivileged(receipt: SealedArchiveSixTFReceipt) -> None:
     if type(receipt) is not SealedArchiveSixTFReceipt:
         raise TypeError("V1_SIGNAL_ONLY_TYPED_SEALED_RECEIPT_REQUIRED")
@@ -155,6 +182,7 @@ def _require_unprivileged(receipt: SealedArchiveSixTFReceipt) -> None:
                         ("h4", receipt.h4_manifest_tip_sha256),
                         ("d1", receipt.d1_manifest_tip_sha256)):
         _sha(value, name)
+    _require_d1_epoch(receipt)
     counts = (
         receipt.m5_manifest_pairs_full_sha, receipt.h4_manifest_pairs_full_sha,
         receipt.d1_manifest_pairs_full_sha, receipt.m5_total_archived_manifest_pairs,
@@ -225,6 +253,13 @@ def build_signal_only_research_response(
             "h4_verified_pairs": receipt.h4_manifest_pairs_full_sha,
             "d1_verified_pairs": receipt.d1_manifest_pairs_full_sha,
         },
+        "d1_epoch_lineage": (
+            receipt.active_d1_source_epoch,
+            receipt.archived_v1_d1_manifest_tip_sha256,
+            receipt.active_d1_composed_history_sha256,
+            receipt.original_preincident_d1_rows_verified,
+            receipt.new_epoch_d1_rows_in_context,
+        ),
         "frames": [(e.frame, e.source_label, e.evidence_sha256)
                    for e in technical.frames],
         "missing": missing, "reasons": reasons,

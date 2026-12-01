@@ -252,3 +252,29 @@ class SignalOnlySixTFResponseTests(TestCase):
                                     baseline.evidence_fingerprint_sha256)
                 self.assertEqual(altered.action, "NO_SIGNAL")
         self.assertEqual(build_signal_only_research_response(sealed()), baseline)
+
+    def test_p351_renderer_binds_and_validates_d1_epoch_lineage(self):
+        baseline = build_signal_only_research_response(sealed())
+        nov18 = sealed(active_d1_source_epoch="P192_D1_FRESH_20261118",
+                       archived_v1_d1_manifest_tip_sha256="d"*64,
+                       new_epoch_d1_rows_in_context=1)
+        r = build_signal_only_research_response(nov18)
+        self.assertNotEqual(r.evidence_fingerprint_sha256,
+                            baseline.evidence_fingerprint_sha256)
+        self.assertEqual(r.action, "NO_SIGNAL")
+        for bad in (replace(nov18, original_preincident_d1_rows_verified=1),
+                    replace(nov18, active_d1_composed_history_sha256=HEX),
+                    replace(nov18, new_epoch_d1_rows_in_context=True),
+                    replace(nov18, new_epoch_d1_rows_in_context=0),
+                    replace(nov18, archived_v1_d1_manifest_tip_sha256="c"*64),
+                    replace(nov18, active_d1_source_epoch="UNKNOWN"),
+                    sealed(original_preincident_d1_rows_verified=1)):
+            with self.subTest(bad=bad.active_d1_source_epoch), self.assertRaisesRegex(
+                    ValueError, "D1_"):
+                build_signal_only_research_response(bad)
+        nov11 = replace(nov18, active_d1_source_epoch="P171_D1_FRESH_20261111",
+                        active_d1_composed_history_sha256=HEX,
+                        original_preincident_d1_rows_verified=2)
+        self.assertEqual(build_signal_only_research_response(nov11).action, "NO_SIGNAL")
+        with self.assertRaisesRegex(ValueError, "D1_P171_COMPOSITION_REQUIRED"):
+            build_signal_only_research_response(replace(nov11, original_preincident_d1_rows_verified=0))
