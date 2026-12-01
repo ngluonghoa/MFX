@@ -109,3 +109,38 @@ def decode_entry_review_envelope(raw: bytes) -> dict[str, Any]:
     data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs)
     _validate_review_envelope(data)
     return data
+
+PROPOSAL_KEYS = frozenset((
+    "label", "phase", "source_scope", "source_paragraph_index",
+    "source_context_sha256", "review_intent", "formula", "units",
+    "causal_asof_notes", "evidence_sha256", "rationale",
+))
+
+
+def _review_anchor(obj: object, valid: dict[tuple[str, str], EntryPhaseReviewSlot]
+                   ) -> tuple[EntryPhaseReviewSlot, dict[str, Any]]:
+    row = _keys(obj, PROPOSAL_KEYS, "remaining-entry proposal")
+    label, phase = row["label"], row["phase"]
+    if type(label) is not str or type(phase) is not str:
+        raise ValueError("P384_TYPED_LABEL_AND_PHASE_REQUIRED")
+    slot = valid.get((label, phase))
+    if slot is None:
+        raise ValueError("P384_UNKNOWN_REMAINING_ENTRY_PHASE")
+    for name in ("source_scope", "source_paragraph_index", "source_context_sha256"):
+        _same(row[name], getattr(slot, name), name)
+    return slot, row
+
+
+def _anchor_proposals(rows: list[Any], inventory: EntryPhaseInventory
+                      ) -> tuple[tuple[EntryPhaseReviewSlot, dict[str, Any]], ...]:
+    valid = {(slot.label, slot.phase): slot for slot in inventory.slots}
+    seen: set[tuple[str, str]] = set()
+    result = []
+    for row in rows:
+        slot, parsed = _review_anchor(row, valid)
+        key = (slot.label, slot.phase)
+        if key in seen:
+            raise ValueError("P384_DUPLICATE_REMAINING_ENTRY_PHASE")
+        seen.add(key)
+        result.append((slot, parsed))
+    return tuple(result)

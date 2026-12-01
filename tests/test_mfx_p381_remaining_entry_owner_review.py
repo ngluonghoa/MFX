@@ -52,3 +52,26 @@ class EntryPhaseReviewTests(unittest.TestCase):
         bad["source"]["inventory_sha256"] = "0" * 64
         with self.assertRaises(ValueError):
             decode_entry_review_envelope(json.dumps(bad).encode())
+
+    def test_p384_anchors_preserve_original_and_design_only_slots(self):
+        from mfx_research.p381_remaining_entry_owner_review import _anchor_proposals
+        inventory = compile_entry_phase_inventory()
+        original = next(s for s in inventory.slots if s.source_paragraph_index is not None)
+        design = next(s for s in inventory.slots if s.label == "FX-B9")
+        def row(s):
+            return dict(label=s.label, phase=s.phase, source_scope=s.source_scope,
+                        source_paragraph_index=s.source_paragraph_index,
+                        source_context_sha256=s.source_context_sha256,
+                        review_intent="SUGGEST_DEFER", formula=None, units=None,
+                        causal_asof_notes=None, evidence_sha256=None, rationale="Pending review")
+        self.assertEqual(tuple(s for s, _ in _anchor_proposals([row(original), row(design)], inventory)),
+                         (original, design))
+        for bad in (dict(row(original), label="B2"), dict(row(original), label="S2"),
+                    dict(row(original), source_paragraph_index=True),
+                    dict(row(design), source_paragraph_index=original.source_paragraph_index),
+                    dict(row(design), source_scope=original.source_scope),
+                    dict(row(original), source_context_sha256="0"*64)):
+            with self.assertRaises(ValueError):
+                _anchor_proposals([bad], inventory)
+        with self.assertRaises(ValueError):
+            _anchor_proposals([row(original), row(original)], inventory)
