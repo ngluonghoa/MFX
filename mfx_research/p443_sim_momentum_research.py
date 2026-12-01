@@ -573,3 +573,25 @@ def verify_momentum_receipt(receipt: object, rule: str, data: MomentumBars, poli
     if not _same_typed_receipt(receipt, fresh):
         raise ValueError("P453_E07_RECEIPT_MISMATCH")
     return fresh
+
+
+@dataclass(frozen=True, slots=True)
+class PairedMomentumResearch:
+    long: MomentumReceipt
+    short: MomentumReceipt
+    dual_confirm_conflict: bool
+    action: str = "NO_SIGNAL"
+    release_ready: bool = False
+
+
+def compute_paired_momentum_research(data: MomentumBars, policy: MomentumPolicy, decision_utc: datetime,
+                                    quality: MomentumQualityPolicy, execution: MomentumExecutionPolicy,
+                                    long: MomentumCostInputs, short: MomentumCostInputs) -> PairedMomentumResearch:
+    validate_momentum_windows(data, policy, decision_utc)
+    _require_momentum_cost_inputs("B8", data, decision_utc, long)
+    _require_momentum_cost_inputs("FX-S10", data, decision_utc, short)
+    if not _same_typed_receipt(long.quote, short.quote):
+        raise ValueError("P454_SHARED_QUOTE")
+    a = compute_momentum_receipt("B8", data, policy, decision_utc, quality, execution, long)
+    b = compute_momentum_receipt("FX-S10", data, policy, decision_utc, quality, execution, short)
+    return PairedMomentumResearch(a, b, a.risk is not None and b.risk is not None)

@@ -237,3 +237,37 @@ class MomentumResearchTests(unittest.TestCase):
                        replace(a,input_sha256="0"*64),replace(a,phase_flags=(True,True,True,False))):
             with self.assertRaisesRegex(ValueError,"MISMATCH"):
                 verify_momentum_receipt(forged,"B8",data,p,decision,q,e,supplied)
+
+    def test_p454_same_quote_pair_reflects_long_short_without_action(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p443_sim_momentum_research import (
+            MomentumQualityPolicy, MomentumExecutionPolicy, MomentumCostInputs, compute_paired_momentum_research,
+        )
+        data,p,decision=fixture()
+        q=MomentumQualityPolicy("SIM:BODY",D("0.6"))
+        e=MomentumExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.5"),D("0.2"),D("0.01"),D("1"))
+        quote=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.138"),D("1.1382"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        long=MomentumCostInputs(quote,SimExitLevels("SIM:LONG",D("1.110"),D("1.210"),PriceSide.BID),fees)
+        short=MomentumCostInputs(quote,SimExitLevels("SIM:SHORT",D("1.210"),D("1.110"),PriceSide.ASK),fees)
+        a=compute_paired_momentum_research(data,p,decision,q,e,long,short)
+        k=D("2.300")
+        def mirror(b):
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        reflected=MomentumBars(*(tuple(mirror(b) for b in rows) for rows in
+                          (data.d1,data.h4,data.h1,data.m15,data.confirm_h1,data.confirm_h4)))
+        qr=replace(quote,bid=k-quote.ask,ask=k-quote.bid)
+        lr=MomentumCostInputs(qr,SimExitLevels("SIM:LONG",k-short.exits.stop_price,
+                              k-short.exits.target_price,PriceSide.BID),fees)
+        sr=MomentumCostInputs(qr,SimExitLevels("SIM:SHORT",k-long.exits.stop_price,
+                              k-long.exits.target_price,PriceSide.ASK),fees)
+        b=compute_paired_momentum_research(reflected,p,decision,q,e,lr,sr)
+        self.assertEqual(a.long.phase_flags,b.short.phase_flags)
+        self.assertEqual(a.long.risk.economics.experimental_net_risk_reward,
+                         b.short.risk.economics.experimental_net_risk_reward)
+        self.assertFalse(a.dual_confirm_conflict or b.dual_confirm_conflict)
+        self.assertEqual((a.action,b.action),("NO_SIGNAL","NO_SIGNAL"))
+        with self.assertRaisesRegex(ValueError,"SHARED_QUOTE"):
+            compute_paired_momentum_research(data,p,decision,q,e,long,
+                                   replace(short,quote=replace(quote,source_revision="SIM:OTHER")))
