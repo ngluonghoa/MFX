@@ -113,3 +113,16 @@ class CompressionResearchTests(unittest.TestCase):
         self.assertIsNone(observe_compression_context(
             "B6",replace(data,h4=data.h4[:-2]+(replace(data.h4[-2],high=D("1.150")),data.h4[-1])),
             p,decision))
+
+    def test_p433_watch_requires_first_directional_boundary_approach_and_intact_opposite(self):
+        from mfx_research.p429_sim_compression_research import observe_compression_watch
+        data,p,decision=fixture()
+        watch=observe_compression_watch("B6",data,p,decision)
+        self.assertEqual((watch.index,watch.boundary,watch.opposite,watch.tolerance,watch.known_at),
+                         (0,D("1.137"),D("1.115"),D("0.0044"),T+timedelta(minutes=15)))
+        missed=replace(data.m15[0],high=D("1.141"),close=D("1.139"))
+        self.assertIsNone(observe_compression_watch(
+            "B6",replace(data,m15=(missed,data.m15[1])),p,decision))
+        adverse=replace(data.m15[0],low=D("1.110"))
+        self.assertIsNone(observe_compression_watch(
+            "B6",replace(data,m15=(adverse,data.m15[1])),p,decision))

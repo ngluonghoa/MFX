@@ -216,3 +216,45 @@ def observe_compression_context(rule: str, data: CompressionBars, policy: Compre
     if h4 is None or h1 is None:
         return None
     return CompressionContext(h4_trend, h1_trend, h4, h1, cutoff)
+
+@dataclass(frozen=True, slots=True)
+class CompressionWatch:
+    index: int
+    boundary: Decimal
+    opposite: Decimal
+    tolerance: Decimal
+    known_at: datetime
+
+
+def _compression_levels(rule: str, ctx: CompressionContext,
+                         policy: CompressionPolicy) -> tuple[Decimal, Decimal, Decimal]:
+    upper = max(ctx.h4_band.upper.price, ctx.h1_band.upper.price)
+    lower = min(ctx.h4_band.lower.price, ctx.h1_band.lower.price)
+    tolerance = min(ctx.h4_band.width, ctx.h1_band.width)*policy.near_fraction
+    return (upper, lower, tolerance) if rule == "B6" else (lower, upper, tolerance)
+
+
+def _opposite_intact(rule: str, bar: MarketBar, opposite: Decimal) -> bool:
+    return bar.low >= opposite if rule == "B6" else bar.high <= opposite
+
+
+def _watch_near_boundary(rule: str, bar: MarketBar, level: Decimal, tolerance: Decimal) -> bool:
+    if rule == "B6":
+        return bar.close <= level and bar.high >= level-tolerance
+    return bar.close >= level and bar.low <= level+tolerance
+
+
+def observe_compression_watch(rule: str, data: CompressionBars, policy: CompressionPolicy,
+                               decision_utc: datetime) -> CompressionWatch | None:
+    ctx = observe_compression_context(rule, data, policy, decision_utc)
+    if ctx is None:
+        return None
+    level, opposite, tolerance = _compression_levels(rule, ctx, policy)
+    for index, bar in enumerate(data.m15):
+        if not _opposite_intact(rule, bar, opposite):
+            return None
+        if (rule == "B6" and bar.close > level) or (rule == "FX-S9" and bar.close < level):
+            return None
+        if _watch_near_boundary(rule, bar, level, tolerance):
+            return CompressionWatch(index, level, opposite, tolerance, _known_at(bar))
+    return None
