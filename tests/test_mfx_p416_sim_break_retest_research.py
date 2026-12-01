@@ -87,3 +87,16 @@ class BreakRetestTests(unittest.TestCase):
         late=replace(prior,observation=replace(prior.observation,retrieved_at_utc=T-timedelta(minutes=30)))
         self.assertIsNone(observe_breakout_events(
             "B5",replace(data,h1=data.h1[:-2]+(late,data.h1[-1])),p,decision)[1])
+
+    def test_p419_context_requires_both_breakouts_and_excludes_breakout_from_tr(self):
+        from mfx_research.p416_sim_break_retest_research import compute_break_retest_context
+        data,p,decision=fixture()
+        context=compute_break_retest_context("B5",data,p,decision)
+        self.assertEqual((context.prebreak_mean_tr,context.known_at),(D("0.015"),T))
+        wide=replace(data.h1[-1],high=D("1.150"))
+        changed=compute_break_retest_context("B5",replace(data,h1=data.h1[:-1]+(wide,)),p,decision)
+        self.assertEqual(changed.prebreak_mean_tr,context.prebreak_mean_tr)
+        self.assertNotEqual(changed.h1.event_id,context.h1.event_id)
+        weak=replace(data.h4[-1],close=D("1.120"))
+        self.assertIsNone(compute_break_retest_context(
+            "B5",replace(data,h4=data.h4[:-1]+(weak,)),p,decision))

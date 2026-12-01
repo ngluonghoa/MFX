@@ -15,6 +15,7 @@ from forex_trading.quotes import ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.shared_pivot_selection import strict_pivot_indices
+from mfx_research.shared_h1_features import mean_true_range
 from mfx_research.p044_sim_range_rejection import _id, _multiple
 
 VERSION = "MFX_P416_SIM_E05_BREAK_RETEST_V1"
@@ -150,3 +151,21 @@ def observe_breakout_events(rule: str, bars: BreakRetestBars, policy: BreakRetes
                              decision_utc: datetime) -> tuple[BreakoutEvent | None, BreakoutEvent | None]:
     h4, h1 = preknown_breakout_pivots(rule, bars, policy, decision_utc)
     return (_closed_breakout(rule, bars.h4, h4), _closed_breakout(rule, bars.h1, h1))
+
+@dataclass(frozen=True, slots=True)
+class BreakRetestContext:
+    h4: BreakoutEvent
+    h1: BreakoutEvent
+    prebreak_mean_tr: Decimal
+    known_at: datetime
+
+
+def compute_break_retest_context(rule: str, bars: BreakRetestBars, policy: BreakRetestPolicy,
+                                  decision_utc: datetime) -> BreakRetestContext | None:
+    h4, h1 = observe_breakout_events(rule, bars, policy, decision_utc)
+    if h4 is None or h1 is None:
+        return None
+    mean = mean_true_range(bars.h1[:-1], policy.h1_tr_period)
+    if not mean.is_finite() or mean <= 0:
+        raise ValueError("P419_POSITIVE_PREBREAK_TRUE_RANGE_REQUIRED")
+    return BreakRetestContext(h4, h1, mean, max(h4.known_at, h1.known_at))
