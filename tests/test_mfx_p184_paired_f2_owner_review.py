@@ -1,13 +1,13 @@
 """P0.184 paired source-owner review: exact mirrors, NO source approvals."""
 from __future__ import annotations
 from copy import deepcopy
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, asdict, replace
 import json
 from pathlib import Path
 from unittest import TestCase
 from mfx_research.p184_paired_f2_owner_review import (
     TEMPLATE, VERSION, compile_paired_f2_owner_proposals,
-    read_paired_f2_owner_template,
+    read_paired_f2_owner_template, verify_paired_f2_owner_receipt,
 )
 from mfx_research.source_parameter_review import REQUIREMENTS, DOCUMENT_ID
 
@@ -190,3 +190,29 @@ class P184PairedOwnerReviewTests(TestCase):
             compile_paired_f2_owner_proposals(x)
         path=Path("docs/MFX_P184_18_PAIRED_F2_OWNER_PROPOSAL_TEMPLATE.json")
         self.assertLess(path.stat().st_size,65536)
+
+    def test_p359_rebuild_preserves_two_sided_proposal_metadata_and_outer_digest(self):
+        from mfx_research.p035_owner_proposal_intake import (
+            SCHEMA, VERSION, MODE, verify_public_owner_proposals,
+        )
+        packet = formula_row()
+        receipt = compile_paired_f2_owner_proposals(packet)
+        self.assertEqual(verify_paired_f2_owner_receipt(receipt), receipt)
+        self.assertEqual(verify_paired_f2_owner_receipt(
+            compile_paired_f2_owner_proposals(template())).actionable_proposal_pairs, 0)
+        for fake in (
+            replace(receipt, expanded_p035_digest="b"*64),
+            replace(receipt, actionable_proposal_pairs=True),
+            replace(receipt, mirrored_formula_authenticated=0),
+        ):
+            with self.assertRaisesRegex(ValueError, "P359_"):
+                verify_paired_f2_owner_receipt(fake)
+        rows = [asdict(line.proposal) for line in receipt.p035_result.rows
+                if line.proposal is not None]
+        for proposals in (rows[:1], [rows[0], {**rows[1], "units":"different"}]):
+            intake = verify_public_owner_proposals({
+                "schema": SCHEMA, "version": VERSION, "submission_mode": MODE,
+                "source": packet["source"], "proposal_rows": proposals,
+            })
+            with self.assertRaisesRegex(ValueError, "P359_PAIRED_OWNER_"):
+                verify_paired_f2_owner_receipt(replace(receipt, p035_result=intake))

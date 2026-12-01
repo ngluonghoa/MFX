@@ -12,7 +12,8 @@ from typing import Any
 
 from mfx_research.p035_owner_proposal_intake import (
     SCHEMA as P035_SCHEMA, VERSION as P035_VERSION, MODE as P035_MODE,
-    _unique_pairs, verify_public_owner_proposals,
+    _same_typed_receipt, _unique_pairs, verify_owner_intake_receipt,
+    verify_public_owner_proposals,
 )
 from mfx_research.source_parameter_review import REQUIREMENTS, DOCUMENT_ID
 
@@ -170,6 +171,48 @@ def compile_paired_f2_owner_proposals(data: Any) -> PairedF2OwnerReviewReceipt:
         expanded_p035_proposal_rows=len(expanded),
         expanded_p035_digest=p035.bundle_sha256,p035_result=p035,
     )
+
+
+def verify_paired_f2_owner_receipt(receipt: object) -> PairedF2OwnerReviewReceipt:
+    """Rebuild both mirrors from the verified P035 receipt, never from counts."""
+    if type(receipt) is not PairedF2OwnerReviewReceipt:
+        raise TypeError("P359_EXACT_PAIRED_OWNER_RECEIPT_REQUIRED")
+    intake = verify_owner_intake_receipt(receipt.p035_result)
+    by_key = {(line.rule_id, line.requirement_id): line.proposal
+              for line in intake.rows}
+    pairs: list[dict[str, Any]] = []
+    shared = ("review_intent", "units", "causal_asof_notes",
+              "evidence_sha256", "rationale")
+    for requirement, phase, b2_para, s2_para in REQUIREMENTS:
+        b2 = by_key[("B2", requirement)]
+        s2 = by_key[("S2", requirement)]
+        if (b2 is None) != (s2 is None):
+            raise ValueError("P359_PAIRED_OWNER_ONE_SIDED_PROPOSAL")
+        if b2 is not None and s2 is not None:
+            if any(getattr(b2, key) != getattr(s2, key) for key in shared):
+                raise ValueError("P359_PAIRED_OWNER_SHARED_METADATA_MISMATCH")
+        pairs.append({
+            "requirement_id": requirement, "phase": phase,
+            "b2_source_paragraph_index": b2_para,
+            "s2_source_paragraph_index": s2_para,
+            "mirror_equivalence_status": MIRROR,
+            "b2_formula": b2.formula if b2 is not None else None,
+            "s2_formula": s2.formula if s2 is not None else None,
+            **{key: getattr(b2, key) if b2 is not None else None for key in shared},
+        })
+    rebuilt = compile_paired_f2_owner_proposals({
+        "schema": SCHEMA, "version": VERSION, "submission_mode": MODE,
+        "source": {
+            "original_forex_commit": "7e1c1c012b1b189be5ad7b9d07756eac012a8309",
+            "source_p021_git_blob": intake.source_p021_git_blob,
+            "decision_p034_git_blob": intake.source_p034_git_blob,
+            "original_source_doc_id": DOCUMENT_ID,
+        },
+        "paired_rows": pairs,
+    })
+    if not _same_typed_receipt(receipt, rebuilt):
+        raise ValueError("P359_PAIRED_OWNER_RECEIPT_REBUILD_MISMATCH")
+    return rebuilt
 
 
 def read_paired_f2_owner_template(
