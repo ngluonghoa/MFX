@@ -347,6 +347,7 @@ class TestBatchNative(unittest.TestCase):
             previous = commit
         group = {k: v for k, v in receipt.items() if k != "checkpoint"}
         group.update(checkpoints=items, short_scope_reason=None if count >= 10 else "finite eligible scope")
+        data["/pulls?state=open&per_page=100&page=1"] = []
         return state, data, [legacy, group]
 
     def test_group_accepts_shared_ci_once(self):
@@ -408,3 +409,63 @@ class TestBatchNative(unittest.TestCase):
             comments.append(comments[0])
             with self.assertRaises(ValueError):
                 ledger_snapshot(data.__getitem__, 292)
+
+    @staticmethod
+    def open_pr(number, draft=True):
+        return {"number": number, "draft": draft, "head": {"sha": "e"*40},
+                "base": {"sha": "f"*40}}
+
+    def test_native_pre_end_separate_from_bcg_and_open_pr(self):
+        state, data, records = self.native_fixture(2)
+        data["/pulls?state=open&per_page=100&page=1"] = [
+            self.open_pr(400), self.open_pr(401, False)]
+        r = native_review(verify(data.__getitem__, state, records))
+        self.assertEqual((r["completed"], r["next_checkpoint"], r["bcg"], r["pre_end"]),
+                         (3, 292, "NOT_MET", "REVIEW_REQUIRED"))
+        self.assertEqual([p["pr"] for p in r["active_open_prs"]], [400, 401])
+        self.assertEqual(r["parked_drafts"], [])
+        self.assertEqual(r["directive"], "RECONCILE_AND_CONTINUE_OR_REPORT_REAL_BLOCKER")
+        self.assertFalse(r["may_close_automatically"])
+
+    def test_native_drafts_informational_and_no_foreign_parked_ids(self):
+        state, data, records = self.native_fixture()
+        data["/pulls?state=open&per_page=100&page=1"] = [
+            self.open_pr(8), self.open_pr(17), self.open_pr(400, False)]
+        r = native_review(verify(data.__getitem__, state, records))
+        self.assertEqual(r["bcg"], "PASS")
+        self.assertEqual(r["pre_end"], "REVIEW_REQUIRED")
+        self.assertEqual([p["pr"] for p in r["active_open_prs"]], [8, 17, 400])
+        self.assertEqual(r["parked_drafts"], [])
+
+    def test_native_main_ahead_reported_not_credited(self):
+        state, data, records = self.native_fixture()
+        old, new = records[-1]["merge"], "b"*40
+        data["/branches/main"]["commit"]["sha"] = new
+        data[f"/compare/{old}...{new}"] = {
+            "status": "ahead", "merge_base_commit": {"sha": old}}
+        r = native_review(verify(data.__getitem__, state, records))
+        self.assertFalse(r["main_matches_ledger"])
+        self.assertEqual(r["last_verified_ledger_main"], old)
+        self.assertEqual(r["main_sha"], new)
+        self.assertEqual(r["completed"], 11)
+        self.assertEqual(r["pre_end"], "REVIEW_REQUIRED")
+        data[f"/compare/{old}...{new}"]["status"] = "diverged"
+        with self.assertRaisesRegex(ValueError, "CEP002_MAIN_ANCESTRY"):
+            verify(data.__getitem__, state, records)
+
+    def test_native_pending_inventory_paginated_and_fail_closed(self):
+        state, data, records = self.native_fixture()
+        root = "/pulls?state=open&per_page=100&page="
+        data[root+"1"] = [self.open_pr(n) for n in range(300, 400)]
+        data[root+"2"] = [self.open_pr(400)]
+        r = native_review(verify(data.__getitem__, state, records))
+        self.assertEqual(len(r["active_open_prs"]), 101)
+        for bad in ([self.open_pr(300)], [{"number": 8, "draft": True}], None, [None]):
+            data[root+"2"] = bad
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                verify(data.__getitem__, state, records)
+
+    def test_native_review_cannot_promote_incomplete_snapshot(self):
+        for batch in ({"pre_end": "NOT_MET"}, {"pre_end": "REVIEW_REQUIRED"}):
+            with self.assertRaisesRegex(ValueError, "CEP002_NATIVE_REVIEW_SNAPSHOT"):
+                native_review(batch)

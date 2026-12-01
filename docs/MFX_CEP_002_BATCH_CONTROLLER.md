@@ -124,3 +124,36 @@ Three functional-turn pilot: record accepted checkpoint count, staged count,
 elapsed time, accepted checkpoints per elapsed minute and blockers; compare
 against legacy baseline, report actual rather than promised throughput.
 No source, provider, cache, broker, release, schedule or MST changes authorized.
+
+## PRE-END consistency-only — owner approved 2026-12-01 ICT
+
+Effective in Batch-native mode only after this governance PR's exact acceptance.
+The historical all-open-PR/BCG preliminary closure predicate and mandatory
+per-turn closure rules do not apply to native PRE-END. BCG and atomic group
+acceptance remain unchanged: exact PR CI, independent main CI, squash
+parent/tree, linear checkpoint commits, unique identities and guarded
+Handoff readback remain mandatory. Do not duplicate these as an independent
+PRE-END eligibility predicate.
+
+Native PRE-END REVIEW_REQUIRED means a verified ledger snapshot is available
+for operator consistency review, independently of BCG and never permission
+to stop. Inventory open PR identities (PR/head/base/draft) for reconciliation;
+all MFX drafts remain visible and informational. No MFX parked draft IDs are
+currently owner-approved; do not import MST's parked list. An open or failed
+group is not accepted but does not by itself make a truthful continuation
+snapshot inconsistent. Expose current main and last verified ledger main;
+main ahead requires reconciliation of authorized intervening changes or
+pending merges, never automatic functional credit. Ancestry mismatch or
+unverifiable evidence fails closed. Native CLI exit 0 means snapshot review
+available, not acceptance, closure or permission to stop.
+
+Use existing Handoff and Ledger, without new mandatory form or turn receipt:
+reconcile accepted count and next sequential checkpoint, staged/unaccepted
+range and exact branch/PR/head/CI (or actual absence), main delta and guarded
+Handoff evidence. If compelled to stop, record actual blocker and exact
+continuation; otherwise continue eligible work. Report CONSISTENT only after
+this operator review, or INCONSISTENT/UNVERIFIED with actual missing/mismatched
+evidence. Software cannot independently attest Docs, remaining scope, or stop
+reason. No automatic closure, hard per-chat minimum, Single Writer/Handover
+or background execution. Governance earns zero functional credit. No workflow,
+source/cache, provider, ruleset, trading, release or MST changes.

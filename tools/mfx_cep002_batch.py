@@ -122,10 +122,48 @@ def verify_group_chain(get, items, base, head):
     require(previous == head, "CEP002_GROUP_HEAD")
 
 
+# No owner-approved parked MFX draft IDs are currently registered.
+# Do not import the unrelated MST draft numbers.
+PARKED_DRAFTS = frozenset()
+
+
+def native_pending_prs(get):
+    """Read-only inventory; not a group acceptance or chat closure gate."""
+    active, parked, seen = [], [], set()
+    for page in range(1, 101):
+        rows = get(f"/pulls?state=open&per_page=100&page={page}")
+        require(isinstance(rows, list) and len(rows) <= 100,
+                "CEP002_OPEN_PR_PAGE")
+        for pr in rows:
+            require(isinstance(pr, dict), "CEP002_OPEN_PR_IDENTITY")
+            number = pr.get("number")
+            head, base = pr.get("head"), pr.get("base")
+            require(positive(number) and number not in seen
+                    and type(pr.get("draft")) is bool
+                    and isinstance(head, dict) and isinstance(base, dict)
+                    and sha(head.get("sha")) and sha(base.get("sha")),
+                    "CEP002_OPEN_PR_IDENTITY")
+            seen.add(number)
+            row = {"pr": number, "head": head["sha"], "base": base["sha"],
+                   "draft": pr["draft"]}
+            (parked if number in PARKED_DRAFTS and pr["draft"] else active).append(row)
+        if len(rows) < 100:
+            return sorted(active, key=lambda p: p["pr"]), sorted(parked, key=lambda p: p["pr"])
+    raise ValueError("CEP002_OPEN_PR_INVENTORY_INCOMPLETE")
+
+
 def native_review(batch):
+    """Verified ledger snapshot for consistency review, never permission to stop."""
+    require(batch.get("pre_end") == "REVIEW_REQUIRED"
+            and "active_open_prs" in batch and "parked_drafts" in batch
+            and "main_matches_ledger" in batch
+            and sha(batch.get("last_verified_ledger_main")),
+            "CEP002_NATIVE_REVIEW_SNAPSHOT")
     result = dict(batch)
     result.update(execution_mode="BATCH_NATIVE", turn_gate="MEASUREMENT_ONLY",
-                  turn_target=None, may_close_automatically=False)
+                  turn_target=None, may_close_automatically=False,
+                  directive="RECONCILE_AND_CONTINUE_OR_REPORT_REAL_BLOCKER",
+                  pre_end_scope="CONSISTENCY_ONLY_OPERATOR_ATTESTED")
     return result
 
 # Only the ten previously accepted MFX-P289-001 receipts may predate turn registration.
@@ -446,12 +484,23 @@ def verify(get, state, records):
         require(comparison.get("status") == "ahead"
                 and comparison["merge_base_commit"]["sha"] == previous,
                 "CEP002_MAIN_ANCESTRY")
-    open_prs = get("/pulls?state=open&per_page=1")
     numeric = count >= state["target"]
-    ready = numeric and not open_prs and head == previous
-    if ready:
-        main_status(get, head, last_main_run)
-    return {"batch_id": state["batch_id"], "completed": count,
+    if activation is not None:
+        # All accepted-receipt evidence above remains mandatory. The native
+        # PRE-END snapshot only inventories pending work and main ancestry.
+        active, parked = native_pending_prs(get)
+        pending = {"active_open_prs": active, "parked_drafts": parked,
+                   "last_verified_ledger_main": previous,
+                   "main_matches_ledger": head == previous}
+        ready = True
+    else:
+        # Historical pre-native behavior is retained, including closure review.
+        open_prs = get("/pulls?state=open&per_page=1")
+        ready = numeric and not open_prs and head == previous
+        if ready:
+            main_status(get, head, last_main_run)
+        pending = {}
+    return {**pending, "batch_id": state["batch_id"], "completed": count,
             "target": state["target"], "remaining": max(0, state["target"] - count),
             "next_checkpoint": state["start"] + count, "main_sha": head,
             "bcg": "PASS" if numeric else "NOT_MET",
