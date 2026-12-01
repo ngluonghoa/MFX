@@ -401,7 +401,9 @@ def commit_native_batch(
         raise ValueError("P055_PARENT_CHANGED_BEFORE_NATIVE_WRITE")
     _require_native_write_budget(audit_started_ns)
     store.put_if_absent("chunk",plan.chunk_name,plan.chunk)
-    if store.read("chunk",plan.chunk_name) != plan.chunk:
+    raw_chunk_readback = store.read("chunk",plan.chunk_name)
+    if (raw_chunk_readback != plan.chunk
+            or digest(raw_chunk_readback) != plan.chunk_sha256):
         raise ValueError("P055_CHUNK_READBACK_MISMATCH")
     after_chunk = audit_native_archive(
         store,symbol=batch.symbol,interval=batch.interval)
@@ -410,7 +412,9 @@ def commit_native_batch(
             or after_chunk.uncommitted_chunk_names != (plan.chunk_name,)):
         raise ValueError("P055_PARENT_CHANGED_AFTER_CHUNK_WRITE")
     store.put_if_absent("manifest",plan.manifest_name,plan.manifest)
-    if store.read("manifest",plan.manifest_name) != plan.manifest:
+    raw_manifest_readback = store.read("manifest",plan.manifest_name)
+    if (raw_manifest_readback != plan.manifest
+            or digest(raw_manifest_readback) != plan.manifest_sha256):
         raise ValueError("P055_MANIFEST_READBACK_MISMATCH")
     end = audit_native_archive(
         store,symbol=batch.symbol,interval=batch.interval)
