@@ -204,3 +204,26 @@ class CompressionResearchTests(unittest.TestCase):
                 "B6",data,p,decision,costs,replace(supplied,exits=replace(supplied.exits,exit_side=PriceSide.ASK)))
         self.assertEqual(v.economics.action,"NO_SIGNAL")
         self.assertFalse(v.economics.may_trade)
+
+    def test_p438_e06_exact_source_anchors_and_risk_sensitive_research_receipt(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p429_sim_compression_research import (
+            CompressionCostPolicy, CompressionCostInputs, compute_compression_receipt,
+        )
+        data,p,decision=fixture()
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.1420"),D("1.1422"),QuoteQuality.VERIFIED)
+        costs=CompressionCostPolicy("SIM:COST",timedelta(minutes=2),D("0.5"),D("0.1"),D("1"))
+        supplied=CompressionCostInputs(q,SimExitLevels("SIM:EXIT",D("1.115"),D("1.200"),PriceSide.BID),
+                      SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
+        a=compute_compression_receipt("B6",data,p,decision,costs,supplied)
+        b=compute_compression_receipt("FX-S9",data,p,decision,costs,supplied)
+        self.assertEqual(a.phase_anchors,(73,74,75,76))
+        self.assertEqual(b.phase_anchors,(232,233,234,235))
+        self.assertEqual(a.phase_flags,(True,True,True,True))
+        self.assertEqual(b.phase_flags,(False,False,False,False))
+        blocked=compute_compression_receipt("B6",data,p,decision,replace(costs,min_net_r=D("3")),supplied)
+        self.assertEqual(blocked.geometry,a.geometry)
+        self.assertEqual(blocked.phase_flags,(True,True,True,False))
+        self.assertNotEqual(blocked.input_sha256,a.input_sha256)
+        self.assertEqual((a.action,a.source_numeric_approved,a.release_ready),("NO_SIGNAL",False,False))

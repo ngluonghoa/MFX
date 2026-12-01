@@ -21,6 +21,7 @@ from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.shared_pivot_selection import strict_pivot_indices
 from mfx_research.shared_pivot_trend import trend_from_pivot_prices
 from mfx_research.p044_sim_range_rejection import _id
+from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
 
 VERSION = "MFX_P429_SIM_E06_COMPRESSION_V1"
 
@@ -447,3 +448,56 @@ def evaluate_compression_sim_risk(rule: str, data: CompressionBars, policy: Comp
     if economics.experimental_net_risk_reward < costs.min_net_r:
         return None
     return CompressionRiskWitness(geometry, economics)
+
+@dataclass(frozen=True, slots=True)
+class CompressionReceipt:
+    rule: str
+    version: str
+    source_blob: str
+    phase_anchors: tuple[int, ...]
+    input_sha256: str
+    decision_utc: datetime
+    context: CompressionContext | None
+    watch: CompressionWatch | None
+    early: CompressionEarly | None
+    geometry: CompressionGeometryConfirm | None
+    risk: CompressionRiskWitness | None
+    phase_flags: tuple[bool, bool, bool, bool]
+    source_numeric_approved: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def _compression_anchors(rule: str) -> tuple[int, ...]:
+    _compression_direction(rule)
+    row = next(r for r in read_remaining_entry_gap_report().rules if r.label == rule)
+    anchors = (73, 74, 75, 76) if rule == "B6" else (232, 233, 234, 235)
+    if (row.pair_id != "E06" or row.source_numeric_approval or row.eligible_for_confirmed_signal
+            or tuple(p.original_source_paragraph_index for p in row.phases) != anchors
+            or tuple(p.phase for p in row.phases) != ("R0", "R_C", "R_E", "R_F")):
+        raise ValueError("P438_UNAPPROVED_E06_ANCHORS_REQUIRED")
+    return anchors
+
+
+def _compression_digest(rule: str, data: CompressionBars, policy: CompressionPolicy,
+                        decision_utc: datetime, costs: CompressionCostPolicy,
+                        supplied: CompressionCostInputs) -> str:
+    payload = {"version": VERSION, "source": P029_BLOB, "rule": rule,
+               "data": asdict(data), "policy": asdict(policy), "costs": asdict(costs),
+               "supplied": asdict(supplied), "decision": decision_utc.isoformat()}
+    return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str).encode("utf-8")).hexdigest()
+
+
+def compute_compression_receipt(rule: str, data: CompressionBars, policy: CompressionPolicy,
+                                 decision_utc: datetime, costs: CompressionCostPolicy,
+                                 supplied: CompressionCostInputs) -> CompressionReceipt:
+    anchors = _compression_anchors(rule)
+    context = observe_compression_context(rule, data, policy, decision_utc)
+    watch = observe_compression_watch(rule, data, policy, decision_utc)
+    early = observe_compression_early(rule, data, policy, decision_utc)
+    geometry = observe_compression_confirm(rule, data, policy, decision_utc)
+    risk = evaluate_compression_sim_risk(rule, data, policy, decision_utc, costs, supplied)
+    flags = (context is not None, watch is not None, early is not None, risk is not None)
+    return CompressionReceipt(rule, VERSION, P029_BLOB, anchors,
+                              _compression_digest(rule, data, policy, decision_utc, costs, supplied),
+                              decision_utc, context, watch, early, geometry, risk, flags)
