@@ -64,6 +64,7 @@ class PairedF2OwnerReviewReceipt:
     action: str = "NO_SIGNAL"
 
     def safe_summary(self) -> dict[str, Any]:
+        verify_paired_f2_owner_receipt(self)
         return {
             "schema":self.version,
             "paired_source_obligations":self.paired_rows,

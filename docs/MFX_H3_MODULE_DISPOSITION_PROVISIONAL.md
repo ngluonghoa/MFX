@@ -99,7 +99,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p177_real_source_b2s2_readiness | mfx_research | 233 | 67 | 135 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p178_b2s2_36_owner_review_queue | mfx_research | 244 | 61 | 101 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p182_f2_directional_mirror | mfx_research | 216 | 13 | 39 | 1 | KEEP | none |
-| mfx_research.p184_paired_f2_owner_review | mfx_research | 227 | 35 | 87 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.p184_paired_f2_owner_review | mfx_research | 228 | 35 | 87 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p187_b2s2_six_tf_signal_only_gate | mfx_research | 215 | 41 | 79 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p188_b2s2_numeric_owner_review_candidates | mfx_research | 267 | 18 | 84 | 2 | KEEP | none |
 | mfx_research.p189_b2s2_executable_ohlc_mirror | mfx_research | 261 | 23 | 75 | 1 | IMPROVE | HIGH_BRANCH_SCORE |

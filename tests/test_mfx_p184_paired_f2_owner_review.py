@@ -216,3 +216,15 @@ class P184PairedOwnerReviewTests(TestCase):
             })
             with self.assertRaisesRegex(ValueError, "P359_PAIRED_OWNER_"):
                 verify_paired_f2_owner_receipt(replace(receipt, p035_result=intake))
+
+    def test_p363_safe_summary_rebuilds_paired_owner_receipt(self):
+        receipt = compile_paired_f2_owner_proposals(formula_row())
+        self.assertEqual(receipt.safe_summary()["proposal_pairs_prepared"], 1)
+        for fake in (
+            replace(receipt, actionable_proposal_pairs=18),
+            replace(receipt, paired_rows=True),
+            replace(receipt, p035_result=replace(receipt.p035_result,
+                                               source_numeric_rules_approved=36)),
+        ):
+            with self.assertRaises(ValueError):
+                fake.safe_summary()
