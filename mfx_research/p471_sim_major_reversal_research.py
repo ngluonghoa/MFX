@@ -667,3 +667,48 @@ def verify_paired_major_research(receipt: object, data: MajorReversalBars, polic
     if not _same_typed_receipt(receipt,checked):
         raise ValueError("P483_E01_PAIR_MISMATCH")
     return checked
+
+
+@dataclass(frozen=True, slots=True)
+class MajorReplayWindow:
+    data: MajorReversalBars
+    decision: datetime
+    long: MajorCostInputs
+    short: MajorCostInputs
+
+
+def _major_replay_prefix(old: tuple[MarketBar, ...], new: tuple[MarketBar, ...],
+                          asof: datetime) -> bool:
+    if len(new)<len(old) or not _same_typed_receipt(old,new[:len(old)]):
+        raise ValueError("P484_HISTORY_REWRITE")
+    if any(b.key.bar_end_utc<=asof or _major_known_at(b)<=asof for b in new[len(old):]):
+        raise ValueError("P484_RETROACTIVE_ADMISSION")
+    return len(new)>len(old)
+
+
+def _major_replay_transition(old: MajorReplayWindow, new: MajorReplayWindow) -> None:
+    if new.decision<=old.decision:
+        raise ValueError("P484_DECISION_ORDER")
+    a,b=old.data,new.data
+    if not _same_typed_receipt((a.d1,a.h4,a.h1),(b.d1,b.h4,b.h1)):
+        raise ValueError("P484_PRIOR_CONTEXT_REWRITE")
+    streams=((a.m15,b.m15),(a.confirm_h4,b.confirm_h4),(a.confirm_d1,b.confirm_d1))
+    expanded=tuple(_major_replay_prefix(x,y,old.decision) for x,y in streams)
+    if not any(expanded):
+        raise ValueError("P484_REPLAY_MUST_EXPAND")
+
+
+def replay_major_research(windows: tuple[MajorReplayWindow, ...], policy: MajorReversalPolicy,
+                           levels: MajorLevelPolicy, watch: MajorWatchPolicy,
+                           execution: MajorExecutionPolicy) -> tuple[PairedMajorResearch, ...]:
+    if type(windows) is not tuple or not 1<=len(windows)<=128:
+        raise ValueError("P484_BOUNDED_REPLAY")
+    result=[]
+    for i,w in enumerate(windows):
+        if type(w) is not MajorReplayWindow:
+            raise TypeError("P484_TYPED_WINDOW")
+        validate_major_reversal_inputs(w.data,policy,w.decision)
+        if i:
+            _major_replay_transition(windows[i-1],w)
+        result.append(compute_paired_major_research(w.data,policy,w.decision,levels,watch,execution,w.long,w.short))
+    return tuple(result)
