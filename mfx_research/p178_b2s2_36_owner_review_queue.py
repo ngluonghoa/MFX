@@ -11,8 +11,9 @@ from dataclasses import dataclass, field
 from re import fullmatch
 
 from mfx_research.b2_s2_source_computation_crosswalk import (
-    SourceComputationCrosswalk, RESEARCH_CATEGORIES,
+    SourceComputationCrosswalk, RESEARCH_CATEGORIES, VERSION as CROSSWALK_VERSION,
 )
+from mfx_research.p034_sim_adversarial_review import P021_BLOB_SHA, DOSSIER_BLOB_SHA
 from mfx_research.p177_real_source_b2s2_readiness import PrivateB2S2Readiness
 from mfx_research.source_parameter_review import REQUIREMENTS, DOCUMENT_ID
 
@@ -173,6 +174,9 @@ def compile_source_owner_36_review_queue(
             or readiness.may_publish_buy_sell or readiness.may_trade
             or readiness.market_price_requests or readiness.drive_gets_added
             or readiness.drive_writes or readiness.broker_orders
+            or crosswalk.version != CROSSWALK_VERSION
+            or crosswalk.source_register_blob != P021_BLOB_SHA
+            or crosswalk.source_dossier_blob != DOSSIER_BLOB_SHA
             or crosswalk.source_locked_doc_id != DOCUMENT_ID
             or crosswalk.original_source_numeric_decisions_pending != 36
             or crosswalk.original_b2s2_numeric_approvals != 0

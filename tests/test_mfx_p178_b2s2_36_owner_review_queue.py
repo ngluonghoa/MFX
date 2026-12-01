@@ -275,3 +275,14 @@ class MfxP178SourceOwner36QueueTests(TestCase):
                     sha=digest,
                 )
         self.assertNotIn(digest, json.dumps(compile_queue().as_safe_summary()))
+
+    def test_p369_owner_queue_pins_original_crosswalk_source_anchors(self):
+        _, crosswalk, _ = evidence()
+        for forged in (
+            replace(crosswalk, version="unknown"),
+            replace(crosswalk, source_register_blob="f" * 40),
+            replace(crosswalk, source_dossier_blob="e" * 40),
+        ):
+            with self.assertRaisesRegex(ValueError, "FALSE_SOURCE_OR_LIVE"):
+                compile_queue(crosswalk=forged)
+        self.assertEqual(compile_queue().remaining_owner_decisions, 36)
