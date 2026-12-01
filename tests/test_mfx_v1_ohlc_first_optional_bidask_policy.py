@@ -231,3 +231,20 @@ class MfxOhlcFirstOptionalBidaskPolicyTests(TestCase):
                 classify_ohlc_first_mode(bad)
         self.assertTrue(classify_ohlc_first_mode(full()).sealed_six_frame_context_complete)
         self.assertFalse(classify_ohlc_first_mode(incomplete()).sealed_six_frame_context_complete)
+
+    def test_p355_direct_mode_receipt_cannot_carry_actionable_fields_or_aliases(self):
+        report = full()
+        for field in ("zone_label", "entry_price", "stop_loss", "take_profit",
+                      "net_risk_reward", "publisher_first_known_utc"):
+            with self.subTest(field=field), self.assertRaisesRegex(
+                    ValueError, "FORGED_RIGHTS"):
+                classify_ohlc_first_mode(replace(report, **{field: "UNVERIFIED_VALUE"}))
+        for changes in ({"schema_version": "UNKNOWN"},
+                        {"may_trade": 0},
+                        {"account_data_rights_verified": None},
+                        {"broker_orders": False},
+                        {"provider_requests": 0.0}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(
+                    ValueError, "FORGED_RIGHTS"):
+                classify_ohlc_first_mode(replace(report, **changes))
+        self.assertFalse(classify_ohlc_first_mode(report).publishable_buy_sell)

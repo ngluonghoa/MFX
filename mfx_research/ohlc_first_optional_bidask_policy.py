@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 from mfx_cache.td_m5_codec import PROVIDER, SYMBOL
 from mfx_research.signal_only_six_tf_response import (
-    D1_HOLD_PUBLIC_STATUS, SignalOnlyResearchResponse,
+    D1_HOLD_PUBLIC_STATUS, SignalOnlyResearchResponse, VERSION as SIGNAL_VERSION,
 )
 from mfx_research.six_tf_readonly_context import FRAMES
 
@@ -64,19 +64,25 @@ def classify_ohlc_first_mode(
     """
     if type(sealed_view) is not SignalOnlyResearchResponse:
         raise TypeError("MFX_OHLC_FIRST_TYPED_SIGNAL_ONLY_RECEIPT_REQUIRED")
-    if (sealed_view.instrument != SYMBOL
+    if (sealed_view.schema_version != SIGNAL_VERSION
+            or sealed_view.instrument != SYMBOL
             or sealed_view.source_provider != PROVIDER
             or sealed_view.quote_side != "MID"
             or sealed_view.action != "NO_SIGNAL"
             or sealed_view.stage != "UNVERIFIED"
-            or sealed_view.verified_original_numeric_rules
-            or sealed_view.account_data_rights_verified
-            or sealed_view.bidask_execution_costs_verified
-            or sealed_view.historical_oos_verified
-            or sealed_view.may_publish_buy_sell or sealed_view.may_trade
-            or sealed_view.provider_requests != 0
-            or sealed_view.drive_cache_writes != 0
-            or sealed_view.broker_orders != 0):
+            or any(value is not None for value in (
+                sealed_view.zone_label, sealed_view.entry_price, sealed_view.stop_loss,
+                sealed_view.take_profit, sealed_view.net_risk_reward,
+                sealed_view.publisher_first_known_utc,
+            ))
+            or sealed_view.verified_original_numeric_rules is not False
+            or sealed_view.account_data_rights_verified is not False
+            or sealed_view.bidask_execution_costs_verified is not False
+            or sealed_view.historical_oos_verified is not False
+            or sealed_view.may_publish_buy_sell is not False or sealed_view.may_trade is not False
+            or type(sealed_view.provider_requests) is not int or sealed_view.provider_requests != 0
+            or type(sealed_view.drive_cache_writes) is not int or sealed_view.drive_cache_writes != 0
+            or type(sealed_view.broker_orders) is not int or sealed_view.broker_orders != 0):
         raise ValueError("MFX_OHLC_FIRST_FORGED_RIGHTS_OR_QUOTE_SIDE")
     present = sealed_view.frames_present
     missing = sealed_view.frames_missing_or_stale
