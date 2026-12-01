@@ -10,7 +10,7 @@ from forex_trading.market_data import (
 )
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
-from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -91,4 +91,16 @@ class CountertrendWatchTests(unittest.TestCase):
                          replace(data,m15=data.m15[:1]),p,decision,levels))
         breach=replace(data.m15[0],low=D("1.150"))
         self.assertIsNone(observe_countertrend_reaction("B7",replace(data,m15=(breach,)+data.m15[1:]),
+                          p,decision,levels))
+
+    def test_p489_reclaim_is_later_closed_causal_and_not_entry(self):
+        data,p,decision=fixture()
+        levels=CountertrendLevelPolicy("SIM:LEVEL",D("0.5"),D("0.5"))
+        result=observe_countertrend_reclaim("B7",data,p,decision,levels)
+        self.assertEqual((result.index,result.close),(1,D("1.184")))
+        self.assertTrue(result.watch_only)
+        self.assertIsNone(observe_countertrend_reclaim("B7",replace(data,m15=data.m15[:1]),
+                          p,decision,levels))
+        broken=replace(data.m15[1],low=D("1.160"))
+        self.assertIsNone(observe_countertrend_reclaim("B7",replace(data,m15=(data.m15[0],broken)),
                           p,decision,levels))
