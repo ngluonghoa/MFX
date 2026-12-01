@@ -110,7 +110,7 @@ class RemainingEntryGapReport:
     release_ready: bool = False
 
 
-def review_14_unapproved_entries(audit: object) -> RemainingEntryGapReport:
+def _compile_remaining_entry_gap_report(audit: object) -> RemainingEntryGapReport:
     """Check exact original-versus-extension provenance, never endorse formulas."""
     root = _mapping(audit, "root")
     if root.get("schema") != "MFX_A04_P29_ELEVEN_PAIR_SYMMETRY_AUDIT_V1":
@@ -250,7 +250,7 @@ def review_14_unapproved_entries(audit: object) -> RemainingEntryGapReport:
     return RemainingEntryGapReport(version=VERSION, rules=tuple(gaps))
 
 
-def read_remaining_entry_gap_report(path: Path = P029_FILE) -> RemainingEntryGapReport:
+def _read_pinned_audit(path: Path) -> Any:
     if not isinstance(path, Path):
         raise TypeError("P043_TYPED_SOURCE_AUDIT_PATH_REQUIRED")
     raw = path.read_bytes()
@@ -258,5 +258,28 @@ def read_remaining_entry_gap_report(path: Path = P029_FILE) -> RemainingEntryGap
         raise ValueError("P043_BOUNDED_AUDIT_BYTES_REQUIRED")
     if _git_blob_sha(raw) != P029_BLOB:
         raise ValueError("P043_PINNED_P029_AUDIT_BLOB_DRIFT")
-    parsed: Any = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys)
-    return review_14_unapproved_entries(parsed)
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys)
+
+
+def _same_json(actual: object, expected: Any) -> bool:
+    if type(actual) is not type(expected):
+        return False
+    if type(expected) is dict:
+        return (all(type(k) is str for k in actual) and set(actual) == set(expected)
+                and all(_same_json(actual[k], expected[k]) for k in expected))
+    if type(expected) is list:
+        return len(actual) == len(expected) and all(
+            _same_json(a, b) for a, b in zip(actual, expected))
+    return actual == expected
+
+
+def review_14_unapproved_entries(audit: object) -> RemainingEntryGapReport:
+    """Reject valid-shaped but altered original qualitative source text."""
+    report = _compile_remaining_entry_gap_report(audit)
+    if not _same_json(audit, _read_pinned_audit(P029_FILE)):
+        raise ValueError("P379_EXACT_PINNED_QUALITATIVE_SOURCE_REQUIRED")
+    return report
+
+
+def read_remaining_entry_gap_report(path: Path = P029_FILE) -> RemainingEntryGapReport:
+    return _compile_remaining_entry_gap_report(_read_pinned_audit(path))

@@ -164,5 +164,18 @@ class P043RemainingEntryGapTests(unittest.TestCase):
             review_14_unapproved_entries(s)
 
 
+    def test_p379_direct_review_requires_exact_qualitative_snapshot(self):
+        for field in ("reviewed_delta","blocking_review_topic"):
+            s=deepcopy(source())
+            s["entry_pairs"][2][field]+=" altered interpretation"
+            with self.assertRaisesRegex(ValueError,"EXACT_PINNED_QUALITATIVE"):
+                review_14_unapproved_entries(s)
+        s=deepcopy(source())
+        s["entry_pairs"][2]["buy"]["phases"]["R0"]["text"]+=" altered source text"
+        with self.assertRaisesRegex(ValueError,"EXACT_PINNED_QUALITATIVE"):
+            review_14_unapproved_entries(s)
+        self.assertEqual(review_14_unapproved_entries(source()),read_remaining_entry_gap_report())
+
+
 if __name__ == "__main__":
     unittest.main()
