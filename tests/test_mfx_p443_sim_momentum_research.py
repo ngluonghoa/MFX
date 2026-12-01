@@ -113,3 +113,23 @@ class MomentumResearchTests(unittest.TestCase):
         broken=replace(data.m15[0],low=D("1.100"))
         self.assertIsNone(observe_momentum_watch(
             "B8",replace(data,m15=(broken,)+data.m15[1:]),p,decision))
+
+    def test_p447_first_actual_closed_cross_requires_causal_watch_and_directional_body(self):
+        from mfx_research.p443_sim_momentum_research import MomentumQualityPolicy, observe_momentum_early
+        data,p,decision=fixture()
+        q=MomentumQualityPolicy("SIM:BODY",D("0.6"))
+        early=observe_momentum_early("B8",data,p,decision,q)
+        self.assertEqual((early.index,early.close,early.known_at),
+                         (1,D("1.133"),T+timedelta(minutes=30)))
+        self.assertEqual(early.body_fraction,D("0.005")/D("0.007"))
+        self.assertIsNone(observe_momentum_early("B8",data,p,decision,
+                          replace(q,min_body_fraction=D("0.9"))))
+        weak=replace(data.m15[1],open=D("1.132"))
+        self.assertIsNone(observe_momentum_early("B8",replace(data,m15=(data.m15[0],weak)+data.m15[2:]),
+                          p,decision,q))
+        late=replace(data.m15[0],observation=replace(data.m15[0].observation,
+                     retrieved_at_utc=T+timedelta(minutes=16)))
+        self.assertIsNone(observe_momentum_early("B8",replace(data,m15=(late,)+data.m15[1:]),
+                          p,decision,q))
+        with self.assertRaises(ValueError):
+            MomentumQualityPolicy("SIM:BODY",D("1.1"))

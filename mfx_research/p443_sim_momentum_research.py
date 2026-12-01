@@ -264,3 +264,58 @@ def observe_momentum_watch(rule: str, data: MomentumBars, policy: MomentumPolicy
         if _approaches_momentum_pivot(rule, bar, level, tolerance):
             return MomentumWatch(index, level, opposite, tolerance, _known_at(bar))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumQualityPolicy:
+    version: str
+    min_body_fraction: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version, "momentum_quality")
+        if (type(self.min_body_fraction) is not Decimal
+                or not self.min_body_fraction.is_finite()
+                or not 0 < self.min_body_fraction <= 1):
+            raise ValueError("P447_EXPLICIT_BODY_FRACTION")
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumEarly:
+    watch: MomentumWatch
+    index: int
+    close: Decimal
+    body_fraction: Decimal
+    known_at: datetime
+
+
+def _momentum_beyond(rule: str, value: Decimal, level: Decimal) -> bool:
+    return value > level if rule == "B8" else value < level
+
+
+def _momentum_body(rule: str, bar: MarketBar) -> Decimal:
+    span = bar.high-bar.low
+    if span <= 0:
+        return Decimal(0)
+    body = bar.close-bar.open if rule == "B8" else bar.open-bar.close
+    return body/span
+
+
+def observe_momentum_early(rule: str, data: MomentumBars, policy: MomentumPolicy,
+                            decision_utc: datetime, quality: MomentumQualityPolicy) -> MomentumEarly | None:
+    if type(quality) is not MomentumQualityPolicy:
+        raise TypeError("P447_TYPED_QUALITY_POLICY")
+    watch = observe_momentum_watch(rule, data, policy, decision_utc)
+    if watch is None:
+        return None
+    for index in range(watch.index+1, len(data.m15)):
+        bar = data.m15[index]
+        if not _momentum_base_intact(rule, bar, watch.opposite):
+            return None
+        if _momentum_beyond(rule, bar.close, watch.level):
+            fraction = _momentum_body(rule, bar)
+            if watch.known_at > bar.key.bar_start_utc or fraction < quality.min_body_fraction:
+                return None
+            if _momentum_beyond(rule, data.m15[index-1].close, watch.level):
+                return None
+            return MomentumEarly(watch, index, bar.close, fraction, _known_at(bar))
+    return None
