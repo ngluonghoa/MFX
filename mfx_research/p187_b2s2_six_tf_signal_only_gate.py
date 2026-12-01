@@ -14,6 +14,7 @@ from typing import Any
 from mfx_research.p182_f2_directional_mirror import PAIR
 from mfx_research.p184_paired_f2_owner_review import (
     PairedF2OwnerReviewReceipt, compile_paired_f2_owner_proposals,
+    verify_paired_f2_owner_receipt,
 )
 from mfx_research.signal_only_six_tf_response import (
     SignalOnlyResearchResponse, build_signal_only_research_response,
@@ -107,6 +108,7 @@ def compose_b2s2_signal_only_gate(
     if (type(sealed) is not SealedArchiveSixTFReceipt
             or type(owner_proposal) is not PairedF2OwnerReviewReceipt):
         raise TypeError("P187_EXACT_TYPED_SOURCE_AND_OWNER_PROPOSAL_REQUIRED")
+    owner_proposal = verify_paired_f2_owner_receipt(owner_proposal)
     # P0.195: this public F2 seam must not silently reassemble the retired
     # 11-Nov source context when the owner chose 18-Nov D1 only. The original
     # V1 manifest is custody evidence, NEVER signal D1 price history.

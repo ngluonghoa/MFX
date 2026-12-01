@@ -235,3 +235,21 @@ class P187B2S2SealedSixTfToSignalOnlyTests(TestCase):
                           r.net_risk_reward),(None,None,None,None))
         self.assertIn("ORIGINAL_36_NUMERIC_SOURCE_DECISIONS_UNAPPROVED",
                       r.blockers)
+
+    def test_p360_public_gate_rebuilds_owner_receipt_before_publishing_digest(self):
+        good = compile_paired_f2_owner_proposals(proposed_pair())
+        r = compose_b2s2_signal_only_gate(constructed_sealed(), owner_proposal=good)
+        self.assertEqual(r.owner_proposal_bundle_fingerprint_sha256,
+                         good.p035_result.bundle_sha256)
+        self.assertEqual(r.action, "NO_SIGNAL")
+        for bad in (
+            replace(good, expanded_p035_digest="f"*64),
+            replace(good, p035_result=replace(good.p035_result,
+                                            release_ready=True)),
+            replace(good, p035_result=replace(good.p035_result,
+                                            bundle_sha256="f"*64)),
+            replace(good, p035_result=object()),
+        ):
+            with self.assertRaises((ValueError, TypeError)):
+                compose_b2s2_signal_only_gate(constructed_sealed(),
+                                             owner_proposal=bad)
