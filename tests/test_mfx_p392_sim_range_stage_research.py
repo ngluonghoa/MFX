@@ -176,3 +176,19 @@ class StageRangeResearchTests(unittest.TestCase):
             self.assertEqual(receipt, compute_range_stage_receipt(rule, data, p, decision))
             self.assertNotEqual(receipt.input_sha256, compute_range_stage_receipt(rule, data, p,
                                 decision+timedelta(seconds=1)).input_sha256)
+
+
+    def test_p399_rebuild_rejects_aliases_and_redacts_prices_and_provenance(self):
+        from mfx_research.p392_sim_range_stage_research import (
+            compute_range_stage_receipt, summarize_range_stage_research, verify_range_stage_receipt,
+        )
+        data, p, decision = fixture()
+        receipt = compute_range_stage_receipt("B3", data, p, decision)
+        summary = summarize_range_stage_research(receipt, "B3", data, p, decision)
+        self.assertEqual(summary, {"rule":"B3","observed_phase_count":4,"research_only":True,
+                                  "source_numeric_approved":False,"release_ready":False,"action":"NO_SIGNAL"})
+        for forged in (replace(receipt, phase_flags=(1,True,True,True)),
+                       replace(receipt, source_numeric_approved=True),
+                       replace(receipt, input_sha256="0"*64)):
+            with self.assertRaisesRegex(ValueError, "REBUILD_MISMATCH"):
+                verify_range_stage_receipt(forged, "B3", data, p, decision)

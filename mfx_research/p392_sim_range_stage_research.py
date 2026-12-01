@@ -20,6 +20,8 @@ from mfx_research.p044_sim_range_rejection import (
 
 from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
 
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
+
 VERSION = "MFX_P392_SIM_B3S4_SEQUENTIAL_RANGE_RESEARCH_V1"
 
 
@@ -239,3 +241,21 @@ def compute_range_stage_receipt(rule: str, data: RangeStageBars, policy: RangeSt
     return RangeStageReceipt(rule, VERSION, P029_BLOB, _source_phase_anchors(rule),
                              _stage_digest(rule, data, policy, decision_utc),
                              decision_utc, ctx, flags, known)
+
+
+def verify_range_stage_receipt(receipt: object, rule: str, data: RangeStageBars,
+                               policy: RangeStagePolicy, decision_utc: datetime) -> RangeStageReceipt:
+    if type(receipt) is not RangeStageReceipt:
+        raise TypeError("P399_EXACT_STAGE_RECEIPT_REQUIRED")
+    expected = compute_range_stage_receipt(rule, data, policy, decision_utc)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P399_STAGE_RECEIPT_REBUILD_MISMATCH")
+    return expected
+
+
+def summarize_range_stage_research(receipt: object, rule: str, data: RangeStageBars,
+                                    policy: RangeStagePolicy, decision_utc: datetime) -> dict[str, object]:
+    verified = verify_range_stage_receipt(receipt, rule, data, policy, decision_utc)
+    return {"rule": verified.rule, "observed_phase_count": sum(verified.phase_flags),
+            "research_only": True, "source_numeric_approved": False,
+            "release_ready": False, "action": "NO_SIGNAL"}
