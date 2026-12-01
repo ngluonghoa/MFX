@@ -9,7 +9,9 @@ from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
-from mfx_research.p044_sim_range_rejection import _id
+from mfx_research.p044_sim_range_rejection import _id, _multiple
+from mfx_research.confirmed_swings import SyntheticPivotParameters
+from mfx_research.p471_sim_major_reversal_research import MajorTrend, _major_trend
 
 VERSION = "MFX_P495_SIM_POSITION_PROTECTION_V1"
 
@@ -103,3 +105,25 @@ def validate_sim_protection_context(data: SimProtectionBars, decision: datetime)
                          (data.m15,Timeframe.M15,decision)):
         _validate_closed_synthetic(rows,tf,asof,"SIM:EURUSD",provider,"SIM:UTC-CLOSED")
     return cutoff
+
+
+@dataclass(frozen=True, slots=True)
+class SimProtectionRegime:
+    label: str
+    cutoff: datetime
+    h4: MajorTrend
+    h1: MajorTrend
+
+
+def observe_sim_protection_regime(label: str, data: SimProtectionBars,
+                                   pivot: SyntheticPivotParameters,
+                                   decision: datetime) -> SimProtectionRegime | None:
+    role=observe_sim_protection_role(label,None,decision)
+    cutoff=validate_sim_protection_context(data,decision)
+    if type(pivot) is not SyntheticPivotParameters:
+        raise TypeError("P497_TYPED_PIVOT")
+    h4,h1=(_major_trend(rows,pivot,cutoff) for rows in (data.h4,data.h1))
+    wanted="UP" if role.protects=="LONG" else "DOWN"
+    if h4.direction!=wanted or h1.direction!=wanted:
+        return None
+    return SimProtectionRegime(label,cutoff,h4,h1)

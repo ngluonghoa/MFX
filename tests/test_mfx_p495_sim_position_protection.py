@@ -3,9 +3,10 @@ from dataclasses import replace
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal
 import unittest
+from mfx_research.confirmed_swings import SyntheticPivotParameters
 from forex_trading.market_data import (BarCoverage,BarLifecycle,BarSide,MarketBar,MarketBarKey,Observation,SourceQuality,Timeframe)
 
-from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context
+from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -72,3 +73,14 @@ class SimPositionProtectionTests(unittest.TestCase):
             validate_sim_protection_context(replace(data,h4=data.h4[:-1]+(late,)),decision)
         with self.assertRaises(ValueError):
             validate_sim_protection_context(replace(data,m15=list(data.m15)),decision)
+
+    def test_p497_requires_dual_preknown_trends_and_never_uses_m15_to_reclassify(self):
+        data,decision=fixture()
+        pivot=SyntheticPivotParameters("SIM:PIVOT",1,1)
+        a=observe_sim_protection_regime("S3",data,pivot,decision)
+        self.assertEqual((a.h4.direction,a.h1.direction),("UP","UP"))
+        self.assertTrue(all(p.known_at<=T for p in a.h4.pivots+a.h1.pivots))
+        self.assertIsNone(observe_sim_protection_regime("FX-B10",data,pivot,decision))
+        self.assertEqual(a,observe_sim_protection_regime("S3",replace(data,m15=data.m15[:1]),pivot,decision))
+        flat=tuple(replace(b,high=D("1.200"),low=D("1.100")) for b in data.h1)
+        self.assertIsNone(observe_sim_protection_regime("S3",replace(data,h1=flat),pivot,decision))
