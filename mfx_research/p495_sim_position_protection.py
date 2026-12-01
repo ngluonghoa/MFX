@@ -175,3 +175,34 @@ def observe_sim_protection_level(label: str, data: SimProtectionBars,
     if abs(target-level)>levels.near_tr*tr:
         return None
     return SimProtectionLevel(regime,role,level,target,tr)
+
+
+@dataclass(frozen=True, slots=True)
+class SimProtectionApproach:
+    level: SimProtectionLevel
+    index: int
+    extreme: Decimal
+    micro_level: Decimal
+    wick_fraction: Decimal
+    known_at: datetime
+
+
+def observe_sim_protection_approach(label: str, data: SimProtectionBars,
+                                     pivot: SyntheticPivotParameters, decision: datetime,
+                                     levels: SimProtectionLevelPolicy,
+                                     position: SimOpenProtectionPosition | None) -> SimProtectionApproach | None:
+    c=observe_sim_protection_level(label,data,pivot,decision,levels,position)
+    if c is None:
+        return None
+    near=c.mean_tr*levels.near_tr
+    for i,b in enumerate(data.m15):
+        extreme,micro=(b.high,b.low) if c.role.protects=="LONG" else (b.low,b.high)
+        if abs(extreme-c.research_target)>near:
+            continue
+        width=b.high-b.low
+        if width<=0:
+            continue
+        wick=b.high-b.close if c.role.protects=="LONG" else b.close-b.low
+        return SimProtectionApproach(c,i,extreme,micro,wick/width,
+                                      max(b.first_known_utc,b.observation.retrieved_at_utc))
+    return None
