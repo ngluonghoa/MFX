@@ -7,12 +7,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p044_sim_range_rejection import _id
+
+from mfx_research.shared_pivot_selection import strict_pivot_indices
 
 VERSION = "MFX_P403_SIM_FIRST_HL_LH_AFTER_REVERSAL_V1"
 
@@ -61,3 +64,33 @@ def _validate_windows(data: FirstPivotBars, policy: FirstPivotPolicy,
             or not timedelta(0) <= cutoff - data.four_hour[-1].key.bar_end_utc < timedelta(hours=4)):
         raise ValueError("P403_PREKNOWN_CURRENT_STRUCTURAL_CONTEXT")
     return cutoff
+
+
+@dataclass(frozen=True, slots=True)
+class PivotWitness:
+    kind: str
+    index: int
+    price: Decimal
+    candidate_end: datetime
+    known_at: datetime
+
+
+def _prefix_pivots(bars: tuple[MarketBar, ...],
+                   policy: SyntheticPivotParameters) -> tuple[PivotWitness, ...]:
+    prices = tuple((bar.high, bar.low) for bar in bars)
+    result = []
+    for i, kind in strict_pivot_indices(prices, policy.left_bars, policy.right_bars):
+        candidate = bars[i]
+        local = bars[i-policy.left_bars:i+policy.right_bars+1]
+        known = max(max(b.first_known_utc, b.observation.retrieved_at_utc) for b in local)
+        result.append(PivotWitness(kind, i, candidate.high if kind == "HIGH" else candidate.low,
+                                   candidate.key.bar_end_utc, known))
+    return tuple(result)
+
+
+def preknown_structure_pivots(data: FirstPivotBars, policy: FirstPivotPolicy,
+                              decision_utc: datetime) -> tuple[tuple[PivotWitness, ...], ...]:
+    _validate_windows(data, policy, decision_utc)
+    return tuple(tuple(p for p in _prefix_pivots(bars[:-1], policy.structural)
+                       if p.known_at <= bars[-1].key.bar_start_utc)
+                 for bars in (data.four_hour, data.hourly))
