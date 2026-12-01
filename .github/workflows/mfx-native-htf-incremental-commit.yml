@@ -24,8 +24,15 @@ jobs:
   incremental-native-htf:
     if: ${{ vars.MFX_REAL_CACHE_ENABLED == 'true' && vars.MFX_V2_BATCH_CACHE_ACCEPTED == 'true' && vars.MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED == 'true' && vars.MFX_NATIVE_INCREMENTAL_WRITER_ACCEPTED == 'true' }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    # P331: the 30 Nov cancellation occurred near the old 12-minute
+    # ceiling. Keep the same hourly cadence and shared lock. Reserve two
+    # minutes before the 25-minute job ceiling; native commits also require
+    # time for both remaining full audits before starting a chunk write.
+    timeout-minutes: 25
     steps:
+      - name: Establish conservative monotonic native write deadline
+        run: |
+          python3 -c 'import time; print("MFX_P331_NATIVE_JOB_DEADLINE_NS=" + str(time.monotonic_ns() + 23 * 60 * 1000000000))' >> "$GITHUB_ENV"
       - name: Checkout protected MFX source
         uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - name: Setup Python 3.12
@@ -41,6 +48,7 @@ jobs:
           MFX_V2_BATCH_CACHE_ACCEPTED: "true"
           MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED: "true"
           MFX_NATIVE_INCREMENTAL_WRITER_ACCEPTED: "true"
+          MFX_P331_NATIVE_BUDGET_REQUIRED: "true"
           # Owner 18 Nov 2026: NEW sealed D1 cache begins with the FIRST
           # closed 18 Nov Australia/Sydney candle, never any earlier D1.
           # Legacy V1 and P171 11-Nov epoch remain immutable evidence.

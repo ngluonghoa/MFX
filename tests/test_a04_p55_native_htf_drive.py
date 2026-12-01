@@ -668,6 +668,55 @@ class P055NativeHTFDriveTests(unittest.TestCase):
                 self.store().put_if_absent("chunk", name, {"may_trade": False, "orders": 0})
         self.assertEqual(self.fake.writes, 1)
 
+    def test_p331_budget_refuses_first_mutation(self) -> None:
+        for deadline in (None, "bad", "700000000000", "2000000000000"):
+            env = {"MFX_P331_NATIVE_BUDGET_REQUIRED": "true"}
+            if deadline is not None:
+                env["MFX_P331_NATIVE_JOB_DEADLINE_NS"] = deadline
+            with self.subTest(deadline=deadline), patch.dict(
+                    os.environ, env, clear=True), patch(
+                    "tools.mfx_native_htf_drive_seal.monotonic_ns",
+                    side_effect=[100_000_000_000, 101_000_000_000]):
+                with self.assertRaisesRegex(ValueError, "P331_NATIVE_WRITE_"):
+                    commit_native_batch(self.store(), native())
+                self.assertEqual(self.fake.writes, 0)
+
+    def test_p331_measured_audit_reserve_can_exceed_floor(self) -> None:
+        env = {"MFX_P331_NATIVE_BUDGET_REQUIRED": "true",
+               "MFX_P331_NATIVE_JOB_DEADLINE_NS": "1100000000000"}
+        with patch.dict(os.environ, env, clear=True), patch(
+                "tools.mfx_native_htf_drive_seal.monotonic_ns",
+                side_effect=[100_000_000_000, 400_000_000_000]):
+            with self.assertRaisesRegex(ValueError,
+                                        "P331_NATIVE_WRITE_BUDGET_INSUFFICIENT_NO_WRITE"):
+                commit_native_batch(self.store(), native())
+        self.assertEqual(self.fake.writes, 0)
+
+    def test_p331_adequate_budget_preserves_full_commit(self) -> None:
+        env = {"MFX_P331_NATIVE_BUDGET_REQUIRED": "true",
+               "MFX_P331_NATIVE_JOB_DEADLINE_NS": "1000000000000"}
+        with patch.dict(os.environ, env, clear=True), patch(
+                "tools.mfx_native_htf_drive_seal.monotonic_ns",
+                side_effect=[100_000_000_000, 101_000_000_000]):
+            receipt = commit_native_batch(self.store(), native())
+        self.assertEqual(receipt.status, "NATIVE_BATCH_COMMITTED")
+        self.assertEqual(self.fake.writes, 2)
+        state = audit_native_archive(self.store(), symbol="EUR/USD", interval="4h")
+        self.assertEqual((state.manifest_count, state.chunk_count), (1, 1))
+
+    def test_p331_incremental_workflow_retains_schedule_and_budget(self) -> None:
+        y = Path(".github/workflows/mfx-native-htf-incremental-commit.yml").read_text(
+            encoding="utf-8")
+        self.assertIn('cron: "25 * * * *"', y)
+        self.assertIn("cancel-in-progress: false", y)
+        self.assertIn("queue: max", y)
+        self.assertIn("timeout-minutes: 25", y)
+        self.assertIn('MFX_P331_NATIVE_BUDGET_REQUIRED: "true"', y)
+        self.assertIn("MFX_P331_NATIVE_JOB_DEADLINE_NS=", y)
+        self.assertIn("time.monotonic_ns()", y)
+        self.assertLess(y.index("MFX_P331_NATIVE_JOB_DEADLINE_NS="),
+                        y.index("Checkout protected MFX source"))
+
 
 if __name__=="__main__":
     unittest.main()
