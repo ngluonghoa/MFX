@@ -75,3 +75,34 @@ def validate_range_stage_inputs(data: RangeStageBars, policy: RangeStagePolicy,
             or not timedelta(0) <= cutoff - data.four_hour[-1].key.bar_end_utc < timedelta(hours=4)):
         raise ValueError("P392_H1_H4_CONTEXT_NOT_CURRENT_AT_TRIGGER")
     return cutoff
+
+
+@dataclass(frozen=True, slots=True)
+class RangeBounds:
+    low: Decimal
+    high: Decimal
+    mean_tr: Decimal
+    lower_touches: int
+    upper_touches: int
+
+
+def _predeclared_bounds(bars: tuple[MarketBar, ...], tolerance: Decimal) -> RangeBounds:
+    past = bars[1:]
+    mean = sum((max(b.high - b.low, abs(b.high - a.close),
+                    abs(b.low - a.close)) for a, b in zip(bars, past)),
+               Decimal(0)) / Decimal(len(past))
+    low = min(b.low for b in past)
+    high = max(b.high for b in past)
+    if not mean.is_finite() or mean <= 0 or high <= low:
+        raise ValueError("P393_DEGENERATE_PREDECLARED_RANGE")
+    margin = mean * tolerance
+    return RangeBounds(low, high, mean,
+                       sum(abs(b.low - low) <= margin for b in past),
+                       sum(abs(b.high - high) <= margin for b in past))
+
+
+def compute_range_bounds(data: RangeStageBars, policy: RangeStagePolicy,
+                         decision_utc: datetime) -> tuple[RangeBounds, RangeBounds]:
+    validate_range_stage_inputs(data, policy, decision_utc)
+    return (_predeclared_bounds(data.four_hour, policy.h4_touch_tr_multiple),
+            _predeclared_bounds(data.hourly, policy.h1.touch_tolerance_true_range_multiple))

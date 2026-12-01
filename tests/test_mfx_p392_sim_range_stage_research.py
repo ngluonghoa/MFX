@@ -82,3 +82,20 @@ class StageRangeResearchTests(unittest.TestCase):
                        dict(watch_tr_multiple=D("NaN")), dict(h1=object())):
             with self.assertRaises((TypeError, ValueError)):
                 replace(p, **change)
+
+
+    def test_p393_independent_bounds_exclude_trigger_and_prior_close_seed(self):
+        from mfx_research.p392_sim_range_stage_research import compute_range_bounds
+        data, p, decision = fixture()
+        h4, h1 = compute_range_bounds(data, p, decision)
+        self.assertEqual((h4.low, h4.high, h4.mean_tr, h4.lower_touches, h4.upper_touches),
+                         (D("1.100"), D("1.110"), D(".010"), 3, 3))
+        self.assertEqual((h1.low, h1.high, h1.mean_tr, h1.lower_touches, h1.upper_touches),
+                         (D("1.100"), D("1.110"), D(".010"), 4, 4))
+        seed = replace(data.hourly[0], high=D("1.200"), low=D("1.000"))
+        changed = replace(data, hourly=(seed,)+data.hourly[1:])
+        self.assertEqual(compute_range_bounds(changed, p, decision), (h4, h1))
+        flat = tuple(replace(b, open=D("1.1"), close=D("1.1"), high=D("1.1"), low=D("1.1"))
+                     for b in data.four_hour)
+        with self.assertRaisesRegex(ValueError, "DEGENERATE"):
+            compute_range_bounds(replace(data, four_hour=flat), p, decision)
