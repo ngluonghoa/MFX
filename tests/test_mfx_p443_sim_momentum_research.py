@@ -197,3 +197,23 @@ class MomentumResearchTests(unittest.TestCase):
             evaluate_momentum_risk("B8",data,p,decision,q,e,replace(supplied,
                                   exits=replace(supplied.exits,exit_side=PriceSide.ASK)))
         self.assertFalse(v.economics.may_trade)
+
+    def test_p452_source_anchored_momentum_receipt_binds_costs_without_signal_authority(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p443_sim_momentum_research import (
+            MomentumQualityPolicy, MomentumExecutionPolicy, MomentumCostInputs, compute_momentum_receipt,
+        )
+        data,p,decision=fixture()
+        q=MomentumQualityPolicy("SIM:BODY",D("0.6"))
+        e=MomentumExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.5"),D("0.2"),D("0.01"),D("1"))
+        quote=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.138"),D("1.1382"),QuoteQuality.VERIFIED)
+        supplied=MomentumCostInputs(quote,SimExitLevels("SIM:EXIT",D("1.110"),D("1.210"),PriceSide.BID),
+                         SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
+        a=compute_momentum_receipt("B8",data,p,decision,q,e,supplied)
+        self.assertEqual(len(a.phase_anchors),4)
+        self.assertEqual(a.phase_flags,(True,True,True,True))
+        blocked=compute_momentum_receipt("B8",data,p,decision,q,replace(e,min_net_r=D("3")),supplied)
+        self.assertEqual(blocked.phase_flags,(True,True,True,False))
+        self.assertNotEqual(a.input_sha256,blocked.input_sha256)
+        self.assertEqual((a.action,a.source_numeric_approved,a.release_ready),("NO_SIGNAL",False,False))
