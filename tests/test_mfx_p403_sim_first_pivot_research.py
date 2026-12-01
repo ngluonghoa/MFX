@@ -210,3 +210,23 @@ class FirstPivotResearchTests(unittest.TestCase):
                        replace(receipt,release_ready=True)):
             with self.assertRaisesRegex(ValueError,"MISMATCH"):
                 verify_paired_first_pivot_research(forged,data,p,decision)
+
+    def test_p415_replay_expands_without_rewriting_known_first_pullback_history(self):
+        from mfx_research.p403_sim_first_pivot_research import (
+            FirstPivotReplayWindow, replay_first_pivot_research,
+        )
+        data,p,_=fixture()
+        decision=T+timedelta(minutes=60)
+        new_bar=bar(Timeframe.M15,T+timedelta(minutes=75),"1.135","1.120","1.130")
+        expanded=replace(data,pullback_m15=data.pullback_m15+(new_bar,))
+        old=FirstPivotReplayWindow(data,decision)
+        new=FirstPivotReplayWindow(expanded,T+timedelta(minutes=76))
+        first,second=replay_first_pivot_research((old,new),p)
+        self.assertEqual(first.long.phase_flags,second.long.phase_flags)
+        self.assertEqual(first.long.confirm_known_at,second.long.confirm_known_at)
+        changed=replace(data.pullback_m15[0],high=D("1.125"))
+        rewritten=replace(expanded,pullback_m15=(changed,)+expanded.pullback_m15[1:])
+        with self.assertRaisesRegex(ValueError,"HISTORY_REWRITE"):
+            replay_first_pivot_research((old,replace(new,data=rewritten)),p)
+        with self.assertRaisesRegex(ValueError,"ALREADY_OPEN"):
+            replay_first_pivot_research((replace(old,decision_utc=decision+timedelta(seconds=1)),new),p)

@@ -338,3 +338,40 @@ def verify_paired_first_pivot_research(receipt: object, data: FirstPivotBars,
     if not _same_typed_receipt(receipt, fresh):
         raise ValueError("P414_PAIRED_FIRST_PIVOT_MISMATCH")
     return fresh
+
+@dataclass(frozen=True, slots=True)
+class FirstPivotReplayWindow:
+    data: FirstPivotBars
+    decision_utc: datetime
+
+
+def _verify_expanding_pullback(previous: FirstPivotReplayWindow,
+                               current: FirstPivotReplayWindow) -> None:
+    old, new = previous.data, current.data
+    count = len(old.pullback_m15)
+    if (current.decision_utc <= previous.decision_utc
+            or len(new.pullback_m15) <= count):
+        raise ValueError("P415_STRICTLY_EXPANDING_REPLAY_REQUIRED")
+    if (not _same_typed_receipt(old.four_hour, new.four_hour)
+            or not _same_typed_receipt(old.hourly, new.hourly)
+            or not _same_typed_receipt(old.pullback_m15, new.pullback_m15[:count])):
+        raise ValueError("P415_REPLAY_HISTORY_REWRITE")
+    if new.pullback_m15[count].key.bar_start_utc < previous.decision_utc:
+        raise ValueError("P415_REPLAY_NEW_BAR_ALREADY_OPEN")
+
+
+def replay_first_pivot_research(windows: tuple[FirstPivotReplayWindow, ...],
+                                 policy: FirstPivotPolicy) -> tuple[PairedFirstPivotResearch, ...]:
+    if type(windows) is not tuple or not 1 <= len(windows) <= 128:
+        raise ValueError("P415_BOUNDED_REPLAY_WINDOWS_REQUIRED")
+    results = []
+    previous = None
+    for window in windows:
+        if type(window) is not FirstPivotReplayWindow:
+            raise TypeError("P415_TYPED_REPLAY_WINDOW_REQUIRED")
+        _validate_windows(window.data, policy, window.decision_utc)
+        if previous is not None:
+            _verify_expanding_pullback(previous, window)
+        results.append(compute_paired_first_pivot_research(window.data, policy, window.decision_utc))
+        previous = window
+    return tuple(results)
