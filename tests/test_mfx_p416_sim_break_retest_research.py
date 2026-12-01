@@ -225,3 +225,17 @@ class BreakRetestTests(unittest.TestCase):
             reflected,p,decision,replace(risk,short_risk_allowed=False))
         self.assertEqual(blocked.short.phase_flags,(True,True,True,False))
         self.assertEqual((a.action,b.action,blocked.action),("NO_SIGNAL",)*3)
+
+    def test_p427_paired_e05_rebuild_rejects_reversal_and_forged_release(self):
+        from mfx_research.p416_sim_break_retest_research import (
+            RetestRiskPolicy, compute_paired_break_retest_research, verify_paired_break_retest_research,
+        )
+        data,p,decision=fixture()
+        risk=RetestRiskPolicy("SIM:TEST",D("0.001"),D("0.1"),True)
+        a=compute_paired_break_retest_research(data,p,decision,risk)
+        self.assertEqual(verify_paired_break_retest_research(a,data,p,decision,risk),a)
+        for forged in (replace(a,long=a.short,short=a.long),
+                       replace(a,dual_confirm_conflict=0),replace(a,release_ready=True),
+                       replace(a,action="SELL")):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                verify_paired_break_retest_research(forged,data,p,decision,risk)

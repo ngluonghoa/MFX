@@ -403,3 +403,13 @@ def compute_paired_break_retest_research(bars: BreakRetestBars, policy: BreakRet
     short = compute_break_retest_receipt("S7", bars, policy, decision_utc, risk)
     conflict = long.risk is not None and short.risk is not None
     return PairedBreakRetestResearch(long, short, conflict)
+
+def verify_paired_break_retest_research(receipt: object, bars: BreakRetestBars,
+                                        policy: BreakRetestPolicy, decision_utc: datetime,
+                                        risk: RetestRiskPolicy) -> PairedBreakRetestResearch:
+    if type(receipt) is not PairedBreakRetestResearch:
+        raise TypeError("P427_TYPED_PAIRED_E05_REQUIRED")
+    fresh = compute_paired_break_retest_research(bars, policy, decision_utc, risk)
+    if not _same_typed_receipt(receipt, fresh):
+        raise ValueError("P427_PAIRED_E05_MISMATCH")
+    return fresh
