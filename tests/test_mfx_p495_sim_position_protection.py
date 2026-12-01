@@ -7,7 +7,7 @@ from forex_trading.quotes import Quote,QuoteQuality
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from forex_trading.market_data import (BarCoverage,BarLifecycle,BarSide,MarketBar,MarketBarKey,Observation,SourceQuality,Timeframe)
 
-from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro,SimProtectionQuotePolicy,observe_sim_protection_quote,observe_sim_protection_warning,compute_sim_protection_receipt,verify_sim_protection_receipt
+from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro,SimProtectionQuotePolicy,observe_sim_protection_quote,observe_sim_protection_warning,compute_sim_protection_receipt,verify_sim_protection_receipt,compute_paired_sim_protection,verify_paired_sim_protection
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -185,3 +185,26 @@ class SimPositionProtectionTests(unittest.TestCase):
                     replace(a,warning=replace(a.warning,may_auto_exit=True)),replace(a,action="SELL")):
             with self.assertRaisesRegex(ValueError,"RECEIPT_DRIFT"):
                 verify_sim_protection_receipt(bad,"S3",data,pivot,decision,levels,p,qp,q)
+
+    def test_p504_reflected_protection_changes_exit_side_not_real_authority(self):
+        data,decision=fixture()
+        pivot=SyntheticPivotParameters("SIM:PIVOT",1,1)
+        levels=SimProtectionLevelPolicy("SIM:LEVEL",3,D("0.5"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        p=replace(position(),planned_target=D("1.190"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.168"),D("1.1682"),QuoteQuality.VERIFIED)
+        a=compute_paired_sim_protection(data,pivot,decision,levels,p,None,qp,q)
+        k=D("2.300")
+        def mirror(b):
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        rd=SimProtectionBars(*(tuple(map(mirror,rows)) for rows in (data.h4,data.h1,data.m15)))
+        short=replace(p,side="SHORT",entry_price=k-p.entry_price,planned_target=k-p.planned_target)
+        qr=replace(q,bid=k-q.ask,ask=k-q.bid)
+        b=compute_paired_sim_protection(rd,pivot,decision,levels,None,short,qp,qr)
+        self.assertTrue(a.long.warning.research_protective_warning and b.short.warning.research_protective_warning)
+        self.assertEqual((a.long.warning.observed_quote.exit_side,b.short.warning.observed_quote.exit_side),("BID","ASK"))
+        self.assertIsNone(b.short.original_anchors)
+        self.assertFalse(a.numeric_mirror_authorized or b.short.actual_position_verified)
+        self.assertEqual(a,verify_paired_sim_protection(a,data,pivot,decision,levels,p,None,qp,q))
+        with self.assertRaisesRegex(ValueError,"PAIRED_PROTECTION_DRIFT"):
+            verify_paired_sim_protection(replace(a,long=a.short),data,pivot,decision,levels,p,None,qp,q)

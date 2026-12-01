@@ -367,3 +367,33 @@ def verify_sim_protection_receipt(receipt: SimProtectionReceipt, label: str,
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P503_PROTECTION_RECEIPT_DRIFT")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class PairedSimProtection:
+    long: SimProtectionReceipt
+    short: SimProtectionReceipt
+    numeric_mirror_authorized: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def compute_paired_sim_protection(data: SimProtectionBars, pivot: SyntheticPivotParameters,
+                                   decision: datetime, levels: SimProtectionLevelPolicy,
+                                   long: SimOpenProtectionPosition | None,
+                                   short: SimOpenProtectionPosition | None,
+                                   qp: SimProtectionQuotePolicy, quote: Quote) -> PairedSimProtection:
+    a=compute_sim_protection_receipt("S3",data,pivot,decision,levels,long,qp,quote)
+    b=compute_sim_protection_receipt("FX-B10",data,pivot,decision,levels,short,qp,quote)
+    return PairedSimProtection(a,b)
+
+
+def verify_paired_sim_protection(receipt: PairedSimProtection,
+                                  data: SimProtectionBars, pivot: SyntheticPivotParameters,
+                                  decision: datetime, levels: SimProtectionLevelPolicy,
+                                  long: SimOpenProtectionPosition | None,
+                                  short: SimOpenProtectionPosition | None,
+                                  qp: SimProtectionQuotePolicy, quote: Quote) -> PairedSimProtection:
+    checked=compute_paired_sim_protection(data,pivot,decision,levels,long,short,qp,quote)
+    if not _same_typed_receipt(receipt,checked):
+        raise ValueError("P504_PAIRED_PROTECTION_DRIFT")
+    return checked
