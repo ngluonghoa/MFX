@@ -1,0 +1,73 @@
+"""Hermetic E07 momentum continuation fixtures."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+import unittest
+
+from forex_trading.market_data import (
+    BarCoverage, BarLifecycle, BarSide, MarketBar, MarketBarKey,
+    Observation, SourceQuality, Timeframe,
+)
+from mfx_research.confirmed_swings import SyntheticPivotParameters
+from mfx_research.p443_sim_momentum_research import (
+    MomentumBars, MomentumPolicy, validate_momentum_windows,
+)
+
+D = Decimal
+T = datetime(2026, 11, 10, 0, tzinfo=timezone.utc)
+
+
+def bar(tf, end, high, low, close, opened=None):
+    span = {Timeframe.D1: timedelta(days=1),Timeframe.H4: timedelta(hours=4),
+            Timeframe.H1: timedelta(hours=1),Timeframe.M15: timedelta(minutes=15)}[tf]
+    key=MarketBarKey("SIM:EURUSD",tf,end-span,end,"SIM:UTC-CLOSED","SIM:AGG",BarSide.MID)
+    obs=Observation("SIM:OFFLINE","SIM:"+tf.value,"SIM:IN_MEMORY","SIM:REV1",
+                    "d"*64,end,end,"SIM:UTC","SYNTHETIC_ONLY")
+    return MarketBar(key,obs,1,end,D(opened or close),D(high),D(low),D(close),
+                     BarLifecycle.CLOSED,BarCoverage.COMPLETE,SourceQuality.VERIFIED)
+
+
+def fixture():
+    context=(("1.190","1.100","1.150"),("1.220","1.150","1.190"),
+             ("1.180","1.130","1.140"),("1.150","1.100","1.110"),
+             ("1.125","1.105","1.115"),("1.130","1.110","1.120"),
+             ("1.125","1.108","1.112"),("1.127","1.110","1.123"),
+             ("1.129","1.114","1.125"))
+    h4=tuple(bar(Timeframe.H4,T-timedelta(hours=4*(len(context)-1-i)),*v)
+             for i,v in enumerate(context))
+    h1=tuple(bar(Timeframe.H1,T-timedelta(hours=len(context)-1-i),*v)
+             for i,v in enumerate(context))
+    d1=tuple(bar(Timeframe.D1,T-timedelta(days=i),"1.160","1.100","1.125")
+             for i in (2,1,0))
+    m15=(bar(Timeframe.M15,T+timedelta(minutes=15),"1.129","1.124","1.128","1.125"),
+         bar(Timeframe.M15,T+timedelta(minutes=30),"1.134","1.127","1.133","1.128"))
+    m15+=tuple(bar(Timeframe.M15,T+timedelta(minutes=15*i),"1.141","1.131","1.138")
+               for i in range(3,33))
+    later=(("1.137","1.124","1.135"),("1.145","1.134","1.142"))
+    ch1=tuple(bar(Timeframe.H1,T+timedelta(hours=i+1),*v) for i,v in enumerate(later))
+    ch4=tuple(bar(Timeframe.H4,T+timedelta(hours=4*(i+1)),*v) for i,v in enumerate(later))
+    p=MomentumPolicy("SIM:E07",SyntheticPivotParameters("SIM:PIVOT",1,1),9,3,4,96,
+                      D("0.5"),D("0.1"),D("0.5"))
+    return MomentumBars(d1,h4,h1,m15,ch1,ch4),p,T+timedelta(hours=8)
+
+
+class MomentumResearchTests(unittest.TestCase):
+    def test_p443_exact_prior_sim_d1_h4_h1_and_causal_same_day_windows(self):
+        data,p,decision=fixture()
+        self.assertEqual(validate_momentum_windows(data,p,decision),T)
+        self.assertEqual(validate_momentum_windows(replace(data,m15=data.m15[:2],
+                         confirm_h1=(),confirm_h4=()),p,T+timedelta(minutes=30)),T)
+        with self.assertRaises(ValueError):
+            validate_momentum_windows(data,p,T+timedelta(hours=1))
+        with self.assertRaisesRegex(ValueError,"BOUNDED"):
+            validate_momentum_windows(replace(data,d1=data.d1[:-1]),p,decision)
+        late=replace(data.d1[-1],observation=replace(data.d1[-1].observation,
+                     retrieved_at_utc=T+timedelta(seconds=1)))
+        with self.assertRaises(ValueError):
+            validate_momentum_windows(replace(data,d1=data.d1[:-1]+(late,)),p,decision)
+        changed=tuple(replace(b,observation=replace(b.observation,stream_id="SIM:OTHER"))
+                      for b in data.confirm_h1)
+        with self.assertRaisesRegex(ValueError,"LINEAGE"):
+            validate_momentum_windows(replace(data,confirm_h1=changed),p,decision)
+        with self.assertRaises(ValueError):
+            replace(p,daily_count=True)
