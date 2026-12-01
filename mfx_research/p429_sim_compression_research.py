@@ -15,13 +15,14 @@ from forex_trading.model import ActionIntent
 from mfx_research.bidask_cost_aware_sim_risk import (
     CostAwareSimRiskReceipt, SimExitLevels, SimPerUnitCosts, evaluate_cost_aware_sim_risk,
 )
-from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
+from forex_trading.quotes import PriceSide, Quote, QuoteQuality, ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.shared_pivot_selection import strict_pivot_indices
 from mfx_research.shared_pivot_trend import trend_from_pivot_prices
 from mfx_research.p044_sim_range_rejection import _id
 from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 
 VERSION = "MFX_P429_SIM_E06_COMPRESSION_V1"
 
@@ -434,8 +435,7 @@ class CompressionRiskWitness:
 def evaluate_compression_sim_risk(rule: str, data: CompressionBars, policy: CompressionPolicy,
                                    decision_utc: datetime, costs: CompressionCostPolicy,
                                    supplied: CompressionCostInputs) -> CompressionRiskWitness | None:
-    if type(supplied) is not CompressionCostInputs:
-        raise TypeError("P437_TYPED_SIM_COST_INPUTS_REQUIRED")
+    _require_compression_cost_inputs(rule, data, decision_utc, supplied)
     geometry = observe_compression_entry_geometry(rule, data, policy, decision_utc, supplied.quote, costs)
     if geometry is None:
         return None
@@ -501,3 +501,36 @@ def compute_compression_receipt(rule: str, data: CompressionBars, policy: Compre
     return CompressionReceipt(rule, VERSION, P029_BLOB, anchors,
                               _compression_digest(rule, data, policy, decision_utc, costs, supplied),
                               decision_utc, context, watch, early, geometry, risk, flags)
+
+def _require_compression_cost_inputs(rule: str, data: CompressionBars, decision_utc: datetime,
+                                     supplied: CompressionCostInputs) -> None:
+    _compression_direction(rule)
+    if (type(supplied) is not CompressionCostInputs or type(supplied.exits) is not SimExitLevels
+            or type(supplied.costs) is not SimPerUnitCosts):
+        raise TypeError("P439_EXACT_SIM_COST_INPUTS_REQUIRED")
+    _require_compression_sim_quote(supplied.quote, data)
+    if supplied.quote.first_known_utc > decision_utc:
+        raise ValueError("P439_FUTURE_QUOTE_INPUT")
+    expected = PriceSide.BID if rule == "B6" else PriceSide.ASK
+    if supplied.exits.exit_side is not expected:
+        raise ValueError("P439_EXIT_SIDE_MISMATCH")
+
+
+def verify_compression_receipt(receipt: object, rule: str, data: CompressionBars,
+                               policy: CompressionPolicy, decision_utc: datetime,
+                               costs: CompressionCostPolicy, supplied: CompressionCostInputs) -> CompressionReceipt:
+    if type(receipt) is not CompressionReceipt:
+        raise TypeError("P439_TYPED_E06_RECEIPT_REQUIRED")
+    fresh = compute_compression_receipt(rule, data, policy, decision_utc, costs, supplied)
+    if not _same_typed_receipt(receipt, fresh):
+        raise ValueError("P439_E06_RECEIPT_MISMATCH")
+    return fresh
+
+
+def summarize_compression_research(receipt: object, rule: str, data: CompressionBars,
+                                   policy: CompressionPolicy, decision_utc: datetime,
+                                   costs: CompressionCostPolicy, supplied: CompressionCostInputs) -> dict[str, object]:
+    checked = verify_compression_receipt(receipt, rule, data, policy, decision_utc, costs, supplied)
+    return {"rule": checked.rule, "observed_phase_count": sum(checked.phase_flags),
+            "early_kind": checked.early.kind if checked.early else None, "research_only": True,
+            "source_numeric_approved": False, "release_ready": False, "action": "NO_SIGNAL"}

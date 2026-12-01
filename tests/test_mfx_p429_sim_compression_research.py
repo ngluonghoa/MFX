@@ -217,7 +217,8 @@ class CompressionResearchTests(unittest.TestCase):
         supplied=CompressionCostInputs(q,SimExitLevels("SIM:EXIT",D("1.115"),D("1.200"),PriceSide.BID),
                       SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
         a=compute_compression_receipt("B6",data,p,decision,costs,supplied)
-        b=compute_compression_receipt("FX-S9",data,p,decision,costs,supplied)
+        b=compute_compression_receipt("FX-S9",data,p,decision,costs,replace(supplied,
+                       exits=SimExitLevels("SIM:SHORT",D("1.200"),D("1.115"),PriceSide.ASK)))
         self.assertEqual(a.phase_anchors,(73,74,75,76))
         self.assertEqual(b.phase_anchors,(232,233,234,235))
         self.assertEqual(a.phase_flags,(True,True,True,True))
@@ -227,3 +228,31 @@ class CompressionResearchTests(unittest.TestCase):
         self.assertEqual(blocked.phase_flags,(True,True,True,False))
         self.assertNotEqual(blocked.input_sha256,a.input_sha256)
         self.assertEqual((a.action,a.source_numeric_approved,a.release_ready),("NO_SIGNAL",False,False))
+
+    def test_p439_exact_rebuild_rejects_forged_authority_and_future_even_in_pending_context(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p429_sim_compression_research import (
+            CompressionCostPolicy, CompressionCostInputs, compute_compression_receipt,
+            summarize_compression_research,
+        )
+        data,p,decision=fixture()
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.1420"),D("1.1422"),QuoteQuality.VERIFIED)
+        costs=CompressionCostPolicy("SIM:COST",timedelta(minutes=2),D("0.5"),D("0.1"),D("1"))
+        supplied=CompressionCostInputs(q,SimExitLevels("SIM:EXIT",D("1.115"),D("1.200"),PriceSide.BID),
+                      SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
+        a=compute_compression_receipt("B6",data,p,decision,costs,supplied)
+        summary=summarize_compression_research(a,"B6",data,p,decision,costs,supplied)
+        self.assertEqual(summary,{"rule":"B6","observed_phase_count":4,"early_kind":"NEAR_UPPER",
+                         "research_only":True,"source_numeric_approved":False,"release_ready":False,"action":"NO_SIGNAL"})
+        for forged in (replace(a,phase_flags=(1,1,1,1)),replace(a,action="BUY"),
+                       replace(a,source_numeric_approved=0),replace(a,risk=None)):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                summarize_compression_research(forged,"B6",data,p,decision,costs,supplied)
+        incomplete=replace(data,confirm_h4=())
+        future=replace(q,event_time_utc=decision+timedelta(seconds=1),
+                       first_known_utc=decision+timedelta(seconds=1))
+        with self.assertRaisesRegex(ValueError,"FUTURE_QUOTE"):
+            compute_compression_receipt("B6",incomplete,p,decision,costs,replace(supplied,quote=future))
+        with self.assertRaisesRegex(ValueError,"EXIT_SIDE"):
+            compute_compression_receipt("FX-S9",data,p,decision,costs,supplied)
