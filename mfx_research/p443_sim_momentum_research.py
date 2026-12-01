@@ -23,6 +23,8 @@ from mfx_research.p044_sim_range_rejection import _id, _multiple
 
 from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
 
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
+
 VERSION = "MFX_P443_SIM_E07_MOMENTUM_V1"
 
 
@@ -560,3 +562,14 @@ def compute_momentum_receipt(rule: str, data: MomentumBars, policy: MomentumPoli
     return MomentumReceipt(rule, VERSION, P029_BLOB, anchors,
                            _momentum_digest(rule, data, policy, decision_utc, quality, execution, supplied),
                            decision_utc, context, watch, early, confirmation, risk, flags)
+
+
+def verify_momentum_receipt(receipt: object, rule: str, data: MomentumBars, policy: MomentumPolicy,
+                            decision_utc: datetime, quality: MomentumQualityPolicy,
+                            execution: MomentumExecutionPolicy, supplied: MomentumCostInputs) -> MomentumReceipt:
+    if type(receipt) is not MomentumReceipt:
+        raise TypeError("P453_TYPED_E07_RECEIPT")
+    fresh = compute_momentum_receipt(rule, data, policy, decision_utc, quality, execution, supplied)
+    if not _same_typed_receipt(receipt, fresh):
+        raise ValueError("P453_E07_RECEIPT_MISMATCH")
+    return fresh

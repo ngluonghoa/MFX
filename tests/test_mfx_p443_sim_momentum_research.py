@@ -217,3 +217,23 @@ class MomentumResearchTests(unittest.TestCase):
         self.assertEqual(blocked.phase_flags,(True,True,True,False))
         self.assertNotEqual(a.input_sha256,blocked.input_sha256)
         self.assertEqual((a.action,a.source_numeric_approved,a.release_ready),("NO_SIGNAL",False,False))
+
+    def test_p453_exact_typed_rebuild_rejects_forged_momentum_receipts(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p443_sim_momentum_research import (
+            MomentumQualityPolicy, MomentumExecutionPolicy, MomentumCostInputs,
+            compute_momentum_receipt, verify_momentum_receipt,
+        )
+        data,p,decision=fixture()
+        q=MomentumQualityPolicy("SIM:BODY",D("0.6"))
+        e=MomentumExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.5"),D("0.2"),D("0.01"),D("1"))
+        quote=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.138"),D("1.1382"),QuoteQuality.VERIFIED)
+        supplied=MomentumCostInputs(quote,SimExitLevels("SIM:EXIT",D("1.110"),D("1.210"),PriceSide.BID),
+                         SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
+        a=compute_momentum_receipt("B8",data,p,decision,q,e,supplied)
+        self.assertEqual(verify_momentum_receipt(a,"B8",data,p,decision,q,e,supplied),a)
+        for forged in (replace(a,release_ready=True),replace(a,source_numeric_approved=0),
+                       replace(a,input_sha256="0"*64),replace(a,phase_flags=(True,True,True,False))):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                verify_momentum_receipt(forged,"B8",data,p,decision,q,e,supplied)
