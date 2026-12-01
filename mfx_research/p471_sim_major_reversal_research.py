@@ -27,6 +27,8 @@ from mfx_research.shared_h1_features import mean_true_range
 
 from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
 
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
+
 VERSION = "MFX_P471_SIM_E01_MAJOR_REVERSAL_V1"
 
 
@@ -609,3 +611,23 @@ def compute_major_receipt(rule: str, data: MajorReversalBars, policy: MajorRever
     return MajorReceipt(rule,VERSION,P029_BLOB,anchors,
                         _major_receipt_digest(rule,data,policy,decision,levels,watch,execution,supplied),
                         decision,structure,w,e,b,c,risk,flags)
+
+
+def verify_major_receipt(receipt: object, rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                             decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy,
+                             execution: MajorExecutionPolicy, supplied: MajorCostInputs) -> MajorReceipt:
+    if type(receipt) is not MajorReceipt:
+        raise TypeError("P481_TYPED_E01_RECEIPT")
+    rebuilt=compute_major_receipt(rule,data,policy,decision,levels,watch,execution,supplied)
+    if not _same_typed_receipt(receipt,rebuilt):
+        raise ValueError("P481_E01_RECEIPT_MISMATCH")
+    return rebuilt
+
+
+def summarize_major_receipt(receipt: object, rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                               decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy,
+                               execution: MajorExecutionPolicy, supplied: MajorCostInputs) -> dict[str, object]:
+    checked=verify_major_receipt(receipt,rule,data,policy,decision,levels,watch,execution,supplied)
+    return {"rule":checked.rule,"observed_phase_count":sum(checked.phase_flags),
+            "source_numeric_approved":False,"numeric_mirror_authorized":False,
+            "release_ready":False,"research_only":True,"action":"NO_SIGNAL"}

@@ -249,3 +249,25 @@ class MajorReversalResearchTests(unittest.TestCase):
         changed=compute_major_receipt("B1",data,p,decision,levels,watch,replace(exe,min_net_r=D("3")),long)
         self.assertNotEqual(a.input_sha256,changed.input_sha256)
         self.assertEqual(changed.phase_flags,(True,True,True,False))
+
+    def test_p481_rebuild_rejects_forged_major_phase_anchors_and_authority(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, MajorExecutionPolicy, MajorCostInputs,
+            compute_major_receipt, summarize_major_receipt,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        exe=MajorExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("1.5"),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.230"),D("1.2302"),QuoteQuality.VERIFIED)
+        supplied=MajorCostInputs(q,SimExitLevels("SIM:LONG",D("1.180"),D("1.350"),PriceSide.BID),
+                         SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
+        a=compute_major_receipt("B1",data,p,decision,levels,watch,exe,supplied)
+        result=summarize_major_receipt(a,"B1",data,p,decision,levels,watch,exe,supplied)
+        self.assertEqual((result["observed_phase_count"],result["action"]),(4,"NO_SIGNAL"))
+        for forged in (replace(a,phase_anchors=(106,107,108,109)),replace(a,release_ready=0),
+                       replace(a,numeric_mirror_authorized=True),replace(a,input_sha256="0"*64)):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                summarize_major_receipt(forged,"B1",data,p,decision,levels,watch,exe,supplied)
