@@ -335,5 +335,23 @@ class P035OwnerProposalIntakeTests(unittest.TestCase):
             read_public_owner_proposal_template()).proposals_count, 0)
 
 
+    def test_p361_exact_owner_json_container_types(self) -> None:
+        class MappingAlias(dict):
+            pass
+
+        class ListAlias(list):
+            pass
+
+        data = template()
+        for bad in (
+            MappingAlias(data),
+            {**data, "source": MappingAlias(data["source"])},
+            {**data, "proposal_rows": ListAlias([proposal()])},
+            {**data, "proposal_rows": [MappingAlias(proposal())]},
+        ):
+            with self.assertRaises(ValueError):
+                verify_public_owner_proposals(bad)
+        self.assertEqual(verify_public_owner_proposals(data).proposals_count, 0)
+
 if __name__ == "__main__":
     unittest.main()

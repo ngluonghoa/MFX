@@ -43,7 +43,7 @@ def _same(actual: object, expected: object, label: str) -> None:
 
 
 def _keys(obj: object, expected: frozenset[str], label: str) -> dict[str, Any]:
-    if not isinstance(obj, dict) or set(obj) != expected:
+    if type(obj) is not dict or set(obj) != expected:
         raise ValueError("P035_EXACT_PUBLIC_SCHEMA_REQUIRED:" + label)
     if any(type(k) is not str for k in obj):
         raise ValueError("P035_EXACT_PUBLIC_SCHEMA_REQUIRED:" + label)
@@ -193,7 +193,7 @@ def verify_public_owner_proposals(data: object) -> SourceOwnerIntakeReport:
           "source_locked_doc")
 
     proposals = root["proposal_rows"]
-    if not isinstance(proposals, list) or len(proposals) > MAX_PROPOSALS:
+    if type(proposals) is not list or len(proposals) > MAX_PROPOSALS:
         raise ValueError("P035_BOUNDED_PUBLIC_PROPOSALS_LIST_REQUIRED")
     if len(owner.rows) != 36 or owner.pending_owner_decisions != 36:
         raise ValueError("P035_SOURCE_OWNER_REQUIREMENTS_INCOMPLETE")

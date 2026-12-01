@@ -918,7 +918,7 @@
     {
       "path": "mfx_research/p035_owner_proposal_intake.py",
       "change": "added",
-      "expected_current_sha": "37a86bd4a6dcd42dd8a39171e79a89e4dc87acdd",
+      "expected_current_sha": "6df43e66e18dd83c7a766ebd537f939a3a7f86a5",
       "reason": "A04/P0.35 public-safe exact source-sealed 36-row owner numeric PROPOSAL intake, 24 preregistered fail-closed tests incl attempts to forge approval/public text credentials/unknown source/synthetic threshold, hosted CI NO_SIGNAL demo and strict mypy. No source owner authenticated evidence or signed numeric formula, no forex original src edits, no real vendor/Drive price cache/alerts/broker/release; original MFX design 22 unchanged. P358 exact typed owner-intake receipt reconstruction and regression; no approval or source changes."
     },
     {
@@ -1242,7 +1242,7 @@
     {
       "path": "tests/test_a04_p35_owner_proposal_intake.py",
       "change": "added",
-      "expected_current_sha": "3e5a402dbe9b442142ad4ca5ff174534fc5a6a85",
+      "expected_current_sha": "f899249da0f3abfffa208600e4277797fc92d98a",
       "reason": "A04/P0.35 public-safe exact source-sealed 36-row owner numeric PROPOSAL intake, 24 preregistered fail-closed tests incl attempts to forge approval/public text credentials/unknown source/synthetic threshold, hosted CI NO_SIGNAL demo and strict mypy. No source owner authenticated evidence or signed numeric formula, no forex original src edits, no real vendor/Drive price cache/alerts/broker/release; original MFX design 22 unchanged. P358 exact typed owner-intake receipt reconstruction and regression; no approval or source changes."
     },
     {
