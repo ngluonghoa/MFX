@@ -55,7 +55,7 @@ def _safe_field(value: object, field: str, *, required: bool) -> str | None:
         if required:
             raise ValueError("P035_REQUIRED_PUBLIC_REVIEW_FIELD:" + field)
         return None
-    if (type(value) is not str or not value or len(value) > 512
+    if (type(value) is not str or not value.strip() or len(value) > 512
             or any(ord(c) < 32 or ord(c) == 127 for c in value)
             or FORBIDDEN_PUBLIC_TEXT.search(value)):
         raise ValueError("P035_PUBLIC_REVIEW_FIELD_UNSAFE:" + field)

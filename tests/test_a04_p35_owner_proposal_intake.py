@@ -353,5 +353,20 @@ class P035OwnerProposalIntakeTests(unittest.TestCase):
                 verify_public_owner_proposals(bad)
         self.assertEqual(verify_public_owner_proposals(data).proposals_count, 0)
 
+    def test_p362_blank_review_fields_rejected(self) -> None:
+        for field in ("formula", "units", "causal_asof_notes"):
+            row = proposal()
+            row[field] = "   "
+            data = template()
+            data["proposal_rows"] = [row]
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                verify_public_owner_proposals(data)
+        data = template()
+        row = proposal("B2", "h1_zone_lookback", "SUGGEST_DEFER")
+        row["rationale"] = "   "
+        data["proposal_rows"] = [row]
+        with self.assertRaises(ValueError):
+            verify_public_owner_proposals(data)
+
 if __name__ == "__main__":
     unittest.main()
