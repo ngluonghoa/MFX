@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p034_sim_adversarial_review import (
     verify_owner_decision_dossier,
 )
@@ -141,8 +142,8 @@ def _private_inputs(evidence: SealedArchiveSixTFReceipt) -> tuple[
         raise ValueError("P157_SIX_TF_RESEARCH_COVERAGE_DRIFT")
     # Re-run private SHA/closed-source validation from the same in-memory
     # bars: a caller-replaced pivot receipt cannot gain a 'ready' status.
-    if pivots != scan_private_sealed_pivot_sensitivity(
-            multi, evidence.technical):
+    if not _same_typed_receipt(pivots, scan_private_sealed_pivot_sensitivity(
+            multi, evidence.technical)):
         raise ValueError("P157_PIVOT_RESULT_OR_PRIVATE_INPUT_TAMPERED")
     for i, (left, right) in enumerate(POLICY_WINDOWS):
         chunk = pivots.studied[i * len(present):(i + 1) * len(present)]
