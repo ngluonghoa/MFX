@@ -34,3 +34,21 @@ class EntryPhaseReviewTests(unittest.TestCase):
                          compile_entry_phase_inventory().inventory_sha256)
         self.assertNotIn("owner_approved", json.dumps(template))
         self.assertNotIn("formula", json.dumps(template))
+
+    def test_p383_envelope_rejects_duplicate_keys_oversize_and_source_drift(self):
+        import json
+        from mfx_research.p381_remaining_entry_owner_review import decode_entry_review_envelope
+        template = compile_entry_review_template()
+        self.assertEqual(decode_entry_review_envelope(json.dumps(template).encode()), template)
+        for raw in (b'{"schema":1,"schema":2}', b'x' * 65537, b'[]', b''):
+            with self.assertRaises(ValueError):
+                decode_entry_review_envelope(raw)
+        for name, value in (("proposal_rows", {}), ("proposal_rows", [{}] * 57),
+                            ("submission_mode", "APPROVED"), ("owner_approved", True)):
+            bad = dict(template, **{name: value})
+            with self.assertRaises(ValueError):
+                decode_entry_review_envelope(json.dumps(bad).encode())
+        bad = compile_entry_review_template()
+        bad["source"]["inventory_sha256"] = "0" * 64
+        with self.assertRaises(ValueError):
+            decode_entry_review_envelope(json.dumps(bad).encode())

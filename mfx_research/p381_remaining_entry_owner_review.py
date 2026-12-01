@@ -8,6 +8,9 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 import json
+from typing import Any
+
+from mfx_research.p035_owner_proposal_intake import _keys, _same, _unique_pairs
 
 from mfx_research.p043_remaining_entry_source_gaps import (
     P029_BLOB, SOURCE_COMMIT, SOURCE_TREE,
@@ -80,3 +83,29 @@ def compile_entry_review_template() -> dict[str, object]:
                        "original_forex_tree": SOURCE_TREE, "p029_git_blob": P029_BLOB,
                        "inventory_sha256": inventory.inventory_sha256},
             "proposal_rows": []}
+
+MAX_REVIEW_BYTES = 65536
+MAX_REVIEW_ROWS = 56
+
+
+def _validate_review_envelope(data: object) -> list[Any]:
+    expected = compile_entry_review_template()
+    root = _keys(data, frozenset(expected), "remaining-entry envelope")
+    for name in ("schema", "version", "submission_mode"):
+        _same(root[name], expected[name], name)
+    source = _keys(root["source"], frozenset(expected["source"]), "remaining-entry source")
+    for name, value in expected["source"].items():
+        _same(source[name], value, name)
+    rows = root["proposal_rows"]
+    if type(rows) is not list or len(rows) > MAX_REVIEW_ROWS:
+        raise ValueError("P383_BOUNDED_PROPOSALS_LIST_REQUIRED")
+    return rows
+
+
+def decode_entry_review_envelope(raw: bytes) -> dict[str, Any]:
+    """Decode only a bounded, source-bound envelope; no row acceptance."""
+    if type(raw) is not bytes or not raw or len(raw) > MAX_REVIEW_BYTES:
+        raise ValueError("P383_BOUNDED_JSON_BYTES_REQUIRED")
+    data = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs)
+    _validate_review_envelope(data)
+    return data
