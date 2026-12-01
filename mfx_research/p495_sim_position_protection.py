@@ -10,6 +10,7 @@ from forex_trading.quotes import ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
 from mfx_research.p044_sim_range_rejection import _id, _multiple
+from mfx_research.shared_h1_features import mean_true_range
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorTrend, _major_trend
 
@@ -127,3 +128,50 @@ def observe_sim_protection_regime(label: str, data: SimProtectionBars,
     if h4.direction!=wanted or h1.direction!=wanted:
         return None
     return SimProtectionRegime(label,cutoff,h4,h1)
+
+
+@dataclass(frozen=True, slots=True)
+class SimProtectionLevelPolicy:
+    version: str
+    h1_tr_period: int
+    near_tr: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version,"protection_level")
+        if type(self.h1_tr_period) is not int or not 2<=self.h1_tr_period<=24:
+            raise ValueError("P498_TR_PERIOD")
+        _multiple(self.near_tr,"near_tr")
+
+
+@dataclass(frozen=True, slots=True)
+class SimProtectionLevel:
+    regime: SimProtectionRegime
+    role: SimProtectionRole
+    structural_level: Decimal
+    research_target: Decimal
+    mean_tr: Decimal
+
+
+def observe_sim_protection_level(label: str, data: SimProtectionBars,
+                                  pivot: SyntheticPivotParameters, decision: datetime,
+                                  levels: SimProtectionLevelPolicy,
+                                  position: SimOpenProtectionPosition | None) -> SimProtectionLevel | None:
+    if type(levels) is not SimProtectionLevelPolicy:
+        raise TypeError("P498_TYPED_LEVEL_POLICY")
+    regime=observe_sim_protection_regime(label,data,pivot,decision)
+    role=observe_sim_protection_role(label,position,decision)
+    if regime is None:
+        return None
+    if position is not None and position.known_at>regime.cutoff:
+        raise ValueError("P498_POSITION_MUST_PREDATE_TRIGGER")
+    if len(data.h1)<=levels.h1_tr_period:
+        raise ValueError("P498_PRIOR_TR_WINDOW")
+    tr=mean_true_range(data.h1[-levels.h1_tr_period-1:],levels.h1_tr_period)
+    if tr<=0:
+        raise ValueError("P498_POSITIVE_PRIOR_TR")
+    kind="HIGH" if role.protects=="LONG" else "LOW"
+    level=next(p.price for p in reversed(regime.h4.pivots) if p.kind==kind)
+    target=position.planned_target if position is not None else level
+    if abs(target-level)>levels.near_tr*tr:
+        return None
+    return SimProtectionLevel(regime,role,level,target,tr)
