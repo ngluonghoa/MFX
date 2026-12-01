@@ -352,3 +352,12 @@ class P167BidAskExitTouchTests(TestCase):
         with self.assertRaisesRegex(ValueError,"CHAIN_OR_RIGHTS_DRIFT"):
             verify_option_b_v2_sim_exit_touch_audit(
                 replace(a,paths=((revised,),)))
+
+    def test_p339_reject_off_grid_exit_candle_before_touch_classification(self):
+        from test_mfx_p165_option_b_v2_chronological_replay import shift_bar
+        s, r = case()
+        b = make_bar(s, "both")
+        for delta in (timedelta(minutes=1), timedelta(seconds=1)):
+            with self.subTest(delta=delta), self.assertRaisesRegex(ValueError, "NONCAUSAL"):
+                audit(s, r, (shift_bar(b, delta),))
+        self.assertEqual(audit(s, r, (b,)).steps[0].status, AMBIGUOUS)

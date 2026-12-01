@@ -215,6 +215,7 @@ def audit_option_b_v2_sim_exit_touches(
             status = NO_TOUCH
             for index, bar in enumerate(path):
                 if (bar.key.timeframe is not Timeframe.M5
+                        or not _on_m5_grid(bar)
                         or bar.key.side is not side
                         or bar.lifecycle is not BarLifecycle.CLOSED
                         or bar.coverage is not BarCoverage.COMPLETE
@@ -303,3 +304,8 @@ def verify_option_b_v2_sim_exit_touch_audit(
     if audit != replayed:
         raise ValueError("P167_EXIT_TOUCH_CHAIN_OR_RIGHTS_DRIFT")
     return True
+
+def _on_m5_grid(bar: MarketBar) -> bool:
+    start = bar.key.bar_start_utc
+    return start == start.replace(minute=start.minute-start.minute%5,
+                                  second=0, microsecond=0)
