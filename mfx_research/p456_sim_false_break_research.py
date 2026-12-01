@@ -521,3 +521,27 @@ def summarize_false_break_receipt(receipt: object, rule: str, data: FalseBreakBa
             "observed_phase_count": sum(checked.phase_flags),
             "numeric_mirror_authorized": False, "source_numeric_approved": False,
             "release_ready": False, "research_only": True, "action": "NO_SIGNAL"}
+
+
+@dataclass(frozen=True, slots=True)
+class PairedFalseBreakResearch:
+    long: FalseBreakReceipt
+    short: FalseBreakReceipt
+    dual_confirm_conflict: bool
+    numeric_mirror_authorized: bool = False
+    action: str = "NO_SIGNAL"
+    release_ready: bool = False
+
+
+def compute_paired_false_break_research(data: FalseBreakBars, policy: BreakRetestPolicy,
+                                        decision: datetime, scope: FalseBreakScopePolicy,
+                                        execution: FalseBreakExecutionPolicy, long: FalseBreakCostInputs,
+                                        short: FalseBreakCostInputs) -> PairedFalseBreakResearch:
+    validate_false_break_inputs(data, policy, decision)
+    _require_false_break_cost_inputs("FX-B9",data,decision,long)
+    _require_false_break_cost_inputs("S6",data,decision,short)
+    if not _same_typed_receipt(long.quote,short.quote):
+        raise ValueError("P467_SHARED_QUOTE")
+    a = compute_false_break_receipt("FX-B9",data,policy,decision,scope,execution,long)
+    b = compute_false_break_receipt("S6",data,policy,decision,scope,execution,short)
+    return PairedFalseBreakResearch(a,b,a.risk is not None and b.risk is not None)

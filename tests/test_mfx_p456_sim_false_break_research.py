@@ -248,3 +248,43 @@ class FalseBreakResearchTests(unittest.TestCase):
                        replace(a,release_ready=0),replace(a,input_sha256="0"*64)):
             with self.assertRaisesRegex(ValueError,"MISMATCH"):
                 summarize_false_break_receipt(forged,"S6",data,p,decision,scope,exe,supplied)
+
+    def test_p467_exact_shared_quote_pair_preserves_source_scope_and_reflected_costs(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p456_sim_false_break_research import (
+            FalseBreakScopePolicy, FalseBreakExecutionPolicy, FalseBreakCostInputs,
+            compute_paired_false_break_research,
+        )
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        exe=FalseBreakExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.110"),D("1.1102"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        short=FalseBreakCostInputs(q,SimExitLevels("SIM:SHORT",D("1.140"),D("1.040"),PriceSide.ASK),fees)
+        long=FalseBreakCostInputs(q,SimExitLevels("SIM:LONG",D("1.080"),D("1.180"),PriceSide.BID),fees)
+        a=compute_paired_false_break_research(data,p,decision,scope,exe,long,short)
+        k=D("2.300")
+        def mirror(b):
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        rb=BreakRetestBars(*(tuple(mirror(b) for b in rows) for rows in
+                             (data.breakout.h4,data.breakout.h1,data.breakout.retest)))
+        start=rb.h1[0].key.bar_start_utc
+        seed=tuple(bar(Timeframe.H1,start-timedelta(hours=i),"1.220","1.200","1.210") for i in (3,2,1,0))
+        rd=replace(data,breakout=rb,confirm_h1=tuple(map(mirror,data.confirm_h1)),
+                   confirm_h4=tuple(map(mirror,data.confirm_h4)),range_seed=seed)
+        qr=replace(q,bid=k-q.ask,ask=k-q.bid)
+        lr=FalseBreakCostInputs(qr,SimExitLevels("SIM:LONG",k-short.exits.stop_price,
+                                 k-short.exits.target_price,PriceSide.BID),fees)
+        sr=FalseBreakCostInputs(qr,SimExitLevels("SIM:SHORT",k-long.exits.stop_price,
+                                 k-long.exits.target_price,PriceSide.ASK),fees)
+        b=compute_paired_false_break_research(rd,p,decision,scope,exe,lr,sr)
+        self.assertEqual(a.short.phase_flags,b.long.phase_flags)
+        self.assertEqual(a.short.risk.economics.experimental_net_risk_reward,
+                         b.long.risk.economics.experimental_net_risk_reward)
+        self.assertNotEqual(a.short.source_scope,b.long.source_scope)
+        self.assertFalse(a.numeric_mirror_authorized or b.numeric_mirror_authorized)
+        self.assertFalse(a.dual_confirm_conflict or b.dual_confirm_conflict)
+        with self.assertRaisesRegex(ValueError,"SHARED_QUOTE"):
+            compute_paired_false_break_research(data,p,decision,scope,exe,long,
+                                   replace(short,quote=replace(q,source_revision="SIM:OTHER")))
