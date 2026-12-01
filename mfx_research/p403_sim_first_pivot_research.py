@@ -199,3 +199,26 @@ def first_confirmed_pullback_pivot(rule: str, data: FirstPivotBars, policy: Firs
             return None
         return pivot
     return None
+
+@dataclass(frozen=True, slots=True)
+class FirstPivotEarly:
+    pivot: PivotWitness
+    confirmation_index: int
+    micro_level: Decimal
+    known_at: datetime
+
+
+def observe_first_pivot_early(rule: str, data: FirstPivotBars, policy: FirstPivotPolicy,
+                              decision_utc: datetime) -> FirstPivotEarly | None:
+    pivot = first_confirmed_pullback_pivot(rule, data, policy, decision_utc)
+    if pivot is None:
+        return None
+    bars = data.pullback_m15
+    end = pivot.index + policy.pullback.right_bars
+    candidate, confirmation = bars[pivot.index], bars[end]
+    reclaimed = confirmation.close > candidate.close if rule == "B4" else confirmation.close < candidate.close
+    if not reclaimed:
+        return None
+    prefix = bars[:end + 1]
+    level = max(b.high for b in prefix) if rule == "B4" else min(b.low for b in prefix)
+    return FirstPivotEarly(pivot, end, level, max(_known(b) for b in prefix))

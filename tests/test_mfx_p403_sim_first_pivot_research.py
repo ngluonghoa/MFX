@@ -129,3 +129,13 @@ class FirstPivotResearchTests(unittest.TestCase):
         breach=replace(data.pullback_m15[1],low=D("1.070"))
         self.assertIsNone(first_confirmed_pullback_pivot(
             "B4",replace(data,pullback_m15=(data.pullback_m15[0],breach)+data.pullback_m15[2:]),p,decision))
+
+    def test_p409_early_requires_first_right_confirmation_reclaim(self):
+        from mfx_research.p403_sim_first_pivot_research import observe_first_pivot_early
+        data,p,decision=fixture()
+        early=observe_first_pivot_early("B4",data,p,decision)
+        self.assertEqual((early.confirmation_index,early.micro_level,early.known_at),
+                         (2,D("1.124"),T+timedelta(minutes=45)))
+        right=replace(data.pullback_m15[2],close=D("1.109"))
+        changed=replace(data,pullback_m15=data.pullback_m15[:2]+(right,data.pullback_m15[3]))
+        self.assertIsNone(observe_first_pivot_early("B4",changed,p,decision))
