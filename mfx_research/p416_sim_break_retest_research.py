@@ -269,3 +269,47 @@ def observe_retest_geometry_confirm(rule: str, bars: BreakRetestBars,
                 return None
             return RetestGeometryConfirm(index, bar.close, distance, _bar_available_at(bar))
     return None
+
+@dataclass(frozen=True, slots=True)
+class RetestRiskPolicy:
+    version: str
+    round_trip_cost: Decimal
+    max_cost_to_risk: Decimal
+    short_risk_allowed: bool
+
+    def __post_init__(self) -> None:
+        _id(self.version, "retest_risk_policy")
+        if (type(self.round_trip_cost) is not Decimal or not self.round_trip_cost.is_finite()
+                or self.round_trip_cost < 0):
+            raise ValueError("P423_EXPLICIT_NONNEGATIVE_SIM_COST")
+        if (type(self.max_cost_to_risk) is not Decimal or not self.max_cost_to_risk.is_finite()
+                or not 0 < self.max_cost_to_risk <= 1):
+            raise ValueError("P423_EXPLICIT_SIM_COST_RISK_FRACTION")
+        if type(self.short_risk_allowed) is not bool:
+            raise TypeError("P423_EXACT_SHORT_RISK_FLAG")
+
+
+@dataclass(frozen=True, slots=True)
+class RetestRiskWitness:
+    geometry: RetestGeometryConfirm
+    invalidation_level: Decimal
+    risk_distance: Decimal
+    cost_to_risk: Decimal
+
+
+def evaluate_retest_sim_risk(rule: str, bars: BreakRetestBars, policy: BreakRetestPolicy,
+                             decision_utc: datetime, risk: RetestRiskPolicy) -> RetestRiskWitness | None:
+    _require_retest_side(rule)
+    if type(risk) is not RetestRiskPolicy:
+        raise TypeError("P423_EXACT_SIM_RISK_POLICY_REQUIRED")
+    if rule == "S7" and not risk.short_risk_allowed:
+        return None
+    geometry = observe_retest_geometry_confirm(rule, bars, policy, decision_utc)
+    watch = observe_retest_watch(rule, bars, policy, decision_utc)
+    if geometry is None or watch is None:
+        return None
+    stop = watch.level-watch.tolerance if rule == "B5" else watch.level+watch.tolerance
+    distance = geometry.close-stop if rule == "B5" else stop-geometry.close
+    if stop <= 0 or distance <= 0 or risk.round_trip_cost > distance*risk.max_cost_to_risk:
+        return None
+    return RetestRiskWitness(geometry, stop, distance, risk.round_trip_cost/distance)

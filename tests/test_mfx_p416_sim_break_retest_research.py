@@ -138,3 +138,30 @@ class BreakRetestTests(unittest.TestCase):
                      retrieved_at_utc=T+timedelta(minutes=31)))
         self.assertIsNone(observe_retest_geometry_confirm(
             "B5",replace(data,retest=(data.retest[0],late,data.retest[2])),p,decision))
+
+    def test_p423_explicit_sim_cost_and_short_risk_gate(self):
+        from mfx_research.p416_sim_break_retest_research import (
+            RetestRiskPolicy, evaluate_retest_sim_risk,
+        )
+        data,p,decision=fixture()
+        risk=RetestRiskPolicy("SIM:TEST",D("0.001"),D("0.1"),True)
+        witness=evaluate_retest_sim_risk("B5",data,p,decision,risk)
+        self.assertEqual((witness.invalidation_level,witness.risk_distance),
+                         (D("1.11625"),D("0.01775")))
+        self.assertIsNone(evaluate_retest_sim_risk(
+            "B5",data,p,decision,replace(risk,round_trip_cost=D("0.002"))))
+        def mirror(b):
+            k=D("2.300")
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        reflected=BreakRetestBars(*(tuple(mirror(b) for b in rows)
+                                    for rows in (data.h4,data.h1,data.retest)))
+        self.assertEqual(evaluate_retest_sim_risk("S7",reflected,p,decision,risk).risk_distance,
+                         witness.risk_distance)
+        self.assertIsNone(evaluate_retest_sim_risk(
+            "S7",reflected,p,decision,replace(risk,short_risk_allowed=False)))
+        with self.assertRaises(TypeError):
+            evaluate_retest_sim_risk("S7",reflected,p,decision,None)
+        with self.assertRaises(TypeError):
+            replace(risk,short_risk_allowed=1)
+        with self.assertRaises(ValueError):
+            replace(risk,round_trip_cost=D("NaN"))
