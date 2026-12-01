@@ -129,3 +129,18 @@ class StageRangeResearchTests(unittest.TestCase):
             self.assertFalse(observe_range_watch(rule, data, replace(p, watch_tr_multiple=D(".05")), decision))
         with self.assertRaisesRegex(ValueError, "ONLY_B3_S4"):
             observe_range_watch("B2", data, p, decision)
+
+
+    def test_p396_early_requires_bounded_sweep_reclaim_and_causal_availability(self):
+        from mfx_research.p392_sim_range_stage_research import observe_range_early
+        for rule in ("B3", "S4"):
+            data, p, decision = fixture(rule)
+            self.assertTrue(observe_range_early(rule, data, p, decision))
+            a, b, c = data.trigger_m15
+            late = replace(a, observation=replace(a.observation,
+                           retrieved_at_utc=b.key.bar_start_utc+timedelta(seconds=1)))
+            self.assertFalse(observe_range_early(rule, replace(data, trigger_m15=(late,b,c)), p, decision))
+            deep = replace(a, low=D("1.090")) if rule == "B3" else replace(a, high=D("1.120"))
+            self.assertFalse(observe_range_early(rule, replace(data, trigger_m15=(deep,b,c)), p, decision))
+            self.assertFalse(observe_range_early(rule, data,
+                             replace(p, h1=replace(p.h1, reclaim_margin_true_range_multiple=D(".5"))), decision))

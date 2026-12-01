@@ -141,3 +141,32 @@ def observe_range_watch(rule: str, data: RangeStageBars, policy: RangeStagePolic
     edge = ctx.h1.low if rule == "B3" else ctx.h1.high
     return (ctx.r0 and ctx.h1.low <= price <= ctx.h1.high
             and abs(price - edge) <= ctx.h1.mean_tr * policy.watch_tr_multiple)
+
+
+def _available(bar: MarketBar, cutoff: datetime) -> bool:
+    return (bar.key.bar_end_utc <= cutoff and bar.first_known_utc <= cutoff
+            and bar.observation.retrieved_at_utc <= cutoff)
+
+
+def _early_pattern(rule: str, first: MarketBar, second: MarketBar,
+                   h1: RangeBounds, policy: SimRangeResearchParameters) -> bool:
+    if not _available(first, second.key.bar_start_utc):
+        return False
+    margin = h1.mean_tr * policy.reclaim_margin_true_range_multiple
+    depth = h1.mean_tr * policy.max_sweep_true_range_multiple
+    if rule == "B3":
+        return (first.close < h1.low and first.low < h1.low
+                and h1.low - first.low <= depth
+                and h1.low + margin < second.close <= h1.high)
+    return (first.close > h1.high and first.high > h1.high
+            and first.high - h1.high <= depth
+            and h1.low <= second.close < h1.high - margin)
+
+
+def observe_range_early(rule: str, data: RangeStageBars, policy: RangeStagePolicy,
+                        decision_utc: datetime) -> bool:
+    if not observe_range_watch(rule, data, policy, decision_utc):
+        return False
+    _, h1 = compute_range_bounds(data, policy, decision_utc)
+    first, second, _ = data.trigger_m15
+    return _early_pattern(rule, first, second, h1, policy.h1)
