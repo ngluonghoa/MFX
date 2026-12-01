@@ -237,3 +237,18 @@ class SignalOnlySixTFResponseTests(TestCase):
             with self.subTest(delta=delta), self.assertRaisesRegex(
                     ValueError, "FORGED_ROLLING_SHA_MODE"):
                 build_signal_only_research_response(replace(rolling, **delta))
+
+    def test_p350_fingerprint_binds_audit_coverage_even_with_same_manifest_tips(self):
+        baseline = build_signal_only_research_response(sealed())
+        for changes in ({"h4_manifest_pairs_full_sha": 3},
+                        {"d1_manifest_pairs_full_sha": 3},
+                        {"m5_manifest_pairs_full_sha": 3,
+                         "m5_total_archived_manifest_pairs": 3,
+                         "m5_total_manifest_parent_chain_verified": 3}):
+            with self.subTest(changes=changes):
+                altered = build_signal_only_research_response(sealed(**changes))
+                self.assertEqual(altered.source_manifest_tips, baseline.source_manifest_tips)
+                self.assertNotEqual(altered.evidence_fingerprint_sha256,
+                                    baseline.evidence_fingerprint_sha256)
+                self.assertEqual(altered.action, "NO_SIGNAL")
+        self.assertEqual(build_signal_only_research_response(sealed()), baseline)

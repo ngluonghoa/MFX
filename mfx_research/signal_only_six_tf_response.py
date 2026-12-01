@@ -214,6 +214,17 @@ def build_signal_only_research_response(
     payload = {
         "schema": VERSION, "asof": technical.asof_utc, "instrument": SYMBOL,
         "tips": tips, "m5_typed_sha": technical.input_m5_sha256,
+        # The same tip can be presented with a different audited coverage
+        # scope. Bind that scope, not just the prices/manifest identities.
+        "audit_scope": {
+            "m5_mode": receipt.m5_sha_audit_mode,
+            "m5_verified_pairs": receipt.m5_manifest_pairs_full_sha,
+            "m5_total_pairs": receipt.m5_total_archived_manifest_pairs,
+            "m5_parent_verified": receipt.m5_total_manifest_parent_chain_verified,
+            "m5_unread_raw": receipt.m5_historical_raw_chunks_not_reread,
+            "h4_verified_pairs": receipt.h4_manifest_pairs_full_sha,
+            "d1_verified_pairs": receipt.d1_manifest_pairs_full_sha,
+        },
         "frames": [(e.frame, e.source_label, e.evidence_sha256)
                    for e in technical.frames],
         "missing": missing, "reasons": reasons,
