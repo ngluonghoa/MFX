@@ -11,7 +11,11 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
-from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
+from forex_trading.quotes import PriceSide, Quote, QuoteQuality, ensure_utc
+from forex_trading.model import ActionIntent
+from mfx_research.bidask_cost_aware_sim_risk import (
+    CostAwareSimRiskReceipt, SimExitLevels, SimPerUnitCosts, evaluate_cost_aware_sim_risk,
+)
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p044_sim_range_rejection import _id, _multiple
@@ -493,3 +497,55 @@ def observe_major_entry(rule: str, data: MajorReversalBars, policy: MajorReversa
     if conf is None or not _major_quote_causal(quote,conf,decision,execution):
         return None
     return _major_entry_geometry(rule,conf,quote,execution)
+
+
+@dataclass(frozen=True, slots=True)
+class MajorCostInputs:
+    quote: Quote
+    exits: SimExitLevels
+    costs: SimPerUnitCosts
+
+
+@dataclass(frozen=True, slots=True)
+class MajorRisk:
+    entry: MajorEntry
+    economics: CostAwareSimRiskReceipt
+
+
+def _require_major_cost_inputs(rule: str, data: MajorReversalBars, decision: datetime,
+                              supplied: MajorCostInputs) -> None:
+    _major_rule(rule)
+    if (type(supplied) is not MajorCostInputs or type(supplied.exits) is not SimExitLevels
+            or type(supplied.costs) is not SimPerUnitCosts):
+        raise TypeError("P479_EXACT_SIM_COST_INPUTS")
+    _require_major_sim_quote(data,supplied.quote)
+    if supplied.quote.first_known_utc > decision:
+        raise ValueError("P479_FUTURE_QUOTE")
+    expected=PriceSide.BID if rule=="B1" else PriceSide.ASK
+    if supplied.exits.exit_side is not expected:
+        raise ValueError("P479_EXIT_SIDE")
+
+
+def _major_stop_valid(rule: str, entry: MajorEntry, exits: SimExitLevels) -> bool:
+    if rule=="B1":
+        return exits.stop_price <= entry.structural_stop
+    return exits.stop_price >= entry.structural_stop
+
+
+def evaluate_major_risk(rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                        decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy,
+                        execution: MajorExecutionPolicy, supplied: MajorCostInputs) -> MajorRisk | None:
+    validate_major_reversal_inputs(data,policy,decision)
+    _require_major_cost_inputs(rule,data,decision,supplied)
+    entry=observe_major_entry(rule,data,policy,decision,levels,watch,execution,supplied.quote)
+    if entry is None or not _major_stop_valid(rule,entry,supplied.exits):
+        return None
+    intent=ActionIntent.ENTRY_LONG if rule=="B1" else ActionIntent.ENTRY_SHORT
+    economics=evaluate_cost_aware_sim_risk(
+        quote=supplied.quote,intent=intent,decision_utc=decision,
+        max_quote_age=execution.max_quote_age,exits=supplied.exits,costs=supplied.costs,
+        instrument="EUR/USD",
+    )
+    if economics.experimental_net_risk_reward < execution.min_net_r:
+        return None
+    return MajorRisk(entry,economics)

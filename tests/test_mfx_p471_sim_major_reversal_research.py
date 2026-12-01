@@ -200,3 +200,28 @@ class MajorReversalResearchTests(unittest.TestCase):
             self.assertIsNone(observe_major_entry("B1",data,p,decision,levels,watch,exe,bad))
         with self.assertRaises(ValueError):
             observe_major_entry("B1",data,p,decision,levels,watch,exe,replace(q,provider="REAL"))
+
+    def test_p479_major_net_r_uses_exit_side_costs_and_structural_stop(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, MajorExecutionPolicy, MajorCostInputs, evaluate_major_risk,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        exe=MajorExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("1.5"),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.230"),D("1.2302"),QuoteQuality.VERIFIED)
+        supplied=MajorCostInputs(q,SimExitLevels("SIM:EXIT",D("1.180"),D("1.350"),PriceSide.BID),
+                         SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
+        a=evaluate_major_risk("B1",data,p,decision,levels,watch,exe,supplied)
+        self.assertEqual((a.economics.entry_side,a.economics.exit_side),(PriceSide.ASK,PriceSide.BID))
+        self.assertGreater(a.economics.experimental_net_risk_reward,D("2"))
+        self.assertIsNone(evaluate_major_risk("B1",data,p,decision,levels,watch,
+                         replace(exe,min_net_r=D("3")),supplied))
+        self.assertIsNone(evaluate_major_risk("B1",data,p,decision,levels,watch,exe,
+                         replace(supplied,exits=replace(supplied.exits,stop_price=D("1.190")))))
+        with self.assertRaisesRegex(ValueError,"EXIT_SIDE"):
+            evaluate_major_risk("B1",data,p,decision,levels,watch,exe,
+                                replace(supplied,exits=replace(supplied.exits,exit_side=PriceSide.ASK)))
+        self.assertFalse(a.economics.may_trade)
