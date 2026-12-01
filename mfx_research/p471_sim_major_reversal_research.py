@@ -378,3 +378,48 @@ def observe_major_bos(rule: str, data: MajorReversalBars, policy: MajorReversalP
     if d is None or h is None:
         return None
     return MajorBosPair(early,d,h)
+
+
+@dataclass(frozen=True, slots=True)
+class MajorConfirmedPivot:
+    bos: MajorBos
+    pivot: MajorPivot
+
+
+def _major_post_bos_pivot(rule: str, rows: tuple[MarketBar, ...], bos: MajorBos,
+                           early: MajorEarly, policy: SyntheticPivotParameters,
+                           decision: datetime) -> MajorConfirmedPivot | None:
+    wanted = "LOW" if rule == "B1" else "HIGH"
+    for p in _major_pivots(rows,policy,decision):
+        if p.kind != wanted or p.index <= bos.index:
+            continue
+        if rows[p.index].key.bar_start_utc < bos.known_at:
+            continue
+        improved = p.price > early.watch.extreme if rule == "B1" else p.price < early.watch.extreme
+        if not improved:
+            return None
+        if not all(_major_intact(rule,b,p.price) for b in rows[p.index+1:]):
+            return None
+        return MajorConfirmedPivot(bos,p)
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class MajorConfirmation:
+    pair: MajorBosPair
+    daily: MajorConfirmedPivot
+    four_hour: MajorConfirmedPivot
+    known_at: datetime
+
+
+def observe_major_confirmation(rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                                decision: datetime, levels: MajorLevelPolicy,
+                                watch: MajorWatchPolicy) -> MajorConfirmation | None:
+    pair = observe_major_bos(rule,data,policy,decision,levels,watch)
+    if pair is None:
+        return None
+    d = _major_post_bos_pivot(rule,data.confirm_d1,pair.daily,pair.early,policy.pivot,decision)
+    h = _major_post_bos_pivot(rule,data.confirm_h4,pair.four_hour,pair.early,policy.pivot,decision)
+    if d is None or h is None:
+        return None
+    return MajorConfirmation(pair,d,h,max(d.pivot.known_at,h.pivot.known_at))

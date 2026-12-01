@@ -153,3 +153,30 @@ class MajorReversalResearchTests(unittest.TestCase):
         self.assertIsNone(observe_major_bos("B1",bad,p,decision,levels,watch))
         self.assertIsNone(observe_major_bos("B1",replace(data,confirm_d1=data.confirm_d1[:1]),p,
                           decision,levels,watch))
+
+    def test_p477_major_confirmation_requires_right_bar_known_hl_or_lh_on_both_frames(self):
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, observe_major_confirmation,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        c=observe_major_confirmation("B1",data,p,decision,levels,watch)
+        self.assertEqual((c.daily.pivot.kind,c.daily.pivot.price,c.daily.pivot.index,c.known_at),
+                         ("LOW",D("1.185"),2,decision))
+        self.assertEqual(c.four_hour.pivot.price,D("1.185"))
+        for field in ("confirm_d1","confirm_h4"):
+            partial=replace(data,**{field:getattr(data,field)[:-1]})
+            self.assertIsNone(observe_major_confirmation("B1",partial,p,decision,levels,watch))
+        late=replace(data.confirm_d1[-1],observation=replace(data.confirm_d1[-1].observation,
+                     retrieved_at_utc=decision+timedelta(seconds=1)))
+        with self.assertRaises(ValueError):
+            observe_major_confirmation("B1",replace(data,confirm_d1=data.confirm_d1[:-1]+(late,)),
+                                        p,decision,levels,watch)
+        k=D("2.300")
+        def mirror(b):
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        rd=MajorReversalBars(*(tuple(map(mirror,rows)) for rows in
+                         (data.d1,data.h4,data.h1,data.m15,data.confirm_h4,data.confirm_d1)))
+        c=observe_major_confirmation("S1",rd,p,decision,levels,watch)
+        self.assertEqual((c.daily.pivot.kind,c.daily.pivot.price,c.known_at),("HIGH",D("1.115"),decision))
