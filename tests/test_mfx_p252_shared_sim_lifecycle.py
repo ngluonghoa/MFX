@@ -9,7 +9,7 @@ from mfx_research.p218_sim_monitoring_lifecycle import (
 from mfx_research.p249_b2s2_sim_profile import read_shared_sim_profile
 from mfx_research.p251_shared_structural_fold import run_shared_structural_fold
 from mfx_research.p252_shared_sim_lifecycle import (
-    run_shared_sim_lifecycle, verify_shared_sim_lifecycle,
+    run_shared_sim_lifecycle, verify_shared_sim_lifecycle, summarize_shared_lifecycle,
 )
 import test_mfx_p216_structural_sim_fold as fixture216
 from test_mfx_p167_option_b_v2_exit_touch_audit import make_bar
@@ -86,3 +86,22 @@ class P252Tests(TestCase):
                     "historical_oos_qualified", "persistent_idempotence_verified",
                     "may_publish_buy_sell", "may_trade"):
             self.assertFalse(d[key])
+
+    def test_p345_conditional_statistics_exclude_unresolved_without_zero_fill(self):
+        from fractions import Fraction
+        f = self.fold()
+        s = self.snaps[0]
+        e = f.receipt.structural[0].planned_exits
+        b = make_bar(s)
+        both = replace(b, low=min(e.stop_price, e.target_price, b.low),
+                       high=max(e.stop_price, e.target_price, b.high))
+        life = run_shared_sim_lifecycle(self.fold(((both,), ())),
+                                       (SimHTFPath((), ()),)*2)
+        train, test = summarize_shared_lifecycle(life)
+        self.assertEqual((train.planned, train.retained, train.sign_uncertain), (1, 1, 1))
+        self.assertEqual(train.conditional_subset_lower_mean_r, Fraction(-1))
+        self.assertGreater(train.conditional_subset_upper_mean_r, 0)
+        self.assertEqual((test.planned, test.retained, test.unresolved), (1, 0, 1))
+        self.assertIsNone(test.conditional_subset_lower_mean_r)
+        self.assertNotIn("mean_r", str(train.public_counts()))
+        self.assertFalse(train.public_counts()["realized_performance_verified"])
