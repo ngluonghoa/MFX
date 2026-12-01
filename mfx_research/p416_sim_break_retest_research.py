@@ -169,3 +169,41 @@ def compute_break_retest_context(rule: str, bars: BreakRetestBars, policy: Break
     if not mean.is_finite() or mean <= 0:
         raise ValueError("P419_POSITIVE_PREBREAK_TRUE_RANGE_REQUIRED")
     return BreakRetestContext(h4, h1, mean, max(h4.known_at, h1.known_at))
+
+@dataclass(frozen=True, slots=True)
+class RetestWatch:
+    index: int
+    level: Decimal
+    tolerance: Decimal
+    known_at: datetime
+
+
+def _inside_retest_risk(rule: str, bar: MarketBar, level: Decimal,
+                        tolerance: Decimal) -> bool:
+    return bar.low >= level-tolerance if rule == "B5" else bar.high <= level+tolerance
+
+
+def _first_retest_touch(rule: str, previous: MarketBar, bar: MarketBar,
+                         level: Decimal, tolerance: Decimal) -> bool:
+    if rule == "B5":
+        return previous.close > level and bar.low <= level+tolerance
+    return previous.close < level and bar.high >= level-tolerance
+
+
+def observe_retest_watch(rule: str, bars: BreakRetestBars, policy: BreakRetestPolicy,
+                          decision_utc: datetime) -> RetestWatch | None:
+    ctx = compute_break_retest_context(rule, bars, policy, decision_utc)
+    if ctx is None:
+        return None
+    level = ctx.h1.pivot.price
+    tolerance = ctx.prebreak_mean_tr * policy.retest_tr_multiple
+    previous = bars.h1[-1]
+    for index, bar in enumerate(bars.retest):
+        if max(ctx.known_at, _bar_available_at(previous)) > bar.key.bar_start_utc:
+            return None
+        if not _inside_retest_risk(rule, bar, level, tolerance):
+            return None
+        if _first_retest_touch(rule, previous, bar, level, tolerance):
+            return RetestWatch(index, level, tolerance, _bar_available_at(bar))
+        previous = bar
+    return None

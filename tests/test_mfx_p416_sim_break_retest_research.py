@@ -36,7 +36,7 @@ def fixture():
                for i,v in enumerate(context))
     h1 = tuple(make_bar(Timeframe.H1,T-timedelta(hours=len(context)-1-i),*v)
                for i,v in enumerate(context))
-    triggers = (("1.130","1.118","1.122"),("1.127","1.116","1.124"),
+    triggers = (("1.130","1.118","1.122"),("1.127","1.117","1.124"),
                 ("1.137","1.123","1.134"))
     m15 = tuple(make_bar(Timeframe.M15,T+timedelta(minutes=15*(i+1)),*v)
                 for i,v in enumerate(triggers))
@@ -100,3 +100,15 @@ class BreakRetestTests(unittest.TestCase):
         weak=replace(data.h4[-1],close=D("1.120"))
         self.assertIsNone(compute_break_retest_context(
             "B5",replace(data,h4=data.h4[:-1]+(weak,)),p,decision))
+
+    def test_p420_watch_is_first_bounded_retest_and_rejects_excess_adverse_depth(self):
+        from mfx_research.p416_sim_break_retest_research import observe_retest_watch
+        data,p,decision=fixture()
+        watch=observe_retest_watch("B5",data,p,decision)
+        self.assertEqual((watch.index,watch.level,watch.tolerance,watch.known_at),
+                         (0,D("1.120"),D("0.00375"),T+timedelta(minutes=15)))
+        deep=replace(data.retest[0],low=D("1.110"))
+        self.assertIsNone(observe_retest_watch(
+            "B5",replace(data,retest=(deep,)+data.retest[1:]),p,decision))
+        tight=replace(p,retest_tr_multiple=D("0.1"))
+        self.assertIsNone(observe_retest_watch("B5",data,tight,decision))
