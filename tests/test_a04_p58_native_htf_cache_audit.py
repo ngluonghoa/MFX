@@ -296,6 +296,48 @@ class P058NativeAuditTests(unittest.TestCase):
         self.assertNotIn("1.1030",receipt)
         self.assertNotIn("apikey",receipt.lower())
 
+    def test_p335_h4_orphan_preserves_independent_d1_diagnostics(self) -> None:
+        original_h4, original_d1 = h4(), d1()
+        parent = next(iter(original_h4.data["manifest"].values()))
+        orphan = plan_native_sealed(native("4h", ("2026-11-11 04:00:00",)),
+                                    previous=parent)
+        assert orphan is not None
+        original_h4.data["chunk"][orphan.chunk_name] = copy.deepcopy(orphan.chunk)
+        before = copy.deepcopy((original_h4.data, original_d1.data))
+        env = {
+            "MFX_REAL_CACHE_ENABLED": "true",
+            "MFX_V2_BATCH_CACHE_ACCEPTED": "true",
+            "MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED": "true",
+        }
+        output = StringIO()
+        with patch.dict(os.environ, env, clear=True), patch(
+                "tools.run_mfx_native_htf_cache_audit._drive_auth_info",
+                return_value={"type": "test"}), patch(
+                "tools.run_mfx_native_htf_cache_audit._require_oauth_cache_folders"
+                ), patch("tools.run_mfx_native_htf_cache_audit._session",
+                         return_value="fake-session"), patch(
+                "tools.run_mfx_native_htf_cache_audit.PrivateNativeDriveStore",
+                side_effect=[original_h4, original_d1]), patch(
+                "tools.run_mfx_native_htf_cache_audit.PrivateD1QuarantineStore",
+                return_value=object()), patch(
+                "tools.run_mfx_native_htf_cache_audit.audit_d1_quarantine_readonly",
+                return_value={"status": "HERMETIC_ONLY"}) as qa, redirect_stdout(
+                output), self.assertRaisesRegex(ValueError, "UNCOMMITTED_NATIVE_CHUNK"):
+            main()
+        qa.assert_called_once()
+        lines = output.getvalue().splitlines()
+        marker = next(x for x in lines if x.startswith("MFX_P335_D1_DIAGNOSTIC_H4_HELD "))
+        receipt = json.loads(marker.split(" ", 1)[1])
+        self.assertIs(receipt["combined_audit_pass"], False)
+        self.assertIs(receipt["source_admitted"], False)
+        self.assertIs(receipt["recovery_authorized"], False)
+        self.assertEqual(receipt["d1_legacy"]["interval"], "1day")
+        self.assertEqual(receipt["drive_writes"], 0)
+        self.assertNotIn("MFX_A04_P58_NATIVE_H4_D1_READONLY_FULL_SHA_AUDIT_PASS",
+                         output.getvalue())
+        self.assertNotIn("1.1030", output.getvalue())
+        self.assertEqual((original_h4.data, original_d1.data), before)
+
     def test_22_scheduled_workflow_has_no_vendor_secret_or_write_entry(self) -> None:
         y=Path(".github/workflows/mfx-native-htf-cache-audit.yml").read_text(
             encoding="utf-8")
