@@ -268,3 +268,26 @@ class B2S2RealPrivateReadinessTests(TestCase):
             "H4_TWO_CONFIRMED_HIGHS_AND_LOWS_MISSING",
             "1.100","provider_raw_ohlc"):
             self.assertNotIn(forbidden,text)
+
+    def test_p370_exact_research_receipt_comparison_rejects_bool_int_aliases(self):
+        multi, technical, pivots, microbreak = inputs()
+        for altered in (
+            (multi, technical, replace(pivots, provider_requests=False), microbreak),
+            (multi, technical, pivots, replace(microbreak, provider_requests=False)),
+        ):
+            with self.assertRaisesRegex(ValueError, "SOURCE_PIVOT_OR_CROSS_DRIFT"):
+                run(source=altered)
+        self.assertEqual(run().public_action, "NO_SIGNAL")
+
+    def test_p371_redacted_summary_rechecks_hidden_directional_state(self):
+        r = mocked()
+        readiness = r.private_b2s2_source_readiness
+        first = readiness.gates[0]
+        different = ("EXPERIMENTAL_DOWN_CROSS"
+                     if first.experimental_cross == "EXPERIMENTAL_UP_CROSS"
+                     else "EXPERIMENTAL_UP_CROSS")
+        altered = replace(readiness, gates=(
+            replace(first, experimental_cross=different), *readiness.gates[1:]))
+        self.assertEqual(altered, readiness)  # legacy equality omits private direction
+        with self.assertRaisesRegex(ValueError, "REDACTED_GATE_DRIFT"):
+            safe_summary(replace(r, private_b2s2_source_readiness=altered), drive_gets=1)

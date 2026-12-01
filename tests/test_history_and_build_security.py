@@ -58,6 +58,33 @@ class HistorySecurityGateTests(unittest.TestCase):
                 scan_history(root)
 
 
+    def test_p378_bounded_history_batches_preserve_all_reachable_coverage(self):
+        from unittest.mock import patch
+        from tools import check_git_history_secrets as scanner
+        with tempfile.TemporaryDirectory() as location:
+            root = Path(location)
+            make_repo(root)
+            token = ("gh" + "p_" + "A" * 36).encode()
+            commit_path(root, "old.txt", b"token=" + token + b"\n")
+            commit_path(root, "old.txt", b"safe replacement\n")
+            commit_path(root, "clean.txt", b"safe text\n")
+            commit_path(root, "binary.dat", b"\x00\xff")
+            baseline = scan_history(root)
+            with patch.object(scanner, "BATCH_BYTES", 20), patch.object(
+                    scanner, "_scan_blob_batch", wraps=scanner._scan_blob_batch) as batches:
+                self.assertEqual(scan_history(root), baseline)
+                self.assertGreater(batches.call_count, 1)
+            self.assertEqual(baseline[:2], (3, 1))
+            self.assertTrue(any(kind == "GITHUB_CLASSIC_PAT" for _, kind in baseline[2]))
+            self.assertNotIn(token.decode(), repr(baseline))
+            with patch.object(scanner, "MAX_BYTES", 20):
+                with self.assertRaisesRegex(ValueError, "HISTORY_SCAN_BUDGET_EXCEEDED"):
+                    scan_history(root)
+            with patch.object(scanner, "MAX_BLOB_BYTES", 20):
+                with self.assertRaisesRegex(ValueError, "OVERSIZED_HISTORY_BLOB_UNVERIFIED"):
+                    scan_history(root)
+
+
 class BuildRequirementsTests(unittest.TestCase):
     def test_build_system_range_extracted(self):
         self.assertEqual(

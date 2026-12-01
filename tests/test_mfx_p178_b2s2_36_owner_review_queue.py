@@ -261,3 +261,60 @@ class MfxP178SourceOwner36QueueTests(TestCase):
                     sha=digest,
                 )
         self.assertEqual(compile_queue().remaining_owner_decisions, 36)
+
+    def test_p368_owner_queue_binds_crosswalk_to_same_private_source(self):
+        source, crosswalk, readiness = evidence()
+        digest = source.private_multibar.private_input_digest_sha256
+        self.assertEqual(crosswalk.private_source_digest_sha256, digest)
+        self.assertNotIn(digest, repr(crosswalk))
+        for different in ("", "a" * 64):
+            with self.assertRaisesRegex(ValueError, "FALSE_SOURCE_OR_LIVE"):
+                compile_queue(
+                    crosswalk=replace(crosswalk, private_source_digest_sha256=different),
+                    readiness=readiness,
+                    sha=digest,
+                )
+        self.assertNotIn(digest, json.dumps(compile_queue().as_safe_summary()))
+
+    def test_p369_owner_queue_pins_original_crosswalk_source_anchors(self):
+        _, crosswalk, _ = evidence()
+        for forged in (
+            replace(crosswalk, version="unknown"),
+            replace(crosswalk, source_register_blob="f" * 40),
+            replace(crosswalk, source_dossier_blob="e" * 40),
+        ):
+            with self.assertRaisesRegex(ValueError, "FALSE_SOURCE_OR_LIVE"):
+                compile_queue(crosswalk=forged)
+        self.assertEqual(compile_queue().remaining_owner_decisions, 36)
+
+    def test_p372_owner_queue_rejects_untyped_private_gate_rows(self):
+        _, _, r = evidence()
+        a, b = r.gates
+        for gates in ([a,b], (object(),b),
+                      (replace(a,h4_confirmed_high_pivots=False),b),
+                      (replace(a,can_trade=0),b),
+                      (replace(a,missing_preconditions=list(a.missing_preconditions)),b)):
+            with self.assertRaisesRegex(ValueError,"REQUIREMENT_COVERAGE"):
+                compile_queue(readiness=replace(r,gates=gates))
+
+    def test_p373_owner_queue_requires_shared_counts_and_mandatory_gaps(self):
+        _, _, r = evidence()
+        a, b = r.gates
+        for changed in (
+            replace(a,h1_closed_bars_available=a.h1_closed_bars_available+1),
+            replace(a,missing_preconditions=tuple(x for x in a.missing_preconditions
+                if x != "D1_TWO_RIGHT_CONFIRMED_HIGH_LOWS_UNQUALIFIED")),
+            replace(a,m15_prior_right_closed_level_available=not a.m15_prior_right_closed_level_available),
+        ):
+            with self.assertRaisesRegex(ValueError,"SHARED_PRIVATE_GATE_EVIDENCE"):
+                compile_queue(readiness=replace(r,gates=(changed,b)))
+
+    def test_p374_public_owner_queue_validates_exact_rows_and_pending_authority(self):
+        q=compile_queue()
+        for forged in (replace(q,remaining_owner_decisions=35),
+                       replace(q,source_numeric_approvals=False),
+                       replace(q,rows=tuple(reversed(q.rows))),
+                       replace(q,rows=(replace(q.rows[0],is_executable_signal=True),)+q.rows[1:])):
+            with self.assertRaisesRegex(ValueError,"PUBLIC_QUEUE_INTEGRITY"):
+                forged.as_safe_summary()
+        self.assertEqual(q.as_safe_summary()["remaining_owner_decisions"],36)

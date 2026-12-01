@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from hashlib import sha256
 import json
 
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.mfx_b2s2_confirmed_policy_v2 import (
     MfxConfirmedB2S2V2Policy, _p160_still_pinned,
     read_mfx_confirmed_b2s2_v2,
@@ -116,9 +117,11 @@ def compute_private_option_b2s2_requirements(
         "LEGACY_D1_V1", "P209_PRIVATE_REVISED_D1_RESEARCH_ONLY",
     ):
         raise ValueError("P177_EXACT_SOURCE_EPOCH_REQUIRED")
-    if (pivots != scan_private_sealed_pivot_sensitivity(multi,technical)
-            or microbreak != compute_private_sealed_m15_microbreak(
-                multi,technical,pivots)):
+    if (not _same_typed_receipt(
+            pivots, scan_private_sealed_pivot_sensitivity(multi,technical))
+            or not _same_typed_receipt(
+                microbreak, compute_private_sealed_m15_microbreak(
+                    multi,technical,pivots))):
         raise ValueError("P177_PRIVATE_SOURCE_PIVOT_OR_CROSS_DRIFT")
     if (multi.source_price_side != "MID"
             or pivots.source_price_side != "MID"

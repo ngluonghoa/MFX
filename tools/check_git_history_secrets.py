@@ -18,7 +18,9 @@ from tools.check_repo_secrets import scan_bytes
 
 OID = re.compile(rb"[0-9a-f]{40}|[0-9a-f]{64}")
 MAX_BLOBS = 50_000
-MAX_BYTES = 128 * 1024 * 1024
+MAX_BLOB_BYTES = 128 * 1024 * 1024
+MAX_BYTES = 512 * 1024 * 1024  # total reachable blob budget, not RAM allocation
+BATCH_BYTES = 8 * 1024 * 1024
 
 
 def git(repo: Path, *args: str, input_data: bytes | None = None) -> bytes:
@@ -46,7 +48,7 @@ def scan_history(repo: Path) -> tuple[int, int, tuple[tuple[str, str], ...]]:
     metadata = checks.splitlines()
     if len(metadata) != len(object_ids):
         raise ValueError("INCOMPLETE_GIT_OBJECT_METADATA")
-    blobs: list[bytes] = []
+    blobs: list[tuple[bytes, int]] = []
     total = 0
     for object_id, line in zip(object_ids, metadata, strict=True):
         fields = line.split()
@@ -58,23 +60,51 @@ def scan_history(repo: Path) -> tuple[int, int, tuple[tuple[str, str], ...]]:
             size = int(fields[2])
         except ValueError as exc:
             raise ValueError("BAD_GIT_BLOB_SIZE") from exc
-        if size < 0 or size > MAX_BYTES:
+        if size < 0 or size > MAX_BLOB_BYTES:
             raise ValueError("OVERSIZED_HISTORY_BLOB_UNVERIFIED")
-        blobs.append(object_id)
+        blobs.append((object_id, size))
         total += size
         if total > MAX_BYTES or len(blobs) > MAX_BLOBS:
             raise ValueError("HISTORY_SCAN_BUDGET_EXCEEDED")
     if not blobs:
         raise ValueError("NO_REACHABLE_GIT_BLOBS")
-    body = git(repo, "cat-file", "--batch", input_data=b"\n".join(blobs) + b"\n")
+    scanned = skipped_binary = 0
+    findings: list[tuple[str, str]] = []
+    batch: list[tuple[bytes, int]] = []
+    batch_size = 0
+    for blob in blobs:
+        if batch and batch_size + blob[1] > BATCH_BYTES:
+            n, omitted, found = _scan_blob_batch(repo, batch)
+            scanned += n
+            skipped_binary += omitted
+            findings.extend(found)
+            batch, batch_size = [], 0
+        batch.append(blob)
+        batch_size += blob[1]
+    if batch:
+        n, omitted, found = _scan_blob_batch(repo, batch)
+        scanned += n
+        skipped_binary += omitted
+        findings.extend(found)
+    if scanned + skipped_binary != len(blobs):
+        raise ValueError("INCOMPLETE_HISTORY_BLOB_COVERAGE")
+    return scanned, skipped_binary, tuple(findings)
+
+
+def _scan_blob_batch(repo: Path, blobs: list[tuple[bytes, int]]) -> tuple[int, int, tuple[tuple[str, str], ...]]:
+    """Bound memory while scanning each reachable blob in full, never partial text."""
+    body = git(repo, "cat-file", "--batch",
+               input_data=b"\n".join(oid for oid, _ in blobs) + b"\n")
     reader = BytesIO(body)
     scanned = skipped_binary = 0
     findings: list[tuple[str, str]] = []
-    for oid in blobs:
+    for oid, expected_size in blobs:
         header = reader.readline().split()
         if len(header) != 3 or header[0] != oid or header[1] != b"blob":
             raise ValueError("GIT_BLOB_STREAM_MISMATCH")
         size = int(header[2])
+        if size != expected_size:
+            raise ValueError("GIT_BLOB_SIZE_METADATA_DRIFT")
         content = reader.read(size)
         if len(content) != size or reader.read(1) != b"\n":
             raise ValueError("TRUNCATED_GIT_BLOB")
@@ -98,7 +128,20 @@ def main() -> int:
     try:
         scanned, binary, findings = scan_history(repo)
     except (OSError, subprocess.CalledProcessError, ValueError) as error:
-        print(f"HISTORY_SECRET_SCAN_UNVERIFIED: {type(error).__name__}", file=sys.stderr)
+        # Only fixed diagnostic labels may be logged; never raw Git data.
+        known = {
+            "SHALLOW_GIT_HISTORY_UNVERIFIED", "GIT_HISTORY_OBJECT_COUNT_UNVERIFIED",
+            "INVALID_GIT_OBJECT_ID", "INCOMPLETE_GIT_OBJECT_METADATA",
+            "BAD_GIT_OBJECT_METADATA", "BAD_GIT_BLOB_SIZE",
+            "OVERSIZED_HISTORY_BLOB_UNVERIFIED", "HISTORY_SCAN_BUDGET_EXCEEDED",
+            "NO_REACHABLE_GIT_BLOBS", "INCOMPLETE_HISTORY_BLOB_COVERAGE",
+            "GIT_BLOB_STREAM_MISMATCH", "GIT_BLOB_SIZE_METADATA_DRIFT",
+            "TRUNCATED_GIT_BLOB", "TRAILING_GIT_BLOB_OUTPUT",
+        }
+        reason = (error.args[0] if isinstance(error, ValueError)
+                  and error.args and isinstance(error.args[0], str)
+                  and error.args[0] in known else type(error).__name__)
+        print(f"HISTORY_SECRET_SCAN_UNVERIFIED: {reason}", file=sys.stderr)
         return 2
     if findings:
         for oid, signature in findings:

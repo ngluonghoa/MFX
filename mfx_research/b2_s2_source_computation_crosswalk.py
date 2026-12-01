@@ -7,8 +7,9 @@ or a reason to issue BUY/SELL. No quotes/Drive/API/broker work is performed.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p034_sim_adversarial_review import (
     verify_owner_decision_dossier,
 )
@@ -93,6 +94,7 @@ class SourceComputationCrosswalk:
     provider_calls: int = 0
     drive_market_cache_writes: int = 0
     broker_orders: int = 0
+    private_source_digest_sha256: str = field(default="", repr=False)
 
 
 def _private_inputs(evidence: SealedArchiveSixTFReceipt) -> tuple[
@@ -140,8 +142,8 @@ def _private_inputs(evidence: SealedArchiveSixTFReceipt) -> tuple[
         raise ValueError("P157_SIX_TF_RESEARCH_COVERAGE_DRIFT")
     # Re-run private SHA/closed-source validation from the same in-memory
     # bars: a caller-replaced pivot receipt cannot gain a 'ready' status.
-    if pivots != scan_private_sealed_pivot_sensitivity(
-            multi, evidence.technical):
+    if not _same_typed_receipt(pivots, scan_private_sealed_pivot_sensitivity(
+            multi, evidence.technical)):
         raise ValueError("P157_PIVOT_RESULT_OR_PRIVATE_INPUT_TAMPERED")
     for i, (left, right) in enumerate(POLICY_WINDOWS):
         chunk = pivots.studied[i * len(present):(i + 1) * len(present)]
@@ -236,6 +238,7 @@ def reconcile_b2s2_source_to_computation(
         source_register_blob=source.original_p021_source_blob_sha,
         source_dossier_blob=source.dossier_blob_sha,
         asof_utc=multi.asof_utc, rows=rows,
+        private_source_digest_sha256=multi.private_input_digest_sha256,
         technical_six_frame_coverage=(
             "LATEST_SIX_CLOSED_FRAMES_PRESENT_RESEARCH_ONLY"
             if multi.public_technical_context_complete

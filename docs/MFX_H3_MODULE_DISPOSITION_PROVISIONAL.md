@@ -68,7 +68,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_cache.v3_sealed_index | mfx_cache | 377 | 41 | 76 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.v3_synthetic_drive_stage | mfx_cache | 177 | 28 | 57 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.__init__ | mfx_research | 1 | 0 | 0 | 0 | KEEP | none |
-| mfx_research.b2_s2_source_computation_crosswalk | mfx_research | 244 | 45 | 57 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.b2_s2_source_computation_crosswalk | mfx_research | 247 | 45 | 57 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.bidask_cost_aware_sim_risk | mfx_research | 200 | 19 | 79 | 6 | KEEP | none |
 | mfx_research.causal_multitf_context | mfx_research | 251 | 42 | 100 | 13 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.confirmed_swings | mfx_research | 325 | 57 | 153 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
@@ -90,21 +90,21 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p031_sim_22_zone_router | mfx_research | 256 | 23 | 98 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p032_synthetic_ohlc_bridge | mfx_research | 234 | 41 | 108 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p033_asof_sim_replay | mfx_research | 392 | 118 | 124 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p034_sim_adversarial_review | mfx_research | 492 | 34 | 149 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 2 | KEEP | none |
+| mfx_research.p034_sim_adversarial_review | mfx_research | 492 | 34 | 149 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 5 | KEEP | none |
 | mfx_research.p043_remaining_entry_source_gaps | mfx_research | 262 | 63 | 138 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p044_sim_range_rejection | mfx_research | 296 | 58 | 143 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p152_sim_signal_risk_vertical_slice | mfx_research | 205 | 39 | 89 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p174_active_d1_epoch_reader | mfx_research | 273 | 48 | 97 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p177_real_source_b2s2_readiness | mfx_research | 233 | 67 | 135 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p178_b2s2_36_owner_review_queue | mfx_research | 245 | 61 | 101 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.p177_real_source_b2s2_readiness | mfx_research | 236 | 67 | 137 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.p178_b2s2_36_owner_review_queue | mfx_research | 326 | 65 | 107 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p182_f2_directional_mirror | mfx_research | 216 | 13 | 39 | 1 | KEEP | none |
 | mfx_research.p184_paired_f2_owner_review | mfx_research | 228 | 35 | 87 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p187_b2s2_six_tf_signal_only_gate | mfx_research | 215 | 41 | 79 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p188_b2s2_numeric_owner_review_candidates | mfx_research | 282 | 18 | 84 | 2 | KEEP | none |
 | mfx_research.p189_b2s2_executable_ohlc_mirror | mfx_research | 261 | 23 | 75 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p193_owner_nov18_active_d1_reader | mfx_research | 140 | 36 | 76 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.p206_b2s2_external_decision_contract | mfx_research | 202 | 37 | 67 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.p206_b2s2_external_decision_contract | mfx_research | 207 | 37 | 69 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p211_private_revised_six_tf | mfx_research | 130 | 38 | 70 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p213_purged_sim_fold | mfx_research | 145 | 15 | 56 | 2 | KEEP | none |
 | mfx_research.p214_sim_htf_invalidation | mfx_research | 144 | 31 | 71 | 3 | IMPROVE | HIGH_BRANCH_SCORE |

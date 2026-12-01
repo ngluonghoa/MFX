@@ -11,9 +11,10 @@ from dataclasses import dataclass, field
 from re import fullmatch
 
 from mfx_research.b2_s2_source_computation_crosswalk import (
-    SourceComputationCrosswalk, RESEARCH_CATEGORIES,
+    SourceComputationCrosswalk, RESEARCH_CATEGORIES, VERSION as CROSSWALK_VERSION,
 )
-from mfx_research.p177_real_source_b2s2_readiness import PrivateB2S2Readiness
+from mfx_research.p034_sim_adversarial_review import P021_BLOB_SHA, DOSSIER_BLOB_SHA
+from mfx_research.p177_real_source_b2s2_readiness import PrivateB2S2Gate, PrivateB2S2Readiness
 from mfx_research.source_parameter_review import REQUIREMENTS, DOCUMENT_ID
 
 VERSION = "MFX_P178_B2S2_36_OWNER_SOURCE_DECISION_QUEUE_V1"
@@ -110,6 +111,7 @@ class OriginalSourceDecisionQueue:
 
     def as_safe_summary(self) -> dict[str, object]:
         """Never publish private per-requirement market-derived gate states."""
+        _validate_public_queue(self)
         return {
             "schema": self.version,
             "status": "SOURCE_OWNER_36_NUMERIC_DECISIONS_PENDING_NO_SIGNAL",
@@ -142,6 +144,79 @@ class OriginalSourceDecisionQueue:
         }
 
 
+def _validate_public_queue(q: OriginalSourceDecisionQueue) -> None:
+    error = "P178_PUBLIC_QUEUE_INTEGRITY_DRIFT"
+    if (q.version != VERSION or q.source_locked_doc_id != DOCUMENT_ID
+            or q.source_register_git_blob != P021_BLOB_SHA
+            or q.source_dossier_git_blob != DOSSIER_BLOB_SHA
+            or q.public_action != "NO_SIGNAL" or q.stage != "UNVERIFIED"
+            or type(q.source_numeric_approvals) is not int or q.source_numeric_approvals != 0
+            or type(q.remaining_owner_decisions) is not int or q.remaining_owner_decisions != 36
+            or any(v is not False for v in (q.owner_evidence_authenticated,
+                q.real_bidask_qualified, q.provider_first_known_qualified,
+                q.real_oos_qualified, q.may_publish_buy_sell, q.may_trade))
+            or any(type(v) is not int or v != 0 for v in (q.provider_requests,
+                q.drive_reads_added, q.drive_writes, q.broker_orders))
+            or type(q.rows) is not tuple or len(q.rows) != 36):
+        raise ValueError(error)
+    expected = ((rid, name, phase, b if rid == "B2" else s)
+                for rid in RULES for name, phase, b, s in REQUIREMENTS)
+    for row, key in zip(q.rows, expected):
+        if (type(row) is not OriginalSourceDecision
+                or type(row.original_source_paragraph_index) is not int
+                or (row.rule_id, row.requirement_id, row.phase,
+                    row.original_source_paragraph_index) != key
+                or row.source_numeric_status != "ORIGINAL_SOURCE_OWNER_DECISION_PENDING"
+                or row.research_evidence_category != RESEARCH_CATEGORIES[row.requirement_id]
+                or any(v is not False for v in (row.authenticated_owner_numeric_evidence,
+                    row.original_forex_numeric_rule_approved, row.is_executable_signal))):
+            raise ValueError(error)
+
+
+def _validate_gate_rows(readiness: PrivateB2S2Readiness) -> None:
+    error = "P178_SOURCE_36_REQUIREMENT_COVERAGE_DRIFT"
+    if type(readiness.gates) is not tuple or len(readiness.gates) != 2:
+        raise ValueError(error)
+    for gate in readiness.gates:
+        if type(gate) is not PrivateB2S2Gate:
+            raise ValueError(error)
+        counts = (gate.h4_confirmed_high_pivots, gate.h4_confirmed_low_pivots,
+                  gate.h1_closed_bars_available, gate.d1_observed_native_rows)
+        if (any(type(n) is not int or n < 0 for n in counts)
+                or type(gate.m15_prior_right_closed_level_available) is not bool
+                or gate.can_publish_buy_sell is not False or gate.can_trade is not False
+                or type(gate.missing_preconditions) is not tuple
+                or any(type(x) is not str or not x for x in gate.missing_preconditions)
+                or len(set(gate.missing_preconditions)) != len(gate.missing_preconditions)
+                or gate.experimental_cross not in ("EXPERIMENTAL_UP_CROSS",
+                    "EXPERIMENTAL_DOWN_CROSS", "NO_RESEARCH_EVENT")):
+            raise ValueError(error)
+
+
+def _validate_shared_gate_evidence(readiness: PrivateB2S2Readiness) -> None:
+    a, b = readiness.gates
+    error = "P178_SHARED_PRIVATE_GATE_EVIDENCE_DRIFT"
+    shared = ("h4_confirmed_high_pivots", "h4_confirmed_low_pivots",
+              "h1_closed_bars_available", "d1_observed_native_rows", "experimental_cross")
+    if any(getattr(a, k) != getattr(b, k) for k in shared):
+        raise ValueError(error)
+    mandatory = {"D1_NATIVE_SESSION_CALENDAR_AND_FIRST_KNOWN_UNVERIFIED",
+                 "D1_TWO_RIGHT_CONFIRMED_HIGH_LOWS_UNQUALIFIED",
+                 "MFX_OPTION_B_V2_NUMERIC_OWNER_REVIEW_PENDING",
+                 "LICENSED_SOURCE_FIRST_KNOWN_RIGHTS_UNVERIFIED",
+                 "REAL_BIDASK_SL_TP_NET_RR_UNVERIFIED", "TRUE_HISTORICAL_OOS_PENDING"}
+    for gate, direction in zip(readiness.gates, ("EXPERIMENTAL_UP_CROSS", "EXPERIMENTAL_DOWN_CROSS")):
+        gaps = set(gate.missing_preconditions)
+        if (not mandatory <= gaps
+                or ("H4_TWO_CONFIRMED_HIGHS_AND_LOWS_MISSING" in gaps)
+                    != (min(gate.h4_confirmed_high_pivots, gate.h4_confirmed_low_pivots) < 2)
+                or ("M15_PRETRIGGER_CONFIRMED_LEVEL_MISSING" in gaps)
+                    != (not gate.m15_prior_right_closed_level_available)
+                or ("M15_CLOSED_MICROBREAK_NOT_OBSERVED" in gaps)
+                    != (gate.experimental_cross != direction)):
+            raise ValueError(error)
+
+
 def compile_source_owner_36_review_queue(
     crosswalk: SourceComputationCrosswalk,
     readiness: PrivateB2S2Readiness,
@@ -155,10 +230,12 @@ def compile_source_owner_36_review_queue(
     if (type(crosswalk) is not SourceComputationCrosswalk
             or type(readiness) is not PrivateB2S2Readiness):
         raise TypeError("P178_TYPED_PINNED_SOURCE_REVIEW_REQUIRED")
+    _validate_gate_rows(readiness)
     if (type(same_private_source_sha256) is not str
             or fullmatch(r"[a-f0-9]{64}", same_private_source_sha256) is None
             or readiness.private_input_digest_sha256
                != same_private_source_sha256
+            or crosswalk.private_source_digest_sha256 != same_private_source_sha256
             or readiness.asof_utc != crosswalk.asof_utc
             or readiness.public_action != "NO_SIGNAL"
             or readiness.stage != "UNVERIFIED"
@@ -172,6 +249,9 @@ def compile_source_owner_36_review_queue(
             or readiness.may_publish_buy_sell or readiness.may_trade
             or readiness.market_price_requests or readiness.drive_gets_added
             or readiness.drive_writes or readiness.broker_orders
+            or crosswalk.version != CROSSWALK_VERSION
+            or crosswalk.source_register_blob != P021_BLOB_SHA
+            or crosswalk.source_dossier_blob != DOSSIER_BLOB_SHA
             or crosswalk.source_locked_doc_id != DOCUMENT_ID
             or crosswalk.original_source_numeric_decisions_pending != 36
             or crosswalk.original_b2s2_numeric_approvals != 0
@@ -197,6 +277,7 @@ def compile_source_owner_36_review_queue(
                    or g.can_publish_buy_sell or g.can_trade
                    for g in readiness.gates)):
         raise ValueError("P178_SOURCE_36_REQUIREMENT_COVERAGE_DRIFT")
+    _validate_shared_gate_evidence(readiness)
 
     expected = tuple(
         (rid, name, phase, b if rid == "B2" else s)

@@ -310,3 +310,10 @@ class SourceNumericToRealComputationMatrixTests(TestCase):
         self.assertFalse(any(x.publisher_first_known_qualified
                              for x in r.rows))
         self.assertEqual(r.action,"NO_SIGNAL")
+
+    def test_p377_crosswalk_rebuild_compares_exact_pivot_field_types(self):
+        r=consume()
+        bad=replace(r.private_pivot_sensitivity,provider_requests=False)
+        with self.assertRaises(ValueError):
+            study(replace(r,private_pivot_sensitivity=bad))
+        self.assertEqual(study(r).original_source_numeric_decisions_pending,36)
