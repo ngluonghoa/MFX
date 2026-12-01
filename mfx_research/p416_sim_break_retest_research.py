@@ -12,6 +12,7 @@ from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
+from mfx_research.shared_pivot_selection import strict_pivot_indices
 from mfx_research.p044_sim_range_rejection import _id, _multiple
 
 VERSION = "MFX_P416_SIM_E05_BREAK_RETEST_V1"
@@ -70,3 +71,45 @@ def validate_break_retest_windows(bars: BreakRetestBars, policy: BreakRetestPoli
             or not timedelta(0) <= cutoff - bars.h4[-1].key.bar_end_utc < timedelta(hours=4)):
         raise ValueError("P416_CURRENT_PREKNOWN_BREAKOUT_CONTEXT")
     return cutoff
+
+@dataclass(frozen=True, slots=True)
+class BreakPivot:
+    timeframe: Timeframe
+    index: int
+    price: Decimal
+    known_at: datetime
+
+
+def _require_retest_side(rule: str) -> None:
+    if type(rule) is not str or rule not in ("B5", "S7"):
+        raise ValueError("P417_ONLY_E05_B5_S7")
+
+
+def _bar_available_at(bar: MarketBar) -> datetime:
+    return max(bar.first_known_utc, bar.observation.retrieved_at_utc)
+
+
+def _latest_break_pivot(rule: str, rows: tuple[MarketBar, ...],
+                         policy: SyntheticPivotParameters) -> BreakPivot | None:
+    prefix = rows[:-1]
+    cutoff = rows[-1].key.bar_start_utc
+    prices = tuple((b.high, b.low) for b in prefix)
+    expected = "HIGH" if rule == "B5" else "LOW"
+    candidates = strict_pivot_indices(prices, policy.left_bars, policy.right_bars)
+    for index, kind in reversed(candidates):
+        if kind != expected:
+            continue
+        local = prefix[index-policy.left_bars:index+policy.right_bars+1]
+        known = max(_bar_available_at(b) for b in local)
+        if known <= cutoff:
+            price = prefix[index].high if kind == "HIGH" else prefix[index].low
+            return BreakPivot(rows[-1].key.timeframe, index, price, known)
+    return None
+
+
+def preknown_breakout_pivots(rule: str, bars: BreakRetestBars, policy: BreakRetestPolicy,
+                              decision_utc: datetime) -> tuple[BreakPivot | None, BreakPivot | None]:
+    _require_retest_side(rule)
+    validate_break_retest_windows(bars, policy, decision_utc)
+    return (_latest_break_pivot(rule, bars.h4, policy.pivot),
+            _latest_break_pivot(rule, bars.h1, policy.pivot))

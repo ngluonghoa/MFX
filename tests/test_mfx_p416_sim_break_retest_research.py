@@ -59,3 +59,16 @@ class BreakRetestTests(unittest.TestCase):
                      retrieved_at_utc=T+timedelta(seconds=1)))
         with self.assertRaises(ValueError):
             validate_break_retest_windows(replace(data,h4=data.h4[:-1]+(late,)),p,decision)
+
+    def test_p417_pivot_is_strictly_confirmed_before_breakout_bar_opens(self):
+        from mfx_research.p416_sim_break_retest_research import preknown_breakout_pivots
+        data,p,decision=fixture()
+        for level in preknown_breakout_pivots("B5",data,p,decision):
+            self.assertEqual((level.index,level.price),(1,D("1.120")))
+            self.assertLess(level.known_at,T)
+        old=data.h1[2]
+        late=replace(old,observation=replace(old.observation,retrieved_at_utc=T-timedelta(minutes=30)))
+        modified=replace(data,h1=data.h1[:2]+(late,)+data.h1[3:])
+        self.assertIsNone(preknown_breakout_pivots("B5",modified,p,decision)[1])
+        with self.assertRaisesRegex(ValueError,"ONLY_E05"):
+            preknown_breakout_pivots("S5",data,p,decision)
