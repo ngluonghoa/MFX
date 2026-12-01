@@ -158,3 +158,28 @@ def _review_text_payload(row: dict[str, Any]) -> tuple:
         raise ValueError("P385_NONFORMULA_SUGGESTION_CANNOT_CARRY_FORMULA")
     rationale = _safe_field(row["rationale"], "rationale", required=not is_formula)
     return (intent, *payload, rationale)
+
+@dataclass(frozen=True, slots=True)
+class EntryReviewProposal:
+    review_intent: str
+    formula: str | None
+    units: str | None
+    causal_asof_notes: str | None
+    evidence_sha256: str | None
+    rationale: str | None
+
+
+def _review_evidence(row: dict[str, Any], intent: str) -> str | None:
+    digest = row["evidence_sha256"]
+    if intent == "PROPOSE_FORMULA":
+        if type(digest) is not str or not _SHA256.fullmatch(digest):
+            raise ValueError("P386_CANONICAL_UNVERIFIED_EVIDENCE_DIGEST_REQUIRED")
+    elif digest is not None:
+        raise ValueError("P386_NONFORMULA_SUGGESTION_CANNOT_CLAIM_EVIDENCE")
+    return digest
+
+
+def _parse_entry_payload(row: dict[str, Any]) -> EntryReviewProposal:
+    intent, formula, units, causal, rationale = _review_text_payload(row)
+    return EntryReviewProposal(intent, formula, units, causal,
+                               _review_evidence(row, intent), rationale)

@@ -93,3 +93,19 @@ class EntryPhaseReviewTests(unittest.TestCase):
                        rationale=None)
         self.assertEqual(_review_text_payload(formula)[1:4],
                          ("x > y", "dimensionless", "Closed bars only"))
+
+    def test_p386_evidence_reference_is_required_only_for_formula(self):
+        from mfx_research.p381_remaining_entry_owner_review import _parse_entry_payload
+        row = dict(review_intent="PROPOSE_FORMULA", formula="x > y",
+                   units="dimensionless", causal_asof_notes="Closed bars only",
+                   rationale=None, evidence_sha256="a" * 64)
+        self.assertEqual(_parse_entry_payload(row).evidence_sha256, "a" * 64)
+        for digest in (None, True, "A" * 64, "a" * 63, "g" * 64):
+            with self.subTest(digest=digest), self.assertRaises(ValueError):
+                _parse_entry_payload(dict(row, evidence_sha256=digest))
+        suggestion = dict(review_intent="SUGGEST_REJECT", formula=None, units=None,
+                          causal_asof_notes=None, rationale="Needs evidence",
+                          evidence_sha256=None)
+        self.assertIsNone(_parse_entry_payload(suggestion).evidence_sha256)
+        with self.assertRaises(ValueError):
+            _parse_entry_payload(dict(suggestion, evidence_sha256="a" * 64))
