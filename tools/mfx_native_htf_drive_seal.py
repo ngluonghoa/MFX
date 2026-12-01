@@ -7,6 +7,8 @@ No new schedule, provider price call, numeric signal or broker.
 from __future__ import annotations
 
 from dataclasses import dataclass
+import os
+from time import monotonic_ns
 from typing import Any
 
 from mfx_cache.native_fx_htf import NativeFXBar, NativeFXBatch
@@ -20,6 +22,32 @@ from tools.run_a04_p45_cloud_twelve_data_cache import (
 )
 
 MAX_NATIVE_FILES = 256
+
+# P331: optional for legacy callers, mandatory in the incremental workflow.
+# A cooperative time reserve reduces cancellation risk, not an atomic write
+# guarantee. Never relax the full pre/post SHA checks or auto-recover orphans.
+_NATIVE_JOB_BUDGET_NS = 23 * 60 * 1_000_000_000
+_NATIVE_MIN_WRITE_RESERVE_NS = 10 * 60 * 1_000_000_000
+_NATIVE_WRITE_OVERHEAD_NS = 120 * 1_000_000_000
+
+
+def _require_native_write_budget(audit_started_ns: int) -> None:
+    required = os.environ.get("MFX_P331_NATIVE_BUDGET_REQUIRED")
+    raw = os.environ.get("MFX_P331_NATIVE_JOB_DEADLINE_NS")
+    if required is None and raw is None:
+        return  # Existing separately gated manual/bootstrap callers.
+    if (required != "true" or raw is None or not raw.isascii()
+            or not raw.isdecimal() or len(raw) > 20):
+        raise ValueError("P331_NATIVE_WRITE_DEADLINE_INVALID")
+    now = monotonic_ns()
+    remaining = int(raw) - now
+    elapsed = now - audit_started_ns
+    if elapsed < 0 or remaining > _NATIVE_JOB_BUDGET_NS:
+        raise ValueError("P331_NATIVE_WRITE_DEADLINE_INVALID")
+    reserve = max(_NATIVE_MIN_WRITE_RESERVE_NS,
+                  2 * elapsed + _NATIVE_WRITE_OVERHEAD_NS)
+    if remaining < reserve:
+        raise ValueError("P331_NATIVE_WRITE_BUDGET_INSUFFICIENT_NO_WRITE")
 
 
 class PrivateNativeDriveStore:
@@ -364,10 +392,12 @@ def commit_native_batch(
         raise ValueError("P063_NATIVE_ARCHIVE_AT_CAPACITY_NO_WRITES")
     # Only cooperative GitHub concurrency; verify parent immediately before
     # and again after the first Drive object, never claim atomic CAS.
+    audit_started_ns = monotonic_ns()
     current = audit_native_archive(
         store,symbol=batch.symbol,interval=batch.interval)
     if current != state:
         raise ValueError("P055_PARENT_CHANGED_BEFORE_NATIVE_WRITE")
+    _require_native_write_budget(audit_started_ns)
     store.put_if_absent("chunk",plan.chunk_name,plan.chunk)
     if store.read("chunk",plan.chunk_name) != plan.chunk:
         raise ValueError("P055_CHUNK_READBACK_MISMATCH")
