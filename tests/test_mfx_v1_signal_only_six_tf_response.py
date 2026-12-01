@@ -294,3 +294,21 @@ class SignalOnlySixTFResponseTests(TestCase):
             with self.subTest(name=name), self.assertRaisesRegex(
                     ValueError, "D1_SOURCE_HOLD_RECEIPT_DRIFT"):
                 build_signal_only_research_response(replace(held, **{name: object()}))
+
+    def test_p353_exact_authority_and_zero_counter_types(self):
+        for changes in ({"may_trade": 0}, {"provider_account_data_rights_verified": None},
+                        {"broker_orders": False}, {"drive_cache_writes": 0.0},
+                        {"github_reviewed_m5_anchors_checked": 1}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(
+                    ValueError, "FORGED_SOURCE"):
+                build_signal_only_research_response(sealed(**changes))
+        for changes in ({"may_publish_verified_buy_sell": 0},
+                        {"provider_requests": False}, {"broker_orders": 0.0}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(
+                    ValueError, "FORGED_SOURCE"):
+                build_signal_only_research_response(sealed(replace(technical(), **changes)))
+        t = technical()
+        bad = replace(t.frames[0], verified_feed_subscription=None)
+        with self.assertRaisesRegex(ValueError, "FRAME_AUTHORITY_OR_SIDE"):
+            build_signal_only_research_response(sealed(replace(t, frames=(bad,)+t.frames[1:])))
+        self.assertEqual(build_signal_only_research_response(sealed()).broker_orders, 0)

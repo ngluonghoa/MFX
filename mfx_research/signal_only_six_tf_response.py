@@ -107,9 +107,11 @@ def _require_unprivileged(receipt: SealedArchiveSixTFReceipt) -> None:
     t = receipt.technical
     if type(t) is not SixTimeframeResearchReceipt:
         raise TypeError("V1_SIGNAL_ONLY_TYPED_SEALED_RECEIPT_REQUIRED")
+    if type(receipt.github_reviewed_m5_anchors_checked) is not bool:
+        raise ValueError("V1_SIGNAL_ONLY_FORGED_SOURCE_OR_SIGNAL_AUTHORITY")
     source_hold = receipt.status == D1_HOLD_PUBLIC_STATUS
     if source_hold:
-        if (not receipt.github_reviewed_m5_anchors_checked
+        if (receipt.github_reviewed_m5_anchors_checked is not True
                 or receipt.native_d1_numeric_revision_quarantine_active is not True
                 or receipt.private_signal_research_suppressed_by_d1_hold is not True
                 or receipt.native_d1_numeric_revision_quarantine_incident !=
@@ -121,33 +123,33 @@ def _require_unprivileged(receipt: SealedArchiveSixTFReceipt) -> None:
                     "private_observed_replay",
                 ))):
             raise ValueError("V1_SIGNAL_ONLY_D1_SOURCE_HOLD_RECEIPT_DRIFT")
-    elif (receipt.native_d1_numeric_revision_quarantine_active
-          or receipt.native_d1_numeric_revision_quarantine_incident
-          or receipt.private_signal_research_suppressed_by_d1_hold):
+    elif (receipt.native_d1_numeric_revision_quarantine_active is not False
+          or receipt.native_d1_numeric_revision_quarantine_incident != ""
+          or receipt.private_signal_research_suppressed_by_d1_hold is not False):
         raise ValueError("V1_SIGNAL_ONLY_UNDECLARED_D1_SOURCE_HOLD")
     if (receipt.version != SEALED_VERSION
             or receipt.status not in (SEALED_STATUS, D1_HOLD_PUBLIC_STATUS)
             or t.version != TECH_VERSION or t.instrument != SYMBOL
             or t.source_provider != PROVIDER
             or t.action != "NO_SIGNAL" or t.stage != "UNVERIFIED"
-            or receipt.may_publish_buy_sell or receipt.may_trade
-            or receipt.provider_account_data_rights_verified
-            or receipt.source_first_known_time_proven
-            or receipt.independent_monotonic_witness_verified
-            or receipt.storage_reader_identity_independently_attested
-            or receipt.historical_asof_replay_proven
-            or receipt.source_numeric_entry_rules_approved
-            or receipt.bidask_costs_and_sl_tp_net_rr_approved
-            or receipt.provider_price_calls != 0
-            or receipt.drive_cache_writes != 0 or receipt.broker_orders != 0
-            or t.may_publish_verified_buy_sell or t.may_trade
-            or t.source_feed_subscription_verified
-            or t.archive_sha_independently_verified
-            or t.historical_asof_replay_proven
-            or t.forex_1to1_numerical_parity_verified
-            or t.entry_sl_tp_net_rr_approved
-            or t.provider_requests != 0
-            or t.drive_market_cache_writes != 0 or t.broker_orders != 0):
+            or receipt.may_publish_buy_sell is not False or receipt.may_trade is not False
+            or receipt.provider_account_data_rights_verified is not False
+            or receipt.source_first_known_time_proven is not False
+            or receipt.independent_monotonic_witness_verified is not False
+            or receipt.storage_reader_identity_independently_attested is not False
+            or receipt.historical_asof_replay_proven is not False
+            or receipt.source_numeric_entry_rules_approved is not False
+            or receipt.bidask_costs_and_sl_tp_net_rr_approved is not False
+            or type(receipt.provider_price_calls) is not int or receipt.provider_price_calls != 0
+            or type(receipt.drive_cache_writes) is not int or receipt.drive_cache_writes != 0 or type(receipt.broker_orders) is not int or receipt.broker_orders != 0
+            or t.may_publish_verified_buy_sell is not False or t.may_trade is not False
+            or t.source_feed_subscription_verified is not False
+            or t.archive_sha_independently_verified is not False
+            or t.historical_asof_replay_proven is not False
+            or t.forex_1to1_numerical_parity_verified is not False
+            or t.entry_sl_tp_net_rr_approved is not False
+            or type(t.provider_requests) is not int or t.provider_requests != 0
+            or type(t.drive_market_cache_writes) is not int or t.drive_market_cache_writes != 0 or type(t.broker_orders) is not int or t.broker_orders != 0):
         raise ValueError("V1_SIGNAL_ONLY_FORGED_SOURCE_OR_SIGNAL_AUTHORITY")
     try:
         stamp = datetime.fromisoformat(t.asof_utc)
@@ -174,9 +176,9 @@ def _require_unprivileged(receipt: SealedArchiveSixTFReceipt) -> None:
         raise ValueError("V1_SIGNAL_ONLY_SIX_FRAME_COVERAGE_DRIFT")
     for e in t.frames:
         if (e.source_provider != PROVIDER or e.source_price_side != "MID"
-                or e.verified_feed_subscription
-                or e.independently_verified_archive_custody
-                or e.source_numeric_strategy_approved):
+                or e.verified_feed_subscription is not False
+                or e.independently_verified_archive_custody is not False
+                or e.source_numeric_strategy_approved is not False):
             raise ValueError("V1_SIGNAL_ONLY_FRAME_AUTHORITY_OR_SIDE_DRIFT")
         _sha(e.evidence_sha256, "frame_" + e.frame)
     _sha(t.input_m5_sha256, "technical_m5")
