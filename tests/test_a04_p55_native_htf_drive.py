@@ -668,6 +668,29 @@ class P055NativeHTFDriveTests(unittest.TestCase):
                 self.store().put_if_absent("chunk", name, {"may_trade": False, "orders": 0})
         self.assertEqual(self.fake.writes, 1)
 
+    def test_p332_full_audit_rejects_typed_chunk_digest_drift(self) -> None:
+        commit_native_batch(self.store(), native())
+        chunk_name = self.store().list_names("chunk")[0]
+        ident = self.fake.names[chunk_name]
+        original = copy.deepcopy(self.fake.objects[ident])
+        for field, alias in (("broker_orders", False),
+                             ("approved_numeric_signals", 0)):
+            with self.subTest(field=field):
+                changed = copy.deepcopy(original)
+                changed[field] = alias
+                # Python equality aliases bool/int; canonical JSON SHA does not.
+                self.assertEqual(changed, original)
+                self.fake.objects[ident] = changed
+                with self.assertRaisesRegex(
+                        ValueError, "P055_HISTORY_CHAIN_OR_CONTENT_MISMATCH"):
+                    audit_native_archive(
+                        self.store(), symbol="EUR/USD", interval="4h")
+        self.fake.objects[ident] = original
+        state = audit_native_archive(
+            self.store(), symbol="EUR/USD", interval="4h")
+        self.assertEqual((state.manifest_count, state.chunk_count), (1, 1))
+        self.assertEqual(self.fake.writes, 2)
+
     def test_p331_budget_refuses_first_mutation(self) -> None:
         for deadline in (None, "bad", "700000000000", "2000000000000"):
             env = {"MFX_P331_NATIVE_BUDGET_REQUIRED": "true"}
