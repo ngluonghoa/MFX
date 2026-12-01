@@ -207,3 +207,32 @@ def observe_retest_watch(rule: str, bars: BreakRetestBars, policy: BreakRetestPo
             return RetestWatch(index, level, tolerance, _bar_available_at(bar))
         previous = bar
     return None
+
+@dataclass(frozen=True, slots=True)
+class RetestEarly:
+    watch: RetestWatch
+    index: int
+    micro_level: Decimal
+    known_at: datetime
+
+
+def _retest_reclaimed(rule: str, bar: MarketBar, level: Decimal) -> bool:
+    return bar.close > level if rule == "B5" else bar.close < level
+
+
+def observe_retest_early(rule: str, bars: BreakRetestBars, policy: BreakRetestPolicy,
+                          decision_utc: datetime) -> RetestEarly | None:
+    watch = observe_retest_watch(rule, bars, policy, decision_utc)
+    if watch is None:
+        return None
+    for index in range(watch.index, min(len(bars.retest), watch.index+2)):
+        bar = bars.retest[index]
+        if not _inside_retest_risk(rule, bar, watch.level, watch.tolerance):
+            return None
+        if index > watch.index and watch.known_at > bar.key.bar_start_utc:
+            return None
+        if _retest_reclaimed(rule, bar, watch.level):
+            prefix = bars.retest[watch.index:index+1]
+            level = max(b.high for b in prefix) if rule == "B5" else min(b.low for b in prefix)
+            return RetestEarly(watch, index, level, max(_bar_available_at(b) for b in prefix))
+    return None

@@ -112,3 +112,16 @@ class BreakRetestTests(unittest.TestCase):
             "B5",replace(data,retest=(deep,)+data.retest[1:]),p,decision))
         tight=replace(p,retest_tr_multiple=D("0.1"))
         self.assertIsNone(observe_retest_watch("B5",data,tight,decision))
+
+    def test_p421_early_reclaims_old_pivot_on_touch_or_immediate_causal_next_bar(self):
+        from mfx_research.p416_sim_break_retest_research import observe_retest_early
+        data,p,decision=fixture()
+        early=observe_retest_early("B5",data,p,decision)
+        self.assertEqual((early.index,early.micro_level,early.known_at),
+                         (0,D("1.130"),T+timedelta(minutes=15)))
+        first=replace(data.retest[0],close=D("1.119"))
+        changed=replace(data,retest=(first,)+data.retest[1:])
+        self.assertEqual(observe_retest_early("B5",changed,p,decision).index,1)
+        delayed=replace(first,observation=replace(first.observation,retrieved_at_utc=T+timedelta(minutes=16)))
+        self.assertIsNone(observe_retest_early(
+            "B5",replace(data,retest=(delayed,)+data.retest[1:]),p,decision))
