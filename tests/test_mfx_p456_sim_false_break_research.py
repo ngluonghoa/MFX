@@ -109,3 +109,18 @@ class FalseBreakResearchTests(unittest.TestCase):
                         replace(data.breakout.retest[0],close=D("1.119"))):
             bad=replace(data,breakout=replace(data.breakout,retest=(changed,)+data.breakout.retest[1:]))
             self.assertIsNone(observe_false_break_watch("S6",bad,p,decision,scope))
+
+    def test_p460_causal_closed_reclaim_and_s6_original_range_hypothesis(self):
+        from mfx_research.p456_sim_false_break_research import FalseBreakScopePolicy, observe_false_break_early
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        e=observe_false_break_early("S6",data,p,decision,scope)
+        self.assertEqual((e.index,e.close,e.micro_level,e.known_at),
+                         (1,D("1.116"),D("1.114"),T+timedelta(minutes=30)))
+        old=data.breakout.retest[0]
+        late=replace(old,observation=replace(old.observation,retrieved_at_utc=T+timedelta(minutes=16)))
+        bad=replace(data,breakout=replace(data.breakout,retest=(late,)+data.breakout.retest[1:]))
+        self.assertIsNone(observe_false_break_early("S6",bad,p,decision,scope))
+        gap=replace(data.breakout.retest[1],low=D("1.080"),open=D("1.085"),close=D("1.085"))
+        bad=replace(data,breakout=replace(data.breakout,retest=(old,gap)+data.breakout.retest[2:]))
+        self.assertIsNone(observe_false_break_early("S6",bad,p,decision,scope))

@@ -198,3 +198,38 @@ def observe_false_break_watch(rule: str, data: FalseBreakBars, policy: BreakRete
         if ctx.known_at <= b.key.bar_start_utc and _near_failed_pivot(rule, b, ctx.level, tolerance):
             return FalseBreakWatch(window, i, ctx.level, limit, tolerance, _known_false_break(b))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakEarly:
+    watch: FalseBreakWatch
+    index: int
+    close: Decimal
+    micro_level: Decimal
+    known_at: datetime
+
+
+def _valid_false_reclaim(rule: str, watch: FalseBreakWatch, b: MarketBar) -> bool:
+    if rule == "S6":
+        return watch.scope.lower <= b.close <= watch.scope.upper
+    return True
+
+
+def observe_false_break_early(rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                              decision: datetime, scope: FalseBreakScopePolicy) -> FalseBreakEarly | None:
+    watch = observe_false_break_watch(rule, data, policy, decision, scope)
+    if watch is None:
+        return None
+    rows = data.breakout.retest
+    for i in range(watch.index+1, len(rows)):
+        b = rows[i]
+        if not _trap_intact(rule, b, watch.invalidation):
+            return None
+        if _reclaimed_false_break(rule, b.close, watch.level):
+            if not _valid_false_reclaim(rule, watch, b) or watch.known_at > b.key.bar_start_utc:
+                return None
+            if _known_false_break(rows[i-1]) > b.key.bar_start_utc:
+                return None
+            micro = b.high if rule == "FX-B9" else b.low
+            return FalseBreakEarly(watch, i, b.close, micro, _known_false_break(b))
+    return None
