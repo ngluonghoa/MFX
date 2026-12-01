@@ -133,3 +133,16 @@ class MomentumResearchTests(unittest.TestCase):
                           p,decision,q))
         with self.assertRaises(ValueError):
             MomentumQualityPolicy("SIM:BODY",D("1.1"))
+
+    def test_p448_confirmation_requires_distinct_later_h1_h4_and_retained_cross(self):
+        from mfx_research.p443_sim_momentum_research import MomentumQualityPolicy, observe_momentum_confirmation
+        data,p,decision=fixture()
+        q=MomentumQualityPolicy("SIM:BODY",D("0.6"))
+        conf=observe_momentum_confirmation("B8",data,p,decision,q)
+        self.assertEqual((conf.h1_index,conf.h4_index,conf.known_at),(1,1,decision))
+        for field in ("confirm_h1","confirm_h4"):
+            cut=replace(data,**{field:getattr(data,field)[:1]})
+            self.assertIsNone(observe_momentum_confirmation("B8",cut,p,decision,q))
+        failed=replace(data.m15[2],low=D("1.129"),open=D("1.130"),close=D("1.130"))
+        self.assertIsNone(observe_momentum_confirmation("B8",
+                          replace(data,m15=data.m15[:2]+(failed,)+data.m15[3:]),p,decision,q))

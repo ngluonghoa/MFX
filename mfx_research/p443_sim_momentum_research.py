@@ -319,3 +319,41 @@ def observe_momentum_early(rule: str, data: MomentumBars, policy: MomentumPolicy
                 return None
             return MomentumEarly(watch, index, bar.close, fraction, _known_at(bar))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumConfirmation:
+    early: MomentumEarly
+    h1_index: int
+    h4_index: int
+    known_at: datetime
+
+
+def _first_later_momentum_confirmation(rule: str, rows: tuple[MarketBar, ...],
+                                       early: MomentumEarly) -> tuple[int, datetime] | None:
+    for index, bar in enumerate(rows):
+        if bar.key.bar_start_utc < early.known_at:
+            continue
+        if not _momentum_base_intact(rule, bar, early.watch.opposite):
+            return None
+        if _momentum_beyond(rule, bar.close, early.watch.level):
+            return index, _known_at(bar)
+    return None
+
+
+def _momentum_retained(rule: str, data: MomentumBars, early: MomentumEarly) -> bool:
+    return all(_momentum_base_intact(rule, bar, early.watch.opposite)
+               and _momentum_beyond(rule, bar.close, early.watch.level)
+               for bar in data.m15[early.index+1:])
+
+
+def observe_momentum_confirmation(rule: str, data: MomentumBars, policy: MomentumPolicy,
+                                   decision_utc: datetime, quality: MomentumQualityPolicy) -> MomentumConfirmation | None:
+    early = observe_momentum_early(rule, data, policy, decision_utc, quality)
+    if early is None or not _momentum_retained(rule, data, early):
+        return None
+    hour = _first_later_momentum_confirmation(rule, data.confirm_h1, early)
+    four = _first_later_momentum_confirmation(rule, data.confirm_h4, early)
+    if hour is None or four is None:
+        return None
+    return MomentumConfirmation(early, hour[0], four[0], max(hour[1], four[1]))
