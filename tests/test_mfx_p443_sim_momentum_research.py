@@ -84,3 +84,17 @@ class MomentumResearchTests(unittest.TestCase):
         self.assertEqual(observe_momentum_bases(changed,p,decision),observe_momentum_bases(data,p,decision))
         self.assertEqual(observe_momentum_bases(data,replace(p,base_adr_fraction=D("0.2")),decision),
                          (None,None))
+
+    def test_p445_directional_context_requires_preknown_pivot_and_nearest_older_obstruction(self):
+        from mfx_research.p443_sim_momentum_research import observe_momentum_context
+        data,p,decision=fixture()
+        ctx=observe_momentum_context("B8",data,p,decision)
+        for v in (ctx.h4,ctx.h1):
+            self.assertEqual((v.pivot.index,v.pivot.price,v.obstruction.index,v.obstruction.price,v.distance),
+                             (5,D("1.130"),1,D("1.220"),D("0.090")))
+            self.assertLessEqual(v.pivot.known_at,T)
+        self.assertIsNone(observe_momentum_context(
+            "B8",data,replace(p,min_space_adr_fraction=D("2")),decision))
+        self.assertIsNone(observe_momentum_context("FX-S10",data,p,decision))
+        with self.assertRaisesRegex(ValueError,"ONLY_E07"):
+            observe_momentum_context("B6",data,p,decision)

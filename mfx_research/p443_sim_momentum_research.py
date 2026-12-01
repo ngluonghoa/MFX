@@ -12,6 +12,7 @@ from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
+from mfx_research.shared_pivot_selection import strict_pivot_indices
 from mfx_research.p044_sim_range_rejection import _id, _multiple
 
 VERSION = "MFX_P443_SIM_E07_MOMENTUM_V1"
@@ -150,3 +151,75 @@ def observe_momentum_bases(data: MomentumBars, policy: MomentumPolicy,
                             decision_utc: datetime) -> tuple[MomentumBase | None, MomentumBase | None]:
     adr = prior_daily_range(data, policy, decision_utc)
     return _momentum_base(data.h4, policy, adr), _momentum_base(data.h1, policy, adr)
+
+@dataclass(frozen=True, slots=True)
+class MomentumPivot:
+    index: int
+    price: Decimal
+    known_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumSpace:
+    base: MomentumBase
+    pivot: MomentumPivot
+    obstruction: MomentumPivot
+    distance: Decimal
+
+
+def _momentum_side(rule: str) -> None:
+    if type(rule) is not str or rule not in ("B8", "FX-S10"):
+        raise ValueError("P445_ONLY_E07_B8_FXS10")
+
+
+def _directional_momentum_pivots(rule: str, rows: tuple[MarketBar, ...],
+                                 policy: MomentumPolicy, cutoff: datetime) -> tuple[MomentumPivot, ...]:
+    output = []
+    wanted = "HIGH" if rule == "B8" else "LOW"
+    prices = tuple((b.high, b.low) for b in rows)
+    for i, kind in strict_pivot_indices(prices, policy.pivot.left_bars, policy.pivot.right_bars):
+        local = rows[i-policy.pivot.left_bars:i+policy.pivot.right_bars+1]
+        known = max(_known_at(b) for b in local)
+        if kind == wanted and known <= cutoff:
+            output.append(MomentumPivot(i, rows[i].high if rule == "B8" else rows[i].low, known))
+    return tuple(output)
+
+
+def _directional_space(rule: str, rows: tuple[MarketBar, ...], policy: MomentumPolicy,
+                        adr: PriorDailyRange, base: MomentumBase) -> MomentumSpace | None:
+    pivots = _directional_momentum_pivots(rule, rows, policy, adr.cutoff)
+    if len(pivots) < 2:
+        return None
+    pivot = pivots[-1]
+    edge = base.upper if rule == "B8" else base.lower
+    if pivot.price != edge or pivot.index < len(rows)-policy.base_count:
+        return None
+    beyond = [v for v in pivots[:-1] if (v.price > edge if rule == "B8" else v.price < edge)]
+    if not beyond:
+        return None
+    obstruction = min(beyond, key=lambda v: abs(v.price-edge))
+    distance = abs(obstruction.price-edge)
+    if distance < adr.mean_range*policy.min_space_adr_fraction:
+        return None
+    return MomentumSpace(base, pivot, obstruction, distance)
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumContext:
+    adr: PriorDailyRange
+    h4: MomentumSpace
+    h1: MomentumSpace
+
+
+def observe_momentum_context(rule: str, data: MomentumBars, policy: MomentumPolicy,
+                              decision_utc: datetime) -> MomentumContext | None:
+    _momentum_side(rule)
+    adr = prior_daily_range(data, policy, decision_utc)
+    h4, h1 = observe_momentum_bases(data, policy, decision_utc)
+    if h4 is None or h1 is None:
+        return None
+    four = _directional_space(rule, data.h4, policy, adr, h4)
+    hour = _directional_space(rule, data.h1, policy, adr, h1)
+    if four is None or hour is None:
+        return None
+    return MomentumContext(adr, four, hour)
