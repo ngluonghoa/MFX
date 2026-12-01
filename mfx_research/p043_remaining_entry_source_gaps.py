@@ -11,10 +11,11 @@ from dataclasses import dataclass
 from hashlib import sha1
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from forex_trading.catalog import ZONES, validate_catalog
 from mfx_research.p027_signal_source_audit import SOURCE_ANCHORS
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p030_approved_nonentry_design import (
     read_22_zone_design_manifest,
 )
@@ -110,7 +111,7 @@ class RemainingEntryGapReport:
     release_ready: bool = False
 
 
-def review_14_unapproved_entries(audit: object) -> RemainingEntryGapReport:
+def _compile_remaining_entry_gap_report(audit: object) -> RemainingEntryGapReport:
     """Check exact original-versus-extension provenance, never endorse formulas."""
     root = _mapping(audit, "root")
     if root.get("schema") != "MFX_A04_P29_ELEVEN_PAIR_SYMMETRY_AUDIT_V1":
@@ -250,7 +251,7 @@ def review_14_unapproved_entries(audit: object) -> RemainingEntryGapReport:
     return RemainingEntryGapReport(version=VERSION, rules=tuple(gaps))
 
 
-def read_remaining_entry_gap_report(path: Path = P029_FILE) -> RemainingEntryGapReport:
+def _read_pinned_audit(path: Path) -> Any:
     if not isinstance(path, Path):
         raise TypeError("P043_TYPED_SOURCE_AUDIT_PATH_REQUIRED")
     raw = path.read_bytes()
@@ -258,5 +259,40 @@ def read_remaining_entry_gap_report(path: Path = P029_FILE) -> RemainingEntryGap
         raise ValueError("P043_BOUNDED_AUDIT_BYTES_REQUIRED")
     if _git_blob_sha(raw) != P029_BLOB:
         raise ValueError("P043_PINNED_P029_AUDIT_BLOB_DRIFT")
-    parsed: Any = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys)
-    return review_14_unapproved_entries(parsed)
+    return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_keys)
+
+
+def _same_json(actual: object, expected: Any) -> bool:
+    if type(actual) is not type(expected):
+        return False
+    if type(expected) is dict:
+        mapping = cast(dict[str, Any], actual)
+        return (all(type(k) is str for k in mapping) and set(mapping) == set(expected)
+                and all(_same_json(mapping[k], expected[k]) for k in expected))
+    if type(expected) is list:
+        sequence = cast(list[Any], actual)
+        return len(sequence) == len(expected) and all(
+            _same_json(a, b) for a, b in zip(sequence, expected))
+    return bool(actual == expected)
+
+
+def review_14_unapproved_entries(audit: object) -> RemainingEntryGapReport:
+    """Reject valid-shaped but altered original qualitative source text."""
+    report = _compile_remaining_entry_gap_report(audit)
+    if not _same_json(audit, _read_pinned_audit(P029_FILE)):
+        raise ValueError("P379_EXACT_PINNED_QUALITATIVE_SOURCE_REQUIRED")
+    return report
+
+
+def read_remaining_entry_gap_report(path: Path = P029_FILE) -> RemainingEntryGapReport:
+    return _compile_remaining_entry_gap_report(_read_pinned_audit(path))
+
+
+def verify_remaining_entry_gap_report(report: object) -> RemainingEntryGapReport:
+    """Rebuild exact 14-label review inventory without trusting caller flags."""
+    if type(report) is not RemainingEntryGapReport:
+        raise TypeError("P380_TYPED_REMAINING_ENTRY_REPORT_REQUIRED")
+    expected = read_remaining_entry_gap_report()
+    if not _same_typed_receipt(report, expected):
+        raise ValueError("P380_REMAINING_ENTRY_REPORT_REBUILD_MISMATCH")
+    return expected
