@@ -271,3 +271,40 @@ class MajorReversalResearchTests(unittest.TestCase):
                        replace(a,numeric_mirror_authorized=True),replace(a,input_sha256="0"*64)):
             with self.assertRaisesRegex(ValueError,"MISMATCH"):
                 summarize_major_receipt(forged,"B1",data,p,decision,levels,watch,exe,supplied)
+
+    def test_p482_major_pair_reflects_economics_not_original_watch_or_numeric_approval(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, MajorExecutionPolicy, MajorCostInputs,
+            compute_paired_major_research,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        exe=MajorExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("1.5"),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.230"),D("1.2302"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        long=MajorCostInputs(q,SimExitLevels("SIM:LONG",D("1.180"),D("1.350"),PriceSide.BID),fees)
+        short=MajorCostInputs(q,SimExitLevels("SIM:SHORT",D("1.280"),D("1.110"),PriceSide.ASK),fees)
+        a=compute_paired_major_research(data,p,decision,levels,watch,exe,long,short)
+        k=D("2.300")
+        def mirror(b):
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        rd=MajorReversalBars(*(tuple(map(mirror,rows)) for rows in
+                         (data.d1,data.h4,data.h1,data.m15,data.confirm_h4,data.confirm_d1)))
+        qr=replace(q,bid=k-q.ask,ask=k-q.bid)
+        lr=MajorCostInputs(qr,SimExitLevels("SIM:LONG",k-short.exits.stop_price,
+                           k-short.exits.target_price,PriceSide.BID),fees)
+        sr=MajorCostInputs(qr,SimExitLevels("SIM:SHORT",k-long.exits.stop_price,
+                           k-long.exits.target_price,PriceSide.ASK),fees)
+        b=compute_paired_major_research(rd,p,decision,levels,watch,exe,lr,sr)
+        self.assertEqual(a.long.phase_flags,b.short.phase_flags)
+        self.assertEqual(a.long.risk.economics.experimental_net_risk_reward,
+                         b.short.risk.economics.experimental_net_risk_reward)
+        self.assertEqual((a.long.watch.kind,b.short.watch.kind),("BOTTOM_SWEEP","TOP_FAILED_EXTENSION"))
+        self.assertFalse(a.numeric_mirror_authorized or b.numeric_mirror_authorized)
+        self.assertFalse(a.dual_confirm_conflict or b.dual_confirm_conflict)
+        with self.assertRaisesRegex(ValueError,"SHARED_QUOTE"):
+            compute_paired_major_research(data,p,decision,levels,watch,exe,long,
+                               replace(short,quote=replace(q,source_revision="SIM:OTHER")))

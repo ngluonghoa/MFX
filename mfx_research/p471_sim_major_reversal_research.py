@@ -631,3 +631,27 @@ def summarize_major_receipt(receipt: object, rule: str, data: MajorReversalBars,
     return {"rule":checked.rule,"observed_phase_count":sum(checked.phase_flags),
             "source_numeric_approved":False,"numeric_mirror_authorized":False,
             "release_ready":False,"research_only":True,"action":"NO_SIGNAL"}
+
+
+@dataclass(frozen=True, slots=True)
+class PairedMajorResearch:
+    long: MajorReceipt
+    short: MajorReceipt
+    dual_confirm_conflict: bool
+    numeric_mirror_authorized: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def compute_paired_major_research(data: MajorReversalBars, policy: MajorReversalPolicy,
+                                  decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy,
+                                  execution: MajorExecutionPolicy, long: MajorCostInputs,
+                                  short: MajorCostInputs) -> PairedMajorResearch:
+    validate_major_reversal_inputs(data,policy,decision)
+    _require_major_cost_inputs("B1",data,decision,long)
+    _require_major_cost_inputs("S1",data,decision,short)
+    if not _same_typed_receipt(long.quote,short.quote):
+        raise ValueError("P482_SHARED_QUOTE")
+    a=compute_major_receipt("B1",data,policy,decision,levels,watch,execution,long)
+    b=compute_major_receipt("S1",data,policy,decision,levels,watch,execution,short)
+    return PairedMajorResearch(a,b,a.risk is not None and b.risk is not None)
