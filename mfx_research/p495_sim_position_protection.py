@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
-from forex_trading.quotes import ensure_utc
+from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
 from mfx_research.p044_sim_range_rejection import _id, _multiple
@@ -238,3 +238,52 @@ def observe_sim_protection_micro(label: str, data: SimProtectionBars,
         if crossed:
             return SimProtectionMicro(a,i,b.close,max(b.first_known_utc,b.observation.retrieved_at_utc))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class SimProtectionQuotePolicy:
+    version: str
+    max_age: timedelta
+    max_spread_tr: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version,"protection_quote")
+        if type(self.max_age) is not timedelta or self.max_age<=timedelta(0):
+            raise ValueError("P501_POSITIVE_AGE")
+        _multiple(self.max_spread_tr,"max_spread_tr")
+
+
+@dataclass(frozen=True, slots=True)
+class SimProtectionQuoteObservation:
+    approach: SimProtectionApproach
+    quote: Quote
+    exit_side: str
+    indicative_exit_price: Decimal
+    target_reached_by_quote: bool
+    actual_fill_verified: bool = False
+
+
+def observe_sim_protection_quote(label: str, data: SimProtectionBars,
+                                  pivot: SyntheticPivotParameters, decision: datetime,
+                                  levels: SimProtectionLevelPolicy,
+                                  position: SimOpenProtectionPosition | None,
+                                  qp: SimProtectionQuotePolicy, quote: Quote) -> SimProtectionQuoteObservation | None:
+    if type(qp) is not SimProtectionQuotePolicy or type(quote) is not Quote:
+        raise TypeError("P501_TYPED_SIM_QUOTE")
+    a=observe_sim_protection_approach(label,data,pivot,decision,levels,position)
+    _id(quote.provider,"protection_provider")
+    _id(quote.source_revision,"protection_revision")
+    if quote.provider!=data.m15[0].observation.provider_id:
+        raise ValueError("P501_SIM_QUOTE_PROVIDER")
+    if a is None or quote.quality is not QuoteQuality.VERIFIED:
+        return None
+    if not a.known_at<=quote.event_time_utc<=quote.first_known_utc<=decision:
+        return None
+    if decision-quote.event_time_utc>qp.max_age:
+        return None
+    if quote.ask-quote.bid>a.level.mean_tr*qp.max_spread_tr:
+        return None
+    long=a.level.role.protects=="LONG"
+    price=quote.bid if long else quote.ask
+    reached=price>=a.level.research_target if long else price<=a.level.research_target
+    return SimProtectionQuoteObservation(a,quote,"BID" if long else "ASK",price,reached)

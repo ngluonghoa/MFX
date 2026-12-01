@@ -3,10 +3,11 @@ from dataclasses import replace
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal
 import unittest
+from forex_trading.quotes import Quote,QuoteQuality
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from forex_trading.market_data import (BarCoverage,BarLifecycle,BarSide,MarketBar,MarketBarKey,Observation,SourceQuality,Timeframe)
 
-from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro
+from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro,SimProtectionQuotePolicy,observe_sim_protection_quote
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -130,3 +131,22 @@ class SimPositionProtectionTests(unittest.TestCase):
         b=replace(data.m15[1],high=D("1.200"))
         self.assertIsNone(observe_sim_protection_micro("S3",replace(data,m15=(data.m15[0],b)),
                           pivot,decision,levels,p))
+
+    def test_p501_uses_exit_bid_not_ask_and_never_asserts_actual_fill(self):
+        data,decision=fixture()
+        pivot=SyntheticPivotParameters("SIM:PIVOT",1,1)
+        levels=SimProtectionLevelPolicy("SIM:LEVEL",3,D("0.5"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        p=replace(position(),planned_target=D("1.190"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.1899"),D("1.1901"),QuoteQuality.VERIFIED)
+        a=observe_sim_protection_quote("S3",data,pivot,decision,levels,p,qp,q)
+        self.assertEqual((a.exit_side,a.indicative_exit_price),("BID",q.bid))
+        self.assertFalse(a.target_reached_by_quote or a.actual_fill_verified)
+        b=observe_sim_protection_quote("S3",data,pivot,decision,levels,p,qp,
+                                      replace(q,bid=D("1.190")))
+        self.assertTrue(b.target_reached_by_quote)
+        self.assertFalse(b.actual_fill_verified)
+        self.assertIsNone(observe_sim_protection_quote("S3",data,pivot,decision,levels,p,qp,
+                          replace(q,ask=D("1.210"))))
+        with self.assertRaises(ValueError):
+            observe_sim_protection_quote("S3",data,pivot,decision,levels,p,qp,replace(q,provider="LIVE"))
