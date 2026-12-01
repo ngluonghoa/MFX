@@ -105,6 +105,7 @@
     "mfx_research/p392_sim_range_stage_research.py",
     "mfx_research/p403_sim_first_pivot_research.py",
     "mfx_research/p416_sim_break_retest_research.py",
+    "mfx_research/p429_sim_compression_research.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",
