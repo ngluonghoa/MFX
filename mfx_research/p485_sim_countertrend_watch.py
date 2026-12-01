@@ -1,13 +1,16 @@
 """B7/FX-S11 countertrend research watch; never an entry or exit instruction."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+import json
 from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.quotes import Quote, QuoteQuality
 
-from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
+from mfx_research.p030_approved_nonentry_design import CONTRACT_SHA, P029_AUDIT_SHA, read_22_zone_design_manifest
+from mfx_research.p027_signal_source_audit import read_source_evidence_matrix
 from mfx_research.p044_sim_range_rejection import _id, _multiple
 from mfx_research.shared_h1_features import mean_true_range
 from mfx_research.p471_sim_major_reversal_research import (
@@ -210,3 +213,54 @@ def observe_countertrend_quality(label: str, data: MajorReversalBars,
     if spread > reclaim.reaction.level.mean_tr*quote_policy.max_spread_tr:
         return None
     return CountertrendQuality(reclaim,quote,spread)
+
+
+@dataclass(frozen=True, slots=True)
+class CountertrendReceipt:
+    label: str
+    version: str
+    original_anchors: tuple[int, int] | None
+    design_contract_blob: str
+    mirror_audit_blob: str
+    input_sha256: str
+    decision: datetime
+    regime: CountertrendRegime | None
+    level: CountertrendLevel | None
+    reaction: CountertrendReaction | None
+    reclaim: CountertrendReclaim | None
+    quality: CountertrendQuality | None
+    watch_only: bool = True
+    source_numeric_approved: bool = False
+    may_open_position: bool = False
+    may_auto_exit: bool = False
+    may_publish: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def _countertrend_original_anchors(label: str) -> tuple[int,int] | None:
+    source = read_source_evidence_matrix()
+    original = next(x for x in source.entries if x.label == "B7")
+    if original.source_numeric_approved or original.may_publish:
+        raise ValueError("P491_SOURCE_AUTHORITY_DRIFT")
+    anchors = (original.source_heading_paragraph_index,original.source_status_paragraph_index)
+    if anchors != (83,93):
+        raise ValueError("P491_B7_SOURCE_ANCHOR_DRIFT")
+    return anchors if label == "B7" else None
+
+
+def observe_countertrend_receipt(label: str, data: MajorReversalBars,
+                                 policy: CountertrendWatchPolicy, decision: datetime,
+                                 levels: CountertrendLevelPolicy, quote_policy: CountertrendQuotePolicy,
+                                 quote: Quote) -> CountertrendReceipt:
+    validate_countertrend_inputs(label,data,policy,decision)
+    anchors = _countertrend_original_anchors(label)
+    raw = json.dumps([asdict(x) for x in (data,policy,levels,quote_policy,quote)],
+                     sort_keys=True,separators=(",",":"),default=str)
+    digest = sha256(raw.encode("utf-8")).hexdigest()
+    return CountertrendReceipt(label,VERSION,anchors,CONTRACT_SHA,P029_AUDIT_SHA,digest,decision,
+             observe_countertrend_regime(label,data,policy,decision),
+             observe_countertrend_level(label,data,policy,decision,levels),
+             observe_countertrend_reaction(label,data,policy,decision,levels),
+             observe_countertrend_reclaim(label,data,policy,decision,levels),
+             observe_countertrend_quality(label,data,policy,decision,levels,quote_policy,quote))

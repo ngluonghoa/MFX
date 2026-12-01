@@ -11,7 +11,7 @@ from forex_trading.market_data import (
 )
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
-from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim,CountertrendQuotePolicy,observe_countertrend_quality
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim,CountertrendQuotePolicy,observe_countertrend_quality,observe_countertrend_receipt
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -120,3 +120,21 @@ class CountertrendWatchTests(unittest.TestCase):
         self.assertIsNone(observe_countertrend_quality("B7",data,p,decision,levels,qp,stale))
         with self.assertRaises(ValueError):
             observe_countertrend_quality("B7",data,p,decision,levels,qp,replace(q,provider="LIVE"))
+
+    def test_p491_receipt_binds_original_and_overlay_without_any_action_authority(self):
+        data,p,decision=fixture()
+        levels=CountertrendLevelPolicy("SIM:LEVEL",D("0.5"),D("0.5"))
+        qp=CountertrendQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.184"),D("1.1842"),QuoteQuality.VERIFIED)
+        a=observe_countertrend_receipt("B7",data,p,decision,levels,qp,q)
+        b=observe_countertrend_receipt("FX-S11",data,p,decision,levels,qp,q)
+        self.assertEqual(a.original_anchors,(83,93))
+        self.assertIsNone(b.original_anchors)
+        self.assertEqual(a.input_sha256,b.input_sha256)
+        self.assertIsNotNone(a.quality)
+        self.assertIsNone(b.quality)
+        for row in (a,b):
+            self.assertEqual(row.action,"NO_SIGNAL")
+            self.assertTrue(row.watch_only)
+            self.assertFalse(any((row.source_numeric_approved,row.may_open_position,
+                                 row.may_auto_exit,row.may_publish,row.release_ready)))

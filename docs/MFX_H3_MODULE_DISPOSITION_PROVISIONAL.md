@@ -84,7 +84,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p024_structure_event_gate | mfx_research | 345 | 37 | 84 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p025_mock_cloud_journal | mfx_research | 536 | 19 | 34 | 1 | IMPROVE | FILE_500_PLUS |
 | mfx_research.p026_docs_cas_readiness | mfx_research | 255 | 21 | 59 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.p027_signal_source_audit | mfx_research | 375 | 39 | 185 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.p027_signal_source_audit | mfx_research | 375 | 39 | 185 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p028e_fxb9_design_overlay | mfx_research | 365 | 26 | 153 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p030_approved_nonentry_design | mfx_research | 366 | 42 | 226 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p031_sim_22_zone_router | mfx_research | 256 | 23 | 98 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
@@ -145,7 +145,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p443_sim_momentum_research | mfx_research | 642 | 11 | 20 | 0 | IMPROVE | FILE_500_PLUS |
 | mfx_research.p456_sim_false_break_research | mfx_research | 609 | 13 | 25 | 0 | IMPROVE | FILE_500_PLUS |
 | mfx_research.p471_sim_major_reversal_research | mfx_research | 714 | 9 | 19 | 1 | IMPROVE | FILE_500_PLUS |
-| mfx_research.p485_sim_countertrend_watch | mfx_research | 212 | 8 | 21 | 0 | KEEP | none |
+| mfx_research.p485_sim_countertrend_watch | mfx_research | 266 | 8 | 21 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
