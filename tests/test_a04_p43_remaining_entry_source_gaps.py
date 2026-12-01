@@ -11,6 +11,7 @@ import unittest
 from mfx_research.p043_remaining_entry_source_gaps import (
     EXPECTED_PAIRS, P029_FILE, PHASES, VERSION,
     read_remaining_entry_gap_report, review_14_unapproved_entries,
+    verify_remaining_entry_gap_report,
 )
 
 def source() -> dict[str, object]:
@@ -175,6 +176,16 @@ class P043RemainingEntryGapTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"EXACT_PINNED_QUALITATIVE"):
             review_14_unapproved_entries(s)
         self.assertEqual(review_14_unapproved_entries(source()),read_remaining_entry_gap_report())
+
+
+    def test_p380_rebuild_remaining_entry_report_rejects_forged_claims(self):
+        r=read_remaining_entry_gap_report()
+        for bad in (replace(r,owner_signed_numeric_approvals_across_all_entries=False),
+                    replace(r,rules=tuple(reversed(r.rules))),
+                    replace(r,rules=(replace(r.rules[0],source_numeric_approval=True),)+r.rules[1:])):
+            with self.assertRaisesRegex(ValueError,"REPORT_REBUILD_MISMATCH"):
+                verify_remaining_entry_gap_report(bad)
+        self.assertEqual(verify_remaining_entry_gap_report(r),r)
 
 
 if __name__ == "__main__":

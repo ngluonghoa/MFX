@@ -91,8 +91,8 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p032_synthetic_ohlc_bridge | mfx_research | 234 | 41 | 108 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p033_asof_sim_replay | mfx_research | 392 | 118 | 124 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p034_sim_adversarial_review | mfx_research | 492 | 34 | 149 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 5 | KEEP | none |
-| mfx_research.p043_remaining_entry_source_gaps | mfx_research | 285 | 63 | 138 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 6 | KEEP | none |
+| mfx_research.p043_remaining_entry_source_gaps | mfx_research | 296 | 63 | 138 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p044_sim_range_rejection | mfx_research | 296 | 58 | 143 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p152_sim_signal_risk_vertical_slice | mfx_research | 205 | 39 | 89 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p174_active_d1_epoch_reader | mfx_research | 273 | 48 | 97 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |

@@ -15,6 +15,7 @@ from typing import Any
 
 from forex_trading.catalog import ZONES, validate_catalog
 from mfx_research.p027_signal_source_audit import SOURCE_ANCHORS
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p030_approved_nonentry_design import (
     read_22_zone_design_manifest,
 )
@@ -283,3 +284,13 @@ def review_14_unapproved_entries(audit: object) -> RemainingEntryGapReport:
 
 def read_remaining_entry_gap_report(path: Path = P029_FILE) -> RemainingEntryGapReport:
     return _compile_remaining_entry_gap_report(_read_pinned_audit(path))
+
+
+def verify_remaining_entry_gap_report(report: object) -> RemainingEntryGapReport:
+    """Rebuild exact 14-label review inventory without trusting caller flags."""
+    if type(report) is not RemainingEntryGapReport:
+        raise TypeError("P380_TYPED_REMAINING_ENTRY_REPORT_REQUIRED")
+    expected = read_remaining_entry_gap_report()
+    if not _same_typed_receipt(report, expected):
+        raise ValueError("P380_REMAINING_ENTRY_REPORT_REBUILD_MISMATCH")
+    return expected
