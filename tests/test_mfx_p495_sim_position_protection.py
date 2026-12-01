@@ -6,7 +6,7 @@ import unittest
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from forex_trading.market_data import (BarCoverage,BarLifecycle,BarSide,MarketBar,MarketBarKey,Observation,SourceQuality,Timeframe)
 
-from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach
+from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -116,3 +116,17 @@ class SimPositionProtectionTests(unittest.TestCase):
         self.assertFalse(a.level.role.may_auto_exit)
         self.assertIsNone(observe_sim_protection_approach("S3",data,pivot,decision,
                           replace(levels,near_tr=D("0.01")),None))
+
+    def test_p500_later_causal_micro_break_is_protective_not_reversal_entry(self):
+        data,decision=fixture()
+        pivot=SyntheticPivotParameters("SIM:PIVOT",1,1)
+        levels=SimProtectionLevelPolicy("SIM:LEVEL",3,D("0.5"))
+        p=replace(position(),planned_target=D("1.190"))
+        a=observe_sim_protection_micro("S3",data,pivot,decision,levels,p)
+        self.assertEqual((a.index,a.close),(1,D("1.168")))
+        self.assertFalse(a.approach.level.role.may_open_position)
+        self.assertIsNone(observe_sim_protection_micro("S3",replace(data,m15=data.m15[:1]),
+                          pivot,decision,levels,p))
+        b=replace(data.m15[1],high=D("1.200"))
+        self.assertIsNone(observe_sim_protection_micro("S3",replace(data,m15=(data.m15[0],b)),
+                          pivot,decision,levels,p))
