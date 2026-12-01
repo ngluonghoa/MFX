@@ -7,7 +7,8 @@ from datetime import datetime
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
 from mfx_research.p044_sim_range_rejection import _id
 from mfx_research.p471_sim_major_reversal_research import (
-    MajorReversalBars, MajorReversalPolicy, validate_major_reversal_inputs,
+    MajorReversalBars, MajorReversalPolicy, MajorTrend, observe_major_trends,
+    validate_major_reversal_inputs,
 )
 
 VERSION = "MFX_P485_SIM_COUNTERTREND_WATCH_V1"
@@ -43,3 +44,23 @@ def validate_countertrend_inputs(label: str, data: MajorReversalBars,
     if data.confirm_h4 or data.confirm_d1:
         raise ValueError("P485_NO_ENTRY_CONFIRMATION_WINDOWS")
     return cutoff
+
+
+@dataclass(frozen=True, slots=True)
+class CountertrendRegime:
+    label: str
+    cutoff: datetime
+    daily: MajorTrend
+    four_hour: MajorTrend
+    watch_only: bool = True
+
+
+def observe_countertrend_regime(label: str, data: MajorReversalBars,
+                                  policy: CountertrendWatchPolicy,
+                                  decision: datetime) -> CountertrendRegime | None:
+    cutoff = validate_countertrend_inputs(label,data,policy,decision)
+    daily,four = observe_major_trends(data,policy.structure,decision)
+    required = "DOWN" if label == "B7" else "UP"
+    if daily.direction != required or four.direction != required:
+        return None
+    return CountertrendRegime(label,cutoff,daily,four)
