@@ -137,7 +137,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p263_private_ema_watch | mfx_research | 249 | 24 | 64 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p277_civil_day_research | mfx_research | 114 | 29 | 65 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p278_d1_vintage_research | mfx_research | 196 | 18 | 71 | 1 | KEEP | none |
-| mfx_research.p381_remaining_entry_owner_review | mfx_research | 220 | 5 | 17 | 0 | KEEP | none |
+| mfx_research.p381_remaining_entry_owner_review | mfx_research | 245 | 5 | 17 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |

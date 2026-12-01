@@ -218,3 +218,28 @@ def compile_entry_review_receipt(data: object) -> EntryReviewReceipt:
                       "rows": [asdict(line) for line in lines]})
     return EntryReviewReceipt(VERSION, inventory.inventory_sha256, digest, lines,
                               len(by_key), len(lines) - len(by_key))
+
+def _proposal_from_line(line: object) -> dict[str, Any] | None:
+    if type(line) is not EntryReviewLine or type(line.slot) is not EntryPhaseReviewSlot:
+        raise TypeError("P388_EXACT_TYPED_REVIEW_LINE_REQUIRED")
+    if line.proposal is None:
+        return None
+    if type(line.proposal) is not EntryReviewProposal:
+        raise TypeError("P388_EXACT_TYPED_PROPOSAL_REQUIRED")
+    anchor = {name: getattr(line.slot, name) for name in (
+        "label", "phase", "source_scope", "source_paragraph_index", "source_context_sha256")}
+    return dict(anchor, **asdict(line.proposal))
+
+
+def verify_entry_review_receipt(receipt: object) -> EntryReviewReceipt:
+    if type(receipt) is not EntryReviewReceipt:
+        raise TypeError("P388_EXACT_TYPED_REVIEW_RECEIPT_REQUIRED")
+    if type(receipt.rows) is not tuple or len(receipt.rows) != MAX_REVIEW_ROWS:
+        raise ValueError("P388_EXACT_REVIEW_SLOT_COVERAGE_REQUIRED")
+    proposals = [_proposal_from_line(line) for line in receipt.rows]
+    data = compile_entry_review_template()
+    data["proposal_rows"] = [row for row in proposals if row is not None]
+    rebuilt = compile_entry_review_receipt(data)
+    if not _same_typed_receipt(receipt, rebuilt):
+        raise ValueError("P388_REVIEW_RECEIPT_REBUILD_MISMATCH")
+    return rebuilt

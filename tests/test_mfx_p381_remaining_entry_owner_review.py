@@ -141,3 +141,27 @@ class EntryPhaseReviewTests(unittest.TestCase):
                           populated.original_b2s2_numeric_obligations_pending), (0, 36))
         self.assertFalse(populated.release_ready)
         self.assertEqual(populated.action, "NO_SIGNAL")
+
+    def test_p388_rebuild_rejects_forged_types_authority_and_row_order(self):
+        from mfx_research.p381_remaining_entry_owner_review import (
+            compile_entry_review_receipt, verify_entry_review_receipt,
+        )
+        template = compile_entry_review_template()
+        template["proposal_rows"] = [self._proposal_for(compile_entry_phase_inventory().slots[0])]
+        receipt = compile_entry_review_receipt(template)
+        self.assertEqual(verify_entry_review_receipt(receipt), receipt)
+        first = receipt.rows[0]
+        for bad in (replace(receipt, proposals_count=True),
+                    replace(receipt, approved_numeric_rules=False),
+                    replace(receipt, receipt_sha256="0" * 64),
+                    replace(receipt, rows=tuple(reversed(receipt.rows))),
+                    replace(receipt, rows=(replace(first, source_numeric_approved=True),)
+                            + receipt.rows[1:]),
+                    replace(receipt, rows=(replace(first, slot=replace(first.slot,
+                                                source_context_sha256="0" * 64)),)
+                            + receipt.rows[1:])):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                verify_entry_review_receipt(bad)
+        with self.assertRaises(TypeError):
+            verify_entry_review_receipt(replace(receipt, rows=(replace(first, proposal={}),)
+                                                + receipt.rows[1:]))
