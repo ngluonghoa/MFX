@@ -534,3 +534,25 @@ def summarize_compression_research(receipt: object, rule: str, data: Compression
     return {"rule": checked.rule, "observed_phase_count": sum(checked.phase_flags),
             "early_kind": checked.early.kind if checked.early else None, "research_only": True,
             "source_numeric_approved": False, "release_ready": False, "action": "NO_SIGNAL"}
+
+@dataclass(frozen=True, slots=True)
+class PairedCompressionResearch:
+    long: CompressionReceipt
+    short: CompressionReceipt
+    dual_confirm_conflict: bool
+    original_early_asymmetry_retained: bool = True
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def compute_paired_compression_research(data: CompressionBars, policy: CompressionPolicy,
+                                        decision_utc: datetime, costs: CompressionCostPolicy,
+                                        long_inputs: CompressionCostInputs,
+                                        short_inputs: CompressionCostInputs) -> PairedCompressionResearch:
+    _require_compression_cost_inputs("B6", data, decision_utc, long_inputs)
+    _require_compression_cost_inputs("FX-S9", data, decision_utc, short_inputs)
+    if not _same_typed_receipt(long_inputs.quote, short_inputs.quote):
+        raise ValueError("P440_EXACT_SHARED_QUOTE_REQUIRED")
+    long = compute_compression_receipt("B6", data, policy, decision_utc, costs, long_inputs)
+    short = compute_compression_receipt("FX-S9", data, policy, decision_utc, costs, short_inputs)
+    return PairedCompressionResearch(long, short, long.risk is not None and short.risk is not None)
