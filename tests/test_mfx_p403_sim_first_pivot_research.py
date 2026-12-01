@@ -114,3 +114,18 @@ class FirstPivotResearchTests(unittest.TestCase):
         late=replace(first,observation=replace(first.observation,retrieved_at_utc=T+timedelta(minutes=16)))
         self.assertIsNone(observe_first_pullback(
             "B4",replace(data,pullback_m15=(late,)+data.pullback_m15[1:]),p,decision))
+
+    def test_p408_first_pivot_needs_right_bars_and_cannot_recover_from_breach(self):
+        from mfx_research.p403_sim_first_pivot_research import first_confirmed_pullback_pivot
+        data,p,decision=fixture()
+        pivot=first_confirmed_pullback_pivot("B4",data,p,decision)
+        self.assertEqual((pivot.index,pivot.kind,pivot.price,pivot.known_at),
+                         (1,"LOW",D("1.100"),T+timedelta(minutes=45)))
+        later_policy=replace(p,pullback=SyntheticPivotParameters("SIM:MORE-RIGHT",1,2))
+        longer=replace(data,pullback_m15=data.pullback_m15+(
+            bar(Timeframe.M15,T+timedelta(minutes=75),"1.135","1.120","1.130"),))
+        self.assertEqual(first_confirmed_pullback_pivot(
+            "B4",longer,later_policy,T+timedelta(minutes=76)).known_at,T+timedelta(minutes=60))
+        breach=replace(data.pullback_m15[1],low=D("1.070"))
+        self.assertIsNone(first_confirmed_pullback_pivot(
+            "B4",replace(data,pullback_m15=(data.pullback_m15[0],breach)+data.pullback_m15[2:]),p,decision))

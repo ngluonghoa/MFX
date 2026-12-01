@@ -182,3 +182,20 @@ def observe_first_pullback(rule: str, data: FirstPivotBars, policy: FirstPivotPo
             return PullbackWatch(index, _known(bar))
         prior = bar
     return None
+
+def first_confirmed_pullback_pivot(rule: str, data: FirstPivotBars, policy: FirstPivotPolicy,
+                                   decision_utc: datetime) -> PivotWitness | None:
+    context = agreed_reversal_context(rule, data, policy, decision_utc)
+    watch = observe_first_pullback(rule, data, policy, decision_utc)
+    if context is None or watch is None:
+        return None
+    bars = data.pullback_m15
+    kind = "LOW" if rule == "B4" else "HIGH"
+    for pivot in _prefix_pivots(bars, policy.pullback):
+        if pivot.kind != kind or pivot.index < watch.index:
+            continue
+        prefix = bars[:pivot.index + policy.pullback.right_bars + 1]
+        if not all(_preserves_structure(rule, b, context.invalidation_level) for b in prefix):
+            return None
+        return pivot
+    return None
