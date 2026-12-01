@@ -309,3 +309,34 @@ class FalseBreakResearchTests(unittest.TestCase):
                     replace(a,dual_confirm_conflict=0),replace(a,release_ready=True)):
             with self.assertRaisesRegex(ValueError,"MISMATCH"):
                 verify_paired_false_break_research(bad,data,p,decision,scope,exe,long,short)
+
+    def test_p469_false_break_replay_preserves_known_prefix_and_rejects_retroactive_bars(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p456_sim_false_break_research import (
+            FalseBreakScopePolicy, FalseBreakExecutionPolicy, FalseBreakCostInputs,
+            FalseBreakReplayWindow, replay_false_break_research,
+        )
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        exe=FalseBreakExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.110"),D("1.1102"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        short=FalseBreakCostInputs(q,SimExitLevels("SIM:SHORT",D("1.140"),D("1.040"),PriceSide.ASK),fees)
+        long=FalseBreakCostInputs(q,SimExitLevels("SIM:LONG",D("1.080"),D("1.180"),PriceSide.BID),fees)
+        early_at=T+timedelta(minutes=15)
+        qe=replace(q,event_time_utc=early_at,first_known_utc=early_at)
+        earlier=replace(data,breakout=replace(data.breakout,retest=data.breakout.retest[:1]),
+                        confirm_h1=(),confirm_h4=())
+        old=FalseBreakReplayWindow(earlier,early_at,replace(long,quote=qe),replace(short,quote=qe))
+        new=FalseBreakReplayWindow(data,decision,long,short)
+        a,b=replay_false_break_research((old,new),p,scope,exe)
+        self.assertEqual(a.short.phase_flags,(True,True,False,False))
+        self.assertEqual(b.short.phase_flags,(True,True,True,True))
+        self.assertEqual(a.short.watch,b.short.watch)
+        edited=replace(data.breakout.retest[0],high=D("1.133"))
+        bad=replace(new,data=replace(data,breakout=replace(data.breakout,retest=(edited,)+data.breakout.retest[1:])))
+        with self.assertRaisesRegex(ValueError,"HISTORY_REWRITE"):
+            replay_false_break_research((old,bad),p,scope,exe)
+        with self.assertRaisesRegex(ValueError,"RETROACTIVE"):
+            replay_false_break_research((replace(old,decision=T+timedelta(hours=1)),new),p,scope,exe)

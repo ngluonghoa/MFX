@@ -557,3 +557,49 @@ def verify_paired_false_break_research(receipt: object, data: FalseBreakBars, po
     if not _same_typed_receipt(receipt,rebuilt):
         raise ValueError("P468_E08_PAIR_MISMATCH")
     return rebuilt
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakReplayWindow:
+    data: FalseBreakBars
+    decision: datetime
+    long: FalseBreakCostInputs
+    short: FalseBreakCostInputs
+
+
+def _verify_false_break_prefix(before: tuple[MarketBar, ...], after: tuple[MarketBar, ...],
+                                asof: datetime) -> bool:
+    if len(after) < len(before) or not _same_typed_receipt(before,after[:len(before)]):
+        raise ValueError("P469_HISTORY_REWRITE")
+    if any(b.key.bar_end_utc <= asof or _known_false_break(b) <= asof for b in after[len(before):]):
+        raise ValueError("P469_RETROACTIVE_ADMISSION")
+    return len(after) > len(before)
+
+
+def _verify_false_break_replay(old: FalseBreakReplayWindow, new: FalseBreakReplayWindow) -> None:
+    if old.decision >= new.decision:
+        raise ValueError("P469_DECISION_ORDER")
+    a, b = old.data, new.data
+    fixed = ((a.breakout.h1,b.breakout.h1),(a.breakout.h4,b.breakout.h4),(a.range_seed,b.range_seed))
+    if any(not _same_typed_receipt(x,y) for x,y in fixed):
+        raise ValueError("P469_FIXED_CONTEXT_REWRITE")
+    prefixes = ((a.breakout.retest,b.breakout.retest),(a.confirm_h1,b.confirm_h1),(a.confirm_h4,b.confirm_h4))
+    changes = tuple(_verify_false_break_prefix(x,y,old.decision) for x,y in prefixes)
+    if not any(changes):
+        raise ValueError("P469_REPLAY_MUST_EXPAND")
+
+
+def replay_false_break_research(windows: tuple[FalseBreakReplayWindow, ...], policy: BreakRetestPolicy,
+                                scope: FalseBreakScopePolicy,
+                                execution: FalseBreakExecutionPolicy) -> tuple[PairedFalseBreakResearch, ...]:
+    if type(windows) is not tuple or not 1 <= len(windows) <= 128:
+        raise ValueError("P469_BOUNDED_REPLAY")
+    result = []
+    for i, w in enumerate(windows):
+        if type(w) is not FalseBreakReplayWindow:
+            raise TypeError("P469_TYPED_WINDOW")
+        validate_false_break_inputs(w.data,policy,w.decision)
+        if i:
+            _verify_false_break_replay(windows[i-1],w)
+        result.append(compute_paired_false_break_research(w.data,policy,w.decision,scope,execution,w.long,w.short))
+    return tuple(result)
