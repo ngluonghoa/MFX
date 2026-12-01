@@ -99,3 +99,21 @@ def validate_compression_windows(data: CompressionBars, policy: CompressionPolic
         if rows and rows[0].key.bar_start_utc != cutoff:
             raise ValueError("P429_CONFIRM_CONTIGUOUS_FROM_CUTOFF")
     return cutoff
+
+def _require_continuing_lineage(prior: tuple[MarketBar, ...],
+                                later: tuple[MarketBar, ...]) -> None:
+    if not later:
+        return
+    a, b = prior[-1], later[0]
+    if (a.observation.stream_id != b.observation.stream_id
+            or a.key.aggregation_version != b.key.aggregation_version
+            or a.first_known_utc > b.first_known_utc):
+        raise ValueError("P430_CONFIRMATION_LINEAGE_MISMATCH")
+
+
+def validate_compression_lineage(data: CompressionBars, policy: CompressionPolicy,
+                                 decision_utc: datetime) -> datetime:
+    cutoff = validate_compression_windows(data, policy, decision_utc)
+    _require_continuing_lineage(data.h1, data.confirm_h1)
+    _require_continuing_lineage(data.h4, data.confirm_h4)
+    return cutoff

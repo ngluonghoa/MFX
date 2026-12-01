@@ -70,3 +70,16 @@ class CompressionResearchTests(unittest.TestCase):
             replace(p,near_fraction=D("1"))
         with self.assertRaises(ValueError):
             replace(p,trend_count=True)
+
+    def test_p430_confirmations_require_same_timeframe_stream_and_aggregation(self):
+        from mfx_research.p429_sim_compression_research import validate_compression_lineage
+        data,p,decision=fixture()
+        self.assertEqual(validate_compression_lineage(data,p,decision),T)
+        changed=tuple(replace(b,observation=replace(b.observation,stream_id="SIM:OTHER"))
+                      for b in data.confirm_h1)
+        with self.assertRaisesRegex(ValueError,"LINEAGE"):
+            validate_compression_lineage(replace(data,confirm_h1=changed),p,decision)
+        changed=tuple(replace(b,key=replace(b.key,aggregation_version="SIM:OTHER"))
+                      for b in data.confirm_h4)
+        with self.assertRaisesRegex(ValueError,"LINEAGE"):
+            validate_compression_lineage(replace(data,confirm_h4=changed),p,decision)
