@@ -17,6 +17,8 @@ from mfx_research.p044_sim_range_rejection import _id
 
 from mfx_research.shared_pivot_selection import strict_pivot_indices
 
+from mfx_research.shared_pivot_trend import trend_from_pivot_prices
+
 VERSION = "MFX_P403_SIM_FIRST_HL_LH_AFTER_REVERSAL_V1"
 
 
@@ -94,3 +96,41 @@ def preknown_structure_pivots(data: FirstPivotBars, policy: FirstPivotPolicy,
     return tuple(tuple(p for p in _prefix_pivots(bars[:-1], policy.structural)
                        if p.known_at <= bars[-1].key.bar_start_utc)
                  for bars in (data.four_hour, data.hourly))
+
+
+@dataclass(frozen=True, slots=True)
+class ReversalWitness:
+    timeframe: Timeframe
+    break_level: Decimal
+    invalidation_level: Decimal
+    known_at: datetime
+    event_end: datetime
+
+
+def _rule(rule: str) -> None:
+    if type(rule) is not str or rule not in ("B4", "S5"):
+        raise ValueError("P405_ONLY_B4_S5")
+
+
+def _closed_reversal(rule: str, bars: tuple[MarketBar, ...],
+                     pivots: tuple[PivotWitness, ...]) -> ReversalWitness | None:
+    highs = tuple(p.price for p in pivots if p.kind == "HIGH")
+    lows = tuple(p.price for p in pivots if p.kind == "LOW")
+    trend = trend_from_pivot_prices(highs, lows)
+    last, prior = bars[-1], bars[-2]
+    if rule == "B4" and trend == "DOWN" and prior.close <= highs[-1] < last.close:
+        level, stop = highs[-1], lows[-1]
+    elif rule == "S5" and trend == "UP" and prior.close >= lows[-1] > last.close:
+        level, stop = lows[-1], highs[-1]
+    else:
+        return None
+    known = max(last.first_known_utc, last.observation.retrieved_at_utc)
+    return ReversalWitness(last.key.timeframe, level, stop, known, last.key.bar_end_utc)
+
+
+def observe_reversal_context(rule: str, data: FirstPivotBars, policy: FirstPivotPolicy,
+                             decision_utc: datetime) -> tuple[ReversalWitness | None, ...]:
+    _rule(rule)
+    scans = preknown_structure_pivots(data, policy, decision_utc)
+    return tuple(_closed_reversal(rule, bars, scan)
+                 for bars, scan in zip((data.four_hour, data.hourly), scans))
