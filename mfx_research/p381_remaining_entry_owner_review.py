@@ -183,3 +183,38 @@ def _parse_entry_payload(row: dict[str, Any]) -> EntryReviewProposal:
     intent, formula, units, causal, rationale = _review_text_payload(row)
     return EntryReviewProposal(intent, formula, units, causal,
                                _review_evidence(row, intent), rationale)
+
+@dataclass(frozen=True, slots=True)
+class EntryReviewLine:
+    slot: EntryPhaseReviewSlot
+    proposal: EntryReviewProposal | None
+    source_numeric_approved: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class EntryReviewReceipt:
+    version: str
+    inventory_sha256: str
+    receipt_sha256: str
+    rows: tuple[EntryReviewLine, ...]
+    proposals_count: int
+    awaiting_proposal_slots: int
+    approved_numeric_rules: int = 0
+    original_b2s2_numeric_obligations_pending: int = 36
+    action: str = "NO_SIGNAL"
+    release_ready: bool = False
+
+
+def compile_entry_review_receipt(data: object) -> EntryReviewReceipt:
+    """Join proposed text to all canonical source-phase slots without approval."""
+    raw = _validate_review_envelope(data)
+    inventory = compile_entry_phase_inventory()
+    anchored = _anchor_proposals(raw, inventory)
+    by_key = {(slot.label, slot.phase): _parse_entry_payload(row)
+              for slot, row in anchored}
+    lines = tuple(EntryReviewLine(slot, by_key.get((slot.label, slot.phase)))
+                  for slot in inventory.slots)
+    digest = _digest({"version": VERSION, "inventory": inventory.inventory_sha256,
+                      "rows": [asdict(line) for line in lines]})
+    return EntryReviewReceipt(VERSION, inventory.inventory_sha256, digest, lines,
+                              len(by_key), len(lines) - len(by_key))

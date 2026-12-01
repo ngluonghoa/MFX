@@ -109,3 +109,35 @@ class EntryPhaseReviewTests(unittest.TestCase):
         self.assertIsNone(_parse_entry_payload(suggestion).evidence_sha256)
         with self.assertRaises(ValueError):
             _parse_entry_payload(dict(suggestion, evidence_sha256="a" * 64))
+
+    @staticmethod
+    def _proposal_for(slot, **updates):
+        row = dict(label=slot.label, phase=slot.phase, source_scope=slot.source_scope,
+                   source_paragraph_index=slot.source_paragraph_index,
+                   source_context_sha256=slot.source_context_sha256,
+                   review_intent="SUGGEST_DEFER", formula=None, units=None,
+                   causal_asof_notes=None, evidence_sha256=None, rationale="Review pending")
+        return dict(row, **updates)
+
+    def test_p387_full_receipt_is_order_independent_and_never_approves(self):
+        from mfx_research.p381_remaining_entry_owner_review import compile_entry_review_receipt
+        slots = compile_entry_phase_inventory().slots
+        template = compile_entry_review_template()
+        empty = compile_entry_review_receipt(template)
+        self.assertEqual((len(empty.rows), empty.proposals_count, empty.awaiting_proposal_slots),
+                         (56, 0, 56))
+        first = self._proposal_for(slots[0])
+        last = self._proposal_for(slots[-1], review_intent="PROPOSE_FORMULA",
+                                  formula="x > y", units="dimensionless",
+                                  causal_asof_notes="Closed bars only", evidence_sha256="b" * 64)
+        populated = compile_entry_review_receipt(dict(template, proposal_rows=[first, last]))
+        self.assertEqual(populated, compile_entry_review_receipt(
+            dict(template, proposal_rows=[last, first])))
+        self.assertNotEqual(empty.receipt_sha256, populated.receipt_sha256)
+        self.assertEqual((populated.proposals_count, populated.awaiting_proposal_slots), (2, 54))
+        self.assertEqual(tuple(line.slot for line in populated.rows), slots)
+        self.assertTrue(all(not line.source_numeric_approved for line in populated.rows))
+        self.assertEqual((populated.approved_numeric_rules,
+                          populated.original_b2s2_numeric_obligations_pending), (0, 36))
+        self.assertFalse(populated.release_ready)
+        self.assertEqual(populated.action, "NO_SIGNAL")
