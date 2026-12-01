@@ -7,11 +7,11 @@ from __future__ import annotations
 from dataclasses import asdict, dataclass
 from hashlib import sha256
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
-from forex_trading.quotes import ensure_utc
+from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p044_sim_range_rejection import _id, _multiple
@@ -423,3 +423,73 @@ def observe_major_confirmation(rule: str, data: MajorReversalBars, policy: Major
     if d is None or h is None:
         return None
     return MajorConfirmation(pair,d,h,max(d.pivot.known_at,h.pivot.known_at))
+
+
+@dataclass(frozen=True, slots=True)
+class MajorExecutionPolicy:
+    version: str
+    max_quote_age: timedelta
+    max_chase_tr_multiple: Decimal
+    max_spread_tr_multiple: Decimal
+    min_net_r: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version,"major_execution")
+        if type(self.max_quote_age) is not timedelta or self.max_quote_age <= timedelta(0):
+            raise ValueError("P478_EXPLICIT_QUOTE_AGE")
+        for field in ("max_chase_tr_multiple","max_spread_tr_multiple","min_net_r"):
+            _multiple(getattr(self,field),field)
+
+
+@dataclass(frozen=True, slots=True)
+class MajorEntry:
+    confirmation: MajorConfirmation
+    entry: Decimal
+    chase: Decimal
+    spread: Decimal
+    structural_stop: Decimal
+
+
+def _require_major_sim_quote(data: MajorReversalBars, quote: Quote) -> None:
+    if type(quote) is not Quote:
+        raise TypeError("P478_TYPED_SIM_QUOTE")
+    _id(quote.provider,"major_quote_provider")
+    _id(quote.source_revision,"major_quote_revision")
+    first=data.m15[0]
+    if quote.provider != first.observation.provider_id or first.key.instrument_version != "SIM:EURUSD":
+        raise ValueError("P478_EXACT_SIM_EURUSD")
+
+
+def _major_quote_causal(quote: Quote, conf: MajorConfirmation, decision: datetime,
+                         execution: MajorExecutionPolicy) -> bool:
+    return (quote.quality is QuoteQuality.VERIFIED
+            and conf.known_at <= quote.event_time_utc <= quote.first_known_utc <= decision
+            and decision-quote.event_time_utc <= execution.max_quote_age)
+
+
+def _major_entry_geometry(rule: str, conf: MajorConfirmation, quote: Quote,
+                            execution: MajorExecutionPolicy) -> MajorEntry | None:
+    c=conf.pair.early.watch.structure
+    entry=quote.ask if rule=="B1" else quote.bid
+    level=max(c.d1_bos,c.h4_bos) if rule=="B1" else min(c.d1_bos,c.h4_bos)
+    chase=entry-level if rule=="B1" else level-entry
+    spread=quote.ask-quote.bid
+    if not 0 <= chase <= c.h1_mean_tr*execution.max_chase_tr_multiple:
+        return None
+    if spread > c.h1_mean_tr*execution.max_spread_tr_multiple:
+        return None
+    pivots=(conf.daily.pivot.price,conf.four_hour.pivot.price)
+    stop=min(pivots) if rule=="B1" else max(pivots)
+    return MajorEntry(conf,entry,chase,spread,stop)
+
+
+def observe_major_entry(rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                        decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy,
+                        execution: MajorExecutionPolicy, quote: Quote) -> MajorEntry | None:
+    if type(execution) is not MajorExecutionPolicy:
+        raise TypeError("P478_TYPED_EXECUTION_POLICY")
+    conf=observe_major_confirmation(rule,data,policy,decision,levels,watch)
+    _require_major_sim_quote(data,quote)
+    if conf is None or not _major_quote_causal(quote,conf,decision,execution):
+        return None
+    return _major_entry_geometry(rule,conf,quote,execution)

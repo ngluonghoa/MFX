@@ -180,3 +180,23 @@ class MajorReversalResearchTests(unittest.TestCase):
                          (data.d1,data.h4,data.h1,data.m15,data.confirm_h4,data.confirm_d1)))
         c=observe_major_confirmation("S1",rd,p,decision,levels,watch)
         self.assertEqual((c.daily.pivot.kind,c.daily.pivot.price,c.known_at),("HIGH",D("1.115"),decision))
+
+    def test_p478_major_entry_requires_post_hl_quote_no_chase_and_spread(self):
+        from forex_trading.quotes import Quote, QuoteQuality
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, MajorExecutionPolicy, observe_major_entry,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        exe=MajorExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("1.5"),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.230"),D("1.2302"),QuoteQuality.VERIFIED)
+        a=observe_major_entry("B1",data,p,decision,levels,watch,exe,q)
+        self.assertEqual((a.entry,a.chase,a.spread,a.structural_stop),
+                         (D("1.2302"),D("0.0202"),D("0.0002"),D("1.185")))
+        for bad in (replace(q,ask=D("1.260")),replace(q,bid=D("1.225")),
+                    replace(q,event_time_utc=decision-timedelta(seconds=1)),
+                    replace(q,quality=QuoteQuality.UNVERIFIED)):
+            self.assertIsNone(observe_major_entry("B1",data,p,decision,levels,watch,exe,bad))
+        with self.assertRaises(ValueError):
+            observe_major_entry("B1",data,p,decision,levels,watch,exe,replace(q,provider="REAL"))
