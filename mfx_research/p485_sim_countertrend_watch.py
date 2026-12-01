@@ -10,6 +10,7 @@ from decimal import Decimal
 from forex_trading.quotes import Quote, QuoteQuality
 
 from mfx_research.p030_approved_nonentry_design import CONTRACT_SHA, P029_AUDIT_SHA, read_22_zone_design_manifest
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p027_signal_source_audit import read_source_evidence_matrix
 from mfx_research.p044_sim_range_rejection import _id, _multiple
 from mfx_research.shared_h1_features import mean_true_range
@@ -264,3 +265,13 @@ def observe_countertrend_receipt(label: str, data: MajorReversalBars,
              observe_countertrend_reaction(label,data,policy,decision,levels),
              observe_countertrend_reclaim(label,data,policy,decision,levels),
              observe_countertrend_quality(label,data,policy,decision,levels,quote_policy,quote))
+
+
+def rebuild_countertrend_receipt(receipt: CountertrendReceipt, label: str,
+                                  data: MajorReversalBars, policy: CountertrendWatchPolicy,
+                                  decision: datetime, levels: CountertrendLevelPolicy,
+                                  quote_policy: CountertrendQuotePolicy, quote: Quote) -> CountertrendReceipt:
+    expected = observe_countertrend_receipt(label,data,policy,decision,levels,quote_policy,quote)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P492_COUNTERTREND_RECEIPT_DRIFT")
+    return expected

@@ -11,7 +11,7 @@ from forex_trading.market_data import (
 )
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
-from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim,CountertrendQuotePolicy,observe_countertrend_quality,observe_countertrend_receipt
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim,CountertrendQuotePolicy,observe_countertrend_quality,observe_countertrend_receipt,rebuild_countertrend_receipt
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -138,3 +138,15 @@ class CountertrendWatchTests(unittest.TestCase):
             self.assertTrue(row.watch_only)
             self.assertFalse(any((row.source_numeric_approved,row.may_open_position,
                                  row.may_auto_exit,row.may_publish,row.release_ready)))
+
+    def test_p492_exact_rebuild_rejects_forged_watch_authority_and_provenance(self):
+        data,p,decision=fixture()
+        levels=CountertrendLevelPolicy("SIM:LEVEL",D("0.5"),D("0.5"))
+        qp=CountertrendQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.184"),D("1.1842"),QuoteQuality.VERIFIED)
+        row=observe_countertrend_receipt("B7",data,p,decision,levels,qp,q)
+        self.assertEqual(row,rebuild_countertrend_receipt(row,"B7",data,p,decision,levels,qp,q))
+        for forged in (replace(row,may_open_position=True),replace(row,action="BUY"),
+                       replace(row,watch_only=1),replace(row,original_anchors=None)):
+            with self.assertRaisesRegex(ValueError,"RECEIPT_DRIFT"):
+                rebuild_countertrend_receipt(forged,"B7",data,p,decision,levels,qp,q)
