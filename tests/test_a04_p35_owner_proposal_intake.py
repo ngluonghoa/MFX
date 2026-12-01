@@ -5,6 +5,7 @@ No self-approved original Forex numeric rules or broker integration.
 from __future__ import annotations
 
 from copy import deepcopy
+from dataclasses import replace
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,6 +20,7 @@ from mfx_research.p034_sim_adversarial_review import (
 from mfx_research.p035_owner_proposal_intake import (
     SCHEMA, VERSION, MODE, TEMPLATE,
     verify_public_owner_proposals, read_public_owner_proposal_template,
+    verify_owner_intake_receipt,
 )
 
 
@@ -307,6 +309,30 @@ class P035OwnerProposalIntakeTests(unittest.TestCase):
         invalid["proposal_rows"] = "not-a-list"
         with self.assertRaisesRegex(ValueError, "P035_BOUNDED_PUBLIC_PROPOSALS"):
             verify_public_owner_proposals(invalid)
+
+
+    def test_p358_owner_intake_rebuilds_exact_typed_rows_and_digest(self) -> None:
+        data = template()
+        data["proposal_rows"] = [proposal()]
+        receipt = verify_public_owner_proposals(data)
+        self.assertEqual(verify_owner_intake_receipt(receipt), receipt)
+        with self.assertRaises(TypeError):
+            verify_owner_intake_receipt({})
+        first = receipt.rows[0]
+        for fake in (
+            replace(receipt, bundle_sha256="b" * 64),
+            replace(receipt, source_numeric_rules_approved=False),
+            replace(receipt, proposals_count=True),
+            replace(receipt, rows=tuple(reversed(receipt.rows))),
+            replace(receipt, rows=(replace(first, eligible_for_signal_implementation=0),
+                                   *receipt.rows[1:])),
+            replace(receipt, rows=(replace(first, intake_status="APPROVED"),
+                                   *receipt.rows[1:])),
+        ):
+            with self.subTest(fake=type(fake)), self.assertRaises(ValueError):
+                verify_owner_intake_receipt(fake)
+        self.assertEqual(verify_owner_intake_receipt(
+            read_public_owner_proposal_template()).proposals_count, 0)
 
 
 if __name__ == "__main__":
