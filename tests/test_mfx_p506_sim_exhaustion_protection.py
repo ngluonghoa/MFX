@@ -8,7 +8,7 @@ from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
 
 from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition
-from mfx_research.p506_sim_exhaustion_protection import observe_sim_exhaustion_role,SimExhaustionBars,validate_sim_exhaustion_context,SimExhaustionPolicy,observe_sim_exhaustion_regime
+from mfx_research.p506_sim_exhaustion_protection import observe_sim_exhaustion_role,SimExhaustionBars,validate_sim_exhaustion_context,SimExhaustionPolicy,observe_sim_exhaustion_regime,observe_sim_exhaustion_reaction
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -87,3 +87,16 @@ class SimExhaustionProtectionTests(unittest.TestCase):
         self.assertIsNone(observe_sim_exhaustion_regime("S8",altered,p,decision,limits,None))
         self.assertIsNone(observe_sim_exhaustion_regime("S8",data,p,decision,
                           replace(limits,min_return_multiple=D("4")),None))
+
+    def test_p509_bounded_closed_failed_extension_uses_wick_not_volume_or_major_top(self):
+        data,p,decision=fixture()
+        limits=SimExhaustionPolicy("SIM:LIMIT",D("2.5"),D("1.2"),D("0.5"),D("1"))
+        a=observe_sim_exhaustion_reaction("S8",data,p,decision,limits,None)
+        self.assertEqual((a.index,a.extreme,a.micro,a.wick_fraction),
+                         (0,D("1.215"),D("1.195"),D("0.65")))
+        self.assertFalse(a.regime.role.research_position_present)
+        self.assertEqual(a.regime.role.action,"NO_SIGNAL")
+        self.assertIsNone(observe_sim_exhaustion_reaction("S8",data,p,decision,
+                          replace(limits,min_wick_fraction=D("0.9")),None))
+        self.assertIsNone(observe_sim_exhaustion_reaction("S8",data,p,decision,
+                          replace(limits,max_extension_tr=D("0.1")),None))
