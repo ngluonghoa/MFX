@@ -15,6 +15,8 @@ from mfx_research.p416_sim_break_retest_research import (
     compute_break_retest_context, validate_break_retest_windows,
 )
 
+from mfx_research.p044_sim_range_rejection import _id, _multiple
+
 VERSION = "MFX_P456_SIM_E08_FALSE_BREAK_V1"
 
 
@@ -23,6 +25,7 @@ class FalseBreakBars:
     breakout: BreakRetestBars
     confirm_h1: tuple[MarketBar, ...]
     confirm_h4: tuple[MarketBar, ...]
+    range_seed: tuple[MarketBar, ...] = ()
 
 
 def _validate_false_break_confirmation(prior: tuple[MarketBar, ...],
@@ -79,3 +82,74 @@ def observe_false_break_context(rule: str, data: FalseBreakBars, policy: BreakRe
     pivots = (ctx.h1.pivot.price, ctx.h4.pivot.price)
     level = max(pivots) if rule == "FX-B9" else min(pivots)
     return FalseBreakContext(rule, ctx, level, ctx.known_at)
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakScopePolicy:
+    version: str
+    edge_tolerance: Decimal
+    max_width: Decimal
+    min_touches: int
+
+    def __post_init__(self) -> None:
+        _id(self.version, "false_break_scope")
+        _multiple(self.edge_tolerance, "edge_tolerance")
+        _multiple(self.max_width, "max_width")
+        if self.edge_tolerance*2 >= self.max_width:
+            raise ValueError("P458_DISTINCT_RANGE_EDGES")
+        if type(self.min_touches) is not int or not 2 <= self.min_touches <= 16:
+            raise ValueError("P458_EXPLICIT_EDGE_TOUCHES")
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakScope:
+    kind: str
+    lower: Decimal
+    upper: Decimal
+    known_at: datetime
+
+
+def _known_false_break(bar: MarketBar) -> datetime:
+    return max(bar.first_known_utc, bar.observation.retrieved_at_utc)
+
+
+def _old_range_bounds(data: FalseBreakBars, scope: FalseBreakScopePolicy) -> tuple[Decimal, Decimal] | None:
+    rows = data.range_seed
+    if type(rows) is not tuple or len(rows) > 64 or any(type(b) is not MarketBar for b in rows):
+        raise ValueError("P458_BOUNDED_PRIOR_RANGE")
+    if len(rows) < scope.min_touches*2:
+        return None
+    first = data.breakout.h1[0]
+    cutoff = first.key.bar_start_utc
+    _validate_closed_synthetic(rows, Timeframe.H1, cutoff, first.key.instrument_version,
+                               first.observation.provider_id, first.key.calendar_version)
+    last = rows[-1]
+    if (last.key.bar_end_utc != cutoff or last.observation.stream_id != first.observation.stream_id
+            or last.key.aggregation_version != first.key.aggregation_version):
+        raise ValueError("P458_PRIOR_RANGE_LINEAGE")
+    lower, upper = min(b.low for b in rows), max(b.high for b in rows)
+    if not scope.edge_tolerance*2 < upper-lower <= scope.max_width:
+        return None
+    if sum(b.low <= lower+scope.edge_tolerance for b in rows) < scope.min_touches:
+        return None
+    if sum(b.high >= upper-scope.edge_tolerance for b in rows) < scope.min_touches:
+        return None
+    return lower, upper
+
+
+def observe_false_break_scope(rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                              decision: datetime, scope: FalseBreakScopePolicy) -> FalseBreakScope | None:
+    if type(scope) is not FalseBreakScopePolicy:
+        raise TypeError("P458_TYPED_SCOPE_POLICY")
+    ctx = observe_false_break_context(rule, data, policy, decision)
+    if ctx is None:
+        return None
+    older = _old_range_bounds(data, scope)
+    if rule == "FX-B9":
+        if older is None or older[0]-scope.edge_tolerance <= ctx.level <= older[1]+scope.edge_tolerance:
+            return None
+        return FalseBreakScope("FXB9_OUTSIDE_VALIDATED_PRIOR_RANGE", *older,
+                               max(_known_false_break(b) for b in data.range_seed))
+    prior = data.breakout.h1[:-1]
+    return FalseBreakScope("S6_PREBREAK_RANGE_HYPOTHESIS", min(b.low for b in prior),
+                           max(b.high for b in prior), max(_known_false_break(b) for b in prior))

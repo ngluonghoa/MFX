@@ -74,3 +74,26 @@ class FalseBreakResearchTests(unittest.TestCase):
         self.assertIsNone(observe_false_break_context("S6",bad,p,decision))
         with self.assertRaisesRegex(ValueError,"ONLY_E08"):
             observe_false_break_context("B5",data,p,decision)
+
+    def test_p458_fxb9_needs_positive_outside_range_witness_not_absence(self):
+        from mfx_research.p456_sim_false_break_research import FalseBreakScopePolicy, observe_false_break_scope
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        s=observe_false_break_scope("S6",data,p,decision,scope)
+        self.assertEqual((s.kind,s.lower,s.upper),("S6_PREBREAK_RANGE_HYPOTHESIS",D("1.090"),D("1.120")))
+        k=D("2.300")
+        def mirror(b):
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        rb=BreakRetestBars(*(tuple(mirror(b) for b in rows) for rows in
+                             (data.breakout.h4,data.breakout.h1,data.breakout.retest)))
+        rd=replace(data,breakout=rb,confirm_h1=tuple(map(mirror,data.confirm_h1)),
+                   confirm_h4=tuple(map(mirror,data.confirm_h4)))
+        self.assertIsNone(observe_false_break_scope("FX-B9",rd,p,decision,scope))
+        start=rb.h1[0].key.bar_start_utc
+        seed=tuple(bar(Timeframe.H1,start-timedelta(hours=i),"1.220","1.200","1.210")
+                   for i in (3,2,1,0))
+        s=observe_false_break_scope("FX-B9",replace(rd,range_seed=seed),p,decision,scope)
+        self.assertEqual(s.kind,"FXB9_OUTSIDE_VALIDATED_PRIOR_RANGE")
+        inside=tuple(replace(b,open=D("1.180"),close=D("1.180"),low=D("1.170"),high=D("1.190"))
+                     for b in seed)
+        self.assertIsNone(observe_false_break_scope("FX-B9",replace(rd,range_seed=inside),p,decision,scope))
