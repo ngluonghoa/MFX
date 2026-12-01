@@ -308,3 +308,13 @@ class MfxP178SourceOwner36QueueTests(TestCase):
         ):
             with self.assertRaisesRegex(ValueError,"SHARED_PRIVATE_GATE_EVIDENCE"):
                 compile_queue(readiness=replace(r,gates=(changed,b)))
+
+    def test_p374_public_owner_queue_validates_exact_rows_and_pending_authority(self):
+        q=compile_queue()
+        for forged in (replace(q,remaining_owner_decisions=35),
+                       replace(q,source_numeric_approvals=False),
+                       replace(q,rows=tuple(reversed(q.rows))),
+                       replace(q,rows=(replace(q.rows[0],is_executable_signal=True),)+q.rows[1:])):
+            with self.assertRaisesRegex(ValueError,"PUBLIC_QUEUE_INTEGRITY"):
+                forged.as_safe_summary()
+        self.assertEqual(q.as_safe_summary()["remaining_owner_decisions"],36)

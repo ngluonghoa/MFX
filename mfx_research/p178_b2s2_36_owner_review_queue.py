@@ -111,6 +111,7 @@ class OriginalSourceDecisionQueue:
 
     def as_safe_summary(self) -> dict[str, object]:
         """Never publish private per-requirement market-derived gate states."""
+        _validate_public_queue(self)
         return {
             "schema": self.version,
             "status": "SOURCE_OWNER_36_NUMERIC_DECISIONS_PENDING_NO_SIGNAL",
@@ -141,6 +142,35 @@ class OriginalSourceDecisionQueue:
             "drive_writes": 0,
             "broker_orders": 0,
         }
+
+
+def _validate_public_queue(q: OriginalSourceDecisionQueue) -> None:
+    error = "P178_PUBLIC_QUEUE_INTEGRITY_DRIFT"
+    if (q.version != VERSION or q.source_locked_doc_id != DOCUMENT_ID
+            or q.source_register_git_blob != P021_BLOB_SHA
+            or q.source_dossier_git_blob != DOSSIER_BLOB_SHA
+            or q.public_action != "NO_SIGNAL" or q.stage != "UNVERIFIED"
+            or type(q.source_numeric_approvals) is not int or q.source_numeric_approvals != 0
+            or type(q.remaining_owner_decisions) is not int or q.remaining_owner_decisions != 36
+            or any(v is not False for v in (q.owner_evidence_authenticated,
+                q.real_bidask_qualified, q.provider_first_known_qualified,
+                q.real_oos_qualified, q.may_publish_buy_sell, q.may_trade))
+            or any(type(v) is not int or v != 0 for v in (q.provider_requests,
+                q.drive_reads_added, q.drive_writes, q.broker_orders))
+            or type(q.rows) is not tuple or len(q.rows) != 36):
+        raise ValueError(error)
+    expected = ((rid, name, phase, b if rid == "B2" else s)
+                for rid in RULES for name, phase, b, s in REQUIREMENTS)
+    for row, key in zip(q.rows, expected):
+        if (type(row) is not OriginalSourceDecision
+                or type(row.original_source_paragraph_index) is not int
+                or (row.rule_id, row.requirement_id, row.phase,
+                    row.original_source_paragraph_index) != key
+                or row.source_numeric_status != "ORIGINAL_SOURCE_OWNER_DECISION_PENDING"
+                or row.research_evidence_category != RESEARCH_CATEGORIES[row.requirement_id]
+                or any(v is not False for v in (row.authenticated_owner_numeric_evidence,
+                    row.original_forex_numeric_rule_approved, row.is_executable_signal))):
+            raise ValueError(error)
 
 
 def _validate_gate_rows(readiness: PrivateB2S2Readiness) -> None:
