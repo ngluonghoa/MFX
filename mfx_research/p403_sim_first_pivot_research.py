@@ -21,6 +21,7 @@ from mfx_research.shared_pivot_selection import strict_pivot_indices
 
 from mfx_research.shared_pivot_trend import trend_from_pivot_prices
 from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 
 VERSION = "MFX_P403_SIM_FIRST_HL_LH_AFTER_REVERSAL_V1"
 
@@ -294,3 +295,20 @@ def compute_first_pivot_receipt(rule: str, data: FirstPivotBars, policy: FirstPi
     return FirstPivotReceipt(rule, VERSION, P029_BLOB, anchors,
                              _first_pivot_digest(rule, data, policy, decision_utc),
                              decision_utc, context, watch, early, confirmed, flags)
+
+def verify_first_pivot_receipt(receipt: object, rule: str, data: FirstPivotBars,
+                               policy: FirstPivotPolicy, decision_utc: datetime) -> FirstPivotReceipt:
+    if type(receipt) is not FirstPivotReceipt:
+        raise TypeError("P412_TYPED_FIRST_PIVOT_RECEIPT_REQUIRED")
+    rebuilt = compute_first_pivot_receipt(rule, data, policy, decision_utc)
+    if not _same_typed_receipt(receipt, rebuilt):
+        raise ValueError("P412_FIRST_PIVOT_RECEIPT_MISMATCH")
+    return rebuilt
+
+
+def summarize_first_pivot_research(receipt: object, rule: str, data: FirstPivotBars,
+                                   policy: FirstPivotPolicy, decision_utc: datetime) -> dict[str, object]:
+    checked = verify_first_pivot_receipt(receipt, rule, data, policy, decision_utc)
+    return {"rule": checked.rule, "observed_phase_count": sum(checked.phase_flags),
+            "research_only": True, "source_numeric_approved": False,
+            "release_ready": False, "action": "NO_SIGNAL"}

@@ -165,3 +165,18 @@ class FirstPivotResearchTests(unittest.TestCase):
         self.assertEqual(buy.action,"NO_SIGNAL")
         changed=compute_first_pivot_receipt("B4",data,p,decision+timedelta(seconds=1))
         self.assertNotEqual(buy.input_sha256,changed.input_sha256)
+
+    def test_p412_exact_typed_rebuild_before_public_projection(self):
+        from mfx_research.p403_sim_first_pivot_research import (
+            compute_first_pivot_receipt, summarize_first_pivot_research,
+        )
+        data,p,decision=fixture()
+        receipt=compute_first_pivot_receipt("B4",data,p,decision)
+        summary=summarize_first_pivot_research(receipt,"B4",data,p,decision)
+        self.assertEqual(summary,{"rule":"B4","observed_phase_count":4,"research_only":True,
+                                  "source_numeric_approved":False,"release_ready":False,"action":"NO_SIGNAL"})
+        for forged in (replace(receipt,source_numeric_approved=0),
+                       replace(receipt,phase_flags=(1,1,1,1)),
+                       replace(receipt,action="BUY"),replace(receipt,input_sha256="0"*64)):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                summarize_first_pivot_research(forged,"B4",data,p,decision)
