@@ -10,7 +10,7 @@ from forex_trading.market_data import (
 )
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
-from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -65,3 +65,17 @@ class CountertrendWatchTests(unittest.TestCase):
         flat=tuple(replace(b,high=D("1.220"),low=D("1.160")) for b in data.h4)
         self.assertIsNone(observe_countertrend_regime("B7",replace(data,h4=flat),p,decision))
         self.assertTrue(all(x.known_at<=T for x in receipt.daily.pivots+receipt.four_hour.pivots))
+
+    def test_p487_uses_preknown_h4_level_and_prior_h1_tr_not_trigger_bars(self):
+        data,p,decision=fixture()
+        levels=CountertrendLevelPolicy("SIM:LEVEL",D("0.5"),D("0.5"))
+        receipt=observe_countertrend_level("B7",data,p,decision,levels)
+        self.assertIsNotNone(receipt)
+        self.assertEqual(receipt.level,D("1.170"))
+        self.assertEqual(receipt.prior_close,D("1.185"))
+        self.assertEqual(receipt.mean_tr,D("0.019"))
+        self.assertEqual(receipt.extension,D("0.015"))
+        self.assertIsNone(observe_countertrend_level("B7",data,p,decision,
+                          replace(levels,min_extension_tr=D("1"))))
+        changed=replace(data,m15=data.m15[:1])
+        self.assertEqual(receipt,observe_countertrend_level("B7",changed,p,decision,levels))
