@@ -111,7 +111,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p215_sim_structural_tp1 | mfx_research | 149 | 31 | 76 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p216_structural_sim_fold | mfx_research | 155 | 21 | 60 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p217_conditional_sim_outcomes | mfx_research | 161 | 18 | 45 | 1 | KEEP | none |
-| mfx_research.p218_sim_monitoring_lifecycle | mfx_research | 183 | 19 | 51 | 2 | KEEP | none |
+| mfx_research.p218_sim_monitoring_lifecycle | mfx_research | 185 | 20 | 53 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p219_m5_archive_time_prefixes | mfx_research | 180 | 23 | 79 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p220_private_observed_six_tf | mfx_research | 521 | 50 | 101 | 1 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p227_pretrigger_h1 | mfx_research | 148 | 27 | 68 | 5 | IMPROVE | HIGH_BRANCH_SCORE |

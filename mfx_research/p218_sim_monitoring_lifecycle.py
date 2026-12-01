@@ -160,6 +160,8 @@ def _one(source: StructuralSimFoldReceipt, row: ConditionalOutcome,
         return result("UNRESOLVED_CUTOFF_OVERLAPS_TOUCH_BAR")
     if not _coverage_at(source, i, path, policy, end):
         return result("UNRESOLVED_HTF_COVERAGE")
+    if _known(touch) >= cutoff:
+        return result("UNRESOLVED_TOUCH_NOT_AVAILABLE_BEFORE_CUTOFF")
     return result("TOUCH_STRICTLY_BEFORE_MONITORING_CUTOFF", True)
 
 
