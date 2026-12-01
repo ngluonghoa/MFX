@@ -159,3 +159,22 @@ class FalseBreakResearchTests(unittest.TestCase):
         self.assertEqual((c.h1_index,c.h4_index,c.known_at),(1,1,decision))
         self.assertIsNone(observe_false_break_confirmation("FX-B9",replace(rd,confirm_h4=()),
                           p,decision,scope))
+
+    def test_p463_false_break_quote_is_causal_and_no_chase_or_wide_spread(self):
+        from forex_trading.quotes import Quote, QuoteQuality
+        from mfx_research.p456_sim_false_break_research import (
+            FalseBreakScopePolicy, FalseBreakExecutionPolicy, observe_false_break_entry,
+        )
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        exe=FalseBreakExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.110"),D("1.1102"),QuoteQuality.VERIFIED)
+        v=observe_false_break_entry("S6",data,p,decision,scope,exe,q)
+        self.assertEqual((v.entry,v.spread,v.chase),(D("1.110"),D("0.0002"),D("0.010")))
+        for bad in (replace(q,bid=D("1.090"),ask=D("1.0902")),
+                    replace(q,ask=D("1.114")),
+                    replace(q,event_time_utc=T+timedelta(minutes=30)),
+                    replace(q,quality=QuoteQuality.UNVERIFIED)):
+            self.assertIsNone(observe_false_break_entry("S6",data,p,decision,scope,exe,bad))
+        with self.assertRaises(ValueError):
+            observe_false_break_entry("S6",data,p,decision,scope,exe,replace(q,provider="REAL"))

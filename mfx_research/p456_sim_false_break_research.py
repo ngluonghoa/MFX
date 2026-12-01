@@ -5,10 +5,11 @@ FX-B9 is MFX-only and S6's return-to-range wording is not a numeric mirror.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
+from forex_trading.quotes import Quote, QuoteQuality
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p416_sim_break_retest_research import (
     BreakRetestBars, BreakRetestPolicy, BreakRetestContext,
@@ -307,3 +308,72 @@ def observe_false_break_confirmation(rule: str, data: FalseBreakBars, policy: Br
     if h4 is None:
         return None
     return FalseBreakConfirmation(micro, h1[0], h4[0], max(h1[1],h4[1]))
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakExecutionPolicy:
+    version: str
+    max_quote_age: timedelta
+    max_spread_tr_multiple: Decimal
+    min_net_r: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version, "false_break_execution")
+        if type(self.max_quote_age) is not timedelta or self.max_quote_age <= timedelta(0):
+            raise ValueError("P463_EXPLICIT_QUOTE_AGE")
+        _multiple(self.max_spread_tr_multiple, "max_spread_tr_multiple")
+        _multiple(self.min_net_r, "min_net_r")
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakEntry:
+    confirmation: FalseBreakConfirmation
+    entry: Decimal
+    spread: Decimal
+    chase: Decimal
+
+
+def _require_false_break_quote(data: FalseBreakBars, quote: Quote) -> None:
+    if type(quote) is not Quote:
+        raise TypeError("P463_TYPED_SIM_QUOTE")
+    _id(quote.provider, "false_break_provider")
+    _id(quote.source_revision, "false_break_revision")
+    first = data.breakout.retest[0]
+    if quote.provider != first.observation.provider_id or first.key.instrument_version != "SIM:EURUSD":
+        raise ValueError("P463_EXACT_SIM_EURUSD_QUOTE")
+
+
+def _false_break_quote_causal(quote: Quote, confirmed: datetime, decision: datetime,
+                              execution: FalseBreakExecutionPolicy) -> bool:
+    return (quote.quality is QuoteQuality.VERIFIED
+            and confirmed <= quote.event_time_utc <= quote.first_known_utc <= decision
+            and decision-quote.event_time_utc <= execution.max_quote_age)
+
+
+def _false_break_entry_geometry(rule: str, conf: FalseBreakConfirmation, quote: Quote,
+                                mean: Decimal, policy: BreakRetestPolicy,
+                                execution: FalseBreakExecutionPolicy) -> FalseBreakEntry | None:
+    entry = quote.ask if rule == "FX-B9" else quote.bid
+    level = conf.micro.early.watch.level
+    chase = entry-level if rule == "FX-B9" else level-entry
+    spread = quote.ask-quote.bid
+    if not 0 < chase <= mean*policy.chase_tr_multiple:
+        return None
+    if spread > mean*execution.max_spread_tr_multiple:
+        return None
+    return FalseBreakEntry(conf, entry, spread, chase)
+
+
+def observe_false_break_entry(rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                              decision: datetime, scope: FalseBreakScopePolicy,
+                              execution: FalseBreakExecutionPolicy, quote: Quote) -> FalseBreakEntry | None:
+    if type(execution) is not FalseBreakExecutionPolicy:
+        raise TypeError("P463_TYPED_EXECUTION_POLICY")
+    conf = observe_false_break_confirmation(rule, data, policy, decision, scope)
+    ctx = observe_false_break_context(rule, data, policy, decision)
+    _require_false_break_quote(data, quote)
+    if conf is None or ctx is None:
+        return None
+    if not _false_break_quote_causal(quote, conf.known_at, decision, execution):
+        return None
+    return _false_break_entry_geometry(rule, conf, quote, ctx.breakout.prebreak_mean_tr, policy, execution)
