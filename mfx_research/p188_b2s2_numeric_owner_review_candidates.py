@@ -23,7 +23,9 @@ from mfx_research.mfx_b2s2_confirmed_policy_v2 import (
 from mfx_research.p184_paired_f2_owner_review import (
     TEMPLATE, compile_paired_f2_owner_proposals,
 )
-from mfx_research.p035_owner_proposal_intake import MAX_INPUT_BYTES, _unique_pairs
+from mfx_research.p035_owner_proposal_intake import (
+    MAX_INPUT_BYTES, _unique_pairs, _same_typed_receipt,
+)
 from mfx_research.source_parameter_review import REQUIREMENTS
 
 VERSION = "MFX_P188_F2_NUMERIC_TECHNICAL_OWNER_REVIEW_CANDIDATES_V1"
@@ -93,6 +95,8 @@ class NumericReviewDraft:
     broker_orders: int = 0
 
     def public_summary(self) -> dict[str, Any]:
+        if not _same_typed_receipt(self, compile_p188_review_draft()):
+            raise ValueError("P366_NUMERIC_REVIEW_DRAFT_REBUILD_MISMATCH")
         return {
             "version": self.version,
             "source_requirements_paired": len(self.rows),

@@ -245,3 +245,15 @@ class P188B2S2OwnerFormulaReviewTests(TestCase):
                         externally_supplied_evidence_sha256=DUMMY_EVIDENCE,
                         selected_requirement_ids=(requirement,),
                     )
+
+    def test_p366_numeric_draft_summary_rebuilds_exact_policy(self):
+        draft = compile_p188_review_draft()
+        self.assertEqual(draft.public_summary()["source_requirements_paired"], 18)
+        for fake in (
+            replace(draft, experimental_pairs_for_review=True),
+            replace(draft, p160_policy_sha256="f" * 64),
+            replace(draft, rows=tuple(reversed(draft.rows))),
+            replace(draft, owner_authenticated=True),
+        ):
+            with self.assertRaisesRegex(ValueError, "P366_"):
+                fake.public_summary()
