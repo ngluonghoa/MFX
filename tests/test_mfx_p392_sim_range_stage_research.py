@@ -144,3 +144,20 @@ class StageRangeResearchTests(unittest.TestCase):
             self.assertFalse(observe_range_early(rule, replace(data, trigger_m15=(deep,b,c)), p, decision))
             self.assertFalse(observe_range_early(rule, data,
                              replace(p, h1=replace(p.h1, reclaim_margin_true_range_multiple=D(".5"))), decision))
+
+
+    def test_p397_confirmation_is_distinct_later_micro_break_within_range(self):
+        from mfx_research.p392_sim_range_stage_research import observe_range_confirm, observe_range_early
+        for rule in ("B3", "S4"):
+            data, p, decision = fixture(rule)
+            self.assertTrue(observe_range_confirm(rule, data, p, decision))
+            a, b, c = data.trigger_m15
+            no_break = replace(c, close=b.close)
+            changed = replace(data, trigger_m15=(a,b,no_break))
+            self.assertTrue(observe_range_early(rule, changed, p, decision))
+            self.assertFalse(observe_range_confirm(rule, changed, p, decision))
+            late = replace(b, observation=replace(b.observation,
+                           retrieved_at_utc=c.key.bar_start_utc+timedelta(seconds=1)))
+            changed = replace(data, trigger_m15=(a,late,c))
+            self.assertTrue(observe_range_early(rule, changed, p, decision))
+            self.assertFalse(observe_range_confirm(rule, changed, p, decision))

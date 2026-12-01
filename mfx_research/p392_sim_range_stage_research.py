@@ -170,3 +170,16 @@ def observe_range_early(rule: str, data: RangeStageBars, policy: RangeStagePolic
     _, h1 = compute_range_bounds(data, policy, decision_utc)
     first, second, _ = data.trigger_m15
     return _early_pattern(rule, first, second, h1, policy.h1)
+
+
+def observe_range_confirm(rule: str, data: RangeStageBars, policy: RangeStagePolicy,
+                          decision_utc: datetime) -> bool:
+    if not observe_range_early(rule, data, policy, decision_utc):
+        return False
+    _, h1 = compute_range_bounds(data, policy, decision_utc)
+    a, b, c = data.trigger_m15
+    if not _available(b, c.key.bar_start_utc):
+        return False
+    if rule == "B3":
+        return max(a.high, b.high) < c.close <= h1.high
+    return h1.low <= c.close < min(a.low, b.low)
