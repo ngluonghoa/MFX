@@ -164,6 +164,33 @@ class P058NativeAuditTests(unittest.TestCase):
         self.assertNotIn("1.1030", payload)
         self.assertEqual(s.data, before)
 
+    def test_p336_orphan_review_fingerprint_is_stable_and_not_authority(self) -> None:
+        s = h4()
+        parent = next(iter(s.data["manifest"].values()))
+        p = plan_native_sealed(native("4h", ("2026-11-11 04:00:00",)),
+                               previous=parent)
+        assert p is not None
+        s.data["chunk"][p.chunk_name] = copy.deepcopy(p.chunk)
+        before = copy.deepcopy(s.data)
+        observations = []
+        for at in (NOW, datetime(2026,11,11,9,15,tzinfo=UTC),
+                   datetime(2026,11,11,10,15,tzinfo=UTC)):
+            output = StringIO()
+            with redirect_stdout(output), self.assertRaisesRegex(
+                    ValueError, "UNCOMMITTED_NATIVE_CHUNK"):
+                audit_native_cache(s, interval="4h", now_utc=at)
+            result = json.loads(output.getvalue().strip().split(" ", 1)[1])
+            self.assertIs(result["recovery_authorized"], False)
+            self.assertIs(result["source_admitted"], False)
+            self.assertEqual(result["drive_writes"], 0)
+            self.assertNotIn(p.chunk_name, output.getvalue())
+            self.assertNotIn("1.1030", output.getvalue())
+            observations.append(result["h4_recovery_review_fingerprint_sha256"])
+        self.assertIsNone(observations[0])
+        self.assertRegex(observations[1], r"^[0-9a-f]{64}$")
+        self.assertEqual(observations[1], observations[2])
+        self.assertEqual(s.data, before)
+
     def test_p329_orphan_digest_alias_denied_without_leaking(self) -> None:
         s = h4()
         parent = next(iter(s.data["manifest"].values()))

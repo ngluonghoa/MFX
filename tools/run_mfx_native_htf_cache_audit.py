@@ -13,6 +13,7 @@ from typing import Any
 from zoneinfo import ZoneInfo
 
 from mfx_cache.td_m5_codec import digest
+from mfx_cache.native_htf_archive import plan_native_sealed, verify_native_sealed
 from mfx_cache.native_d1_quarantine_stage import PrivateD1QuarantineStore
 from mfx_cache.native_d1_quarantine_readonly import audit_d1_quarantine_readonly
 from mfx_cache.native_d1_fresh_epoch import (
@@ -30,6 +31,7 @@ from mfx_research.p193_owner_nov18_active_d1_reader import (
 from tools.mfx_native_htf_drive_seal import (
     MAX_NATIVE_FILES, NativeArchiveState, PrivateNativeDriveStore,
     audit_native_archive, inspect_native_orphan, native_append_slots_remaining,
+    _batch_from_chunk,
 )
 from tools.run_a04_p45_cloud_twelve_data_cache import (
     _drive_auth_info, _require_oauth_cache_folders, _session,
@@ -73,6 +75,54 @@ def _now_utc(instant: datetime) -> None:
         raise ValueError("P058_AUDIT_REQUIRES_UTC")
 
 
+def h4_orphan_review_fingerprint(
+    store: Any, state: NativeArchiveState, *, now_utc: datetime,
+) -> str | None:
+    """Redacted candidate identity only; never a recovery authorization."""
+    try:
+        _now_utc(now_utc)
+        if (type(state) is not NativeArchiveState
+                or type(state.last_manifest) is not dict
+                or type(state.latest_manifest_name) is not str
+                or type(state.uncommitted_chunk_names) is not tuple
+                or len(state.uncommitted_chunk_names) != 1
+                or type(state.manifest_count) is not int
+                or type(state.chunk_count) is not int
+                or state.chunk_count != state.manifest_count + 1
+                or native_append_slots_remaining(
+                    state, reuse_existing_orphan=True) < 1):
+            return None
+        name = state.uncommitted_chunk_names[0]
+        raw = store.read("chunk", name)
+        batch = _batch_from_chunk(raw)
+        plan = plan_native_sealed(batch, previous=state.last_manifest)
+        if (plan is None or plan.symbol != SYMBOL or plan.interval != "4h"
+                or plan.chunk_name != name or digest(raw) != plan.chunk_sha256
+                or digest(plan.chunk) != plan.chunk_sha256):
+            return None
+        verify_native_sealed(plan, previous=state.last_manifest)
+        for bar in batch.closed_bars:
+            opened = datetime.strptime(
+                bar.native_open_label, "%Y-%m-%d %H:%M:%S").replace(tzinfo=UTC)
+            if opened + timedelta(hours=4) + SOURCE_PUBLICATION_BUFFER > now_utc:
+                return None
+        parent_sha = digest(state.last_manifest)
+        if (digest(store.read("manifest", state.latest_manifest_name)) != parent_sha
+                or digest(store.read("chunk", name)) != plan.chunk_sha256
+                or plan.manifest_name in store.list_names("manifest")):
+            return None
+        return digest({
+            "schema": "MFX_H4_ORPHAN_REVIEW_V1",
+            "symbol": SYMBOL, "interval": "4h",
+            "manifest_count": state.manifest_count, "chunk_count": state.chunk_count,
+            "parent_sha256": parent_sha, "chunk_sha256": plan.chunk_sha256,
+            "candidate_manifest_sha256": plan.manifest_sha256,
+        })
+    except Exception:
+        # No raw values, IDs or exceptions in supplementary diagnostics.
+        return None
+
+
 def audit_native_cache(
     store: Any, *, interval: str, now_utc: datetime,
 ) -> dict[str, Any]:
@@ -90,13 +140,21 @@ def audit_native_cache(
     if state.last_manifest is None or state.manifest_count < 1:
         raise ValueError("P058_NATIVE_CACHE_NOT_BOOTSTRAPPED")
     if state.uncommitted_chunk_names:
+        orphan_status = inspect_native_orphan(
+            store, state, symbol=SYMBOL, interval=interval)
+        fingerprint = (
+            h4_orphan_review_fingerprint(store, state, now_utc=now_utc)
+            if interval == "4h" and
+            orphan_status == "ORPHAN_RECONSTRUCTS_AT_OBSERVED_PARENT"
+            else None)
         print("MFX_P329_NATIVE_ORPHAN_READONLY_DIAGNOSTIC " + json.dumps({
             "interval": interval,
             "manifest_count": state.manifest_count,
             "chunk_count": state.chunk_count,
             "uncommitted_chunks": len(state.uncommitted_chunk_names),
-            "orphan_status": inspect_native_orphan(
-                store, state, symbol=SYMBOL, interval=interval),
+            "orphan_status": orphan_status,
+            "h4_recovery_review_fingerprint_sha256": fingerprint,
+            "h4_review_candidate_publication_eligible": fingerprint is not None,
             "observed_parent_only": True,
             "recovery_authorized": False,
             "source_admitted": False,
