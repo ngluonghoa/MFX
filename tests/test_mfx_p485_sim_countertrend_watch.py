@@ -10,7 +10,7 @@ from forex_trading.market_data import (
 )
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
-from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -53,3 +53,15 @@ class CountertrendWatchTests(unittest.TestCase):
             validate_countertrend_inputs("B7",replace(data,confirm_h4=(later,)),p,T+timedelta(hours=4))
         with self.assertRaises(TypeError):
             validate_countertrend_inputs("B7",data,p.structure,decision)
+
+    def test_p486_requires_both_prior_regimes_and_rejects_opposite_label(self):
+        data,p,decision=fixture()
+        receipt=observe_countertrend_regime("B7",data,p,decision)
+        self.assertIsNotNone(receipt)
+        self.assertEqual((receipt.daily.direction,receipt.four_hour.direction,receipt.cutoff),
+                         ("DOWN","DOWN",T))
+        self.assertTrue(receipt.watch_only)
+        self.assertIsNone(observe_countertrend_regime("FX-S11",data,p,decision))
+        flat=tuple(replace(b,high=D("1.220"),low=D("1.160")) for b in data.h4)
+        self.assertIsNone(observe_countertrend_regime("B7",replace(data,h4=flat),p,decision))
+        self.assertTrue(all(x.known_at<=T for x in receipt.daily.pivots+receipt.four_hour.pivots))
