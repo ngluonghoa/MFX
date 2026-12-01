@@ -397,3 +397,40 @@ def verify_paired_sim_protection(receipt: PairedSimProtection,
     if not _same_typed_receipt(receipt,checked):
         raise ValueError("P504_PAIRED_PROTECTION_DRIFT")
     return checked
+
+
+@dataclass(frozen=True, slots=True)
+class ProtectionReplayWindow:
+    data: SimProtectionBars
+    decision: datetime
+    quote: Quote
+
+
+def _protection_replay_transition(old: ProtectionReplayWindow, new: ProtectionReplayWindow) -> None:
+    if new.decision<=old.decision:
+        raise ValueError("P505_DECISION_ORDER")
+    a,b=old.data,new.data
+    if not _same_typed_receipt((a.h4,a.h1),(b.h4,b.h1)):
+        raise ValueError("P505_PRIOR_CONTEXT_REWRITE")
+    if len(b.m15)<=len(a.m15) or not _same_typed_receipt(a.m15,b.m15[:len(a.m15)]):
+        raise ValueError("P505_TRIGGER_PREFIX")
+    if any(x.key.bar_end_utc<=old.decision or max(x.first_known_utc,x.observation.retrieved_at_utc)<=old.decision
+           for x in b.m15[len(a.m15):]):
+        raise ValueError("P505_RETROACTIVE_TRIGGER")
+
+
+def replay_sim_protection(windows: tuple[ProtectionReplayWindow,...],
+                            pivot: SyntheticPivotParameters, levels: SimProtectionLevelPolicy,
+                            long: SimOpenProtectionPosition | None, short: SimOpenProtectionPosition | None,
+                            qp: SimProtectionQuotePolicy) -> tuple[PairedSimProtection,...]:
+    if type(windows) is not tuple or not 1<=len(windows)<=96:
+        raise ValueError("P505_BOUNDED_REPLAY")
+    result=[]
+    for i,w in enumerate(windows):
+        if type(w) is not ProtectionReplayWindow:
+            raise TypeError("P505_TYPED_WINDOW")
+        validate_sim_protection_context(w.data,w.decision)
+        if i:
+            _protection_replay_transition(windows[i-1],w)
+        result.append(compute_paired_sim_protection(w.data,pivot,w.decision,levels,long,short,qp,w.quote))
+    return tuple(result)

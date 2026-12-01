@@ -7,7 +7,7 @@ from forex_trading.quotes import Quote,QuoteQuality
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from forex_trading.market_data import (BarCoverage,BarLifecycle,BarSide,MarketBar,MarketBarKey,Observation,SourceQuality,Timeframe)
 
-from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro,SimProtectionQuotePolicy,observe_sim_protection_quote,observe_sim_protection_warning,compute_sim_protection_receipt,verify_sim_protection_receipt,compute_paired_sim_protection,verify_paired_sim_protection
+from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro,SimProtectionQuotePolicy,observe_sim_protection_quote,observe_sim_protection_warning,compute_sim_protection_receipt,verify_sim_protection_receipt,compute_paired_sim_protection,verify_paired_sim_protection,ProtectionReplayWindow,replay_sim_protection
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -208,3 +208,24 @@ class SimPositionProtectionTests(unittest.TestCase):
         self.assertEqual(a,verify_paired_sim_protection(a,data,pivot,decision,levels,p,None,qp,q))
         with self.assertRaisesRegex(ValueError,"PAIRED_PROTECTION_DRIFT"):
             verify_paired_sim_protection(replace(a,long=a.short),data,pivot,decision,levels,p,None,qp,q)
+
+    def test_p505_replay_requires_expanding_causal_windows_and_never_claims_fill(self):
+        data,decision=fixture()
+        pivot=SyntheticPivotParameters("SIM:PIVOT",1,1)
+        levels=SimProtectionLevelPolicy("SIM:LEVEL",3,D("0.5"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        p=replace(position(),planned_target=D("1.190"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.168"),D("1.1682"),QuoteQuality.VERIFIED)
+        early=T+timedelta(minutes=15)
+        w0=ProtectionReplayWindow(replace(data,m15=data.m15[:1]),early,
+                                   replace(q,event_time_utc=early,first_known_utc=early))
+        w1=ProtectionReplayWindow(data,decision,q)
+        a,b=replay_sim_protection((w0,w1),pivot,levels,p,None,qp)
+        self.assertFalse(a.long.warning.research_protective_warning)
+        self.assertTrue(b.long.warning.research_protective_warning)
+        self.assertEqual(a.long.warning.observed_quote.approach,b.long.warning.observed_quote.approach)
+        self.assertFalse(b.long.warning.actual_fill_verified)
+        later=decision+timedelta(seconds=1)
+        with self.assertRaisesRegex(ValueError,"RETROACTIVE"):
+            replay_sim_protection((replace(w0,decision=decision),replace(w1,decision=later,
+                 quote=replace(q,event_time_utc=later,first_known_utc=later))),pivot,levels,p,None,qp)
