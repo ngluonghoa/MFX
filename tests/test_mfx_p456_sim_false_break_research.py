@@ -178,3 +178,27 @@ class FalseBreakResearchTests(unittest.TestCase):
             self.assertIsNone(observe_false_break_entry("S6",data,p,decision,scope,exe,bad))
         with self.assertRaises(ValueError):
             observe_false_break_entry("S6",data,p,decision,scope,exe,replace(q,provider="REAL"))
+
+    def test_p464_false_break_cost_risk_has_correct_side_and_structural_stop(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p456_sim_false_break_research import (
+            FalseBreakScopePolicy, FalseBreakExecutionPolicy, FalseBreakCostInputs, evaluate_false_break_risk,
+        )
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        exe=FalseBreakExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.110"),D("1.1102"),QuoteQuality.VERIFIED)
+        supplied=FalseBreakCostInputs(q,SimExitLevels("SIM:EXIT",D("1.140"),D("1.040"),PriceSide.ASK),
+                         SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
+        v=evaluate_false_break_risk("S6",data,p,decision,scope,exe,supplied)
+        self.assertEqual((v.economics.entry_side,v.economics.exit_side),(PriceSide.BID,PriceSide.ASK))
+        self.assertGreater(v.economics.experimental_net_risk_reward,D("2"))
+        self.assertIsNone(evaluate_false_break_risk("S6",data,p,decision,scope,
+                          replace(exe,min_net_r=D("3")),supplied))
+        self.assertIsNone(evaluate_false_break_risk("S6",data,p,decision,scope,exe,
+                          replace(supplied,exits=replace(supplied.exits,stop_price=D("1.130")))))
+        with self.assertRaisesRegex(ValueError,"EXIT_SIDE"):
+            evaluate_false_break_risk("S6",data,p,decision,scope,exe,
+                                      replace(supplied,exits=replace(supplied.exits,exit_side=PriceSide.BID)))
+        self.assertFalse(v.economics.may_trade)

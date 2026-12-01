@@ -9,7 +9,11 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
-from forex_trading.quotes import Quote, QuoteQuality
+from forex_trading.quotes import PriceSide, Quote, QuoteQuality
+from forex_trading.model import ActionIntent
+from mfx_research.bidask_cost_aware_sim_risk import (
+    CostAwareSimRiskReceipt, SimExitLevels, SimPerUnitCosts, evaluate_cost_aware_sim_risk,
+)
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p416_sim_break_retest_research import (
     BreakRetestBars, BreakRetestPolicy, BreakRetestContext,
@@ -377,3 +381,54 @@ def observe_false_break_entry(rule: str, data: FalseBreakBars, policy: BreakRete
     if not _false_break_quote_causal(quote, conf.known_at, decision, execution):
         return None
     return _false_break_entry_geometry(rule, conf, quote, ctx.breakout.prebreak_mean_tr, policy, execution)
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakCostInputs:
+    quote: Quote
+    exits: SimExitLevels
+    costs: SimPerUnitCosts
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakRisk:
+    entry: FalseBreakEntry
+    economics: CostAwareSimRiskReceipt
+
+
+def _require_false_break_cost_inputs(rule: str, data: FalseBreakBars, decision: datetime,
+                                     supplied: FalseBreakCostInputs) -> None:
+    _false_break_rule(rule)
+    if (type(supplied) is not FalseBreakCostInputs or type(supplied.exits) is not SimExitLevels
+            or type(supplied.costs) is not SimPerUnitCosts):
+        raise TypeError("P464_EXACT_SIM_COST_INPUTS")
+    _require_false_break_quote(data, supplied.quote)
+    if supplied.quote.first_known_utc > decision:
+        raise ValueError("P464_FUTURE_QUOTE")
+    expected = PriceSide.BID if rule == "FX-B9" else PriceSide.ASK
+    if supplied.exits.exit_side is not expected:
+        raise ValueError("P464_EXIT_SIDE")
+
+
+def _structural_stop(rule: str, entry: FalseBreakEntry, exits: SimExitLevels) -> bool:
+    limit = entry.confirmation.micro.early.watch.invalidation
+    return exits.stop_price <= limit if rule == "FX-B9" else exits.stop_price >= limit
+
+
+def evaluate_false_break_risk(rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                               decision: datetime, scope: FalseBreakScopePolicy,
+                               execution: FalseBreakExecutionPolicy, supplied: FalseBreakCostInputs) -> FalseBreakRisk | None:
+    validate_false_break_inputs(data, policy, decision)
+    _require_false_break_cost_inputs(rule, data, decision, supplied)
+    entry = observe_false_break_entry(rule, data, policy, decision, scope, execution, supplied.quote)
+    if entry is None or not _structural_stop(rule, entry, supplied.exits):
+        return None
+    intent = ActionIntent.ENTRY_LONG if rule == "FX-B9" else ActionIntent.ENTRY_SHORT
+    economics = evaluate_cost_aware_sim_risk(
+        quote=supplied.quote, intent=intent, decision_utc=decision,
+        max_quote_age=execution.max_quote_age, exits=supplied.exits, costs=supplied.costs,
+        instrument="EUR/USD",
+    )
+    if economics.experimental_net_risk_reward < execution.min_net_r:
+        return None
+    return FalseBreakRisk(entry, economics)
