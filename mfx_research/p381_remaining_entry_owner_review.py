@@ -243,3 +243,20 @@ def verify_entry_review_receipt(receipt: object) -> EntryReviewReceipt:
     if not _same_typed_receipt(receipt, rebuilt):
         raise ValueError("P388_REVIEW_RECEIPT_REBUILD_MISMATCH")
     return rebuilt
+
+def summarize_entry_review(receipt: object) -> dict[str, object]:
+    """Public metadata only: no formula text, evidence reference or source contents."""
+    verified = verify_entry_review_receipt(receipt)
+    intents = [line.proposal.review_intent for line in verified.rows
+               if line.proposal is not None]
+    return {"version": VERSION, "inventory_sha256": verified.inventory_sha256,
+            "receipt_sha256": verified.receipt_sha256, "qualitative_phase_slots": len(verified.rows),
+            "proposals_count": verified.proposals_count,
+            "formula_proposals": intents.count("PROPOSE_FORMULA"),
+            "defer_suggestions": intents.count("SUGGEST_DEFER"),
+            "reject_suggestions": intents.count("SUGGEST_REJECT"),
+            "awaiting_proposal_slots": verified.awaiting_proposal_slots,
+            "original_b2s2_numeric_obligations_pending": 36,
+            "approved_numeric_rules": 0, "action": "NO_SIGNAL",
+            "qualification": "NOT_QUALIFIED", "release_ready": False,
+            "may_publish": False, "may_trade": False}

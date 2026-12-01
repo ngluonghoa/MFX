@@ -4596,13 +4596,13 @@
     {
       "path": "mfx_research/p381_remaining_entry_owner_review.py",
       "change": "added",
-      "expected_current_sha": "62a7e49fc3b2982dc4132c4a05db55d14be2c350",
+      "expected_current_sha": "b456273e650e5f2bcb8c92dc0b32b3474a74418c",
       "reason": "MFX P381+ remaining-entry qualitative review only; 56 source-phase slots not numeric obligations; no source approval, live signal, provider, cache or broker access."
     },
     {
       "path": "tests/test_mfx_p381_remaining_entry_owner_review.py",
       "change": "added",
-      "expected_current_sha": "51d4e4bed76255e7ba1514d24b2f08160a1860fe",
+      "expected_current_sha": "4b6d6a7b4f8ae9d79a7ba6cb9c12aab4aa6844e0",
       "reason": "MFX P381+ remaining-entry qualitative review only; 56 source-phase slots not numeric obligations; no source approval, live signal, provider, cache or broker access."
     }
   ]

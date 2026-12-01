@@ -165,3 +165,26 @@ class EntryPhaseReviewTests(unittest.TestCase):
         with self.assertRaises(TypeError):
             verify_entry_review_receipt(replace(receipt, rows=(replace(first, proposal={}),)
                                                 + receipt.rows[1:]))
+
+    def test_p389_summary_rebuilds_and_redacts_proposal_payloads(self):
+        import json
+        from mfx_research.p381_remaining_entry_owner_review import (
+            compile_entry_review_receipt, summarize_entry_review,
+        )
+        slot = compile_entry_phase_inventory().slots[0]
+        row = self._proposal_for(slot, review_intent="PROPOSE_FORMULA",
+                                 formula="candidate_formula_marker", units="dimensionless",
+                                 causal_asof_notes="Closed bars only", evidence_sha256="d" * 64)
+        receipt = compile_entry_review_receipt(dict(compile_entry_review_template(),
+                                                    proposal_rows=[row]))
+        summary = summarize_entry_review(receipt)
+        self.assertEqual((summary["formula_proposals"], summary["awaiting_proposal_slots"]), (1, 55))
+        self.assertEqual(summary["approved_numeric_rules"], 0)
+        self.assertEqual(summary["qualification"], "NOT_QUALIFIED")
+        self.assertFalse(summary["may_publish"] or summary["may_trade"] or summary["release_ready"])
+        encoded = json.dumps(summary)
+        self.assertNotIn("candidate_formula_marker", encoded)
+        self.assertNotIn("d" * 64, encoded)
+        self.assertNotIn("Closed bars only", encoded)
+        with self.assertRaises(ValueError):
+            summarize_entry_review(replace(receipt, proposals_count=True))
