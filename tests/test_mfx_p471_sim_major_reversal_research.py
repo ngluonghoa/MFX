@@ -308,3 +308,25 @@ class MajorReversalResearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"SHARED_QUOTE"):
             compute_paired_major_research(data,p,decision,levels,watch,exe,long,
                                replace(short,quote=replace(q,source_revision="SIM:OTHER")))
+
+    def test_p483_paired_major_receipt_rebuild_rejects_swapped_labels_and_authority(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, MajorExecutionPolicy, MajorCostInputs,
+            compute_paired_major_research, verify_paired_major_research,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        exe=MajorExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("1.5"),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.230"),D("1.2302"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        long=MajorCostInputs(q,SimExitLevels("SIM:LONG",D("1.180"),D("1.350"),PriceSide.BID),fees)
+        short=MajorCostInputs(q,SimExitLevels("SIM:SHORT",D("1.280"),D("1.110"),PriceSide.ASK),fees)
+        a=compute_paired_major_research(data,p,decision,levels,watch,exe,long,short)
+        self.assertEqual(verify_paired_major_research(a,data,p,decision,levels,watch,exe,long,short),a)
+        for bad in (replace(a,long=a.short,short=a.long),replace(a,numeric_mirror_authorized=True),
+                    replace(a,dual_confirm_conflict=0),replace(a,release_ready=True)):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                verify_paired_major_research(bad,data,p,decision,levels,watch,exe,long,short)

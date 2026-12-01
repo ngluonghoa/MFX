@@ -655,3 +655,15 @@ def compute_paired_major_research(data: MajorReversalBars, policy: MajorReversal
     a=compute_major_receipt("B1",data,policy,decision,levels,watch,execution,long)
     b=compute_major_receipt("S1",data,policy,decision,levels,watch,execution,short)
     return PairedMajorResearch(a,b,a.risk is not None and b.risk is not None)
+
+
+def verify_paired_major_research(receipt: object, data: MajorReversalBars, policy: MajorReversalPolicy,
+                                  decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy,
+                                  execution: MajorExecutionPolicy, long: MajorCostInputs,
+                                  short: MajorCostInputs) -> PairedMajorResearch:
+    if type(receipt) is not PairedMajorResearch:
+        raise TypeError("P483_TYPED_E01_PAIR")
+    checked=compute_paired_major_research(data,policy,decision,levels,watch,execution,long,short)
+    if not _same_typed_receipt(receipt,checked):
+        raise ValueError("P483_E01_PAIR_MISMATCH")
+    return checked
