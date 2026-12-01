@@ -424,6 +424,13 @@ def main() -> None:
             "provider_price_requests": 0, "drive_writes": 0,
             "broker_orders": 0, "may_publish_buy_sell": False,
         }, sort_keys=True))
+        # Only a completed isolated-H4-hold D1 diagnostic emits this output.
+        # The workflow still records the primary audit failure.
+        if os.environ.get("GITHUB_ACTIONS") == "true":
+            output_path = os.environ.get("GITHUB_OUTPUT")
+            if output_path:
+                with open(output_path, "a", encoding="utf-8") as output:
+                    output.write("h4_orphan_d1_diagnostic=true\n")
         raise ValueError("P058_UNCOMMITTED_NATIVE_CHUNK_REQUIRES_REVIEW")
     print("MFX_A04_P58_NATIVE_H4_D1_READONLY_FULL_SHA_AUDIT_PASS")
     print(json.dumps({

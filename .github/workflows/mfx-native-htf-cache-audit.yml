@@ -44,6 +44,7 @@ jobs:
       - name: Install pinned Drive OAuth/HTTPS requirements
         run: python -m pip install --disable-pip-version-check google-auth==2.43.0 requests==2.32.5
       - name: Full sealed H4+D1 SHA/parent audit; report lag without vendor requests or writes
+        id: native_audit
         env:
           PYTHONPATH: src:.
           MFX_REAL_CACHE_ENABLED: "true"
@@ -61,6 +62,9 @@ jobs:
         run: python -m tools.run_mfx_native_htf_cache_audit
 
       - name: Independently read and verify private P209 D1 snapshots
+        # A completed isolated-H4-hold D1 diagnostic is sufficient to
+        # attempt this independent read; the primary audit stays failed.
+        if: ${{ !cancelled() && (steps.native_audit.outcome == 'success' || (steps.native_audit.outcome == 'failure' && steps.native_audit.outputs.h4_orphan_d1_diagnostic == 'true')) }}
         env:
           PYTHONPATH: src:.
           MFX_REAL_CACHE_ENABLED: "true"
