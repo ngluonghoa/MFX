@@ -111,6 +111,7 @@
     "mfx_research/p471_sim_major_reversal_research.py",
     "mfx_research/p485_sim_countertrend_watch.py",
     "mfx_research/p495_sim_position_protection.py",
+    "mfx_research/p506_sim_exhaustion_protection.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",
