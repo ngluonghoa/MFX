@@ -182,3 +182,25 @@ class CompressionResearchTests(unittest.TestCase):
             self.assertIsNone(observe_compression_entry_geometry("B6",data,p,decision,blocked,costs))
         with self.assertRaises(ValueError):
             observe_compression_entry_geometry("B6",data,p,decision,replace(q,provider="REAL"),costs)
+
+    def test_p437_explicit_sim_net_r_and_correct_bidask_exit_side(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p429_sim_compression_research import (
+            CompressionCostPolicy, CompressionCostInputs, evaluate_compression_sim_risk,
+        )
+        data,p,decision=fixture()
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.1420"),D("1.1422"),QuoteQuality.VERIFIED)
+        costs=CompressionCostPolicy("SIM:COST",timedelta(minutes=2),D("0.5"),D("0.1"),D("1"))
+        supplied=CompressionCostInputs(q,SimExitLevels("SIM:EXIT",D("1.115"),D("1.200"),PriceSide.BID),
+                      SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
+        v=evaluate_compression_sim_risk("B6",data,p,decision,costs,supplied)
+        self.assertEqual((v.economics.entry_side,v.economics.exit_side),(PriceSide.ASK,PriceSide.BID))
+        self.assertGreater(v.economics.experimental_net_risk_reward,D("2"))
+        self.assertIsNone(evaluate_compression_sim_risk(
+            "B6",data,p,decision,replace(costs,min_net_r=D("3")),supplied))
+        with self.assertRaises(ValueError):
+            evaluate_compression_sim_risk(
+                "B6",data,p,decision,costs,replace(supplied,exits=replace(supplied.exits,exit_side=PriceSide.ASK)))
+        self.assertEqual(v.economics.action,"NO_SIGNAL")
+        self.assertFalse(v.economics.may_trade)

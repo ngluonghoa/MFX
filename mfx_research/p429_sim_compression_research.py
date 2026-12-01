@@ -11,6 +11,10 @@ from hashlib import sha256
 import json
 
 from forex_trading.market_data import MarketBar, Timeframe
+from forex_trading.model import ActionIntent
+from mfx_research.bidask_cost_aware_sim_risk import (
+    CostAwareSimRiskReceipt, SimExitLevels, SimPerUnitCosts, evaluate_cost_aware_sim_risk,
+)
 from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
@@ -412,3 +416,34 @@ def observe_compression_entry_geometry(rule: str, data: CompressionBars, policy:
     if not 0 <= distance <= width*costs.max_chase_fraction or spread > width*costs.max_spread_fraction:
         return None
     return CompressionEntryGeometry(level, width, entry, distance, spread)
+
+@dataclass(frozen=True, slots=True)
+class CompressionCostInputs:
+    quote: Quote
+    exits: SimExitLevels
+    costs: SimPerUnitCosts
+
+
+@dataclass(frozen=True, slots=True)
+class CompressionRiskWitness:
+    entry_geometry: CompressionEntryGeometry
+    economics: CostAwareSimRiskReceipt
+
+
+def evaluate_compression_sim_risk(rule: str, data: CompressionBars, policy: CompressionPolicy,
+                                   decision_utc: datetime, costs: CompressionCostPolicy,
+                                   supplied: CompressionCostInputs) -> CompressionRiskWitness | None:
+    if type(supplied) is not CompressionCostInputs:
+        raise TypeError("P437_TYPED_SIM_COST_INPUTS_REQUIRED")
+    geometry = observe_compression_entry_geometry(rule, data, policy, decision_utc, supplied.quote, costs)
+    if geometry is None:
+        return None
+    intent = ActionIntent.ENTRY_LONG if rule == "B6" else ActionIntent.ENTRY_SHORT
+    economics = evaluate_cost_aware_sim_risk(
+        quote=supplied.quote, intent=intent, decision_utc=decision_utc,
+        max_quote_age=costs.max_quote_age, exits=supplied.exits, costs=supplied.costs,
+        instrument="EUR/USD",
+    )
+    if economics.experimental_net_risk_reward < costs.min_net_r:
+        return None
+    return CompressionRiskWitness(geometry, economics)
