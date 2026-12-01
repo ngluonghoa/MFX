@@ -270,3 +270,40 @@ def observe_false_break_micro(rule: str, data: FalseBreakBars, policy: BreakRete
                 return None
             return FalseBreakMicro(early, i, b.close, distance, _known_false_break(b))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakConfirmation:
+    micro: FalseBreakMicro
+    h1_index: int
+    h4_index: int | None
+    known_at: datetime
+
+
+def _later_trap_confirmation(rule: str, rows: tuple[MarketBar, ...],
+                              micro: FalseBreakMicro) -> tuple[int, datetime] | None:
+    found = None
+    for i, bar in enumerate(rows):
+        if bar.key.bar_start_utc < micro.known_at:
+            continue
+        if not _reclaim_retained(rule, micro.early.watch, bar):
+            return None
+        if found is None and _reclaimed_false_break(rule, bar.close, micro.early.micro_level):
+            found = (i, _known_false_break(bar))
+    return found
+
+
+def observe_false_break_confirmation(rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                                     decision: datetime, scope: FalseBreakScopePolicy) -> FalseBreakConfirmation | None:
+    micro = observe_false_break_micro(rule, data, policy, decision, scope)
+    if micro is None:
+        return None
+    h1 = _later_trap_confirmation(rule, data.confirm_h1, micro)
+    if h1 is None:
+        return None
+    if rule == "S6":
+        return FalseBreakConfirmation(micro, h1[0], None, h1[1])
+    h4 = _later_trap_confirmation(rule, data.confirm_h4, micro)
+    if h4 is None:
+        return None
+    return FalseBreakConfirmation(micro, h1[0], h4[0], max(h1[1],h4[1]))

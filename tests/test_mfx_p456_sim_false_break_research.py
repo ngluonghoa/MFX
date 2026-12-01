@@ -137,3 +137,25 @@ class FalseBreakResearchTests(unittest.TestCase):
         b=replace(data.breakout.retest[-1],high=D("1.125"),open=D("1.121"),close=D("1.121"))
         bad=replace(data,breakout=replace(data.breakout,retest=data.breakout.retest[:-1]+(b,)))
         self.assertIsNone(observe_false_break_micro("S6",bad,p,decision,scope))
+
+    def test_p462_s6_h1_confirmation_not_forced_to_fxb9_h4_requirement(self):
+        from mfx_research.p456_sim_false_break_research import FalseBreakScopePolicy, observe_false_break_confirmation
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        c=observe_false_break_confirmation("S6",replace(data,confirm_h4=()),p,decision,scope)
+        self.assertEqual((c.h1_index,c.h4_index,c.known_at),(1,None,T+timedelta(hours=2)))
+        self.assertIsNone(observe_false_break_confirmation("S6",replace(data,confirm_h1=data.confirm_h1[:1]),
+                          p,decision,scope))
+        k=D("2.300")
+        def mirror(b):
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        rb=BreakRetestBars(*(tuple(mirror(b) for b in rows) for rows in
+                             (data.breakout.h4,data.breakout.h1,data.breakout.retest)))
+        start=rb.h1[0].key.bar_start_utc
+        seed=tuple(bar(Timeframe.H1,start-timedelta(hours=i),"1.220","1.200","1.210") for i in (3,2,1,0))
+        rd=replace(data,breakout=rb,confirm_h1=tuple(map(mirror,data.confirm_h1)),
+                   confirm_h4=tuple(map(mirror,data.confirm_h4)),range_seed=seed)
+        c=observe_false_break_confirmation("FX-B9",rd,p,decision,scope)
+        self.assertEqual((c.h1_index,c.h4_index,c.known_at),(1,1,decision))
+        self.assertIsNone(observe_false_break_confirmation("FX-B9",replace(rd,confirm_h4=()),
+                          p,decision,scope))
