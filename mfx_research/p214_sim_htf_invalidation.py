@@ -126,7 +126,8 @@ def check_sim_setup_invalidation(
             breach.observation.retrieved_at_utc,
         )
         tip = path[-1].key.bar_end_utc if path else last.key.bar_end_utc
-        complete = bool(path) and tip + _DURATIONS[tf] > evaluation_utc
+        # The validated pre-trigger tip covers the grid until the next close.
+        complete = tip + _DURATIONS[tf] > evaluation_utc
         status = ("INVALIDATED" if breach is not None else
                   "INTACT_THROUGH_CLOSED_GRID" if complete else "UNKNOWN_INCOMPLETE")
         results.append(SimFrameInvalidation(tf, status, anchor, len(path), known))

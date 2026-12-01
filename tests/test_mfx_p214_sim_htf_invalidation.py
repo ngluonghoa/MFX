@@ -80,9 +80,17 @@ class P214Tests(TestCase):
             self.assertEqual(self.check(s, Timeframe.H1, (b,), buffer=D("0.0002")).status,
                              "INTACT_THROUGH_CLOSED_GRID")
 
-    def test_missing_path_is_unknown(self):
-        s = snapshot()
-        self.assertEqual(self.check(s, Timeframe.H1, ()).status, "UNKNOWN_INCOMPLETE")
+    def test_p342_empty_path_is_unknown_only_when_next_close_due(self):
+        for rule in ("B2", "S2"):
+            s = snapshot(rule)
+            for tf, prior, interval in ((Timeframe.H1, s.bars.hourly[-1], timedelta(hours=1)),
+                                        (Timeframe.H4, s.bars.four_hour[-1], timedelta(hours=4))):
+                due = prior.key.bar_end_utc + interval
+                self.assertGreater(due, s.decision_utc)
+                self.assertEqual(self.check(s, tf, (), now=due-timedelta(microseconds=1)).status,
+                                 "INTACT_THROUGH_CLOSED_GRID")
+                self.assertEqual(self.check(s, tf, (), now=due).status,
+                                 "UNKNOWN_INCOMPLETE")
 
     def test_later_missing_slot_is_unknown(self):
         s = snapshot()
