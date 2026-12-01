@@ -691,6 +691,38 @@ class P055NativeHTFDriveTests(unittest.TestCase):
         self.assertEqual((state.manifest_count, state.chunk_count), (1, 1))
         self.assertEqual(self.fake.writes, 2)
 
+    def test_p334_commit_readback_typed_drift_blocks_next_stage(self) -> None:
+        for bucket in ("chunk", "manifest"):
+            with self.subTest(bucket=bucket):
+                self.fake = FakeDrive()
+                store = self.store()
+                real_read = store.read
+                armed = False
+                real_put = store.put_if_absent
+
+                def put(kind, name, body):
+                    nonlocal armed
+                    real_put(kind, name, body)
+                    if kind == bucket:
+                        armed = True
+
+                def read(kind, name):
+                    nonlocal armed
+                    value = real_read(kind, name)
+                    if armed and kind == bucket:
+                        armed = False
+                        value["broker_orders"] = False
+                    return value
+
+                with patch.object(store, "put_if_absent", side_effect=put), \
+                        patch.object(store, "read", side_effect=read):
+                    with self.assertRaisesRegex(
+                            ValueError, "P055_" + bucket.upper() + "_READBACK_MISMATCH"):
+                        commit_native_batch(store, native())
+                self.assertEqual(self.fake.writes, 1 if bucket == "chunk" else 2)
+                self.assertEqual(len(store.list_names("manifest")),
+                                 0 if bucket == "chunk" else 1)
+
     def test_p331_budget_refuses_first_mutation(self) -> None:
         for deadline in (None, "bad", "700000000000", "2000000000000"):
             env = {"MFX_P331_NATIVE_BUDGET_REQUIRED": "true"}
