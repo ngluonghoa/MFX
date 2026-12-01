@@ -146,3 +146,15 @@ class MomentumResearchTests(unittest.TestCase):
         failed=replace(data.m15[2],low=D("1.129"),open=D("1.130"),close=D("1.130"))
         self.assertIsNone(observe_momentum_confirmation("B8",
                           replace(data,m15=data.m15[:2]+(failed,)+data.m15[3:]),p,decision,q))
+
+    def test_p449_prior_adr_extension_uses_observed_day_only_and_rejects_exhaustion(self):
+        from mfx_research.p443_sim_momentum_research import MomentumQualityPolicy, observe_momentum_extension
+        data,p,decision=fixture()
+        q=MomentumQualityPolicy("SIM:BODY",D("0.6"))
+        result=observe_momentum_extension("B8",data,p,decision,q,D("0.5"),D("0.2"))
+        self.assertEqual((result.prior_adr,result.day_true_range,result.pivot_extension),
+                         (D("0.060"),D("0.017"),D("0.008")))
+        self.assertIsNone(observe_momentum_extension("B8",data,p,decision,q,D("0.2"),D("0.2")))
+        self.assertIsNone(observe_momentum_extension("B8",data,p,decision,q,D("0.5"),D("0.1")))
+        with self.assertRaises(ValueError):
+            observe_momentum_extension("B8",data,p,decision,q,D("NaN"),D("0.2"))

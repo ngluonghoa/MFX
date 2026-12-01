@@ -357,3 +357,30 @@ def observe_momentum_confirmation(rule: str, data: MomentumBars, policy: Momentu
     if hour is None or four is None:
         return None
     return MomentumConfirmation(early, hour[0], four[0], max(hour[1], four[1]))
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumExtension:
+    prior_adr: Decimal
+    day_true_range: Decimal
+    used_adr_fraction: Decimal
+    pivot_extension: Decimal
+
+
+def observe_momentum_extension(rule: str, data: MomentumBars, policy: MomentumPolicy,
+                                decision_utc: datetime, quality: MomentumQualityPolicy,
+                                max_day_fraction: Decimal, max_extension_fraction: Decimal) -> MomentumExtension | None:
+    _multiple(max_day_fraction, "max_day_fraction")
+    _multiple(max_extension_fraction, "max_extension_fraction")
+    conf = observe_momentum_confirmation(rule, data, policy, decision_utc, quality)
+    if conf is None:
+        return None
+    adr = prior_daily_range(data, policy, decision_utc).mean_range
+    last_prior = data.d1[-1].close
+    high = max(last_prior, *(b.high for b in data.m15))
+    low = min(last_prior, *(b.low for b in data.m15))
+    tr = high-low
+    extension = abs(data.m15[-1].close-conf.early.watch.level)
+    if tr > adr*max_day_fraction or extension > adr*max_extension_fraction:
+        return None
+    return MomentumExtension(adr, tr, tr/adr, extension)
