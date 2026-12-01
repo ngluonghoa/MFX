@@ -1,0 +1,72 @@
+"""Hermetic E06 compression research fixtures."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+import unittest
+
+from forex_trading.market_data import (
+    BarCoverage, BarLifecycle, BarSide, MarketBar, MarketBarKey,
+    Observation, SourceQuality, Timeframe,
+)
+from mfx_research.confirmed_swings import SyntheticPivotParameters
+from mfx_research.p429_sim_compression_research import (
+    CompressionBars, CompressionPolicy, validate_compression_windows,
+)
+
+D = Decimal
+T = datetime(2026, 11, 10, 8, tzinfo=timezone.utc)
+
+
+def bar(tf, end, high, low, close):
+    span = {Timeframe.H4: timedelta(hours=4), Timeframe.H1: timedelta(hours=1),
+            Timeframe.M15: timedelta(minutes=15)}[tf]
+    key = MarketBarKey("SIM:EURUSD",tf,end-span,end,"SIM:UTC-CLOSED","SIM:AGG",BarSide.MID)
+    obs = Observation("SIM:OFFLINE","SIM:"+tf.value,"SIM:IN_MEMORY","SIM:REV1",
+                      "c"*64,end,end,"SIM:UTC","SYNTHETIC_ONLY")
+    return MarketBar(key,obs,1,end,D(close),D(high),D(low),D(close),
+                     BarLifecycle.CLOSED,BarCoverage.COMPLETE,SourceQuality.VERIFIED)
+
+
+def fixture():
+    trend = (("1.090","1.080","1.085"),("1.110","1.090","1.100"),
+             ("1.100","1.085","1.095"),("1.120","1.100","1.115"),
+             ("1.110","1.095","1.105"),("1.115","1.105","1.110"))
+    compression = (("1.130","1.100","1.115"),("1.145","1.112","1.130"),
+                   ("1.130","1.105","1.120"),("1.140","1.118","1.135"),
+                   ("1.132","1.115","1.125"),("1.137","1.122","1.130"),
+                   ("1.134","1.124","1.132"))
+    context = trend + compression
+    h4=tuple(bar(Timeframe.H4,T-timedelta(hours=4*(len(context)-1-i)),*v)
+             for i,v in enumerate(context))
+    h1=tuple(bar(Timeframe.H1,T-timedelta(hours=len(context)-1-i),*v)
+             for i,v in enumerate(context))
+    m15=tuple(bar(Timeframe.M15,T+timedelta(minutes=15*(i+1)),*v)
+              for i,v in enumerate((("1.136","1.130","1.135"),("1.141","1.133","1.139"))))
+    later=(("1.140","1.130","1.135"),("1.145","1.134","1.142"))
+    ch1=tuple(bar(Timeframe.H1,T+timedelta(hours=i+1),*v) for i,v in enumerate(later))
+    ch4=tuple(bar(Timeframe.H4,T+timedelta(hours=4*(i+1)),*v) for i,v in enumerate(later))
+    policy=CompressionPolicy("SIM:E06",SyntheticPivotParameters("SIM:CONTEXT",1,1),
+                             6,7,128,D("0.8"),D("0.2"))
+    return CompressionBars(h4,h1,m15,ch1,ch4),policy,T+timedelta(hours=8)
+
+
+class CompressionResearchTests(unittest.TestCase):
+    def test_p429_exact_preknown_compression_and_bounded_future_confirmation_windows(self):
+        data,p,decision=fixture()
+        self.assertEqual(validate_compression_windows(data,p,decision),T)
+        self.assertEqual(validate_compression_windows(replace(data,confirm_h1=(),confirm_h4=()),
+                                                      p,T+timedelta(minutes=30)),T)
+        with self.assertRaises(ValueError):
+            validate_compression_windows(data,p,T+timedelta(hours=1))
+        with self.assertRaisesRegex(ValueError,"BOUNDED"):
+            validate_compression_windows(replace(data,h4=data.h4[:-1]),p,decision)
+        with self.assertRaisesRegex(ValueError,"CONTIGUOUS"):
+            validate_compression_windows(replace(data,confirm_h4=data.confirm_h4[1:]),p,decision)
+        late=replace(data.h1[-1],observation=replace(data.h1[-1].observation,
+                     retrieved_at_utc=T+timedelta(seconds=1)))
+        with self.assertRaises(ValueError):
+            validate_compression_windows(replace(data,h1=data.h1[:-1]+(late,)),p,decision)
+        with self.assertRaises(ValueError):
+            replace(p,near_fraction=D("1"))
+        with self.assertRaises(ValueError):
+            replace(p,trend_count=True)
