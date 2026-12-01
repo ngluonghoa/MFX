@@ -124,3 +124,16 @@ class FalseBreakResearchTests(unittest.TestCase):
         gap=replace(data.breakout.retest[1],low=D("1.080"),open=D("1.085"),close=D("1.085"))
         bad=replace(data,breakout=replace(data.breakout,retest=(old,gap)+data.breakout.retest[2:]))
         self.assertIsNone(observe_false_break_early("S6",bad,p,decision,scope))
+
+    def test_p461_later_micro_cross_no_chase_and_no_reclaimed_pivot_loss(self):
+        from mfx_research.p456_sim_false_break_research import FalseBreakScopePolicy, observe_false_break_micro
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        v=observe_false_break_micro("S6",data,p,decision,scope)
+        self.assertEqual((v.index,v.close,v.distance,v.known_at),
+                         (2,D("1.110"),D("0.010"),T+timedelta(minutes=45)))
+        self.assertIsNone(observe_false_break_micro("S6",data,replace(p,chase_tr_multiple=D("0.5")),
+                          decision,scope))
+        b=replace(data.breakout.retest[-1],high=D("1.125"),open=D("1.121"),close=D("1.121"))
+        bad=replace(data,breakout=replace(data.breakout,retest=data.breakout.retest[:-1]+(b,)))
+        self.assertIsNone(observe_false_break_micro("S6",bad,p,decision,scope))

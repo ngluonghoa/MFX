@@ -233,3 +233,40 @@ def observe_false_break_early(rule: str, data: FalseBreakBars, policy: BreakRete
             micro = b.high if rule == "FX-B9" else b.low
             return FalseBreakEarly(watch, i, b.close, micro, _known_false_break(b))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakMicro:
+    early: FalseBreakEarly
+    index: int
+    close: Decimal
+    distance: Decimal
+    known_at: datetime
+
+
+def _reclaim_retained(rule: str, watch: FalseBreakWatch, b: MarketBar) -> bool:
+    return (_trap_intact(rule, b, watch.invalidation)
+            and _reclaimed_false_break(rule, b.close, watch.level))
+
+
+def observe_false_break_micro(rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                              decision: datetime, scope: FalseBreakScopePolicy) -> FalseBreakMicro | None:
+    early = observe_false_break_early(rule, data, policy, decision, scope)
+    ctx = observe_false_break_context(rule, data, policy, decision)
+    if early is None or ctx is None:
+        return None
+    rows = data.breakout.retest
+    for i in range(early.index+1, len(rows)):
+        b = rows[i]
+        if not _reclaim_retained(rule, early.watch, b):
+            return None
+        if _reclaimed_false_break(rule, b.close, early.micro_level):
+            if early.known_at > b.key.bar_start_utc or _known_false_break(rows[i-1]) > b.key.bar_start_utc:
+                return None
+            distance = abs(b.close-early.watch.level)
+            if distance > ctx.breakout.prebreak_mean_tr*policy.chase_tr_multiple:
+                return None
+            if not all(_reclaim_retained(rule, early.watch, x) for x in rows[i+1:]):
+                return None
+            return FalseBreakMicro(early, i, b.close, distance, _known_false_break(b))
+    return None
