@@ -204,6 +204,23 @@ class P054NativeHTFArchiveTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"IMMUTABLE_NATIVE_PAIR"):
             verify_native_sealed(replace(p,manifest=corrupted),previous=None)
 
+    def test_p333_in_memory_seal_rejects_typed_digest_alias(self) -> None:
+        plan = plan_native_sealed(make_batch(), previous=None)
+        assert plan is not None
+        for field, alias in (("broker_orders", False),
+                             ("approved_numeric_signals", 0)):
+            for member in ("chunk", "manifest"):
+                with self.subTest(field=field, member=member):
+                    original = getattr(plan, member)
+                    changed = copy.deepcopy(original)
+                    changed[field] = alias
+                    self.assertEqual(changed, original)
+                    with self.assertRaisesRegex(
+                            ValueError, "IMMUTABLE_NATIVE_PAIR"):
+                        verify_native_sealed(
+                            replace(plan, **{member: changed}), previous=None)
+        verify_native_sealed(plan, previous=None)
+
     def test_24_wrong_parent_link_fails_recomputation(self) -> None:
         root=plan_native_sealed(make_batch(),previous=None)
         assert root is not None

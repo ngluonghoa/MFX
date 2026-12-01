@@ -308,6 +308,8 @@ def verify_native_sealed(
             or rebuilt.manifest_name != plan.manifest_name
             or rebuilt.chunk_sha256 != plan.chunk_sha256
             or rebuilt.manifest_sha256 != plan.manifest_sha256
+            or digest(chunk) != plan.chunk_sha256
+            or digest(manifest) != plan.manifest_sha256
             or plan.newly_closed_bars != rebuilt.newly_closed_bars
             or plan.provider_requests_performed != 0
             or plan.drive_writes_performed != 0
