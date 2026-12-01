@@ -83,3 +83,18 @@ class CompressionResearchTests(unittest.TestCase):
                       for b in data.confirm_h4)
         with self.assertRaisesRegex(ValueError,"LINEAGE"):
             validate_compression_lineage(replace(data,confirm_h4=changed),p,decision)
+
+    def test_p431_prior_pivots_exclude_compression_and_late_confirmation(self):
+        from mfx_research.p429_sim_compression_research import observe_compression_trends
+        data,p,decision=fixture()
+        h4,h1=observe_compression_trends(data,p,decision)
+        self.assertEqual((h4.direction,h1.direction),("UP","UP"))
+        for trend,rows in ((h4,data.h4),(h1,data.h1)):
+            boundary=rows[p.trend_count].key.bar_start_utc
+            self.assertTrue(all(v.known_at<=boundary for v in trend.pivots))
+            self.assertEqual(len(trend.pivots),4)
+        old=data.h1[5]
+        late=replace(old,observation=replace(old.observation,
+                     retrieved_at_utc=data.h1[6].key.bar_start_utc+timedelta(seconds=1)))
+        self.assertEqual(observe_compression_trends(
+            replace(data,h1=data.h1[:5]+(late,)+data.h1[6:]),p,decision)[1].direction,"UNKNOWN")
