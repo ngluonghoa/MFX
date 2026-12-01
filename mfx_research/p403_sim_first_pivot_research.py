@@ -328,3 +328,13 @@ def compute_paired_first_pivot_research(data: FirstPivotBars, policy: FirstPivot
     short = compute_first_pivot_receipt("S5", data, policy, decision_utc)
     conflict = long.confirm_known_at is not None and short.confirm_known_at is not None
     return PairedFirstPivotResearch(long, short, conflict)
+
+def verify_paired_first_pivot_research(receipt: object, data: FirstPivotBars,
+                                       policy: FirstPivotPolicy,
+                                       decision_utc: datetime) -> PairedFirstPivotResearch:
+    if type(receipt) is not PairedFirstPivotResearch:
+        raise TypeError("P414_TYPED_PAIRED_FIRST_PIVOT_REQUIRED")
+    fresh = compute_paired_first_pivot_research(data, policy, decision_utc)
+    if not _same_typed_receipt(receipt, fresh):
+        raise ValueError("P414_PAIRED_FIRST_PIVOT_MISMATCH")
+    return fresh

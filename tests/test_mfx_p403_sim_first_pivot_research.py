@@ -197,3 +197,16 @@ class FirstPivotResearchTests(unittest.TestCase):
         self.assertEqual(a.long.confirm_known_at,b.short.confirm_known_at)
         self.assertFalse(a.dual_confirm_conflict or b.dual_confirm_conflict)
         self.assertEqual((a.action,b.action),("NO_SIGNAL","NO_SIGNAL"))
+
+    def test_p414_paired_rebuild_rejects_reversed_sides_and_forged_authority(self):
+        from mfx_research.p403_sim_first_pivot_research import (
+            compute_paired_first_pivot_research, verify_paired_first_pivot_research,
+        )
+        data,p,decision=fixture()
+        receipt=compute_paired_first_pivot_research(data,p,decision)
+        self.assertEqual(verify_paired_first_pivot_research(receipt,data,p,decision),receipt)
+        for forged in (replace(receipt,long=receipt.short,short=receipt.long),
+                       replace(receipt,dual_confirm_conflict=0),
+                       replace(receipt,release_ready=True)):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                verify_paired_first_pivot_research(forged,data,p,decision)
