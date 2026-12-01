@@ -26,6 +26,8 @@ from mfx_research.p044_sim_range_rejection import _id, _multiple
 
 from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
 
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
+
 VERSION = "MFX_P456_SIM_E08_FALSE_BREAK_V1"
 
 
@@ -498,3 +500,24 @@ def compute_false_break_receipt(rule: str, data: FalseBreakBars, policy: BreakRe
     return FalseBreakReceipt(rule, VERSION, P029_BLOB, source, anchors,
                              _false_break_digest(rule,data,policy,decision,scope,execution,supplied),
                              decision,context,scope_witness,watch,early,micro,confirmation,risk,flags)
+
+
+def verify_false_break_receipt(receipt: object, rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                                decision: datetime, scope: FalseBreakScopePolicy, execution: FalseBreakExecutionPolicy,
+                                supplied: FalseBreakCostInputs) -> FalseBreakReceipt:
+    if type(receipt) is not FalseBreakReceipt:
+        raise TypeError("P466_TYPED_E08_RECEIPT")
+    rebuilt = compute_false_break_receipt(rule,data,policy,decision,scope,execution,supplied)
+    if not _same_typed_receipt(receipt, rebuilt):
+        raise ValueError("P466_E08_RECEIPT_MISMATCH")
+    return rebuilt
+
+
+def summarize_false_break_receipt(receipt: object, rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                                  decision: datetime, scope: FalseBreakScopePolicy, execution: FalseBreakExecutionPolicy,
+                                  supplied: FalseBreakCostInputs) -> dict[str, object]:
+    checked = verify_false_break_receipt(receipt,rule,data,policy,decision,scope,execution,supplied)
+    return {"rule": checked.rule, "source_scope": checked.source_scope,
+            "observed_phase_count": sum(checked.phase_flags),
+            "numeric_mirror_authorized": False, "source_numeric_approved": False,
+            "release_ready": False, "research_only": True, "action": "NO_SIGNAL"}

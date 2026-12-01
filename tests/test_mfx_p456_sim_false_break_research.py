@@ -227,3 +227,24 @@ class FalseBreakResearchTests(unittest.TestCase):
         changed=compute_false_break_receipt("S6",data,p,decision,scope,replace(exe,min_net_r=D("3")),short)
         self.assertNotEqual(a.input_sha256,changed.input_sha256)
         self.assertEqual(changed.phase_flags,(True,True,True,False))
+
+    def test_p466_exact_false_break_rebuild_rejects_forged_scope_and_authority(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p456_sim_false_break_research import (
+            FalseBreakScopePolicy, FalseBreakExecutionPolicy, FalseBreakCostInputs,
+            compute_false_break_receipt, summarize_false_break_receipt,
+        )
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        exe=FalseBreakExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.110"),D("1.1102"),QuoteQuality.VERIFIED)
+        supplied=FalseBreakCostInputs(q,SimExitLevels("SIM:EXIT",D("1.140"),D("1.040"),PriceSide.ASK),
+                         SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
+        a=compute_false_break_receipt("S6",data,p,decision,scope,exe,supplied)
+        result=summarize_false_break_receipt(a,"S6",data,p,decision,scope,exe,supplied)
+        self.assertEqual((result["observed_phase_count"],result["action"]),(4,"NO_SIGNAL"))
+        for forged in (replace(a,phase_anchors=(None,None,None,None)),replace(a,numeric_mirror_authorized=True),
+                       replace(a,release_ready=0),replace(a,input_sha256="0"*64)):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                summarize_false_break_receipt(forged,"S6",data,p,decision,scope,exe,supplied)
