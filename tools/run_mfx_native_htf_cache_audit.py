@@ -186,11 +186,23 @@ def main() -> None:
     _require_oauth_cache_folders(auth)
     session = _session(auth)
     now = datetime.now(UTC)
+    h4_blocked = False
+    try:
+        h4_receipt = audit_native_cache(
+            PrivateNativeDriveStore(session,symbol=SYMBOL,interval="4h"),
+            interval="4h",now_utc=now)
+    except ValueError as exc:
+        if str(exc) != "P058_UNCOMMITTED_NATIVE_CHUNK_REQUIRES_REVIEW":
+            raise
+        # Only this known isolated orphan permits further read-only D1
+        # diagnostics; the combined gate remains failed.
+        h4_blocked = True
+        h4_receipt = {}
     receipts = [
+        h4_receipt,
         audit_native_cache(
-            PrivateNativeDriveStore(session,symbol=SYMBOL,interval=tf),
-            interval=tf,now_utc=now)
-        for tf in INTERVALS
+            PrivateNativeDriveStore(session,symbol=SYMBOL,interval="1day"),
+            interval="1day",now_utc=now),
     ]
     quarantine = audit_d1_quarantine_readonly(
         PrivateD1QuarantineStore(session),
@@ -341,6 +353,20 @@ def main() -> None:
             }
             print("MFX_P194_LIVE_P193_D1_READER_ROOT_ASOF_SHA_PASS")
     print("MFX_P170_D1_QUARANTINE_INDEPENDENT_READONLY_SHA_PASS")
+    if h4_blocked:
+        print("MFX_P335_D1_DIAGNOSTIC_H4_HELD " + json.dumps({
+            "status": "H4_ORPHAN_D1_READONLY_DIAGNOSTIC_ONLY",
+            "combined_audit_pass": False,
+            "d1_legacy": receipts[1],
+            "d1_quarantine_readonly": quarantine,
+            "d1_fresh_epoch_readonly": d1_fresh_epoch,
+            "p193_real_active_d1_source_reader": p193_source_reader,
+            "source_admitted": False,
+            "recovery_authorized": False,
+            "provider_price_requests": 0, "drive_writes": 0,
+            "broker_orders": 0, "may_publish_buy_sell": False,
+        }, sort_keys=True))
+        raise ValueError("P058_UNCOMMITTED_NATIVE_CHUNK_REQUIRES_REVIEW")
     print("MFX_A04_P58_NATIVE_H4_D1_READONLY_FULL_SHA_AUDIT_PASS")
     print(json.dumps({
         "status": (
