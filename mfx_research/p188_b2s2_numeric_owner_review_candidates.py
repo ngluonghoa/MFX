@@ -23,6 +23,9 @@ from mfx_research.mfx_b2s2_confirmed_policy_v2 import (
 from mfx_research.p184_paired_f2_owner_review import (
     TEMPLATE, compile_paired_f2_owner_proposals,
 )
+from mfx_research.p035_owner_proposal_intake import (
+    MAX_INPUT_BYTES, _unique_pairs, _same_typed_receipt,
+)
 from mfx_research.source_parameter_review import REQUIREMENTS
 
 VERSION = "MFX_P188_F2_NUMERIC_TECHNICAL_OWNER_REVIEW_CANDIDATES_V1"
@@ -92,6 +95,8 @@ class NumericReviewDraft:
     broker_orders: int = 0
 
     def public_summary(self) -> dict[str, Any]:
+        if not _same_typed_receipt(self, compile_p188_review_draft()):
+            raise ValueError("P366_NUMERIC_REVIEW_DRAFT_REBUILD_MISMATCH")
         return {
             "version": self.version,
             "source_requirements_paired": len(self.rows),
@@ -220,6 +225,16 @@ def compile_p188_review_draft() -> NumericReviewDraft:
     return NumericReviewDraft(VERSION,p160sha,p161sha,tuple(rows))
 
 
+def _read_review_template() -> Any:
+    raw = TEMPLATE.read_bytes()
+    if not raw or len(raw) > MAX_INPUT_BYTES:
+        raise ValueError("P364_BOUNDED_PAIRED_REVIEW_TEMPLATE_REQUIRED")
+    doc = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs)
+    if compile_paired_f2_owner_proposals(doc).actionable_proposal_pairs != 0:
+        raise ValueError("P365_EMPTY_PAIRED_REVIEW_TEMPLATE_REQUIRED")
+    return doc
+
+
 def prepare_p184_external_review(
     *, externally_supplied_evidence_sha256: str,
     selected_requirement_ids: tuple[str, ...],
@@ -242,7 +257,7 @@ def prepare_p184_external_review(
             or not set(selected_requirement_ids).issubset(PROPOSEABLE)):
         raise ValueError("P188_EXACT_SUBSET_OF_REVIEWABLE_REQUIREMENTS_REQUIRED")
     draft=compile_p188_review_draft()
-    doc=json.loads(TEMPLATE.read_text(encoding="utf-8"))
+    doc=_read_review_template()
     selected=set(selected_requirement_ids)
     for target,row in zip(doc["paired_rows"],draft.rows):
         if row.requirement_id not in selected:

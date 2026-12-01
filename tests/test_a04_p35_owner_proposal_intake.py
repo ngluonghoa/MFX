@@ -5,6 +5,7 @@ No self-approved original Forex numeric rules or broker integration.
 from __future__ import annotations
 
 from copy import deepcopy
+from dataclasses import replace
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -19,6 +20,7 @@ from mfx_research.p034_sim_adversarial_review import (
 from mfx_research.p035_owner_proposal_intake import (
     SCHEMA, VERSION, MODE, TEMPLATE,
     verify_public_owner_proposals, read_public_owner_proposal_template,
+    verify_owner_intake_receipt,
 )
 
 
@@ -308,6 +310,63 @@ class P035OwnerProposalIntakeTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P035_BOUNDED_PUBLIC_PROPOSALS"):
             verify_public_owner_proposals(invalid)
 
+
+    def test_p358_owner_intake_rebuilds_exact_typed_rows_and_digest(self) -> None:
+        data = template()
+        data["proposal_rows"] = [proposal()]
+        receipt = verify_public_owner_proposals(data)
+        self.assertEqual(verify_owner_intake_receipt(receipt), receipt)
+        with self.assertRaises(TypeError):
+            verify_owner_intake_receipt({})
+        first = receipt.rows[0]
+        for fake in (
+            replace(receipt, bundle_sha256="b" * 64),
+            replace(receipt, source_numeric_rules_approved=False),
+            replace(receipt, proposals_count=True),
+            replace(receipt, rows=tuple(reversed(receipt.rows))),
+            replace(receipt, rows=(replace(first, eligible_for_signal_implementation=0),
+                                   *receipt.rows[1:])),
+            replace(receipt, rows=(replace(first, intake_status="APPROVED"),
+                                   *receipt.rows[1:])),
+        ):
+            with self.subTest(fake=type(fake)), self.assertRaises(ValueError):
+                verify_owner_intake_receipt(fake)
+        self.assertEqual(verify_owner_intake_receipt(
+            read_public_owner_proposal_template()).proposals_count, 0)
+
+
+    def test_p361_exact_owner_json_container_types(self) -> None:
+        class MappingAlias(dict):
+            pass
+
+        class ListAlias(list):
+            pass
+
+        data = template()
+        for bad in (
+            MappingAlias(data),
+            {**data, "source": MappingAlias(data["source"])},
+            {**data, "proposal_rows": ListAlias([proposal()])},
+            {**data, "proposal_rows": [MappingAlias(proposal())]},
+        ):
+            with self.assertRaises(ValueError):
+                verify_public_owner_proposals(bad)
+        self.assertEqual(verify_public_owner_proposals(data).proposals_count, 0)
+
+    def test_p362_blank_review_fields_rejected(self) -> None:
+        for field in ("formula", "units", "causal_asof_notes"):
+            row = proposal()
+            row[field] = "   "
+            data = template()
+            data["proposal_rows"] = [row]
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                verify_public_owner_proposals(data)
+        data = template()
+        row = proposal("B2", "h1_zone_lookback", "SUGGEST_DEFER")
+        row["rationale"] = "   "
+        data["proposal_rows"] = [row]
+        with self.assertRaises(ValueError):
+            verify_public_owner_proposals(data)
 
 if __name__ == "__main__":
     unittest.main()

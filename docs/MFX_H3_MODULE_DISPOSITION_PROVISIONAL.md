@@ -91,17 +91,17 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p032_synthetic_ohlc_bridge | mfx_research | 234 | 41 | 108 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p033_asof_sim_replay | mfx_research | 392 | 118 | 124 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p034_sim_adversarial_review | mfx_research | 492 | 34 | 149 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p035_owner_proposal_intake | mfx_research | 263 | 16 | 79 | 1 | KEEP | none |
+| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 2 | KEEP | none |
 | mfx_research.p043_remaining_entry_source_gaps | mfx_research | 262 | 63 | 138 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p044_sim_range_rejection | mfx_research | 296 | 58 | 143 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p152_sim_signal_risk_vertical_slice | mfx_research | 205 | 39 | 89 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p174_active_d1_epoch_reader | mfx_research | 273 | 48 | 97 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p177_real_source_b2s2_readiness | mfx_research | 233 | 67 | 135 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p178_b2s2_36_owner_review_queue | mfx_research | 244 | 61 | 101 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.p178_b2s2_36_owner_review_queue | mfx_research | 245 | 61 | 101 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p182_f2_directional_mirror | mfx_research | 216 | 13 | 39 | 1 | KEEP | none |
-| mfx_research.p184_paired_f2_owner_review | mfx_research | 184 | 35 | 87 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.p187_b2s2_six_tf_signal_only_gate | mfx_research | 213 | 41 | 78 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.p188_b2s2_numeric_owner_review_candidates | mfx_research | 267 | 18 | 84 | 2 | KEEP | none |
+| mfx_research.p184_paired_f2_owner_review | mfx_research | 228 | 35 | 87 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.p187_b2s2_six_tf_signal_only_gate | mfx_research | 215 | 41 | 79 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.p188_b2s2_numeric_owner_review_candidates | mfx_research | 282 | 18 | 84 | 2 | KEEP | none |
 | mfx_research.p189_b2s2_executable_ohlc_mirror | mfx_research | 261 | 23 | 75 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p193_owner_nov18_active_d1_reader | mfx_research | 140 | 36 | 76 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p206_b2s2_external_decision_contract | mfx_research | 202 | 37 | 67 | 0 | IMPROVE | HIGH_BRANCH_SCORE |

@@ -8,6 +8,7 @@ No provider, Drive, broker, workflow or external I/O.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from re import fullmatch
 
 from mfx_research.b2_s2_source_computation_crosswalk import (
     SourceComputationCrosswalk, RESEARCH_CATEGORIES,
@@ -155,7 +156,7 @@ def compile_source_owner_36_review_queue(
             or type(readiness) is not PrivateB2S2Readiness):
         raise TypeError("P178_TYPED_PINNED_SOURCE_REVIEW_REQUIRED")
     if (type(same_private_source_sha256) is not str
-            or len(same_private_source_sha256) != 64
+            or fullmatch(r"[a-f0-9]{64}", same_private_source_sha256) is None
             or readiness.private_input_digest_sha256
                != same_private_source_sha256
             or readiness.asof_utc != crosswalk.asof_utc

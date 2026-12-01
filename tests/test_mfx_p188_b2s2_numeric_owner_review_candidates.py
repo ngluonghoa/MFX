@@ -217,3 +217,43 @@ class P188B2S2OwnerFormulaReviewTests(TestCase):
         for blocked in ("requests.get(", "requests.post(", "googleapiclient",
                         "place_order(", "send_alert(", "put_if_absent("):
             self.assertNotIn(blocked,source)
+
+    def test_p364_reject_duplicate_or_oversize_review_template(self):
+        with patch(
+            "mfx_research.p188_b2s2_numeric_owner_review_candidates.TEMPLATE"
+        ) as path:
+            for payload in (b'{"schema":"a","schema":"b"}', b" " * 65537):
+                path.read_bytes.return_value = payload
+                with self.assertRaises(ValueError):
+                    prepare_p184_external_review(
+                        externally_supplied_evidence_sha256=DUMMY_EVIDENCE,
+                        selected_requirement_ids=(PROPOSEABLE[0],),
+                    )
+
+    def test_p365_prefilled_review_template_cannot_be_overwritten(self):
+        packet, _ = prepare_p184_external_review(
+            externally_supplied_evidence_sha256=DUMMY_EVIDENCE,
+            selected_requirement_ids=(PROPOSEABLE[0],),
+        )
+        with patch(
+            "mfx_research.p188_b2s2_numeric_owner_review_candidates.TEMPLATE"
+        ) as path:
+            path.read_bytes.return_value = json.dumps(packet).encode("utf-8")
+            for requirement in (PROPOSEABLE[0], PROPOSEABLE[1]):
+                with self.assertRaisesRegex(ValueError, "P365_EMPTY"):
+                    prepare_p184_external_review(
+                        externally_supplied_evidence_sha256=DUMMY_EVIDENCE,
+                        selected_requirement_ids=(requirement,),
+                    )
+
+    def test_p366_numeric_draft_summary_rebuilds_exact_policy(self):
+        draft = compile_p188_review_draft()
+        self.assertEqual(draft.public_summary()["source_requirements_paired"], 18)
+        for fake in (
+            replace(draft, experimental_pairs_for_review=True),
+            replace(draft, p160_policy_sha256="f" * 64),
+            replace(draft, rows=tuple(reversed(draft.rows))),
+            replace(draft, owner_authenticated=True),
+        ):
+            with self.assertRaisesRegex(ValueError, "P366_"):
+                fake.public_summary()

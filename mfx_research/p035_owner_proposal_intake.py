@@ -7,7 +7,7 @@ to broadcast Forex BUY/SELL. No broker-order integration is ever allowed.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, fields, is_dataclass
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -43,7 +43,7 @@ def _same(actual: object, expected: object, label: str) -> None:
 
 
 def _keys(obj: object, expected: frozenset[str], label: str) -> dict[str, Any]:
-    if not isinstance(obj, dict) or set(obj) != expected:
+    if type(obj) is not dict or set(obj) != expected:
         raise ValueError("P035_EXACT_PUBLIC_SCHEMA_REQUIRED:" + label)
     if any(type(k) is not str for k in obj):
         raise ValueError("P035_EXACT_PUBLIC_SCHEMA_REQUIRED:" + label)
@@ -55,7 +55,7 @@ def _safe_field(value: object, field: str, *, required: bool) -> str | None:
         if required:
             raise ValueError("P035_REQUIRED_PUBLIC_REVIEW_FIELD:" + field)
         return None
-    if (type(value) is not str or not value or len(value) > 512
+    if (type(value) is not str or not value.strip() or len(value) > 512
             or any(ord(c) < 32 or ord(c) == 127 for c in value)
             or FORBIDDEN_PUBLIC_TEXT.search(value)):
         raise ValueError("P035_PUBLIC_REVIEW_FIELD_UNSAFE:" + field)
@@ -193,7 +193,7 @@ def verify_public_owner_proposals(data: object) -> SourceOwnerIntakeReport:
           "source_locked_doc")
 
     proposals = root["proposal_rows"]
-    if not isinstance(proposals, list) or len(proposals) > MAX_PROPOSALS:
+    if type(proposals) is not list or len(proposals) > MAX_PROPOSALS:
         raise ValueError("P035_BOUNDED_PUBLIC_PROPOSALS_LIST_REQUIRED")
     if len(owner.rows) != 36 or owner.pending_owner_decisions != 36:
         raise ValueError("P035_SOURCE_OWNER_REQUIREMENTS_INCOMPLETE")
@@ -250,6 +250,50 @@ def verify_public_owner_proposals(data: object) -> SourceOwnerIntakeReport:
         suggest_reject=count_reject,
         awaiting_proposal_rows=36 - len(by_key),
     )
+
+
+def _same_typed_receipt(actual: Any, expected: Any) -> bool:
+    """Dataclass equality alone accepts bool/int aliases; compare exact types."""
+    if type(actual) is not type(expected):
+        return False
+    if is_dataclass(expected) and not isinstance(expected, type):
+        return all(_same_typed_receipt(getattr(actual, item.name),
+                                       getattr(expected, item.name))
+                   for item in fields(expected))
+    if type(expected) is tuple:
+        return len(actual) == len(expected) and all(
+            _same_typed_receipt(a, b) for a, b in zip(actual, expected))
+    return bool(actual == expected)
+
+
+def verify_owner_intake_receipt(receipt: object) -> SourceOwnerIntakeReport:
+    """Rebuild a typed receipt from proposals and the sealed original dossier."""
+    if type(receipt) is not SourceOwnerIntakeReport:
+        raise TypeError("P358_EXACT_OWNER_INTAKE_RECEIPT_REQUIRED")
+    if type(receipt.rows) is not tuple or len(receipt.rows) != MAX_PROPOSALS:
+        raise ValueError("P358_EXACT_OWNER_REVIEW_ROWS_REQUIRED")
+    proposals: list[dict[str, Any]] = []
+    for line in receipt.rows:
+        if type(line) is not OwnerReviewLine:
+            raise TypeError("P358_EXACT_OWNER_REVIEW_LINE_REQUIRED")
+        if line.proposal is not None:
+            if type(line.proposal) is not OwnerProposalRow:
+                raise TypeError("P358_EXACT_OWNER_PROPOSAL_ROW_REQUIRED")
+            proposals.append(asdict(line.proposal))
+    owner = verify_owner_decision_dossier()
+    rebuilt = verify_public_owner_proposals({
+        "schema": SCHEMA, "version": VERSION, "submission_mode": MODE,
+        "source": {
+            "original_forex_commit": "7e1c1c012b1b189be5ad7b9d07756eac012a8309",
+            "source_p021_git_blob": P021_BLOB_SHA,
+            "decision_p034_git_blob": DOSSIER_BLOB_SHA,
+            "original_source_doc_id": owner.source_locked_doc_id,
+        },
+        "proposal_rows": proposals,
+    })
+    if not _same_typed_receipt(receipt, rebuilt):
+        raise ValueError("P358_OWNER_INTAKE_RECEIPT_REBUILD_MISMATCH")
+    return rebuilt
 
 
 def read_public_owner_proposal_template(path: Path = TEMPLATE) -> SourceOwnerIntakeReport:
