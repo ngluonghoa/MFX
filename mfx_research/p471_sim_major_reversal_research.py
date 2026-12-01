@@ -4,7 +4,9 @@ D1 is synthetic only; no source admission, numerical approval or actionable sign
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+import json
 from datetime import datetime
 from decimal import Decimal
 
@@ -315,3 +317,64 @@ def observe_major_early(rule: str, data: MajorReversalBars, policy: MajorReversa
                 return None
             return MajorEarly(w,i,kind,b.close,_major_known_at(b))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class MajorBos:
+    timeframe: Timeframe
+    index: int
+    level: Decimal
+    end: datetime
+    known_at: datetime
+    event_id: str
+
+
+def _major_bos_cross(rule: str, prior: MarketBar, current: MarketBar, level: Decimal) -> bool:
+    if rule == "B1":
+        return prior.close <= level < current.close
+    return prior.close >= level > current.close
+
+
+def _major_bos_id(rule: str, before: tuple[MarketBar, ...], rows: tuple[MarketBar, ...],
+                   level: Decimal, early: MajorEarly) -> str:
+    payload = {"version":VERSION,"rule":rule,"prior":[asdict(b) for b in before],
+               "prefix":[asdict(b) for b in rows],"level":str(level),"early":asdict(early)}
+    return "SIM:E01:"+sha256(json.dumps(payload,sort_keys=True,separators=(",",":"),
+                                          default=str).encode("utf-8")).hexdigest()
+
+
+def _first_major_bos(rule: str, before: tuple[MarketBar, ...], rows: tuple[MarketBar, ...],
+                      level: Decimal, early: MajorEarly) -> MajorBos | None:
+    result = None
+    for i,b in enumerate(rows):
+        if not _major_intact(rule,b,early.watch.invalidation):
+            return None
+        prior = rows[i-1] if i else before[-1]
+        if max(early.known_at,_major_known_at(prior)) > b.key.bar_start_utc:
+            continue
+        if result is None and _major_bos_cross(rule,prior,b,level):
+            result = MajorBos(b.key.timeframe,i,level,b.key.bar_end_utc,_major_known_at(b),
+                              _major_bos_id(rule,before,rows[:i+1],level,early))
+    return result
+
+
+@dataclass(frozen=True, slots=True)
+class MajorBosPair:
+    early: MajorEarly
+    daily: MajorBos
+    four_hour: MajorBos
+
+
+def observe_major_bos(rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                      decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy) -> MajorBosPair | None:
+    early = observe_major_early(rule,data,policy,decision,levels,watch)
+    if early is None:
+        return None
+    if not all(_major_intact(rule,b,early.watch.invalidation) for b in data.m15[early.index+1:]):
+        return None
+    c = early.watch.structure
+    d = _first_major_bos(rule,data.d1,data.confirm_d1,c.d1_bos,early)
+    h = _first_major_bos(rule,data.h4,data.confirm_h4,c.h4_bos,early)
+    if d is None or h is None:
+        return None
+    return MajorBosPair(early,d,h)

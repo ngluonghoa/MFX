@@ -37,8 +37,8 @@ def fixture():
     h1=tuple(bar(Timeframe.H1,T-timedelta(hours=3-i),"1.194","1.175","1.185") for i in range(4))
     m15=(bar(Timeframe.M15,T+timedelta(minutes=15),"1.180","1.168","1.171"),
          bar(Timeframe.M15,T+timedelta(minutes=30),"1.190","1.170","1.184"))
-    confirm=(("1.215","1.170","1.212"),("1.230","1.190","1.225"),
-             ("1.225","1.200","1.212"),("1.235","1.210","1.230"))
+    confirm=(("1.215","1.170","1.205"),("1.230","1.190","1.225"),
+             ("1.225","1.185","1.212"),("1.235","1.205","1.230"))
     ch4=tuple(bar(Timeframe.H4,T+timedelta(hours=4*(i+1)),*x) for i,x in enumerate(confirm))
     cd=tuple(bar(Timeframe.D1,T+timedelta(days=i+1),*x) for i,x in enumerate(confirm))
     p=MajorReversalPolicy("SIM:E01",SyntheticPivotParameters("SIM:PIVOT",1,1),7,3,96,8)
@@ -136,3 +136,20 @@ class MajorReversalResearchTests(unittest.TestCase):
         rd=MajorReversalBars(*(tuple(map(mirror,rows)) for rows in
                          (data.d1,data.h4,data.h1,data.m15,data.confirm_h4,data.confirm_d1)))
         self.assertEqual(observe_major_early("S1",rd,p,decision,levels,watch).kind,"CHOCH_DOWN")
+
+    def test_p476_both_htf_bos_require_later_actual_cross_and_bind_event_identity(self):
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, observe_major_bos,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        b=observe_major_bos("B1",data,p,decision,levels,watch)
+        self.assertEqual((b.daily.index,b.four_hour.index,b.daily.level),(1,1,D("1.210")))
+        self.assertEqual((b.daily.known_at,b.four_hour.known_at),(T+timedelta(days=2),T+timedelta(hours=8)))
+        self.assertNotEqual(b.daily.event_id,b.four_hour.event_id)
+        premature=replace(data.confirm_h4[0],open=D("1.212"),close=D("1.212"))
+        bad=replace(data,confirm_h4=(premature,)+data.confirm_h4[1:])
+        self.assertIsNone(observe_major_bos("B1",bad,p,decision,levels,watch))
+        self.assertIsNone(observe_major_bos("B1",replace(data,confirm_d1=data.confirm_d1[:1]),p,
+                          decision,levels,watch))
