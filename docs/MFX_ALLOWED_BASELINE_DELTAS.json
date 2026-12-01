@@ -4470,19 +4470,19 @@
     {
       "path": "tools/mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "1865c1d18e2b1664b1490e48142d2619d960232a",
+      "expected_current_sha": "259bade207600b325e66c2f5e7505356e9ef403b",
       "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority."
     },
     {
       "path": "tests/test_mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "7a8aa860111b17aee399be8e47d767e33364afca",
+      "expected_current_sha": "dd2cfe9a92d41d3ed60ba001af6310557825fe01",
       "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority."
     },
     {
       "path": "docs/MFX_CEP_002_BATCH_CONTROLLER.md",
       "change": "added",
-      "expected_current_sha": "bbf92b55452344739eb2a3eec9fed2bbaadafb67",
+      "expected_current_sha": "469d07e4b63b23c634e53f532f194043d78f1993",
       "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority. Owner-directed retirement of chat Single Writer/Handover only; all CEP-002, CI and cache integrity gates retained."
     },
     {

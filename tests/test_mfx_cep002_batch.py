@@ -7,6 +7,7 @@ from unittest.mock import patch, MagicMock
 from tools.mfx_cep002_batch import (
     api, ledger, ledger_snapshot, verify, MAIN_JOBS, DIAGNOSTIC_JOB,
     turn_review, TURN_START, TURN_END, TURN_LEGACY_RECEIPTS,
+    native_review, NATIVE_START, GROUP_RECEIPT,
 )
 
 
@@ -310,3 +311,100 @@ class TestTurnGate(unittest.TestCase):
         comments[0]["body"] = comments[0]["body"].replace('"scope_ref": "Handoff finite scope"', '"scope_ref": null')
         with self.assertRaisesRegex(ValueError, "CEP002_TURN_SCOPE"):
             ledger_snapshot(data.__getitem__, 292)
+
+
+class TestBatchNative(unittest.TestCase):
+    def native_fixture(self, count=10):
+        state, data = fixture(2)
+        legacy, receipt = state["records"]
+        base = data[f"/pulls/{receipt['pr']}"]["base"]["sha"]
+        head = data[f"/pulls/{receipt['pr']}"]["head"]["sha"]
+        governance = "a" * 39 + "b"
+        # Reuse the synthetic prior successful CI evidence for a governance commit,
+        # but keep its IDs distinct from the legacy and grouped receipts.
+        gstate, gdata = fixture(3)
+        g = gstate["records"][2]
+        governance = g["merge"]
+        data.update({k: v for k, v in gdata.items() if (
+            k.startswith(f"/actions/runs/{g['main_run']}")
+            or k.startswith(f"/commits/{governance}"))})
+        data[f"/compare/{base}...{governance}"] = {
+            "status": "ahead", "merge_base_commit": {"sha": base}}
+        state["native_activation"] = {"batch_id": "test", "start_completed": 1,
+            "governance_merge": governance, "governance_main_run": g["main_run"],
+            "approval": "owner approved"}
+        data[f"/pulls/{receipt['pr']}"]["base"]["sha"] = governance
+        merge = receipt["merge"]
+        data[f"/commits/{merge}"]["parents"] = [{"sha": governance}]
+        items = []
+        previous = governance
+        for n in range(count):
+            commit = head if n == count - 1 else f"{n+5000:040x}"
+            tree = data[f"/commits/{merge}"]["commit"]["tree"]["sha"] if n == count - 1 else f"{n+6000:040x}"
+            data[f"/commits/{commit}"] = {"sha": commit, "parents": [{"sha": previous}],
+                "commit": {"tree": {"sha": tree}, "message": f"P{290+n}: change"}}
+            items.append({"checkpoint": 290+n, "commit": commit, "tests": ["test_example"]})
+            previous = commit
+        group = {k: v for k, v in receipt.items() if k != "checkpoint"}
+        group.update(checkpoints=items, short_scope_reason=None if count >= 10 else "finite eligible scope")
+        return state, data, [legacy, group]
+
+    def test_group_accepts_shared_ci_once(self):
+        state, data, records = self.native_fixture()
+        r = native_review(verify(data.__getitem__, state, records))
+        self.assertEqual((r["completed"], r["next_checkpoint"], r["group_count"],
+                          r["bcg"], r["pre_end"], r["turn_gate"]),
+                         (11, 300, 1, "PASS", "REVIEW_REQUIRED", "MEASUREMENT_ONLY"))
+
+    def test_group_commit_or_ci_mismatch_rejected(self):
+        state, data, records = self.native_fixture()
+        item = records[1]["checkpoints"][3]
+        data["/commits/" + item["commit"]]["parents"] = []
+        with self.assertRaisesRegex(ValueError, "CEP002_GROUP_COMMIT_CHAIN"):
+            verify(data.__getitem__, state, records)
+        state, data, records = self.native_fixture()
+        data["/actions/runs/1001"]["conclusion"] = "failure"
+        with self.assertRaisesRegex(ValueError, "CEP002_EXACT_CI_REQUIRED"):
+            verify(data.__getitem__, state, records)
+
+    def test_duplicate_or_skipped_checkpoint_rejected(self):
+        for field, value in (("checkpoint", 999), ("commit", f"{5000:040x}"), ("tests", [])):
+            state, data, records = self.native_fixture()
+            records[1]["checkpoints"][1][field] = value
+            with self.assertRaisesRegex(ValueError, "CEP002_GROUP_CHECKPOINT"):
+                verify(data.__getitem__, state, records)
+
+    def test_short_group_requires_reason_and_does_not_lower_bcg(self):
+        state, data, records = self.native_fixture(2)
+        result = verify(data.__getitem__, state, records)
+        self.assertEqual((result["completed"], result["bcg"], result["short_groups_review_required"]),
+                         (3, "NOT_MET", 1))
+        records[1]["short_scope_reason"] = None
+        with self.assertRaisesRegex(ValueError, "CEP002_GROUP_SCOPE"):
+            verify(data.__getitem__, state, records)
+
+    def test_group_without_activation_rejected(self):
+        state, data, records = self.native_fixture()
+        del state["native_activation"]
+        with self.assertRaisesRegex(ValueError, "CEP002_WRONG_RECEIPT_MODE"):
+            verify(data.__getitem__, state, records)
+
+    def test_ledger_activation_and_group_are_append_only(self):
+        state, _, records = self.native_fixture()
+        activation = state.pop("native_activation")
+        state["records"] = records[:1]
+        legacy = tuple((r["checkpoint"], r["pr"], r["merge"]) for r in state["records"])
+        def comment(prefix, payload):
+            return {"body": prefix + "```json\n" + json.dumps(payload) + "\n```"}
+        comments = [comment(NATIVE_START, activation), comment(GROUP_RECEIPT,
+                    {"batch_id": "test", "record": records[1]})]
+        issue = {"state": "open", "comments": len(comments), "updated_at": "fixed",
+                 "body": "```json\n" + json.dumps(state) + "\n```"}
+        data = {"/issues/292": issue, "/issues/292/comments?per_page=100&page=1": comments}
+        with patch("tools.mfx_cep002_batch.TURN_LEGACY_RECEIPTS", {"test": legacy}):
+            actual, parsed, _ = ledger_snapshot(data.__getitem__, 292)
+            self.assertEqual(actual["native_activation"], activation)
+            self.assertEqual(parsed, records)
+            comments.append(comments[0])
+            with self.assertRaises(ValueError):
+                ledger_snapshot(data.__getitem__, 292)
