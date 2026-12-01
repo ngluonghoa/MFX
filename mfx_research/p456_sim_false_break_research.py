@@ -545,3 +545,15 @@ def compute_paired_false_break_research(data: FalseBreakBars, policy: BreakRetes
     a = compute_false_break_receipt("FX-B9",data,policy,decision,scope,execution,long)
     b = compute_false_break_receipt("S6",data,policy,decision,scope,execution,short)
     return PairedFalseBreakResearch(a,b,a.risk is not None and b.risk is not None)
+
+
+def verify_paired_false_break_research(receipt: object, data: FalseBreakBars, policy: BreakRetestPolicy,
+                                       decision: datetime, scope: FalseBreakScopePolicy,
+                                       execution: FalseBreakExecutionPolicy, long: FalseBreakCostInputs,
+                                       short: FalseBreakCostInputs) -> PairedFalseBreakResearch:
+    if type(receipt) is not PairedFalseBreakResearch:
+        raise TypeError("P468_TYPED_E08_PAIR")
+    rebuilt = compute_paired_false_break_research(data,policy,decision,scope,execution,long,short)
+    if not _same_typed_receipt(receipt,rebuilt):
+        raise ValueError("P468_E08_PAIR_MISMATCH")
+    return rebuilt

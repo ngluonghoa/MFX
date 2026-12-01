@@ -288,3 +288,24 @@ class FalseBreakResearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"SHARED_QUOTE"):
             compute_paired_false_break_research(data,p,decision,scope,exe,long,
                                    replace(short,quote=replace(q,source_revision="SIM:OTHER")))
+
+    def test_p468_paired_false_break_rebuild_rejects_erased_source_distinction(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p456_sim_false_break_research import (
+            FalseBreakScopePolicy, FalseBreakExecutionPolicy, FalseBreakCostInputs,
+            compute_paired_false_break_research, verify_paired_false_break_research,
+        )
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        exe=FalseBreakExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.110"),D("1.1102"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        short=FalseBreakCostInputs(q,SimExitLevels("SIM:SHORT",D("1.140"),D("1.040"),PriceSide.ASK),fees)
+        long=FalseBreakCostInputs(q,SimExitLevels("SIM:LONG",D("1.080"),D("1.180"),PriceSide.BID),fees)
+        a=compute_paired_false_break_research(data,p,decision,scope,exe,long,short)
+        self.assertEqual(verify_paired_false_break_research(a,data,p,decision,scope,exe,long,short),a)
+        for bad in (replace(a,long=a.short,short=a.long),replace(a,numeric_mirror_authorized=True),
+                    replace(a,dual_confirm_conflict=0),replace(a,release_ready=True)):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                verify_paired_false_break_research(bad,data,p,decision,scope,exe,long,short)
