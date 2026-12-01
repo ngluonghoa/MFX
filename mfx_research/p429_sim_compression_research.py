@@ -4,9 +4,11 @@ Original early-phase asymmetry is retained; no numeric approval or signal author
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from decimal import Decimal
+from hashlib import sha256
+import json
 
 from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
@@ -257,4 +259,51 @@ def observe_compression_watch(rule: str, data: CompressionBars, policy: Compress
             return None
         if _watch_near_boundary(rule, bar, level, tolerance):
             return CompressionWatch(index, level, opposite, tolerance, _known_at(bar))
+    return None
+
+@dataclass(frozen=True, slots=True)
+class CompressionEarly:
+    watch: CompressionWatch
+    index: int
+    kind: str
+    known_at: datetime
+    event_id: str
+
+
+def _early_kind(rule: str, prior: MarketBar, bar: MarketBar,
+                watch: CompressionWatch) -> str | None:
+    if rule == "B6" and watch.boundary-watch.tolerance <= bar.close <= watch.boundary:
+        return "NEAR_UPPER"
+    if _known_at(prior) > bar.key.bar_start_utc:
+        return None
+    if rule == "B6" and prior.close <= watch.boundary < bar.close:
+        return "MICRO_BREAK_UP"
+    if rule == "FX-S9" and prior.close >= watch.boundary > bar.close:
+        return "CLOSED_BREAK_DOWN"
+    return None
+
+
+def _early_identity(rule: str, bar: MarketBar, watch: CompressionWatch, kind: str) -> str:
+    payload = {"version": VERSION, "rule": rule, "bar": asdict(bar),
+               "watch": asdict(watch), "kind": kind}
+    raw = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return "SIM:E06:" + sha256(raw.encode("utf-8")).hexdigest()
+
+
+def observe_compression_early(rule: str, data: CompressionBars, policy: CompressionPolicy,
+                               decision_utc: datetime) -> CompressionEarly | None:
+    watch = observe_compression_watch(rule, data, policy, decision_utc)
+    if watch is None:
+        return None
+    for index in range(watch.index, len(data.m15)):
+        prior = data.h1[-1] if index == 0 else data.m15[index-1]
+        bar = data.m15[index]
+        if not _opposite_intact(rule, bar, watch.opposite):
+            return None
+        if index > watch.index and watch.known_at > bar.key.bar_start_utc:
+            return None
+        kind = _early_kind(rule, prior, bar, watch)
+        if kind is not None:
+            return CompressionEarly(watch, index, kind, _known_at(bar),
+                                    _early_identity(rule, bar, watch, kind))
     return None

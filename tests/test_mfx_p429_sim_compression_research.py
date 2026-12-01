@@ -126,3 +126,25 @@ class CompressionResearchTests(unittest.TestCase):
         adverse=replace(data.m15[0],low=D("1.110"))
         self.assertIsNone(observe_compression_watch(
             "B6",replace(data,m15=(adverse,data.m15[1])),p,decision))
+
+    def test_p434_original_long_near_and_short_actual_break_are_not_forced_mirrors(self):
+        from mfx_research.p429_sim_compression_research import observe_compression_early
+        data,p,decision=fixture()
+        long=observe_compression_early("B6",data,p,decision)
+        self.assertEqual((long.index,long.kind,long.known_at),
+                         (0,"NEAR_UPPER",T+timedelta(minutes=15)))
+        def mirror(b):
+            k=D("2.300")
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        reflected=CompressionBars(*(tuple(mirror(b) for b in rows)
+                      for rows in (data.h4,data.h1,data.m15,data.confirm_h1,data.confirm_h4)))
+        short=observe_compression_early("FX-S9",reflected,p,decision)
+        self.assertEqual((short.index,short.kind,short.known_at),
+                         (1,"CLOSED_BREAK_DOWN",T+timedelta(minutes=30)))
+        self.assertNotEqual(long.event_id,short.event_id)
+        self.assertIsNone(observe_compression_early(
+            "FX-S9",replace(reflected,m15=reflected.m15[:1]),p,decision))
+        low_close=replace(data.m15[0],close=D("1.131"))
+        changed=observe_compression_early(
+            "B6",replace(data,m15=(low_close,data.m15[1])),p,decision)
+        self.assertEqual((changed.index,changed.kind),(1,"MICRO_BREAK_UP"))
