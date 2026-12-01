@@ -222,3 +222,22 @@ def observe_first_pivot_early(rule: str, data: FirstPivotBars, policy: FirstPivo
     prefix = bars[:end + 1]
     level = max(b.high for b in prefix) if rule == "B4" else min(b.low for b in prefix)
     return FirstPivotEarly(pivot, end, level, max(_known(b) for b in prefix))
+
+def observe_first_pivot_confirm(rule: str, data: FirstPivotBars, policy: FirstPivotPolicy,
+                                decision_utc: datetime) -> datetime | None:
+    context = agreed_reversal_context(rule, data, policy, decision_utc)
+    early = observe_first_pivot_early(rule, data, policy, decision_utc)
+    if context is None or early is None:
+        return None
+    bars = data.pullback_m15
+    for index in range(early.confirmation_index + 1, len(bars)):
+        prior, bar = bars[index - 1], bars[index]
+        if not _preserves_structure(rule, bar, context.invalidation_level):
+            return None
+        if max(early.known_at, _known(prior)) > bar.key.bar_start_utc:
+            continue
+        crossed = (prior.close <= early.micro_level < bar.close if rule == "B4"
+                   else prior.close >= early.micro_level > bar.close)
+        if crossed:
+            return _known(bar)
+    return None

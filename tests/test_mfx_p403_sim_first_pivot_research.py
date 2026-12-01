@@ -139,3 +139,15 @@ class FirstPivotResearchTests(unittest.TestCase):
         right=replace(data.pullback_m15[2],close=D("1.109"))
         changed=replace(data,pullback_m15=data.pullback_m15[:2]+(right,data.pullback_m15[3]))
         self.assertIsNone(observe_first_pivot_early("B4",changed,p,decision))
+
+    def test_p410_confirm_is_later_closed_crossing_with_preknown_level(self):
+        from mfx_research.p403_sim_first_pivot_research import observe_first_pivot_confirm
+        data,p,decision=fixture()
+        self.assertEqual(observe_first_pivot_confirm("B4",data,p,decision),T+timedelta(minutes=60))
+        right=data.pullback_m15[2]
+        late=replace(right,observation=replace(right.observation,retrieved_at_utc=T+timedelta(minutes=46)))
+        self.assertIsNone(observe_first_pivot_confirm(
+            "B4",replace(data,pullback_m15=data.pullback_m15[:2]+(late,data.pullback_m15[3])),p,decision))
+        last=replace(data.pullback_m15[-1],low=D("1.080"))
+        self.assertIsNone(observe_first_pivot_confirm(
+            "B4",replace(data,pullback_m15=data.pullback_m15[:-1]+(last,)),p,decision))
