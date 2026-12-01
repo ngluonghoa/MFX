@@ -97,3 +97,15 @@ class FalseBreakResearchTests(unittest.TestCase):
         inside=tuple(replace(b,open=D("1.180"),close=D("1.180"),low=D("1.170"),high=D("1.190"))
                      for b in seed)
         self.assertIsNone(observe_false_break_scope("FX-B9",replace(rd,range_seed=inside),p,decision,scope))
+
+    def test_p459_first_failed_pivot_watch_is_pre_reclaim_and_bounded(self):
+        from mfx_research.p456_sim_false_break_research import FalseBreakScopePolicy, observe_false_break_watch
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        w=observe_false_break_watch("S6",data,p,decision,scope)
+        self.assertEqual((w.index,w.level,w.invalidation,w.known_at),
+                         (0,D("1.120"),D("1.13875"),T+timedelta(minutes=15)))
+        for changed in (replace(data.breakout.retest[0],high=D("1.150")),
+                        replace(data.breakout.retest[0],close=D("1.119"))):
+            bad=replace(data,breakout=replace(data.breakout,retest=(changed,)+data.breakout.retest[1:]))
+            self.assertIsNone(observe_false_break_watch("S6",bad,p,decision,scope))

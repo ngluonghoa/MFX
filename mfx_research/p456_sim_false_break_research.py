@@ -153,3 +153,48 @@ def observe_false_break_scope(rule: str, data: FalseBreakBars, policy: BreakRete
     prior = data.breakout.h1[:-1]
     return FalseBreakScope("S6_PREBREAK_RANGE_HYPOTHESIS", min(b.low for b in prior),
                            max(b.high for b in prior), max(_known_false_break(b) for b in prior))
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakWatch:
+    scope: FalseBreakScope
+    index: int
+    level: Decimal
+    invalidation: Decimal
+    tolerance: Decimal
+    known_at: datetime
+
+
+def _reclaimed_false_break(rule: str, close: Decimal, level: Decimal) -> bool:
+    return close > level if rule == "FX-B9" else close < level
+
+
+def _trap_intact(rule: str, bar: MarketBar, invalidation: Decimal) -> bool:
+    return bar.low >= invalidation if rule == "FX-B9" else bar.high <= invalidation
+
+
+def _trap_limit(rule: str, data: FalseBreakBars, tolerance: Decimal) -> Decimal:
+    a, b = data.breakout.h1[-1], data.breakout.h4[-1]
+    return min(a.low, b.low)-tolerance if rule == "FX-B9" else max(a.high, b.high)+tolerance
+
+
+def _near_failed_pivot(rule: str, bar: MarketBar, level: Decimal, tolerance: Decimal) -> bool:
+    return bar.high >= level-tolerance if rule == "FX-B9" else bar.low <= level+tolerance
+
+
+def observe_false_break_watch(rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                              decision: datetime, scope: FalseBreakScopePolicy) -> FalseBreakWatch | None:
+    ctx = observe_false_break_context(rule, data, policy, decision)
+    window = observe_false_break_scope(rule, data, policy, decision, scope)
+    if ctx is None or window is None:
+        return None
+    tolerance = ctx.breakout.prebreak_mean_tr*policy.retest_tr_multiple
+    limit = _trap_limit(rule, data, tolerance)
+    for i, b in enumerate(data.breakout.retest):
+        if not _trap_intact(rule, b, limit):
+            return None
+        if _reclaimed_false_break(rule, b.close, ctx.level):
+            return None
+        if ctx.known_at <= b.key.bar_start_utc and _near_failed_pivot(rule, b, ctx.level, tolerance):
+            return FalseBreakWatch(window, i, ctx.level, limit, tolerance, _known_false_break(b))
+    return None
