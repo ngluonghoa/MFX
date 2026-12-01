@@ -3,9 +3,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
-from mfx_research.p044_sim_range_rejection import _id
+from mfx_research.p044_sim_range_rejection import _id, _multiple
+from mfx_research.shared_h1_features import mean_true_range
 from mfx_research.p471_sim_major_reversal_research import (
     MajorReversalBars, MajorReversalPolicy, MajorTrend, observe_major_trends,
     validate_major_reversal_inputs,
@@ -64,3 +66,44 @@ def observe_countertrend_regime(label: str, data: MajorReversalBars,
     if daily.direction != required or four.direction != required:
         return None
     return CountertrendRegime(label,cutoff,daily,four)
+
+
+@dataclass(frozen=True, slots=True)
+class CountertrendLevelPolicy:
+    version: str
+    min_extension_tr: Decimal
+    max_near_tr: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version,"countertrend_level")
+        _multiple(self.min_extension_tr,"min_extension_tr")
+        _multiple(self.max_near_tr,"max_near_tr")
+
+
+@dataclass(frozen=True, slots=True)
+class CountertrendLevel:
+    regime: CountertrendRegime
+    level: Decimal
+    prior_close: Decimal
+    mean_tr: Decimal
+    extension: Decimal
+
+
+def observe_countertrend_level(label: str, data: MajorReversalBars,
+                                 policy: CountertrendWatchPolicy, decision: datetime,
+                                 levels: CountertrendLevelPolicy) -> CountertrendLevel | None:
+    if type(levels) is not CountertrendLevelPolicy:
+        raise TypeError("P487_TYPED_LEVEL_POLICY")
+    regime = observe_countertrend_regime(label,data,policy,decision)
+    if regime is None:
+        return None
+    kind = "LOW" if label == "B7" else "HIGH"
+    level = next(p.price for p in reversed(regime.four_hour.pivots) if p.kind == kind)
+    tr = mean_true_range(data.h1,policy.structure.h1_tr_period)
+    if tr <= 0:
+        raise ValueError("P487_POSITIVE_PRIOR_TR")
+    prior = data.h1[-1].close
+    extension = (prior-level if label == "B7" else level-prior)
+    if extension < tr*levels.min_extension_tr:
+        return None
+    return CountertrendLevel(regime,level,prior,tr,extension)
