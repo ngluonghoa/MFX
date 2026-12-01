@@ -104,7 +104,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p188_b2s2_numeric_owner_review_candidates | mfx_research | 282 | 18 | 84 | 2 | KEEP | none |
 | mfx_research.p189_b2s2_executable_ohlc_mirror | mfx_research | 261 | 23 | 75 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p193_owner_nov18_active_d1_reader | mfx_research | 140 | 36 | 76 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.p206_b2s2_external_decision_contract | mfx_research | 205 | 37 | 67 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.p206_b2s2_external_decision_contract | mfx_research | 207 | 37 | 69 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p211_private_revised_six_tf | mfx_research | 130 | 38 | 70 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p213_purged_sim_fold | mfx_research | 145 | 15 | 56 | 2 | KEEP | none |
 | mfx_research.p214_sim_htf_invalidation | mfx_research | 144 | 31 | 71 | 3 | IMPROVE | HIGH_BRANCH_SCORE |

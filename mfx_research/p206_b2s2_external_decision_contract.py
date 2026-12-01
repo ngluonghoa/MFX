@@ -199,7 +199,9 @@ def compile_p206_remaining_decisions(
          q.independent_evidence_missing) for q in questions
     ]
     digest = sha256(json.dumps(
-        {"version": VERSION, "evidence_pending": projection},
+        {"version": VERSION, "evidence_pending": projection,
+         "p160_policy_sha256": baseline.p160_policy_sha256,
+         "p161_policy_sha256": baseline.p161_policy_sha256},
         separators=(",", ":"), sort_keys=True,
     ).encode("utf-8")).hexdigest()
     return P206ReviewReceipt(VERSION, 18, 11, 7, tuple(questions), digest)
