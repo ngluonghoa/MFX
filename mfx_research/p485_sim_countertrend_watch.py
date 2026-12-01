@@ -107,3 +107,30 @@ def observe_countertrend_level(label: str, data: MajorReversalBars,
     if extension < tr*levels.min_extension_tr:
         return None
     return CountertrendLevel(regime,level,prior,tr,extension)
+
+
+@dataclass(frozen=True, slots=True)
+class CountertrendReaction:
+    level: CountertrendLevel
+    index: int
+    extreme: Decimal
+    micro_level: Decimal
+    known_at: datetime
+
+
+def observe_countertrend_reaction(label: str, data: MajorReversalBars,
+                                    policy: CountertrendWatchPolicy, decision: datetime,
+                                    levels: CountertrendLevelPolicy) -> CountertrendReaction | None:
+    c = observe_countertrend_level(label,data,policy,decision,levels)
+    if c is None:
+        return None
+    near = c.mean_tr*levels.max_near_tr
+    for i,b in enumerate(data.m15):
+        extreme,micro = (b.low,b.high) if label == "B7" else (b.high,b.low)
+        distance = extreme-c.level if label == "B7" else c.level-extreme
+        if distance < -near:
+            return None
+        if distance <= near:
+            return CountertrendReaction(c,i,extreme,micro,
+                                        max(b.first_known_utc,b.observation.retrieved_at_utc))
+    return None
