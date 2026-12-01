@@ -12,6 +12,8 @@ from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
+from mfx_research.shared_pivot_selection import strict_pivot_indices
+from mfx_research.shared_pivot_trend import trend_from_pivot_prices
 from mfx_research.p044_sim_range_rejection import _id
 
 VERSION = "MFX_P429_SIM_E06_COMPRESSION_V1"
@@ -117,3 +119,46 @@ def validate_compression_lineage(data: CompressionBars, policy: CompressionPolic
     _require_continuing_lineage(data.h1, data.confirm_h1)
     _require_continuing_lineage(data.h4, data.confirm_h4)
     return cutoff
+
+@dataclass(frozen=True, slots=True)
+class CompressionPivot:
+    kind: str
+    price: Decimal
+    end_utc: datetime
+    known_at: datetime
+
+
+def _known_pivots(rows: tuple[MarketBar, ...], policy: SyntheticPivotParameters,
+                   cutoff: datetime) -> tuple[CompressionPivot, ...]:
+    prices = tuple((b.high, b.low) for b in rows)
+    output = []
+    for i, kind in strict_pivot_indices(prices, policy.left_bars, policy.right_bars):
+        local = rows[i-policy.left_bars:i+policy.right_bars+1]
+        known = max(_known_at(b) for b in local)
+        if known <= cutoff:
+            bar = rows[i]
+            price = bar.high if kind == "HIGH" else bar.low
+            output.append(CompressionPivot(kind, price, bar.key.bar_end_utc, known))
+    return tuple(output)
+
+
+@dataclass(frozen=True, slots=True)
+class CompressionTrend:
+    timeframe: Timeframe
+    direction: str
+    pivots: tuple[CompressionPivot, ...]
+
+
+def _trend_before_compression(rows: tuple[MarketBar, ...],
+                               policy: CompressionPolicy) -> CompressionTrend:
+    boundary = rows[policy.trend_count].key.bar_start_utc
+    pivots = _known_pivots(rows[:policy.trend_count], policy.pivot, boundary)
+    highs = tuple(p.price for p in pivots if p.kind == "HIGH")
+    lows = tuple(p.price for p in pivots if p.kind == "LOW")
+    return CompressionTrend(rows[0].key.timeframe, trend_from_pivot_prices(highs, lows), pivots)
+
+
+def observe_compression_trends(data: CompressionBars, policy: CompressionPolicy,
+                                decision_utc: datetime) -> tuple[CompressionTrend, CompressionTrend]:
+    validate_compression_lineage(data, policy, decision_utc)
+    return (_trend_before_compression(data.h4, policy), _trend_before_compression(data.h1, policy))
