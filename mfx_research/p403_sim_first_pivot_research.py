@@ -312,3 +312,19 @@ def summarize_first_pivot_research(receipt: object, rule: str, data: FirstPivotB
     return {"rule": checked.rule, "observed_phase_count": sum(checked.phase_flags),
             "research_only": True, "source_numeric_approved": False,
             "release_ready": False, "action": "NO_SIGNAL"}
+
+@dataclass(frozen=True, slots=True)
+class PairedFirstPivotResearch:
+    long: FirstPivotReceipt
+    short: FirstPivotReceipt
+    dual_confirm_conflict: bool
+    action: str = "NO_SIGNAL"
+    release_ready: bool = False
+
+
+def compute_paired_first_pivot_research(data: FirstPivotBars, policy: FirstPivotPolicy,
+                                        decision_utc: datetime) -> PairedFirstPivotResearch:
+    long = compute_first_pivot_receipt("B4", data, policy, decision_utc)
+    short = compute_first_pivot_receipt("S5", data, policy, decision_utc)
+    conflict = long.confirm_known_at is not None and short.confirm_known_at is not None
+    return PairedFirstPivotResearch(long, short, conflict)

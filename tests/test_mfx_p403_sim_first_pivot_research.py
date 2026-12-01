@@ -180,3 +180,20 @@ class FirstPivotResearchTests(unittest.TestCase):
                        replace(receipt,action="BUY"),replace(receipt,input_sha256="0"*64)):
             with self.assertRaisesRegex(ValueError,"MISMATCH"):
                 summarize_first_pivot_research(forged,"B4",data,p,decision)
+
+    def test_p413_reflected_first_pivot_is_mirrored_without_signal_authority(self):
+        from mfx_research.p403_sim_first_pivot_research import compute_paired_first_pivot_research
+        data,p,decision=fixture()
+        def mirror(b):
+            k=D("2.300")
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        reflected=FirstPivotBars(*(tuple(mirror(b) for b in bars)
+                                  for bars in (data.four_hour,data.hourly,data.pullback_m15)))
+        a=compute_paired_first_pivot_research(data,p,decision)
+        b=compute_paired_first_pivot_research(reflected,p,decision)
+        self.assertEqual(a.long.phase_flags,b.short.phase_flags)
+        self.assertEqual(a.short.phase_flags,b.long.phase_flags)
+        self.assertEqual(b.short.phase_flags,(True,True,True,True))
+        self.assertEqual(a.long.confirm_known_at,b.short.confirm_known_at)
+        self.assertFalse(a.dual_confirm_conflict or b.dual_confirm_conflict)
+        self.assertEqual((a.action,b.action),("NO_SIGNAL","NO_SIGNAL"))
