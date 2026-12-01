@@ -158,3 +158,21 @@ class MomentumResearchTests(unittest.TestCase):
         self.assertIsNone(observe_momentum_extension("B8",data,p,decision,q,D("0.5"),D("0.1")))
         with self.assertRaises(ValueError):
             observe_momentum_extension("B8",data,p,decision,q,D("NaN"),D("0.2"))
+
+    def test_p450_exact_sim_quote_requires_postconfirmation_spread_and_no_chase(self):
+        from forex_trading.quotes import Quote, QuoteQuality
+        from mfx_research.p443_sim_momentum_research import (
+            MomentumQualityPolicy, MomentumExecutionPolicy, observe_momentum_entry,
+        )
+        data,p,decision=fixture()
+        q=MomentumQualityPolicy("SIM:BODY",D("0.6"))
+        e=MomentumExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.5"),D("0.2"),D("0.01"),D("1"))
+        quote=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.138"),D("1.1382"),QuoteQuality.VERIFIED)
+        v=observe_momentum_entry("B8",data,p,decision,q,e,quote)
+        self.assertEqual((v.entry,v.chase,v.spread),(D("1.1382"),D("0.0082"),D("0.0002")))
+        for bad in (replace(quote,ask=D("1.150")),replace(quote,bid=D("1.137")),
+                    replace(quote,event_time_utc=decision-timedelta(seconds=1)),
+                    replace(quote,quality=QuoteQuality.UNVERIFIED)):
+            self.assertIsNone(observe_momentum_entry("B8",data,p,decision,q,e,bad))
+        with self.assertRaises(ValueError):
+            observe_momentum_entry("B8",data,p,decision,q,e,replace(quote,provider="REAL"))

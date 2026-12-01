@@ -5,11 +5,11 @@ No real D1 rights, source numeric approval, signal, or release authority.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
-from forex_trading.quotes import ensure_utc
+from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.shared_pivot_selection import strict_pivot_indices
@@ -384,3 +384,72 @@ def observe_momentum_extension(rule: str, data: MomentumBars, policy: MomentumPo
     if tr > adr*max_day_fraction or extension > adr*max_extension_fraction:
         return None
     return MomentumExtension(adr, tr, tr/adr, extension)
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumExecutionPolicy:
+    version: str
+    max_quote_age: timedelta
+    max_day_fraction: Decimal
+    max_extension_fraction: Decimal
+    max_spread_fraction: Decimal
+    min_net_r: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version, "momentum_execution")
+        if type(self.max_quote_age) is not timedelta or self.max_quote_age <= timedelta(0):
+            raise ValueError("P450_EXPLICIT_QUOTE_AGE")
+        for field in ("max_day_fraction", "max_extension_fraction", "max_spread_fraction", "min_net_r"):
+            _multiple(getattr(self, field), field)
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumEntryGeometry:
+    extension: MomentumExtension
+    entry: Decimal
+    chase: Decimal
+    spread: Decimal
+
+
+def _require_momentum_sim_quote(data: MomentumBars, quote: Quote) -> None:
+    if type(quote) is not Quote:
+        raise TypeError("P450_EXACT_SIM_QUOTE")
+    _id(quote.provider, "quote_provider")
+    _id(quote.source_revision, "quote_revision")
+    first = data.m15[0]
+    if quote.provider != first.observation.provider_id or first.key.instrument_version != "SIM:EURUSD":
+        raise ValueError("P450_EXACT_SIM_EURUSD_CONTEXT")
+
+
+def _momentum_quote_causal(quote: Quote, known: datetime, decision: datetime, age: timedelta) -> bool:
+    return (quote.quality is QuoteQuality.VERIFIED
+            and known <= quote.event_time_utc <= quote.first_known_utc <= decision
+            and decision-quote.event_time_utc <= age)
+
+
+def _momentum_geometry(rule: str, quote: Quote, level: Decimal, ext: MomentumExtension,
+                        execution: MomentumExecutionPolicy) -> MomentumEntryGeometry | None:
+    entry = quote.ask if rule == "B8" else quote.bid
+    chase = entry-level if rule == "B8" else level-entry
+    spread = quote.ask-quote.bid
+    if not 0 <= chase <= ext.prior_adr*execution.max_extension_fraction:
+        return None
+    if spread > ext.prior_adr*execution.max_spread_fraction:
+        return None
+    return MomentumEntryGeometry(ext, entry, chase, spread)
+
+
+def observe_momentum_entry(rule: str, data: MomentumBars, policy: MomentumPolicy, decision_utc: datetime,
+                           quality: MomentumQualityPolicy, execution: MomentumExecutionPolicy,
+                           quote: Quote) -> MomentumEntryGeometry | None:
+    if type(execution) is not MomentumExecutionPolicy:
+        raise TypeError("P450_TYPED_EXECUTION_POLICY")
+    conf = observe_momentum_confirmation(rule, data, policy, decision_utc, quality)
+    _require_momentum_sim_quote(data, quote)
+    if conf is None or not _momentum_quote_causal(quote, conf.known_at, decision_utc, execution.max_quote_age):
+        return None
+    ext = observe_momentum_extension(rule, data, policy, decision_utc, quality,
+                                     execution.max_day_fraction, execution.max_extension_fraction)
+    if ext is None:
+        return None
+    return _momentum_geometry(rule, quote, conf.early.watch.level, ext, execution)
