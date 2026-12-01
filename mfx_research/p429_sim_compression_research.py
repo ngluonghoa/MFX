@@ -567,3 +567,52 @@ def verify_paired_compression_research(receipt: object, data: CompressionBars,
     if not _same_typed_receipt(receipt, fresh):
         raise ValueError("P441_PAIRED_E06_MISMATCH")
     return fresh
+
+@dataclass(frozen=True, slots=True)
+class CompressionReplayWindow:
+    data: CompressionBars
+    decision_utc: datetime
+    long_inputs: CompressionCostInputs
+    short_inputs: CompressionCostInputs
+
+
+def _verify_compression_prefix(prior: tuple[MarketBar, ...], current: tuple[MarketBar, ...],
+                               previous_decision: datetime) -> bool:
+    if len(current) < len(prior) or not _same_typed_receipt(prior, current[:len(prior)]):
+        raise ValueError("P442_REPLAY_HISTORY_REWRITE")
+    if any(b.key.bar_end_utc <= previous_decision for b in current[len(prior):]):
+        raise ValueError("P442_REPLAY_RETROACTIVE_CLOSED_BAR")
+    return len(current) > len(prior)
+
+
+def _verify_compression_expansion(old: CompressionReplayWindow, new: CompressionReplayWindow) -> None:
+    if new.decision_utc <= old.decision_utc:
+        raise ValueError("P442_STRICT_REPLAY_CLOCK")
+    if (not _same_typed_receipt(old.data.h1, new.data.h1)
+            or not _same_typed_receipt(old.data.h4, new.data.h4)):
+        raise ValueError("P442_REPLAY_CONTEXT_REWRITE")
+    changed = tuple(_verify_compression_prefix(a, b, old.decision_utc) for a, b in (
+        (old.data.m15, new.data.m15), (old.data.confirm_h1, new.data.confirm_h1),
+        (old.data.confirm_h4, new.data.confirm_h4),
+    ))
+    if not any(changed):
+        raise ValueError("P442_REPLAY_MUST_EXPAND")
+
+
+def replay_compression_research(windows: tuple[CompressionReplayWindow, ...],
+                                 policy: CompressionPolicy,
+                                 costs: CompressionCostPolicy) -> tuple[PairedCompressionResearch, ...]:
+    if type(windows) is not tuple or not 1 <= len(windows) <= 128:
+        raise ValueError("P442_BOUNDED_REPLAY_WINDOWS")
+    results = []
+    previous = None
+    for window in windows:
+        if type(window) is not CompressionReplayWindow:
+            raise TypeError("P442_TYPED_REPLAY_WINDOW")
+        validate_compression_lineage(window.data, policy, window.decision_utc)
+        if previous is not None:
+            _verify_compression_expansion(previous, window)
+        results.append(compute_paired_compression_research(
+            window.data, policy, window.decision_utc, costs, window.long_inputs, window.short_inputs))
+        previous = window
+    return tuple(results)

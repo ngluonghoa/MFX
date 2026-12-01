@@ -312,3 +312,31 @@ class CompressionResearchTests(unittest.TestCase):
                        replace(a,dual_confirm_conflict=0),replace(a,release_ready=True)):
             with self.assertRaisesRegex(ValueError,"MISMATCH"):
                 verify_paired_compression_research(forged,data,p,decision,costs,long,short)
+
+    def test_p442_multiframe_replay_retains_known_prefix_and_rejects_retroactive_admission(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p429_sim_compression_research import (
+            CompressionCostPolicy, CompressionCostInputs, CompressionReplayWindow, replay_compression_research,
+        )
+        data,p,decision=fixture()
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.1420"),D("1.1422"),QuoteQuality.VERIFIED)
+        costs=CompressionCostPolicy("SIM:COST",timedelta(minutes=2),D("0.5"),D("0.1"),D("1"))
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        long=CompressionCostInputs(q,SimExitLevels("SIM:LONG",D("1.115"),D("1.200"),PriceSide.BID),fees)
+        short=CompressionCostInputs(q,SimExitLevels("SIM:SHORT",D("1.200"),D("1.115"),PriceSide.ASK),fees)
+        early_at=T+timedelta(minutes=15)
+        early_quote=replace(q,event_time_utc=early_at,first_known_utc=early_at)
+        prior=CompressionReplayWindow(replace(data,m15=data.m15[:1],confirm_h1=(),confirm_h4=()),
+                                      early_at,replace(long,quote=early_quote),replace(short,quote=early_quote))
+        current=CompressionReplayWindow(data,decision,long,short)
+        a,b=replay_compression_research((prior,current),p,costs)
+        self.assertEqual(a.long.phase_flags,(True,True,True,False))
+        self.assertEqual(b.long.phase_flags,(True,True,True,True))
+        self.assertEqual(a.long.early,b.long.early)
+        edited=replace(data.m15[0],high=D("1.1365"))
+        bad=replace(current,data=replace(data,m15=(edited,data.m15[1])))
+        with self.assertRaisesRegex(ValueError,"HISTORY_REWRITE"):
+            replay_compression_research((prior,bad),p,costs)
+        with self.assertRaisesRegex(ValueError,"RETROACTIVE"):
+            replay_compression_research((replace(prior,decision_utc=T+timedelta(hours=1)),current),p,costs)
