@@ -67,3 +67,16 @@ def compile_entry_phase_inventory(report: object | None = None) -> EntryPhaseInv
                            "source_commit": SOURCE_COMMIT, "source_tree": SOURCE_TREE,
                            "slots": [asdict(s) for s in slots]})
     return EntryPhaseInventory(VERSION, P029_BLOB, fingerprint, slots)
+
+SCHEMA = "MFX_REMAINING_ENTRY_OWNER_REVIEW_PROPOSALS_V1"
+SUBMISSION_MODE = "PUBLIC_SAFE_SUGGESTIONS_NOT_APPROVALS"
+
+
+def compile_entry_review_template() -> dict[str, object]:
+    """Empty proposal template pinned to the 56-slot source inventory."""
+    inventory = compile_entry_phase_inventory()
+    return {"schema": SCHEMA, "version": VERSION, "submission_mode": SUBMISSION_MODE,
+            "source": {"original_forex_commit": SOURCE_COMMIT,
+                       "original_forex_tree": SOURCE_TREE, "p029_git_blob": P029_BLOB,
+                       "inventory_sha256": inventory.inventory_sha256},
+            "proposal_rows": []}

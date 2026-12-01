@@ -3,7 +3,9 @@ from dataclasses import replace
 import unittest
 
 from mfx_research.p043_remaining_entry_source_gaps import read_remaining_entry_gap_report
-from mfx_research.p381_remaining_entry_owner_review import compile_entry_phase_inventory
+from mfx_research.p381_remaining_entry_owner_review import (
+    compile_entry_phase_inventory, compile_entry_review_template,
+)
 
 
 class EntryPhaseReviewTests(unittest.TestCase):
@@ -22,3 +24,13 @@ class EntryPhaseReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             compile_entry_phase_inventory(replace(read_remaining_entry_gap_report(),
                                                   qualitative_phase_review_slots=55))
+
+    def test_p382_empty_template_binds_exact_source_inventory_without_approvals(self):
+        import json
+        template = compile_entry_review_template()
+        self.assertEqual(template, json.loads(json.dumps(template)))
+        self.assertEqual(template["proposal_rows"], [])
+        self.assertEqual(template["source"]["inventory_sha256"],
+                         compile_entry_phase_inventory().inventory_sha256)
+        self.assertNotIn("owner_approved", json.dumps(template))
+        self.assertNotIn("formula", json.dumps(template))
