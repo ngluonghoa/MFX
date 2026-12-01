@@ -185,3 +185,20 @@ class BreakRetestTests(unittest.TestCase):
         self.assertEqual(blocked.geometry,a.geometry)
         self.assertEqual(blocked.phase_flags,(True,True,True,False))
         self.assertNotEqual(a.input_sha256,blocked.input_sha256)
+
+    def test_p425_typed_rebuild_rejects_forged_flags_cost_and_signal(self):
+        from mfx_research.p416_sim_break_retest_research import (
+            RetestRiskPolicy, compute_break_retest_receipt, summarize_break_retest_research,
+        )
+        data,p,decision=fixture()
+        risk=RetestRiskPolicy("SIM:TEST",D("0.001"),D("0.1"),True)
+        a=compute_break_retest_receipt("B5",data,p,decision,risk)
+        s=summarize_break_retest_research(a,"B5",data,p,decision,risk)
+        self.assertEqual(s,{"rule":"B5","observed_phase_count":4,"research_only":True,
+                            "source_numeric_approved":False,"release_ready":False,"action":"NO_SIGNAL"})
+        for forged in (replace(a,phase_flags=(1,1,1,1)),replace(a,action="BUY"),
+                       replace(a,source_numeric_approved=0),replace(a,risk=None)):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                summarize_break_retest_research(forged,"B5",data,p,decision,risk)
+        with self.assertRaisesRegex(ValueError,"MISMATCH"):
+            summarize_break_retest_research(a,"B5",data,p,decision,replace(risk,round_trip_cost=D("0.002")))

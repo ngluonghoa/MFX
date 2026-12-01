@@ -18,6 +18,7 @@ from mfx_research.shared_pivot_selection import strict_pivot_indices
 from mfx_research.shared_h1_features import mean_true_range
 from mfx_research.p044_sim_range_rejection import _id, _multiple
 from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 
 VERSION = "MFX_P416_SIM_E05_BREAK_RETEST_V1"
 
@@ -366,3 +367,22 @@ def compute_break_retest_receipt(rule: str, bars: BreakRetestBars, policy: Break
     return BreakRetestReceipt(rule, VERSION, P029_BLOB, anchors,
                               _retest_digest(rule, bars, policy, decision_utc, risk),
                               decision_utc, context, watch, early, geometry, risk_witness, flags)
+
+def verify_break_retest_receipt(receipt: object, rule: str, bars: BreakRetestBars,
+                                policy: BreakRetestPolicy, decision_utc: datetime,
+                                risk: RetestRiskPolicy) -> BreakRetestReceipt:
+    if type(receipt) is not BreakRetestReceipt:
+        raise TypeError("P425_TYPED_E05_RECEIPT_REQUIRED")
+    rebuilt = compute_break_retest_receipt(rule, bars, policy, decision_utc, risk)
+    if not _same_typed_receipt(receipt, rebuilt):
+        raise ValueError("P425_E05_RECEIPT_MISMATCH")
+    return rebuilt
+
+
+def summarize_break_retest_research(receipt: object, rule: str, bars: BreakRetestBars,
+                                    policy: BreakRetestPolicy, decision_utc: datetime,
+                                    risk: RetestRiskPolicy) -> dict[str, object]:
+    checked = verify_break_retest_receipt(receipt, rule, bars, policy, decision_utc, risk)
+    return {"rule": checked.rule, "observed_phase_count": sum(checked.phase_flags),
+            "research_only": True, "source_numeric_approved": False,
+            "release_ready": False, "action": "NO_SIGNAL"}
