@@ -112,3 +112,27 @@ class MajorReversalResearchTests(unittest.TestCase):
                           replace(watch,min_top_wick_fraction=D("0.9"))))
         bad=replace(data,m15=(replace(data.m15[0],low=D("1.150")),)+data.m15[1:])
         self.assertIsNone(observe_major_watch("B1",bad,p,decision,levels,watch))
+
+    def test_p475_closed_early_reclaim_or_choch_requires_preknown_watch(self):
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, observe_major_early,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        e=observe_major_early("B1",data,p,decision,levels,watch)
+        self.assertEqual((e.index,e.kind,e.close,e.known_at),
+                         (1,"CHOCH_UP",D("1.184"),T+timedelta(minutes=30)))
+        first=replace(data.m15[0],open=D("1.169"),close=D("1.169"))
+        reclaim=observe_major_early("B1",replace(data,m15=(first,)+data.m15[1:]),p,decision,levels,watch)
+        self.assertEqual(reclaim.kind,"CLOSED_RECLAIM_UP")
+        late=replace(data.m15[0],observation=replace(data.m15[0].observation,
+                     retrieved_at_utc=T+timedelta(minutes=16)))
+        self.assertIsNone(observe_major_early("B1",replace(data,m15=(late,)+data.m15[1:]),
+                          p,decision,levels,watch))
+        k=D("2.300")
+        def mirror(b):
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        rd=MajorReversalBars(*(tuple(map(mirror,rows)) for rows in
+                         (data.d1,data.h4,data.h1,data.m15,data.confirm_h4,data.confirm_d1)))
+        self.assertEqual(observe_major_early("S1",rd,p,decision,levels,watch).kind,"CHOCH_DOWN")

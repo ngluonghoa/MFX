@@ -277,3 +277,41 @@ def observe_major_watch(rule: str, data: MajorReversalBars, policy: MajorReversa
             extreme,micro = (b.low,b.high) if rule == "B1" else (b.high,b.low)
             return MajorWatch(c,i,kind,extreme,micro,limit,_major_known_at(b))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class MajorEarly:
+    watch: MajorWatch
+    index: int
+    kind: str
+    close: Decimal
+    known_at: datetime
+
+
+def _major_early_kind(rule: str, observed: MajorWatch, prior: MarketBar, b: MarketBar) -> str | None:
+    level,micro = observed.structure.level,observed.micro_level
+    if rule == "B1":
+        if prior.close <= level < b.close:
+            return "CLOSED_RECLAIM_UP"
+        if prior.close <= micro < b.close:
+            return "CHOCH_UP"
+    elif prior.close >= micro > b.close:
+        return "CHOCH_DOWN"
+    return None
+
+
+def observe_major_early(rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                         decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy) -> MajorEarly | None:
+    w = observe_major_watch(rule,data,policy,decision,levels,watch)
+    if w is None:
+        return None
+    for i in range(w.index+1,len(data.m15)):
+        prior,b = data.m15[i-1],data.m15[i]
+        if not _major_intact(rule,b,w.invalidation):
+            return None
+        kind = _major_early_kind(rule,w,prior,b)
+        if kind is not None:
+            if max(w.known_at,_major_known_at(prior)) > b.key.bar_start_utc:
+                return None
+            return MajorEarly(w,i,kind,b.close,_major_known_at(b))
+    return None
