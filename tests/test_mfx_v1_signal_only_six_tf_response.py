@@ -201,3 +201,39 @@ class SignalOnlySixTFResponseTests(TestCase):
             with self.assertRaisesRegex(ValueError, "SIX_FRAME_COVERAGE_DRIFT"):
                 build_signal_only_research_response(sealed(bad))
         self.assertEqual(build_signal_only_research_response(sealed()).frames_present, FRAMES)
+
+    def test_p349_chain_counts_conserve_full_and_unread_coverage(self):
+        for delta in ({"m5_manifest_pairs_full_sha": True},
+                      {"h4_manifest_pairs_full_sha": 2.0},
+                      {"m5_historical_raw_chunks_not_reread": False},
+                      {"m5_total_archived_manifest_pairs": 3,
+                       "m5_total_manifest_parent_chain_verified": 3}):
+            with self.subTest(delta=delta), self.assertRaisesRegex(
+                    ValueError, "INVALID_SEALED_CHAIN_COUNTS"):
+                build_signal_only_research_response(sealed(**delta))
+        for delta in ({"m5_recent_raw_sha_verified": False},
+                      {"m5_full_historical_raw_sha_verified": 1},
+                      {"m5_manifest_pairs_full_sha": 257,
+                       "m5_total_archived_manifest_pairs": 257,
+                       "m5_total_manifest_parent_chain_verified": 257}):
+            with self.subTest(delta=delta), self.assertRaisesRegex(
+                    ValueError, "FORGED_FULL_SHA_MODE"):
+                build_signal_only_research_response(sealed(**delta))
+        rolling = sealed(m5_sha_audit_mode=ROLLING_MODE,
+                         m5_manifest_pairs_full_sha=256,
+                         m5_total_archived_manifest_pairs=300,
+                         m5_total_manifest_parent_chain_verified=300,
+                         m5_historical_raw_chunks_not_reread=44,
+                         m5_full_historical_raw_sha_verified=False,
+                         all_three_bounded_sha_chains_verified=False)
+        self.assertEqual(build_signal_only_research_response(rolling).action, "NO_SIGNAL")
+        with self.assertRaisesRegex(ValueError, "INVALID_SEALED_CHAIN_COUNTS"):
+            build_signal_only_research_response(replace(rolling, m5_historical_raw_chunks_not_reread=43))
+        for delta in ({"m5_manifest_pairs_full_sha": 255,
+                       "m5_historical_raw_chunks_not_reread": 45},
+                      {"m5_total_archived_manifest_pairs": 1025,
+                       "m5_total_manifest_parent_chain_verified": 1025,
+                       "m5_historical_raw_chunks_not_reread": 769}):
+            with self.subTest(delta=delta), self.assertRaisesRegex(
+                    ValueError, "FORGED_ROLLING_SHA_MODE"):
+                build_signal_only_research_response(replace(rolling, **delta))

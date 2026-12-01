@@ -155,23 +155,36 @@ def _require_unprivileged(receipt: SealedArchiveSixTFReceipt) -> None:
                         ("h4", receipt.h4_manifest_tip_sha256),
                         ("d1", receipt.d1_manifest_tip_sha256)):
         _sha(value, name)
-    if (receipt.m5_manifest_pairs_full_sha < 1
+    counts = (
+        receipt.m5_manifest_pairs_full_sha, receipt.h4_manifest_pairs_full_sha,
+        receipt.d1_manifest_pairs_full_sha, receipt.m5_total_archived_manifest_pairs,
+        receipt.m5_total_manifest_parent_chain_verified,
+        receipt.m5_historical_raw_chunks_not_reread,
+    )
+    if (any(type(n) is not int for n in counts)
+            or receipt.m5_manifest_pairs_full_sha < 1
             or receipt.h4_manifest_pairs_full_sha < 1
             or receipt.d1_manifest_pairs_full_sha < 1
             or receipt.m5_sha_audit_mode not in (FULL_MODE, ROLLING_MODE)
-            or receipt.m5_total_archived_manifest_pairs < receipt.m5_manifest_pairs_full_sha
+            or receipt.m5_historical_raw_chunks_not_reread < 0
+            or receipt.m5_total_archived_manifest_pairs != (
+                receipt.m5_manifest_pairs_full_sha + receipt.m5_historical_raw_chunks_not_reread)
             or receipt.m5_total_manifest_parent_chain_verified != receipt.m5_total_archived_manifest_pairs):
         raise ValueError("V1_SIGNAL_ONLY_INVALID_SEALED_CHAIN_COUNTS")
     if receipt.m5_sha_audit_mode == FULL_MODE and (
-            not receipt.m5_full_historical_raw_sha_verified
-            or not receipt.all_three_bounded_sha_chains_verified
-            or receipt.m5_historical_raw_chunks_not_reread != 0):
+            receipt.m5_full_historical_raw_sha_verified is not True
+            or receipt.all_three_bounded_sha_chains_verified is not True
+            or receipt.m5_recent_raw_sha_verified is not True
+            or receipt.m5_historical_raw_chunks_not_reread != 0
+            or receipt.m5_manifest_pairs_full_sha > 256):
         raise ValueError("V1_SIGNAL_ONLY_FORGED_FULL_SHA_MODE")
     if receipt.m5_sha_audit_mode == ROLLING_MODE and (
-            receipt.m5_full_historical_raw_sha_verified
-            or receipt.all_three_bounded_sha_chains_verified
+            receipt.m5_full_historical_raw_sha_verified is not False
+            or receipt.all_three_bounded_sha_chains_verified is not False
             or receipt.m5_historical_raw_chunks_not_reread < 1
-            or not receipt.m5_recent_raw_sha_verified):
+            or receipt.m5_recent_raw_sha_verified is not True
+            or receipt.m5_manifest_pairs_full_sha != 256
+            or receipt.m5_total_archived_manifest_pairs > 1024):
         raise ValueError("V1_SIGNAL_ONLY_FORGED_ROLLING_SHA_MODE")
 
 
