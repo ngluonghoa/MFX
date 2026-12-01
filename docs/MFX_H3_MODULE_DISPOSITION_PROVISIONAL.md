@@ -78,7 +78,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.offline_ema_signals | mfx_research | 158 | 34 | 90 | 13 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.ohlc_first_optional_bidask_policy | mfx_research | 99 | 26 | 46 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.option_b_v2_bidask_replay_bridge | mfx_research | 261 | 30 | 107 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.option_b_v2_chronological_replay | mfx_research | 255 | 27 | 105 | 7 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.option_b_v2_chronological_replay | mfx_research | 277 | 27 | 105 | 7 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.option_b_v2_exit_touch_audit | mfx_research | 305 | 55 | 145 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p022_policy_casebook | mfx_research | 349 | 24 | 123 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p024_structure_event_gate | mfx_research | 345 | 37 | 84 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
