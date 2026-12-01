@@ -44,7 +44,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_cache.native_d1_quarantine_readonly | mfx_cache | 101 | 28 | 83 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.native_d1_quarantine_stage | mfx_cache | 295 | 27 | 67 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.native_fx_htf | mfx_cache | 204 | 39 | 104 | 27 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
-| mfx_cache.native_htf_archive | mfx_cache | 315 | 33 | 89 | 10 | IMPROVE | HIGH_BRANCH_SCORE, HIGH_FAN_IN |
+| mfx_cache.native_htf_archive | mfx_cache | 317 | 33 | 89 | 10 | IMPROVE | HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_cache.native_htf_incremental | mfx_cache | 181 | 24 | 83 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.native_htf_revision_candidate | mfx_cache | 273 | 40 | 129 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_cache.native_htf_revision_diagnostics | mfx_cache | 84 | 23 | 63 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
