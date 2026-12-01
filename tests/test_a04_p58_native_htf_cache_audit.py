@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from io import StringIO
 from contextlib import redirect_stdout
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import mock_open, patch
 from typing import Any
 import json
 import os
@@ -335,9 +335,12 @@ class P058NativeAuditTests(unittest.TestCase):
             "MFX_REAL_CACHE_ENABLED": "true",
             "MFX_V2_BATCH_CACHE_ACCEPTED": "true",
             "MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED": "true",
+            "GITHUB_ACTIONS": "true",
+            "GITHUB_OUTPUT": "synthetic-runner-output",
         }
         output = StringIO()
-        with patch.dict(os.environ, env, clear=True), patch(
+        with patch("builtins.open", mock_open()) as runner_output, patch.dict(
+                os.environ, env, clear=True), patch(
                 "tools.run_mfx_native_htf_cache_audit._drive_auth_info",
                 return_value={"type": "test"}), patch(
                 "tools.run_mfx_native_htf_cache_audit._require_oauth_cache_folders"
@@ -352,6 +355,10 @@ class P058NativeAuditTests(unittest.TestCase):
                 output), self.assertRaisesRegex(ValueError, "UNCOMMITTED_NATIVE_CHUNK"):
             main()
         qa.assert_called_once()
+        runner_output.assert_called_once_with(
+            "synthetic-runner-output", "a", encoding="utf-8")
+        runner_output.return_value.write.assert_called_once_with(
+            "h4_orphan_d1_diagnostic=true\n")
         lines = output.getvalue().splitlines()
         marker = next(x for x in lines if x.startswith("MFX_P335_D1_DIAGNOSTIC_H4_HELD "))
         receipt = json.loads(marker.split(" ", 1)[1])
@@ -365,6 +372,35 @@ class P058NativeAuditTests(unittest.TestCase):
         self.assertNotIn("1.1030", output.getvalue())
         self.assertEqual((original_h4.data, original_d1.data), before)
 
+    def test_p337_unrelated_or_d1_failure_does_not_emit_workflow_output(self) -> None:
+        env = {
+            "MFX_REAL_CACHE_ENABLED": "true",
+            "MFX_V2_BATCH_CACHE_ACCEPTED": "true",
+            "MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED": "true",
+            "GITHUB_ACTIONS": "true",
+            "GITHUB_OUTPUT": "synthetic-runner-output",
+        }
+        for errors in (
+            [ValueError("UNRELATED_H4_FAILURE")],
+            [ValueError("P058_UNCOMMITTED_NATIVE_CHUNK_REQUIRES_REVIEW"),
+             ValueError("D1_FAILURE")],
+        ):
+            with self.subTest(errors=errors), patch(
+                    "builtins.open", mock_open()) as runner_output, patch.dict(
+                    os.environ, env, clear=True), patch(
+                    "tools.run_mfx_native_htf_cache_audit._drive_auth_info",
+                    return_value={"type": "test"}), patch(
+                    "tools.run_mfx_native_htf_cache_audit._require_oauth_cache_folders"
+                    ), patch("tools.run_mfx_native_htf_cache_audit._session",
+                             return_value="fake-session"), patch(
+                    "tools.run_mfx_native_htf_cache_audit.PrivateNativeDriveStore",
+                    return_value=object()), patch(
+                    "tools.run_mfx_native_htf_cache_audit.audit_native_cache",
+                    side_effect=errors), self.assertRaisesRegex(
+                    ValueError, str(errors[-1])):
+                main()
+            runner_output.assert_not_called()
+
     def test_22_scheduled_workflow_has_no_vendor_secret_or_write_entry(self) -> None:
         y=Path(".github/workflows/mfx-native-htf-cache-audit.yml").read_text(
             encoding="utf-8")
@@ -374,6 +410,14 @@ class P058NativeAuditTests(unittest.TestCase):
         self.assertIn("contents: read",y)
         self.assertIn("mfx-twelvedata-private-cache",y)
         self.assertIn("run_mfx_native_htf_cache_audit",y)
+        self.assertIn("id: native_audit", y)
+        self.assertIn(
+            "steps.native_audit.outputs.h4_orphan_d1_diagnostic == 'true'", y)
+        self.assertIn("steps.native_audit.outcome == 'failure'", y)
+        self.assertIn("steps.native_audit.outcome == 'success'", y)
+        self.assertIn("!cancelled()", y)
+        primary = y.split("  github-m5-writer-history-readonly:")[0]
+        self.assertNotIn("continue-on-error:", primary)
         self.assertNotIn("MFX_TWELVE_DATA_API_KEY",y)
         self.assertNotIn("run_mfx_native_htf_drive_commit",y)
         self.assertNotIn("secrets.GITHUB_TOKEN",y)
