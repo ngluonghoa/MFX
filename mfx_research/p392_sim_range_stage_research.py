@@ -5,9 +5,11 @@ No real source/cache/broker access or actionable signal publication.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
+from hashlib import sha256
+import json
 
 from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
@@ -15,6 +17,8 @@ from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p044_sim_range_rejection import (
     SimRangeResearchParameters, _id, _multiple,
 )
+
+from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
 
 VERSION = "MFX_P392_SIM_B3S4_SEQUENTIAL_RANGE_RESEARCH_V1"
 
@@ -183,3 +187,55 @@ def observe_range_confirm(rule: str, data: RangeStageBars, policy: RangeStagePol
     if rule == "B3":
         return max(a.high, b.high) < c.close <= h1.high
     return h1.low <= c.close < min(a.low, b.low)
+
+
+@dataclass(frozen=True, slots=True)
+class RangeStageReceipt:
+    rule: str
+    version: str
+    source_blob: str
+    phase_anchors: tuple[int, ...]
+    input_sha256: str
+    decision_utc: datetime
+    context: RangeContext
+    phase_flags: tuple[bool, bool, bool, bool]
+    phase_known_at: tuple[datetime | None, ...]
+    source_numeric_approved: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def _source_phase_anchors(rule: str) -> tuple[int, ...]:
+    row = next(x for x in read_remaining_entry_gap_report().rules if x.label == rule)
+    expected = (40, 41, 42, 43) if rule == "B3" else (139, 140, 141, 142)
+    if (row.pair_id != "E03" or row.source_numeric_approval
+            or row.eligible_for_confirmed_signal
+            or tuple(s.original_source_paragraph_index for s in row.phases) != expected
+            or tuple(s.phase for s in row.phases) != ("R0", "R_C", "R_E", "R_F")):
+        raise ValueError("P398_EXACT_UNAPPROVED_SOURCE_PHASES")
+    return expected
+
+
+def _stage_digest(rule: str, data: RangeStageBars, policy: RangeStagePolicy,
+                  decision_utc: datetime) -> str:
+    payload = (VERSION, P029_BLOB, rule, asdict(data), asdict(policy), decision_utc.isoformat())
+    return sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                             default=str).encode("utf-8")).hexdigest()
+
+
+def compute_range_stage_receipt(rule: str, data: RangeStageBars, policy: RangeStagePolicy,
+                                decision_utc: datetime) -> RangeStageReceipt:
+    _require_rule(rule)
+    cutoff = validate_range_stage_inputs(data, policy, decision_utc)
+    ctx = compute_range_context(data, policy, decision_utc)
+    flags = (ctx.r0, observe_range_watch(rule, data, policy, decision_utc),
+             observe_range_early(rule, data, policy, decision_utc),
+             observe_range_confirm(rule, data, policy, decision_utc))
+    a, b, c = data.trigger_m15
+    early_known = max(a.observation.retrieved_at_utc, b.observation.retrieved_at_utc)
+    confirm_known = max(early_known, c.observation.retrieved_at_utc)
+    known = tuple(t if flag else None for t, flag in
+                  zip((cutoff, cutoff, early_known, confirm_known), flags))
+    return RangeStageReceipt(rule, VERSION, P029_BLOB, _source_phase_anchors(rule),
+                             _stage_digest(rule, data, policy, decision_utc),
+                             decision_utc, ctx, flags, known)

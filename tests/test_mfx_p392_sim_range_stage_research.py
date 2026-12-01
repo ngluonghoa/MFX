@@ -161,3 +161,18 @@ class StageRangeResearchTests(unittest.TestCase):
             changed = replace(data, trigger_m15=(a,late,c))
             self.assertTrue(observe_range_early(rule, changed, p, decision))
             self.assertFalse(observe_range_confirm(rule, changed, p, decision))
+
+
+    def test_p398_receipt_binds_source_anchors_and_full_input_digest(self):
+        from mfx_research.p392_sim_range_stage_research import compute_range_stage_receipt
+        for rule, anchors in (("B3", (40,41,42,43)), ("S4", (139,140,141,142))):
+            data, p, decision = fixture(rule)
+            receipt = compute_range_stage_receipt(rule, data, p, decision)
+            self.assertEqual(receipt.phase_anchors, anchors)
+            self.assertEqual(receipt.phase_flags, (True, True, True, True))
+            self.assertEqual(receipt.phase_known_at, (T,T,T+timedelta(minutes=30),T+timedelta(minutes=45)))
+            self.assertEqual(receipt.action, "NO_SIGNAL")
+            self.assertFalse(receipt.source_numeric_approved or receipt.release_ready)
+            self.assertEqual(receipt, compute_range_stage_receipt(rule, data, p, decision))
+            self.assertNotEqual(receipt.input_sha256, compute_range_stage_receipt(rule, data, p,
+                                decision+timedelta(seconds=1)).input_sha256)
