@@ -101,7 +101,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p182_f2_directional_mirror | mfx_research | 216 | 13 | 39 | 1 | KEEP | none |
 | mfx_research.p184_paired_f2_owner_review | mfx_research | 228 | 35 | 87 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p187_b2s2_six_tf_signal_only_gate | mfx_research | 215 | 41 | 79 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.p188_b2s2_numeric_owner_review_candidates | mfx_research | 275 | 18 | 84 | 2 | KEEP | none |
+| mfx_research.p188_b2s2_numeric_owner_review_candidates | mfx_research | 278 | 18 | 84 | 2 | KEEP | none |
 | mfx_research.p189_b2s2_executable_ohlc_mirror | mfx_research | 261 | 23 | 75 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p193_owner_nov18_active_d1_reader | mfx_research | 140 | 36 | 76 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p206_b2s2_external_decision_contract | mfx_research | 202 | 37 | 67 | 0 | IMPROVE | HIGH_BRANCH_SCORE |

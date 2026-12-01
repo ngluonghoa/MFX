@@ -225,7 +225,10 @@ def _read_review_template() -> Any:
     raw = TEMPLATE.read_bytes()
     if not raw or len(raw) > MAX_INPUT_BYTES:
         raise ValueError("P364_BOUNDED_PAIRED_REVIEW_TEMPLATE_REQUIRED")
-    return json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs)
+    doc = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_pairs)
+    if compile_paired_f2_owner_proposals(doc).actionable_proposal_pairs != 0:
+        raise ValueError("P365_EMPTY_PAIRED_REVIEW_TEMPLATE_REQUIRED")
+    return doc
 
 
 def prepare_p184_external_review(
