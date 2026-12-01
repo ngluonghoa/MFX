@@ -19,7 +19,7 @@ these require separate consumer, migration and rollback evidence.
 | forex_trading.model | forex_trading | 72 | 6 | 10 | 25 | KEEP | HIGH_FAN_IN |
 | forex_trading.pipeline | forex_trading | 38 | 3 | 5 | 0 | KEEP | none |
 | forex_trading.provider_delta_contract | forex_trading | 288 | 24 | 72 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
-| forex_trading.quotes | forex_trading | 88 | 11 | 20 | 43 | KEEP | HIGH_FAN_IN |
+| forex_trading.quotes | forex_trading | 88 | 11 | 20 | 44 | KEEP | HIGH_FAN_IN |
 | forex_trading.release_readiness | forex_trading | 181 | 12 | 25 | 0 | KEEP | none |
 | forex_trading.scan_contract | forex_trading | 77 | 17 | 49 | 3 | KEEP | none |
 | forex_trading.scan_selection | forex_trading | 78 | 9 | 50 | 0 | KEEP | none |
@@ -145,7 +145,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p443_sim_momentum_research | mfx_research | 642 | 11 | 20 | 0 | IMPROVE | FILE_500_PLUS |
 | mfx_research.p456_sim_false_break_research | mfx_research | 609 | 13 | 25 | 0 | IMPROVE | FILE_500_PLUS |
 | mfx_research.p471_sim_major_reversal_research | mfx_research | 714 | 9 | 19 | 1 | IMPROVE | FILE_500_PLUS |
-| mfx_research.p485_sim_countertrend_watch | mfx_research | 169 | 8 | 21 | 0 | KEEP | none |
+| mfx_research.p485_sim_countertrend_watch | mfx_research | 212 | 8 | 21 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |

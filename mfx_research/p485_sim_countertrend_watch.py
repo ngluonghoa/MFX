@@ -2,15 +2,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
+
+from forex_trading.quotes import Quote, QuoteQuality
 
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
 from mfx_research.p044_sim_range_rejection import _id, _multiple
 from mfx_research.shared_h1_features import mean_true_range
 from mfx_research.p471_sim_major_reversal_research import (
     MajorReversalBars, MajorReversalPolicy, MajorTrend, observe_major_trends,
-    validate_major_reversal_inputs,
+    validate_major_reversal_inputs, _require_major_sim_quote,
 )
 
 VERSION = "MFX_P485_SIM_COUNTERTREND_WATCH_V1"
@@ -167,3 +169,44 @@ def observe_countertrend_reclaim(label: str, data: MajorReversalBars,
             return CountertrendReclaim(reaction,i,b.close,
                                        max(b.first_known_utc,b.observation.retrieved_at_utc))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class CountertrendQuotePolicy:
+    version: str
+    max_age: timedelta
+    max_spread_tr: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version,"countertrend_quote")
+        if type(self.max_age) is not timedelta or self.max_age <= timedelta(0):
+            raise ValueError("P490_EXPLICIT_POSITIVE_AGE")
+        _multiple(self.max_spread_tr,"max_spread_tr")
+
+
+@dataclass(frozen=True, slots=True)
+class CountertrendQuality:
+    reclaim: CountertrendReclaim
+    quote: Quote
+    spread: Decimal
+    watch_only: bool = True
+
+
+def observe_countertrend_quality(label: str, data: MajorReversalBars,
+                                   policy: CountertrendWatchPolicy, decision: datetime,
+                                   levels: CountertrendLevelPolicy, quote_policy: CountertrendQuotePolicy,
+                                   quote: Quote) -> CountertrendQuality | None:
+    if type(quote_policy) is not CountertrendQuotePolicy:
+        raise TypeError("P490_TYPED_QUOTE_POLICY")
+    reclaim = observe_countertrend_reclaim(label,data,policy,decision,levels)
+    _require_major_sim_quote(data,quote)
+    if reclaim is None or quote.quality is not QuoteQuality.VERIFIED:
+        return None
+    if not reclaim.known_at <= quote.event_time_utc <= quote.first_known_utc <= decision:
+        return None
+    if decision-quote.event_time_utc > quote_policy.max_age:
+        return None
+    spread = quote.ask-quote.bid
+    if spread > reclaim.reaction.level.mean_tr*quote_policy.max_spread_tr:
+        return None
+    return CountertrendQuality(reclaim,quote,spread)

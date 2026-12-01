@@ -2,6 +2,7 @@
 from dataclasses import replace
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal
+from forex_trading.quotes import Quote,QuoteQuality
 import unittest
 
 from forex_trading.market_data import (
@@ -10,7 +11,7 @@ from forex_trading.market_data import (
 )
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
-from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim,CountertrendQuotePolicy,observe_countertrend_quality
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -104,3 +105,18 @@ class CountertrendWatchTests(unittest.TestCase):
         broken=replace(data.m15[1],low=D("1.160"))
         self.assertIsNone(observe_countertrend_reclaim("B7",replace(data,m15=(data.m15[0],broken)),
                           p,decision,levels))
+
+    def test_p490_requires_verified_causal_sim_quote_and_bounded_spread(self):
+        data,p,decision=fixture()
+        levels=CountertrendLevelPolicy("SIM:LEVEL",D("0.5"),D("0.5"))
+        qp=CountertrendQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.184"),D("1.1842"),QuoteQuality.VERIFIED)
+        result=observe_countertrend_quality("B7",data,p,decision,levels,qp,q)
+        self.assertEqual(result.spread,D("0.0002"))
+        self.assertTrue(result.watch_only)
+        self.assertIsNone(observe_countertrend_quality("B7",data,p,decision,levels,qp,
+                          replace(q,ask=D("1.190"))))
+        stale=replace(q,event_time_utc=decision-timedelta(minutes=2),first_known_utc=decision)
+        self.assertIsNone(observe_countertrend_quality("B7",data,p,decision,levels,qp,stale))
+        with self.assertRaises(ValueError):
+            observe_countertrend_quality("B7",data,p,decision,levels,qp,replace(q,provider="LIVE"))
