@@ -1,0 +1,69 @@
+"""S3/FX-B10 synthetic position protection research; never actual exit authority."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+
+from forex_trading.quotes import ensure_utc
+from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
+from mfx_research.p044_sim_range_rejection import _id
+
+VERSION = "MFX_P495_SIM_POSITION_PROTECTION_V1"
+
+
+@dataclass(frozen=True, slots=True)
+class SimOpenProtectionPosition:
+    position_id: str
+    instrument: str
+    side: str
+    opened_at: datetime
+    known_at: datetime
+    entry_price: Decimal
+    planned_target: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.position_id,"protection_position")
+        if self.instrument != "SIM:EURUSD" or self.side not in ("LONG","SHORT"):
+            raise ValueError("P495_SIM_POSITION_SCOPE")
+        ensure_utc(self.opened_at,"opened_at")
+        ensure_utc(self.known_at,"known_at")
+        if self.opened_at > self.known_at:
+            raise ValueError("P495_POSITION_TIME_ORDER")
+        for v in (self.entry_price,self.planned_target):
+            if type(v) is not Decimal or not v.is_finite() or v <= 0:
+                raise ValueError("P495_POSITIVE_POSITION_PRICES")
+        if (self.side == "LONG" and self.planned_target <= self.entry_price
+                or self.side == "SHORT" and self.planned_target >= self.entry_price):
+            raise ValueError("P495_TARGET_SIDE")
+
+
+@dataclass(frozen=True, slots=True)
+class SimProtectionRole:
+    label: str
+    protects: str
+    simulated_position: SimOpenProtectionPosition | None
+    research_position_present: bool
+    action: str = "NO_SIGNAL"
+    may_open_position: bool = False
+    may_auto_exit: bool = False
+    verified_real_position: bool = False
+
+
+def observe_sim_protection_role(label: str, position: SimOpenProtectionPosition | None,
+                                 decision: datetime) -> SimProtectionRole:
+    if type(label) is not str or label not in ("S3","FX-B10"):
+        raise ValueError("P495_ONLY_PROTECTION_PAIR")
+    ensure_utc(decision,"decision")
+    role = read_22_zone_design_manifest()
+    side = "LONG" if label == "S3" else "SHORT"
+    zone = next(z for z in role.zones if z.label == label)
+    if zone.purpose != "EXIT_"+side+"_WARNING_ONLY" or zone.can_open_new_position:
+        raise ValueError("P495_SEALED_PROTECTION_ROLE")
+    if position is None:
+        return SimProtectionRole(label,side,None,False)
+    if type(position) is not SimOpenProtectionPosition:
+        raise TypeError("P495_TYPED_SIM_POSITION")
+    if position.side != side or position.known_at > decision:
+        raise ValueError("P495_CAUSAL_POSITION_SIDE")
+    return SimProtectionRole(label,side,position,True)
