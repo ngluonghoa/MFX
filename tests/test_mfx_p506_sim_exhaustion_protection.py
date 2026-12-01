@@ -8,7 +8,7 @@ from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
 
 from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition
-from mfx_research.p506_sim_exhaustion_protection import observe_sim_exhaustion_role,SimExhaustionBars,validate_sim_exhaustion_context
+from mfx_research.p506_sim_exhaustion_protection import observe_sim_exhaustion_role,SimExhaustionBars,validate_sim_exhaustion_context,SimExhaustionPolicy,observe_sim_exhaustion_regime
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -72,3 +72,18 @@ class SimExhaustionProtectionTests(unittest.TestCase):
                     retrieved_at_utc=T+timedelta(seconds=1)))
         with self.assertRaisesRegex(ValueError,"FUTURE"):
             validate_sim_exhaustion_context(replace(data,major=replace(data.major,h1=data.major.h1[:-1]+(bad,))),p,decision)
+
+    def test_p508_acceleration_uses_excluded_prior_return_and_tr_baseline_on_both_frames(self):
+        data,p,decision=fixture()
+        limits=SimExhaustionPolicy("SIM:LIMIT",D("2.5"),D("1.2"),D("0.5"),D("1"))
+        a=observe_sim_exhaustion_regime("S8",data,p,decision,limits,None)
+        self.assertEqual(a.d1.directional_move,D("0.030"))
+        self.assertEqual(a.d1.prior_mean_move,D("0.010"))
+        self.assertEqual(a.h4.prior_mean_move,D("0.010"))
+        self.assertEqual(a.d1.known_at,T)
+        self.assertIsNone(observe_sim_exhaustion_regime("FX-B11",data,p,decision,limits,None))
+        b=replace(data.major.h4[-1],close=D("1.190"))
+        altered=replace(data,major=replace(data.major,h4=data.major.h4[:-1]+(b,)))
+        self.assertIsNone(observe_sim_exhaustion_regime("S8",altered,p,decision,limits,None))
+        self.assertIsNone(observe_sim_exhaustion_regime("S8",data,p,decision,
+                          replace(limits,min_return_multiple=D("4")),None))

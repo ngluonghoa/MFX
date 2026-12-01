@@ -93,7 +93,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p034_sim_adversarial_review | mfx_research | 492 | 34 | 149 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 16 | KEEP | HIGH_FAN_IN |
 | mfx_research.p043_remaining_entry_source_gaps | mfx_research | 298 | 63 | 138 | 9 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p044_sim_range_rejection | mfx_research | 296 | 58 | 143 | 9 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.p044_sim_range_rejection | mfx_research | 296 | 58 | 143 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.p152_sim_signal_risk_vertical_slice | mfx_research | 205 | 39 | 89 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p174_active_d1_epoch_reader | mfx_research | 273 | 48 | 97 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p177_real_source_b2s2_readiness | mfx_research | 236 | 67 | 137 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
@@ -147,7 +147,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p471_sim_major_reversal_research | mfx_research | 714 | 9 | 19 | 3 | IMPROVE | FILE_500_PLUS |
 | mfx_research.p485_sim_countertrend_watch | mfx_research | 342 | 8 | 22 | 0 | KEEP | none |
 | mfx_research.p495_sim_position_protection | mfx_research | 436 | 12 | 24 | 1 | KEEP | none |
-| mfx_research.p506_sim_exhaustion_protection | mfx_research | 59 | 10 | 18 | 0 | KEEP | none |
+| mfx_research.p506_sim_exhaustion_protection | mfx_research | 131 | 10 | 17 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
@@ -155,7 +155,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.sealed_private_pivot_sensitivity | mfx_research | 237 | 53 | 87 | 9 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.shared_b2s2_decision | mfx_research | 52 | 18 | 32 | 2 | KEEP | none |
 | mfx_research.shared_b2s2_geometry | mfx_research | 38 | 7 | 14 | 5 | KEEP | none |
-| mfx_research.shared_h1_features | mfx_research | 47 | 6 | 12 | 7 | KEEP | none |
+| mfx_research.shared_h1_features | mfx_research | 47 | 6 | 12 | 8 | KEEP | none |
 | mfx_research.shared_pivot_selection | mfx_research | 24 | 8 | 15 | 9 | KEEP | none |
 | mfx_research.shared_pivot_trend | mfx_research | 21 | 7 | 11 | 5 | KEEP | none |
 | mfx_research.signal_only_six_tf_response | mfx_research | 290 | 93 | 117 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |

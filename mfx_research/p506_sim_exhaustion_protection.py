@@ -3,12 +3,15 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars, MajorReversalPolicy, validate_major_reversal_inputs, _major_continuing_stream
 
 from forex_trading.quotes import ensure_utc
+from mfx_research.p044_sim_range_rejection import _id, _multiple
+from mfx_research.shared_h1_features import mean_true_range
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
 from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition, SimProtectionRole
 
@@ -57,3 +60,72 @@ def validate_sim_exhaustion_context(data: SimExhaustionBars, policy: MajorRevers
                   first.key.instrument_version,first.observation.provider_id,first.key.calendar_version)
         _major_continuing_stream(data.major.h1,data.confirm_h1)
     return cutoff
+
+
+@dataclass(frozen=True, slots=True)
+class SimExhaustionPolicy:
+    version: str
+    min_return_multiple: Decimal
+    min_tr_multiple: Decimal
+    min_wick_fraction: Decimal
+    max_extension_tr: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version,"exhaustion")
+        for name in ("min_return_multiple","min_tr_multiple","min_wick_fraction","max_extension_tr"):
+            _multiple(getattr(self,name),name)
+        if self.min_wick_fraction>1:
+            raise ValueError("P508_WICK_FRACTION")
+
+
+@dataclass(frozen=True, slots=True)
+class SimFrameAcceleration:
+    timeframe: Timeframe
+    directional_move: Decimal
+    prior_mean_move: Decimal
+    prior_mean_tr: Decimal
+    known_at: datetime
+
+
+def _exhaustion_acceleration(rows: tuple[MarketBar,...], long: bool,
+                             limits: SimExhaustionPolicy) -> SimFrameAcceleration | None:
+    prior=rows[:-1]
+    moves=tuple(abs(b.close-a.close) for a,b in zip(prior,prior[1:]))
+    baseline=sum(moves,Decimal(0))/len(moves)
+    tr=mean_true_range(prior,len(prior)-1)
+    move=rows[-1].close-rows[-2].close
+    directional=move if long else -move
+    if baseline<=0 or tr<=0:
+        return None
+    if directional<limits.min_return_multiple*baseline or directional<limits.min_tr_multiple*tr:
+        return None
+    return SimFrameAcceleration(rows[-1].key.timeframe,directional,baseline,tr,
+                 max(max(b.first_known_utc,b.observation.retrieved_at_utc) for b in rows))
+
+
+@dataclass(frozen=True, slots=True)
+class SimExhaustionRegime:
+    role: SimProtectionRole
+    cutoff: datetime
+    d1: SimFrameAcceleration
+    h4: SimFrameAcceleration
+    h1_mean_tr: Decimal
+
+
+def observe_sim_exhaustion_regime(label: str, data: SimExhaustionBars,
+                                   policy: MajorReversalPolicy, decision: datetime,
+                                   limits: SimExhaustionPolicy,
+                                   position: SimOpenProtectionPosition | None) -> SimExhaustionRegime | None:
+    if type(limits) is not SimExhaustionPolicy:
+        raise TypeError("P508_TYPED_LIMITS")
+    cutoff=validate_sim_exhaustion_context(data,policy,decision)
+    role=observe_sim_exhaustion_role(label,position,decision)
+    if position is not None and position.known_at>cutoff:
+        raise ValueError("P508_POSITION_MUST_PREDATE_TRIGGER")
+    long=role.protects=="LONG"
+    daily=_exhaustion_acceleration(data.major.d1,long,limits)
+    four=_exhaustion_acceleration(data.major.h4,long,limits)
+    tr=mean_true_range(data.major.h1,policy.h1_tr_period)
+    if daily is None or four is None or tr<=0:
+        return None
+    return SimExhaustionRegime(role,cutoff,daily,four,tr)
