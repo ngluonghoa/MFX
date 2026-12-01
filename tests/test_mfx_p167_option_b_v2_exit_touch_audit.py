@@ -361,3 +361,14 @@ class P167BidAskExitTouchTests(TestCase):
             with self.subTest(delta=delta), self.assertRaisesRegex(ValueError, "NONCAUSAL"):
                 audit(s, r, (shift_bar(b, delta),))
         self.assertEqual(audit(s, r, (b,)).steps[0].status, AMBIGUOUS)
+
+    def test_p340_overlapping_exit_paths_cannot_restate_same_slot(self):
+        from mfx_research.option_b_v2_exit_touch_audit import _require_frozen_exit_paths
+        s, _ = case()
+        b = make_bar(s, "none")
+        _require_frozen_exit_paths(((b,), (b,)))
+        other = make_bar(s, "target")
+        with self.assertRaisesRegex(ValueError, "P340_EXIT_PATH_SOURCE_CONFLICT"):
+            _require_frozen_exit_paths(((b,), (other,)))
+        _require_frozen_exit_paths(((b,), (replace(other, key=replace(
+            other.key, side=BarSide.ASK)),)))

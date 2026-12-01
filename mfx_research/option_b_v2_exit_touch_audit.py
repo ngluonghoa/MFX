@@ -164,6 +164,7 @@ def audit_option_b_v2_sim_exit_touches(
         raise ValueError("P167_EXACT_BOUNDED_TYPED_M5_PATHS_REQUIRED")
     if not verify_option_b_v2_risk_replay(prior):
         raise ValueError("P167_UNVERIFIED_P166_INPUT")
+    _require_frozen_exit_paths(paths)
     rows: list[SimExitTouchStep] = []
     chain = GENESIS
     counts = {
@@ -309,3 +310,12 @@ def _on_m5_grid(bar: MarketBar) -> bool:
     start = bar.key.bar_start_utc
     return start == start.replace(minute=start.minute-start.minute%5,
                                   second=0, microsecond=0)
+
+def _require_frozen_exit_paths(paths: tuple[tuple[MarketBar, ...], ...]) -> None:
+    """One exact frozen observation per M5 price-side slot across events."""
+    slots: dict[object, MarketBar] = {}
+    for path in paths:
+        for bar in path:
+            key = (bar.key, bar.observation.provider_id, bar.observation.stream_id)
+            if slots.setdefault(key, bar) != bar:
+                raise ValueError("P340_EXIT_PATH_SOURCE_CONFLICT")
