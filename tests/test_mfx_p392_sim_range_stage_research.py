@@ -99,3 +99,20 @@ class StageRangeResearchTests(unittest.TestCase):
                      for b in data.four_hour)
         with self.assertRaisesRegex(ValueError, "DEGENERATE"):
             compute_range_bounds(replace(data, four_hour=flat), p, decision)
+
+
+    def test_p394_r0_requires_both_supported_ranges_and_edge_agreement(self):
+        from mfx_research.p392_sim_range_stage_research import compute_range_context
+        data, p, decision = fixture()
+        self.assertTrue(compute_range_context(data, p, decision).r0)
+        shifted = tuple(replace(b, open=b.open+D(".01"), close=b.close+D(".01"),
+                                high=b.high+D(".01"), low=b.low+D(".01"))
+                        for b in data.four_hour)
+        ctx = compute_range_context(replace(data, four_hour=shifted), p, decision)
+        self.assertTrue(ctx.h4_supported and ctx.h1_supported)
+        self.assertFalse(ctx.edges_agree)
+        self.assertFalse(ctx.r0)
+        one = replace(data.four_hour[-1], high=D("1.130"))
+        ctx = compute_range_context(replace(data, four_hour=data.four_hour[:-1]+(one,)), p, decision)
+        self.assertFalse(ctx.h4_supported)
+        self.assertFalse(ctx.r0)

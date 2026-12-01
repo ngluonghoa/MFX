@@ -106,3 +106,23 @@ def compute_range_bounds(data: RangeStageBars, policy: RangeStagePolicy,
     validate_range_stage_inputs(data, policy, decision_utc)
     return (_predeclared_bounds(data.four_hour, policy.h4_touch_tr_multiple),
             _predeclared_bounds(data.hourly, policy.h1.touch_tolerance_true_range_multiple))
+
+
+@dataclass(frozen=True, slots=True)
+class RangeContext:
+    h4: RangeBounds
+    h1: RangeBounds
+    h4_supported: bool
+    h1_supported: bool
+    edges_agree: bool
+    r0: bool
+
+
+def compute_range_context(data: RangeStageBars, policy: RangeStagePolicy,
+                          decision_utc: datetime) -> RangeContext:
+    h4, h1 = compute_range_bounds(data, policy, decision_utc)
+    h4_ok = min(h4.lower_touches, h4.upper_touches) >= policy.h4_min_edge_touches
+    h1_ok = min(h1.lower_touches, h1.upper_touches) >= policy.h1.min_edge_touches
+    tol = h4.mean_tr * policy.agreement_tr_multiple
+    agree = max(abs(h4.low - h1.low), abs(h4.high - h1.high)) <= tol
+    return RangeContext(h4, h1, h4_ok, h1_ok, agree, h4_ok and h1_ok and agree)
