@@ -90,3 +90,25 @@ class MajorReversalResearchTests(unittest.TestCase):
                           replace(levels,prior_day_tr_multiple=D("0.1"))))
         changed=replace(data,m15=(replace(data.m15[0],high=D("1.300")),)+data.m15[1:])
         self.assertEqual(observe_major_structure("B1",changed,p,decision,levels),c)
+
+    def test_p474_bottom_reaction_and_top_failed_extension_are_distinct(self):
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, observe_major_watch,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        a=observe_major_watch("B1",data,p,decision,levels,watch)
+        self.assertEqual((a.index,a.kind,a.extreme,a.micro_level,a.invalidation),
+                         (0,"BOTTOM_SWEEP",D("1.168"),D("1.180"),D("1.1605")))
+        k=D("2.300")
+        def mirror(b):
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        rd=MajorReversalBars(*(tuple(map(mirror,rows)) for rows in
+                        (data.d1,data.h4,data.h1,data.m15,data.confirm_h4,data.confirm_d1)))
+        b=observe_major_watch("S1",rd,p,decision,levels,watch)
+        self.assertEqual((b.index,b.kind,b.extreme), (0,"TOP_FAILED_EXTENSION",D("1.132")))
+        self.assertIsNone(observe_major_watch("S1",rd,p,decision,levels,
+                          replace(watch,min_top_wick_fraction=D("0.9"))))
+        bad=replace(data,m15=(replace(data.m15[0],low=D("1.150")),)+data.m15[1:])
+        self.assertIsNone(observe_major_watch("B1",bad,p,decision,levels,watch))

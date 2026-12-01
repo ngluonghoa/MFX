@@ -211,3 +211,69 @@ def observe_major_structure(rule: str, data: MajorReversalBars, policy: MajorRev
     if abs(prior-level) > tr*levels.prior_day_tr_multiple:
         return None
     return MajorStructure(daily,four,level,prior,tr,d1_bos,h4_bos,cutoff)
+
+
+@dataclass(frozen=True, slots=True)
+class MajorWatchPolicy:
+    version: str
+    near_tr_multiple: Decimal
+    max_sweep_tr_multiple: Decimal
+    min_top_wick_fraction: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version,"major_watch")
+        _multiple(self.near_tr_multiple,"near_tr_multiple")
+        _multiple(self.max_sweep_tr_multiple,"max_sweep_tr_multiple")
+        if (type(self.min_top_wick_fraction) is not Decimal
+                or not self.min_top_wick_fraction.is_finite()
+                or not 0 < self.min_top_wick_fraction <= 1):
+            raise ValueError("P474_EXPLICIT_TOP_REJECTION_FRACTION")
+
+
+@dataclass(frozen=True, slots=True)
+class MajorWatch:
+    structure: MajorStructure
+    index: int
+    kind: str
+    extreme: Decimal
+    micro_level: Decimal
+    invalidation: Decimal
+    known_at: datetime
+
+
+def _major_intact(rule: str, b: MarketBar, limit: Decimal) -> bool:
+    return b.low >= limit if rule == "B1" else b.high <= limit
+
+
+def _major_watch_kind(rule: str, b: MarketBar, level: Decimal, tolerance: Decimal,
+                      watch: MajorWatchPolicy) -> str | None:
+    if abs(b.close-level) > tolerance:
+        return None
+    if rule == "B1":
+        if b.low <= level+tolerance:
+            return "BOTTOM_SWEEP" if b.low < level else "BOTTOM_REACTION"
+        return None
+    width = b.high-b.low
+    if b.high > level and width > 0 and b.high-b.close >= width*watch.min_top_wick_fraction:
+        return "TOP_FAILED_EXTENSION"
+    return None
+
+
+def observe_major_watch(rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                        decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy) -> MajorWatch | None:
+    if type(watch) is not MajorWatchPolicy:
+        raise TypeError("P474_TYPED_WATCH_POLICY")
+    c = observe_major_structure(rule,data,policy,decision,levels)
+    if c is None:
+        return None
+    tolerance = c.h1_mean_tr*watch.near_tr_multiple
+    sweep = c.h1_mean_tr*watch.max_sweep_tr_multiple
+    limit = c.level-sweep if rule == "B1" else c.level+sweep
+    for i,b in enumerate(data.m15):
+        if not _major_intact(rule,b,limit):
+            return None
+        kind = _major_watch_kind(rule,b,c.level,tolerance,watch)
+        if kind is not None:
+            extreme,micro = (b.low,b.high) if rule == "B1" else (b.high,b.low)
+            return MajorWatch(c,i,kind,extreme,micro,limit,_major_known_at(b))
+    return None
