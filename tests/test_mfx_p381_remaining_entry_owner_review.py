@@ -188,3 +188,21 @@ class EntryPhaseReviewTests(unittest.TestCase):
         self.assertNotIn("Closed bars only", encoded)
         with self.assertRaises(ValueError):
             summarize_entry_review(replace(receipt, proposals_count=True))
+
+    def test_p390_new_review_module_scope_and_h2_h3_manifest_pins_match(self):
+        import json
+        from hashlib import sha1
+        from tools.mfx_h2_architecture_audit import ROOT, SCOPE, source_files
+        scope = json.loads((ROOT / SCOPE).read_text(encoding="utf-8"))
+        actual = sorted(path.relative_to(ROOT).as_posix()
+                        for path in source_files(ROOT).values())
+        self.assertEqual(scope["paths"], actual)
+        self.assertIn("mfx_research/p381_remaining_entry_owner_review.py", actual)
+        manifest = json.loads((ROOT / "docs/MFX_ALLOWED_BASELINE_DELTAS.json")
+                              .read_text(encoding="utf-8"))
+        pins = {entry["path"]: entry["expected_current_sha"]
+                for entry in manifest["exceptions"] if "expected_current_sha" in entry}
+        for path in (SCOPE, "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md"):
+            raw = (ROOT / path).read_bytes()
+            digest = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\x00" + raw).hexdigest()
+            self.assertEqual(pins[path], digest)
