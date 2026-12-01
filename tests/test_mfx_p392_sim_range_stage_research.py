@@ -192,3 +192,21 @@ class StageRangeResearchTests(unittest.TestCase):
                        replace(receipt, input_sha256="0"*64)):
             with self.assertRaisesRegex(ValueError, "REBUILD_MISMATCH"):
                 verify_range_stage_receipt(forged, "B3", data, p, decision)
+
+
+    def test_p400_pair_is_symmetric_without_promotion_on_identical_snapshot(self):
+        from mfx_research.p392_sim_range_stage_research import compute_paired_range_stage_research
+        def mirror(b):
+            k = D("2.210")
+            return replace(b, open=k-b.open, high=k-b.low, low=k-b.high, close=k-b.close)
+        data, p, decision = fixture()
+        reflected = RangeStageBars(tuple(map(mirror,data.four_hour)), tuple(map(mirror,data.hourly)),
+                                   tuple(map(mirror,data.trigger_m15)))
+        a = compute_paired_range_stage_research(data, p, decision)
+        b = compute_paired_range_stage_research(reflected, p, decision)
+        self.assertEqual(a.buy.phase_flags, b.sell.phase_flags)
+        self.assertEqual(a.sell.phase_flags, b.buy.phase_flags)
+        self.assertTrue(a.buy.phase_flags[-1] and b.sell.phase_flags[-1])
+        for pair in (a,b):
+            self.assertFalse(pair.dual_confirm_conflict or pair.release_ready)
+            self.assertEqual(pair.action, "NO_SIGNAL")

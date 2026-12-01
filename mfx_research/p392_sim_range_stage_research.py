@@ -259,3 +259,19 @@ def summarize_range_stage_research(receipt: object, rule: str, data: RangeStageB
     return {"rule": verified.rule, "observed_phase_count": sum(verified.phase_flags),
             "research_only": True, "source_numeric_approved": False,
             "release_ready": False, "action": "NO_SIGNAL"}
+
+
+@dataclass(frozen=True, slots=True)
+class PairedRangeStageResearch:
+    buy: RangeStageReceipt
+    sell: RangeStageReceipt
+    dual_confirm_conflict: bool
+    action: str = "NO_SIGNAL"
+    release_ready: bool = False
+
+
+def compute_paired_range_stage_research(data: RangeStageBars, policy: RangeStagePolicy,
+                                        decision_utc: datetime) -> PairedRangeStageResearch:
+    buy = compute_range_stage_receipt("B3", data, policy, decision_utc)
+    sell = compute_range_stage_receipt("S4", data, policy, decision_utc)
+    return PairedRangeStageResearch(buy, sell, buy.phase_flags[-1] and sell.phase_flags[-1])
