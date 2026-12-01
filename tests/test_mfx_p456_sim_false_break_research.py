@@ -340,3 +340,17 @@ class FalseBreakResearchTests(unittest.TestCase):
             replay_false_break_research((old,bad),p,scope,exe)
         with self.assertRaisesRegex(ValueError,"RETROACTIVE"):
             replay_false_break_research((replace(old,decision=T+timedelta(hours=1)),new),p,scope,exe)
+
+    def test_p470_incomplete_or_absent_direction_does_not_bypass_range_source_validation(self):
+        from mfx_research.p456_sim_false_break_research import FalseBreakScopePolicy, observe_false_break_scope
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        start=data.breakout.h1[0].key.bar_start_utc
+        one=bar(Timeframe.H1,start,"1.130","1.110","1.120")
+        self.assertIsNone(observe_false_break_scope("FX-B9",replace(data,range_seed=(one,)),p,decision,scope))
+        late=replace(one,observation=replace(one.observation,retrieved_at_utc=start+timedelta(seconds=1)))
+        with self.assertRaises(ValueError):
+            observe_false_break_scope("FX-B9",replace(data,range_seed=(late,)),p,decision,scope)
+        mixed=replace(one,observation=replace(one.observation,stream_id="SIM:OTHER"))
+        with self.assertRaisesRegex(ValueError,"LINEAGE"):
+            observe_false_break_scope("FX-B9",replace(data,range_seed=(mixed,)),p,decision,scope)

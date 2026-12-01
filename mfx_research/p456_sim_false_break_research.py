@@ -128,7 +128,7 @@ def _old_range_bounds(data: FalseBreakBars, scope: FalseBreakScopePolicy) -> tup
     rows = data.range_seed
     if type(rows) is not tuple or len(rows) > 64 or any(type(b) is not MarketBar for b in rows):
         raise ValueError("P458_BOUNDED_PRIOR_RANGE")
-    if len(rows) < scope.min_touches*2:
+    if not rows:
         return None
     first = data.breakout.h1[0]
     cutoff = first.key.bar_start_utc
@@ -136,8 +136,11 @@ def _old_range_bounds(data: FalseBreakBars, scope: FalseBreakScopePolicy) -> tup
                                first.observation.provider_id, first.key.calendar_version)
     last = rows[-1]
     if (last.key.bar_end_utc != cutoff or last.observation.stream_id != first.observation.stream_id
-            or last.key.aggregation_version != first.key.aggregation_version):
+            or last.key.aggregation_version != first.key.aggregation_version
+            or last.first_known_utc > first.first_known_utc):
         raise ValueError("P458_PRIOR_RANGE_LINEAGE")
+    if len(rows) < scope.min_touches*2:
+        return None
     lower, upper = min(b.low for b in rows), max(b.high for b in rows)
     if not scope.edge_tolerance*2 < upper-lower <= scope.max_width:
         return None
@@ -152,10 +155,11 @@ def observe_false_break_scope(rule: str, data: FalseBreakBars, policy: BreakRete
                               decision: datetime, scope: FalseBreakScopePolicy) -> FalseBreakScope | None:
     if type(scope) is not FalseBreakScopePolicy:
         raise TypeError("P458_TYPED_SCOPE_POLICY")
+    validate_false_break_inputs(data, policy, decision)
+    older = _old_range_bounds(data, scope)
     ctx = observe_false_break_context(rule, data, policy, decision)
     if ctx is None:
         return None
-    older = _old_range_bounds(data, scope)
     if rule == "FX-B9":
         if older is None or older[0]-scope.edge_tolerance <= ctx.level <= older[1]+scope.edge_tolerance:
             return None
