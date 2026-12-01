@@ -165,3 +165,20 @@ class CompressionResearchTests(unittest.TestCase):
                      retrieved_at_utc=old.key.bar_end_utc+timedelta(seconds=1)))
         self.assertIsNone(observe_compression_confirm(
             "B6",replace(data,confirm_h4=(late,data.confirm_h4[1])),p,decision))
+
+    def test_p436_causal_sim_quote_enforces_spread_and_side_specific_no_chase(self):
+        from forex_trading.quotes import Quote, QuoteQuality
+        from mfx_research.p429_sim_compression_research import (
+            CompressionCostPolicy, observe_compression_entry_geometry,
+        )
+        data,p,decision=fixture()
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.1420"),D("1.1422"),QuoteQuality.VERIFIED)
+        costs=CompressionCostPolicy("SIM:COST",timedelta(minutes=2),D("0.5"),D("0.1"),D("1"))
+        v=observe_compression_entry_geometry("B6",data,p,decision,q,costs)
+        self.assertEqual((v.entry,v.chase_distance,v.spread),(D("1.1422"),D("0.0052"),D("0.0002")))
+        for blocked in (replace(q,ask=D("1.150")),replace(q,bid=D("1.139")),
+                        replace(q,event_time_utc=decision-timedelta(seconds=1)),
+                        replace(q,quality=QuoteQuality.UNVERIFIED)):
+            self.assertIsNone(observe_compression_entry_geometry("B6",data,p,decision,blocked,costs))
+        with self.assertRaises(ValueError):
+            observe_compression_entry_geometry("B6",data,p,decision,replace(q,provider="REAL"),costs)

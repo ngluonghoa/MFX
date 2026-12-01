@@ -5,13 +5,13 @@ Original early-phase asymmetry is retained; no numeric approval or signal author
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from hashlib import sha256
 import json
 
 from forex_trading.market_data import MarketBar, Timeframe
-from forex_trading.quotes import ensure_utc
+from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.shared_pivot_selection import strict_pivot_indices
@@ -347,3 +347,68 @@ def observe_compression_confirm(rule: str, data: CompressionBars, policy: Compre
     if h1 is None or h4 is None:
         return None
     return CompressionGeometryConfirm(h1, h4, max(h1.known_at, h4.known_at))
+
+@dataclass(frozen=True, slots=True)
+class CompressionCostPolicy:
+    version: str
+    max_quote_age: timedelta
+    max_chase_fraction: Decimal
+    max_spread_fraction: Decimal
+    min_net_r: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version, "compression_cost")
+        if type(self.max_quote_age) is not timedelta or self.max_quote_age <= timedelta(0):
+            raise ValueError("P436_EXPLICIT_POSITIVE_QUOTE_AGE")
+        _fraction(self.max_chase_fraction, "chase")
+        _fraction(self.max_spread_fraction, "spread")
+        if type(self.min_net_r) is not Decimal or not self.min_net_r.is_finite() or self.min_net_r <= 0:
+            raise ValueError("P436_EXPLICIT_POSITIVE_NET_R")
+
+
+@dataclass(frozen=True, slots=True)
+class CompressionEntryGeometry:
+    boundary: Decimal
+    width: Decimal
+    entry: Decimal
+    chase_distance: Decimal
+    spread: Decimal
+
+
+def _require_compression_sim_quote(quote: Quote, data: CompressionBars) -> None:
+    if type(quote) is not Quote:
+        raise TypeError("P436_TYPED_SIM_QUOTE_REQUIRED")
+    _id(quote.provider, "quote_provider")
+    _id(quote.source_revision, "quote_revision")
+    first = data.m15[0]
+    if quote.provider != first.observation.provider_id or first.key.instrument_version != "SIM:EURUSD":
+        raise ValueError("P436_EXACT_SIM_EURUSD_QUOTE_CONTEXT")
+
+
+def _quote_causal_after_confirmation(quote: Quote, confirmed: datetime, decision_utc: datetime,
+                                     max_age: timedelta) -> bool:
+    return (quote.quality is QuoteQuality.VERIFIED
+            and confirmed <= quote.event_time_utc <= quote.first_known_utc <= decision_utc
+            and decision_utc-quote.event_time_utc <= max_age)
+
+
+def observe_compression_entry_geometry(rule: str, data: CompressionBars, policy: CompressionPolicy,
+                                       decision_utc: datetime, quote: Quote,
+                                       costs: CompressionCostPolicy) -> CompressionEntryGeometry | None:
+    if type(costs) is not CompressionCostPolicy:
+        raise TypeError("P436_TYPED_SIM_COST_POLICY_REQUIRED")
+    confirmed = observe_compression_confirm(rule, data, policy, decision_utc)
+    ctx = observe_compression_context(rule, data, policy, decision_utc)
+    _require_compression_sim_quote(quote, data)
+    if confirmed is None or ctx is None:
+        return None
+    if not _quote_causal_after_confirmation(quote, confirmed.known_at, decision_utc, costs.max_quote_age):
+        return None
+    level, _, _ = _compression_levels(rule, ctx, policy)
+    width = min(ctx.h1_band.width, ctx.h4_band.width)
+    entry = quote.ask if rule == "B6" else quote.bid
+    distance = entry-level if rule == "B6" else level-entry
+    spread = quote.ask-quote.bid
+    if not 0 <= distance <= width*costs.max_chase_fraction or spread > width*costs.max_spread_fraction:
+        return None
+    return CompressionEntryGeometry(level, width, entry, distance, spread)
