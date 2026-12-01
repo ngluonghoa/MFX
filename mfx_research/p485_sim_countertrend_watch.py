@@ -304,3 +304,39 @@ def verify_paired_countertrend_watch(receipt: PairedCountertrendWatch,
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P493_PAIRED_WATCH_DRIFT")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class CountertrendReplayWindow:
+    data: MajorReversalBars
+    decision: datetime
+    quote: Quote
+
+
+def _countertrend_transition(old: CountertrendReplayWindow, new: CountertrendReplayWindow) -> None:
+    if new.decision <= old.decision:
+        raise ValueError("P494_DECISION_ORDER")
+    a,b = old.data,new.data
+    if not _same_typed_receipt((a.d1,a.h4,a.h1),(b.d1,b.h4,b.h1)):
+        raise ValueError("P494_PRIOR_CONTEXT_REWRITE")
+    if len(b.m15) <= len(a.m15) or not _same_typed_receipt(a.m15,b.m15[:len(a.m15)]):
+        raise ValueError("P494_EXPANDING_TRIGGER_PREFIX")
+    if any(x.key.bar_end_utc <= old.decision or max(x.first_known_utc,x.observation.retrieved_at_utc) <= old.decision
+           for x in b.m15[len(a.m15):]):
+        raise ValueError("P494_RETROACTIVE_TRIGGER_ADMISSION")
+
+
+def replay_countertrend_watch(windows: tuple[CountertrendReplayWindow, ...],
+                               policy: CountertrendWatchPolicy, levels: CountertrendLevelPolicy,
+                               quote_policy: CountertrendQuotePolicy) -> tuple[PairedCountertrendWatch, ...]:
+    if type(windows) is not tuple or not 1 <= len(windows) <= 96:
+        raise ValueError("P494_BOUNDED_WATCH_REPLAY")
+    result = []
+    for i,w in enumerate(windows):
+        if type(w) is not CountertrendReplayWindow:
+            raise TypeError("P494_TYPED_REPLAY_WINDOW")
+        validate_countertrend_inputs("B7",w.data,policy,w.decision)
+        if i:
+            _countertrend_transition(windows[i-1],w)
+        result.append(compute_paired_countertrend_watch(w.data,policy,w.decision,levels,quote_policy,w.quote))
+    return tuple(result)

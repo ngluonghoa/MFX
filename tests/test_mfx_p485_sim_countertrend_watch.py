@@ -11,7 +11,7 @@ from forex_trading.market_data import (
 )
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
-from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim,CountertrendQuotePolicy,observe_countertrend_quality,observe_countertrend_receipt,rebuild_countertrend_receipt,compute_paired_countertrend_watch,verify_paired_countertrend_watch
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim,CountertrendQuotePolicy,observe_countertrend_quality,observe_countertrend_receipt,rebuild_countertrend_receipt,compute_paired_countertrend_watch,verify_paired_countertrend_watch,CountertrendReplayWindow,replay_countertrend_watch
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -173,3 +173,25 @@ class CountertrendWatchTests(unittest.TestCase):
         self.assertEqual(a,verify_paired_countertrend_watch(a,data,p,decision,levels,qp,q))
         with self.assertRaisesRegex(ValueError,"PAIRED_WATCH_DRIFT"):
             verify_paired_countertrend_watch(replace(a,long_watch=a.short_watch),data,p,decision,levels,qp,q)
+
+    def test_p494_replay_preserves_first_reaction_and_denies_retroactive_admission(self):
+        data,p,decision=fixture()
+        levels=CountertrendLevelPolicy("SIM:LEVEL",D("0.5"),D("0.5"))
+        qp=CountertrendQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        early=T+timedelta(minutes=15)
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.184"),D("1.1842"),QuoteQuality.VERIFIED)
+        w0=CountertrendReplayWindow(replace(data,m15=data.m15[:1]),early,
+                         replace(q,event_time_utc=early,first_known_utc=early))
+        w1=CountertrendReplayWindow(data,decision,q)
+        a,b=replay_countertrend_watch((w0,w1),p,levels,qp)
+        self.assertEqual(a.long_watch.reaction,b.long_watch.reaction)
+        self.assertIsNone(a.long_watch.quality)
+        self.assertIsNotNone(b.long_watch.quality)
+        self.assertEqual(b.action,"NO_SIGNAL")
+        late=replace(w0,decision=decision)
+        with self.assertRaisesRegex(ValueError,"DECISION_ORDER"):
+            replay_countertrend_watch((late,w1),p,levels,qp)
+        after=decision+timedelta(seconds=1)
+        with self.assertRaisesRegex(ValueError,"RETROACTIVE"):
+            replay_countertrend_watch((late,replace(w1,decision=after,
+                   quote=replace(q,event_time_utc=after,first_known_utc=after))),p,levels,qp)
