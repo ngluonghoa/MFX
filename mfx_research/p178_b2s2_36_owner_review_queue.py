@@ -163,6 +163,30 @@ def _validate_gate_rows(readiness: PrivateB2S2Readiness) -> None:
             raise ValueError(error)
 
 
+def _validate_shared_gate_evidence(readiness: PrivateB2S2Readiness) -> None:
+    a, b = readiness.gates
+    error = "P178_SHARED_PRIVATE_GATE_EVIDENCE_DRIFT"
+    shared = ("h4_confirmed_high_pivots", "h4_confirmed_low_pivots",
+              "h1_closed_bars_available", "d1_observed_native_rows", "experimental_cross")
+    if any(getattr(a, k) != getattr(b, k) for k in shared):
+        raise ValueError(error)
+    mandatory = {"D1_NATIVE_SESSION_CALENDAR_AND_FIRST_KNOWN_UNVERIFIED",
+                 "D1_TWO_RIGHT_CONFIRMED_HIGH_LOWS_UNQUALIFIED",
+                 "MFX_OPTION_B_V2_NUMERIC_OWNER_REVIEW_PENDING",
+                 "LICENSED_SOURCE_FIRST_KNOWN_RIGHTS_UNVERIFIED",
+                 "REAL_BIDASK_SL_TP_NET_RR_UNVERIFIED", "TRUE_HISTORICAL_OOS_PENDING"}
+    for gate, direction in zip(readiness.gates, ("EXPERIMENTAL_UP_CROSS", "EXPERIMENTAL_DOWN_CROSS")):
+        gaps = set(gate.missing_preconditions)
+        if (not mandatory <= gaps
+                or ("H4_TWO_CONFIRMED_HIGHS_AND_LOWS_MISSING" in gaps)
+                    != (min(gate.h4_confirmed_high_pivots, gate.h4_confirmed_low_pivots) < 2)
+                or ("M15_PRETRIGGER_CONFIRMED_LEVEL_MISSING" in gaps)
+                    != (not gate.m15_prior_right_closed_level_available)
+                or ("M15_CLOSED_MICROBREAK_NOT_OBSERVED" in gaps)
+                    != (gate.experimental_cross != direction)):
+            raise ValueError(error)
+
+
 def compile_source_owner_36_review_queue(
     crosswalk: SourceComputationCrosswalk,
     readiness: PrivateB2S2Readiness,
@@ -223,6 +247,7 @@ def compile_source_owner_36_review_queue(
                    or g.can_publish_buy_sell or g.can_trade
                    for g in readiness.gates)):
         raise ValueError("P178_SOURCE_36_REQUIREMENT_COVERAGE_DRIFT")
+    _validate_shared_gate_evidence(readiness)
 
     expected = tuple(
         (rid, name, phase, b if rid == "B2" else s)

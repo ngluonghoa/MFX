@@ -296,3 +296,15 @@ class MfxP178SourceOwner36QueueTests(TestCase):
                       (replace(a,missing_preconditions=list(a.missing_preconditions)),b)):
             with self.assertRaisesRegex(ValueError,"REQUIREMENT_COVERAGE"):
                 compile_queue(readiness=replace(r,gates=gates))
+
+    def test_p373_owner_queue_requires_shared_counts_and_mandatory_gaps(self):
+        _, _, r = evidence()
+        a, b = r.gates
+        for changed in (
+            replace(a,h1_closed_bars_available=a.h1_closed_bars_available+1),
+            replace(a,missing_preconditions=tuple(x for x in a.missing_preconditions
+                if x != "D1_TWO_RIGHT_CONFIRMED_HIGH_LOWS_UNQUALIFIED")),
+            replace(a,m15_prior_right_closed_level_available=not a.m15_prior_right_closed_level_available),
+        ):
+            with self.assertRaisesRegex(ValueError,"SHARED_PRIVATE_GATE_EVIDENCE"):
+                compile_queue(readiness=replace(r,gates=(changed,b)))
