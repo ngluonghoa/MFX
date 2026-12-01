@@ -126,3 +126,18 @@ def compute_range_context(data: RangeStageBars, policy: RangeStagePolicy,
     tol = h4.mean_tr * policy.agreement_tr_multiple
     agree = max(abs(h4.low - h1.low), abs(h4.high - h1.high)) <= tol
     return RangeContext(h4, h1, h4_ok, h1_ok, agree, h4_ok and h1_ok and agree)
+
+
+def _require_rule(rule: str) -> None:
+    if type(rule) is not str or rule not in ("B3", "S4"):
+        raise ValueError("P395_ONLY_B3_S4_RESEARCH")
+
+
+def observe_range_watch(rule: str, data: RangeStageBars, policy: RangeStagePolicy,
+                        decision_utc: datetime) -> bool:
+    _require_rule(rule)
+    ctx = compute_range_context(data, policy, decision_utc)
+    price = data.hourly[-1].close
+    edge = ctx.h1.low if rule == "B3" else ctx.h1.high
+    return (ctx.r0 and ctx.h1.low <= price <= ctx.h1.high
+            and abs(price - edge) <= ctx.h1.mean_tr * policy.watch_tr_multiple)

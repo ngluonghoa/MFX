@@ -116,3 +116,16 @@ class StageRangeResearchTests(unittest.TestCase):
         ctx = compute_range_context(replace(data, four_hour=data.four_hour[:-1]+(one,)), p, decision)
         self.assertFalse(ctx.h4_supported)
         self.assertFalse(ctx.r0)
+
+
+    def test_p395_watch_is_pretrigger_side_specific_and_context_gated(self):
+        from mfx_research.p392_sim_range_stage_research import observe_range_watch
+        for rule, other in (("B3", "S4"), ("S4", "B3")):
+            data, p, decision = fixture(rule)
+            self.assertTrue(observe_range_watch(rule, data, p, decision))
+            self.assertFalse(observe_range_watch(other, data, p, decision))
+            middle = replace(data.hourly[-1], close=D("1.105"))
+            self.assertFalse(observe_range_watch(rule, replace(data, hourly=data.hourly[:-1]+(middle,)), p, decision))
+            self.assertFalse(observe_range_watch(rule, data, replace(p, watch_tr_multiple=D(".05")), decision))
+        with self.assertRaisesRegex(ValueError, "ONLY_B3_S4"):
+            observe_range_watch("B2", data, p, decision)
