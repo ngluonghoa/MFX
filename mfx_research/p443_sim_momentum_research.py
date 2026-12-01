@@ -223,3 +223,44 @@ def observe_momentum_context(rule: str, data: MomentumBars, policy: MomentumPoli
     if four is None or hour is None:
         return None
     return MomentumContext(adr, four, hour)
+
+@dataclass(frozen=True, slots=True)
+class MomentumWatch:
+    index: int
+    level: Decimal
+    opposite: Decimal
+    tolerance: Decimal
+    known_at: datetime
+
+
+def _momentum_levels(rule: str, ctx: MomentumContext) -> tuple[Decimal, Decimal]:
+    upper = max(ctx.h4.base.upper, ctx.h1.base.upper)
+    lower = min(ctx.h4.base.lower, ctx.h1.base.lower)
+    return (upper, lower) if rule == "B8" else (lower, upper)
+
+
+def _momentum_base_intact(rule: str, bar: MarketBar, opposite: Decimal) -> bool:
+    return bar.low >= opposite if rule == "B8" else bar.high <= opposite
+
+
+def _approaches_momentum_pivot(rule: str, bar: MarketBar, level: Decimal, tolerance: Decimal) -> bool:
+    if rule == "B8":
+        return level-tolerance <= bar.close <= level
+    return level <= bar.close <= level+tolerance
+
+
+def observe_momentum_watch(rule: str, data: MomentumBars, policy: MomentumPolicy,
+                            decision_utc: datetime) -> MomentumWatch | None:
+    ctx = observe_momentum_context(rule, data, policy, decision_utc)
+    if ctx is None:
+        return None
+    level, opposite = _momentum_levels(rule, ctx)
+    tolerance = ctx.adr.mean_range*policy.near_adr_fraction
+    for index, bar in enumerate(data.m15):
+        if not _momentum_base_intact(rule, bar, opposite):
+            return None
+        if (rule == "B8" and bar.close > level) or (rule == "FX-S10" and bar.close < level):
+            return None
+        if _approaches_momentum_pivot(rule, bar, level, tolerance):
+            return MomentumWatch(index, level, opposite, tolerance, _known_at(bar))
+    return None

@@ -98,3 +98,18 @@ class MomentumResearchTests(unittest.TestCase):
         self.assertIsNone(observe_momentum_context("FX-S10",data,p,decision))
         with self.assertRaisesRegex(ValueError,"ONLY_E07"):
             observe_momentum_context("B6",data,p,decision)
+
+    def test_p446_first_bounded_pivot_approach_rejects_missed_break_or_failed_base(self):
+        from mfx_research.p443_sim_momentum_research import observe_momentum_watch
+        data,p,decision=fixture()
+        w=observe_momentum_watch("B8",data,p,decision)
+        self.assertEqual((w.index,w.level,w.opposite,w.tolerance,w.known_at),
+                         (0,D("1.130"),D("1.108"),D("0.0060"),T+timedelta(minutes=15)))
+        self.assertIsNone(observe_momentum_watch(
+            "B8",data,replace(p,near_adr_fraction=D("0.01")),decision))
+        missed=replace(data.m15[0],high=D("1.134"),close=D("1.133"))
+        self.assertIsNone(observe_momentum_watch(
+            "B8",replace(data,m15=(missed,)+data.m15[1:]),p,decision))
+        broken=replace(data.m15[0],low=D("1.100"))
+        self.assertIsNone(observe_momentum_watch(
+            "B8",replace(data,m15=(broken,)+data.m15[1:]),p,decision))
