@@ -9,7 +9,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from mfx_cache.td_m5_codec import PROVIDER, SYMBOL
-from mfx_research.signal_only_six_tf_response import SignalOnlyResearchResponse
+from mfx_research.signal_only_six_tf_response import (
+    D1_HOLD_PUBLIC_STATUS, SignalOnlyResearchResponse,
+)
 from mfx_research.six_tf_readonly_context import FRAMES
 
 VERSION = "MFX_V1_OHLC_FIRST_OPTIONAL_API_BIDASK_POLICY_V1"
@@ -82,8 +84,16 @@ def classify_ohlc_first_mode(
             or present != tuple(x for x in FRAMES if x in present)
             or missing != tuple(x for x in FRAMES if x not in present)
             or type(sealed_view.reason_codes) is not tuple
+            or any(type(x) is not str for x in sealed_view.reason_codes)
+            or len(set(sealed_view.reason_codes)) != len(sealed_view.reason_codes)
+            or tuple(x for x in sealed_view.reason_codes
+                     if x.startswith("FRAME_MISSING_OR_STALE_")) !=
+                tuple("FRAME_MISSING_OR_STALE_" + x for x in missing)
             or any(x not in sealed_view.reason_codes for x in _SOURCE_BLOCKERS)):
         raise ValueError("MFX_OHLC_FIRST_FRAME_OR_SOURCE_REASON_DRIFT")
+    if (sealed_view.technical_status == "SIX_TF_SOURCE_QUARANTINED_NO_SIGNAL"
+            or D1_HOLD_PUBLIC_STATUS in sealed_view.reason_codes):
+        raise ValueError("MFX_OHLC_FIRST_TECHNICAL_STATUS_DRIFT:SOURCE_QUARANTINED")
     complete = len(present) == len(FRAMES)
     expected_status = ("SIX_TF_COMPLETE_RESEARCH_ONLY" if complete
                        else "SIX_TF_INCOMPLETE_RESEARCH_ONLY")

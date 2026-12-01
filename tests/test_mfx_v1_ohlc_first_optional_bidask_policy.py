@@ -12,7 +12,7 @@ from mfx_research.ohlc_first_optional_bidask_policy import (
     VERSION, classify_ohlc_first_mode,
 )
 from mfx_research.signal_only_six_tf_response import (
-    build_signal_only_research_response,
+    D1_HOLD_PUBLIC_STATUS, build_signal_only_research_response,
 )
 from tools.run_mfx_v1_manual_drive_six_tf import safe_summary
 from test_mfx_v1_signal_only_six_tf_response import (
@@ -214,3 +214,20 @@ class MfxOhlcFirstOptionalBidaskPolicyTests(TestCase):
         self.assertFalse(s.requires_mt4_or_mt5_terminal)
         self.assertFalse(s.publishable_buy_sell)
         self.assertEqual(s.provider_requests,0)
+
+    def test_p354_mode_classifier_cannot_launder_quarantine_or_missing_reason(self):
+        report = full()
+        for bad in (replace(report, technical_status="SIX_TF_SOURCE_QUARANTINED_NO_SIGNAL"),
+                    replace(report, reason_codes=(D1_HOLD_PUBLIC_STATUS,)+report.reason_codes)):
+            with self.assertRaisesRegex(ValueError, "SOURCE_QUARANTINED"):
+                classify_ohlc_first_mode(bad)
+        missing = incomplete()
+        for bad in (replace(missing, reason_codes=tuple(
+                        x for x in missing.reason_codes if x != "FRAME_MISSING_OR_STALE_M5")),
+                    replace(report, reason_codes=report.reason_codes+("FRAME_MISSING_OR_STALE_M5",)),
+                    replace(report, reason_codes=report.reason_codes+(report.reason_codes[0],)),
+                    replace(report, reason_codes=report.reason_codes+(None,))):
+            with self.assertRaisesRegex(ValueError, "FRAME_OR_SOURCE_REASON_DRIFT"):
+                classify_ohlc_first_mode(bad)
+        self.assertTrue(classify_ohlc_first_mode(full()).sealed_six_frame_context_complete)
+        self.assertFalse(classify_ohlc_first_mode(incomplete()).sealed_six_frame_context_complete)
