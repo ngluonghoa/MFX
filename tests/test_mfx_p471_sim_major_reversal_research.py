@@ -330,3 +330,34 @@ class MajorReversalResearchTests(unittest.TestCase):
                     replace(a,dual_confirm_conflict=0),replace(a,release_ready=True)):
             with self.assertRaisesRegex(ValueError,"MISMATCH"):
                 verify_paired_major_research(bad,data,p,decision,levels,watch,exe,long,short)
+
+    def test_p484_major_replay_preserves_preknown_watch_and_rejects_retroactive_d1_h4(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, MajorExecutionPolicy, MajorCostInputs,
+            MajorReplayWindow, replay_major_research,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        exe=MajorExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("1.5"),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.230"),D("1.2302"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        long=MajorCostInputs(q,SimExitLevels("SIM:LONG",D("1.180"),D("1.350"),PriceSide.BID),fees)
+        short=MajorCostInputs(q,SimExitLevels("SIM:SHORT",D("1.280"),D("1.110"),PriceSide.ASK),fees)
+        early_at=T+timedelta(minutes=15)
+        qe=replace(q,event_time_utc=early_at,first_known_utc=early_at)
+        earlier=replace(data,m15=data.m15[:1],confirm_h4=(),confirm_d1=())
+        old=MajorReplayWindow(earlier,early_at,replace(long,quote=qe),replace(short,quote=qe))
+        new=MajorReplayWindow(data,decision,long,short)
+        a,b=replay_major_research((old,new),p,levels,watch,exe)
+        self.assertEqual(a.long.phase_flags,(True,True,False,False))
+        self.assertEqual(b.long.phase_flags,(True,True,True,True))
+        self.assertEqual(a.long.watch,b.long.watch)
+        edit=replace(data.m15[0],high=D("1.181"))
+        bad=replace(new,data=replace(data,m15=(edit,)+data.m15[1:]))
+        with self.assertRaisesRegex(ValueError,"HISTORY_REWRITE"):
+            replay_major_research((old,bad),p,levels,watch,exe)
+        with self.assertRaisesRegex(ValueError,"RETROACTIVE"):
+            replay_major_research((replace(old,decision=T+timedelta(days=1)),new),p,levels,watch,exe)
