@@ -1,0 +1,69 @@
+"""Remaining-entry owner-review preparation: qualitative slots, not approvals.
+
+No numerical predicates are invented. No market/provider/Drive/broker I/O.
+The 56 source-phase slots are not 56 numeric source-owner obligations.
+"""
+from __future__ import annotations
+
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+import json
+
+from mfx_research.p043_remaining_entry_source_gaps import (
+    P029_BLOB, SOURCE_COMMIT, SOURCE_TREE,
+    read_remaining_entry_gap_report, verify_remaining_entry_gap_report,
+)
+
+VERSION = "MFX_P381_REMAINING_ENTRY_QUALITATIVE_REVIEW_V1"
+
+
+def _digest(value: object) -> str:
+    return sha256(json.dumps(value, sort_keys=True, ensure_ascii=True,
+                            separators=(",", ":")).encode("utf-8")).hexdigest()
+
+
+@dataclass(frozen=True, slots=True)
+class EntryPhaseReviewSlot:
+    label: str
+    mirror_label: str
+    pair_id: str
+    side: str
+    phase: str
+    source_scope: str
+    source_paragraph_index: int | None
+    source_context_sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class EntryPhaseInventory:
+    version: str
+    p029_source_git_blob: str
+    inventory_sha256: str
+    slots: tuple[EntryPhaseReviewSlot, ...]
+    qualitative_phase_slots: int = 56
+    original_source_anchored_slots: int = 52
+    design_only_slots: int = 4
+    original_b2s2_numeric_obligations_pending: int = 36
+    approved_numeric_rules: int = 0
+    action: str = "NO_SIGNAL"
+    may_publish: bool = False
+    may_trade: bool = False
+
+
+def compile_entry_phase_inventory(report: object | None = None) -> EntryPhaseInventory:
+    """Bind review identities and source context without exposing source text."""
+    source = (read_remaining_entry_gap_report() if report is None
+              else verify_remaining_entry_gap_report(report))
+    slots = tuple(EntryPhaseReviewSlot(
+        rule.label, rule.mirror_label, rule.pair_id, rule.side, phase.phase,
+        phase.source_scope, phase.original_source_paragraph_index,
+        _digest((rule.pair_qualitative_difference, rule.unresolved_source_topic,
+                 phase.original_qualitative_description)),
+    ) for rule in source.rules for phase in rule.phases)
+    if (len(slots) != 56 or len({(s.label, s.phase) for s in slots}) != 56
+            or sum(s.source_paragraph_index is not None for s in slots) != 52):
+        raise ValueError("P381_EXACT_QUALITATIVE_SLOT_COVERAGE_REQUIRED")
+    fingerprint = _digest({"version": VERSION, "p029_git_blob": P029_BLOB,
+                           "source_commit": SOURCE_COMMIT, "source_tree": SOURCE_TREE,
+                           "slots": [asdict(s) for s in slots]})
+    return EntryPhaseInventory(VERSION, P029_BLOB, fingerprint, slots)
