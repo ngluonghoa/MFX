@@ -3,8 +3,9 @@ from dataclasses import replace
 from datetime import datetime,timedelta,timezone
 from decimal import Decimal
 import unittest
+from forex_trading.market_data import (BarCoverage,BarLifecycle,BarSide,MarketBar,MarketBarKey,Observation,SourceQuality,Timeframe)
 
-from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role
+from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -12,6 +13,28 @@ T=datetime(2026,11,10,0,tzinfo=timezone.utc)
 
 def position():
     return SimOpenProtectionPosition("SIM:POSITION","SIM:EURUSD","LONG",T,T,D("1.100"),D("1.200"))
+
+
+def bar(tf,end,high,low,close):
+    span={Timeframe.H4:timedelta(hours=4),Timeframe.H1:timedelta(hours=1),
+          Timeframe.M15:timedelta(minutes=15)}[tf]
+    key=MarketBarKey("SIM:EURUSD",tf,end-span,end,"SIM:UTC-CLOSED","SIM:AGG",BarSide.MID)
+    obs=Observation("SIM:OFFLINE","SIM:"+tf.value,"SIM:IN_MEMORY","SIM:REV1",
+                    "e"*64,end,end,"SIM:UTC","SYNTHETIC_ONLY")
+    return MarketBar(key,obs,1,end,D(close),D(high),D(low),D(close),
+                     BarLifecycle.CLOSED,BarCoverage.COMPLETE,SourceQuality.VERIFIED)
+
+
+def fixture():
+    trend=(("1.150","1.120","1.140"),("1.160","1.110","1.120"),
+           ("1.170","1.140","1.160"),("1.160","1.130","1.140"),
+           ("1.190","1.150","1.180"),("1.180","1.140","1.150"),
+           ("1.185","1.155","1.175"))
+    h4=tuple(bar(Timeframe.H4,T-timedelta(hours=4*(len(trend)-1-i)),*x) for i,x in enumerate(trend))
+    h1=tuple(bar(Timeframe.H1,T-timedelta(hours=len(trend)-1-i),*x) for i,x in enumerate(trend))
+    m15=(bar(Timeframe.M15,T+timedelta(minutes=15),"1.191","1.179","1.185"),
+         bar(Timeframe.M15,T+timedelta(minutes=30),"1.186","1.165","1.168"))
+    return SimProtectionBars(h4,h1,m15),T+timedelta(minutes=30)
 
 
 class SimPositionProtectionTests(unittest.TestCase):
@@ -35,3 +58,17 @@ class SimPositionProtectionTests(unittest.TestCase):
             observe_sim_protection_role("S3",True,T)
         with self.assertRaises(ValueError):
             observe_sim_protection_role("B1",p,T)
+
+    def test_p496_requires_exact_prior_h1_h4_and_closed_causal_m15_lineage(self):
+        data,decision=fixture()
+        self.assertEqual(validate_sim_protection_context(data,decision),T)
+        with self.assertRaisesRegex(ValueError,"CUTOFF"):
+            validate_sim_protection_context(replace(data,h1=data.h1[:-1]+(data.h1[-2],)),decision)
+        with self.assertRaises(ValueError):
+            validate_sim_protection_context(data,T+timedelta(minutes=15))
+        b=data.h4[-1]
+        late=replace(b,observation=replace(b.observation,retrieved_at_utc=T+timedelta(seconds=1)))
+        with self.assertRaisesRegex(ValueError,"FUTURE"):
+            validate_sim_protection_context(replace(data,h4=data.h4[:-1]+(late,)),decision)
+        with self.assertRaises(ValueError):
+            validate_sim_protection_context(replace(data,m15=list(data.m15)),decision)

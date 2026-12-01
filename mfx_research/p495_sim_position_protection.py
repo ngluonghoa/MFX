@@ -5,7 +5,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
 
+from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
+from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
 from mfx_research.p044_sim_range_rejection import _id
 
@@ -67,3 +69,37 @@ def observe_sim_protection_role(label: str, position: SimOpenProtectionPosition 
     if position.side != side or position.known_at > decision:
         raise ValueError("P495_CAUSAL_POSITION_SIDE")
     return SimProtectionRole(label,side,position,True)
+
+
+@dataclass(frozen=True, slots=True)
+class SimProtectionBars:
+    h4: tuple[MarketBar, ...]
+    h1: tuple[MarketBar, ...]
+    m15: tuple[MarketBar, ...]
+
+
+def _protection_exact_bars(rows: tuple[MarketBar,...], lo: int, hi: int) -> None:
+    if type(rows) is not tuple or not lo <= len(rows) <= hi:
+        raise ValueError("P496_EXACT_BOUNDED_WINDOW")
+    if any(type(b) is not MarketBar for b in rows):
+        raise TypeError("P496_EXACT_MARKET_BAR")
+
+
+def validate_sim_protection_context(data: SimProtectionBars, decision: datetime) -> datetime:
+    if type(data) is not SimProtectionBars:
+        raise TypeError("P496_TYPED_CONTEXT")
+    ensure_utc(decision,"decision")
+    _protection_exact_bars(data.h4,7,64)
+    _protection_exact_bars(data.h1,7,64)
+    _protection_exact_bars(data.m15,1,96)
+    first=data.m15[0]
+    cutoff=first.key.bar_start_utc
+    if any(rows[-1].key.bar_end_utc != cutoff for rows in (data.h4,data.h1)):
+        raise ValueError("P496_PRIOR_CONTEXT_CUTOFF")
+    if first.key.instrument_version != "SIM:EURUSD" or first.key.calendar_version != "SIM:UTC-CLOSED":
+        raise ValueError("P496_EXACT_SIM_IDENTITY")
+    provider=first.observation.provider_id
+    for rows,tf,asof in ((data.h4,Timeframe.H4,cutoff),(data.h1,Timeframe.H1,cutoff),
+                         (data.m15,Timeframe.M15,decision)):
+        _validate_closed_synthetic(rows,tf,asof,"SIM:EURUSD",provider,"SIM:UTC-CLOSED")
+    return cutoff
