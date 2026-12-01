@@ -595,3 +595,48 @@ def compute_paired_momentum_research(data: MomentumBars, policy: MomentumPolicy,
     a = compute_momentum_receipt("B8", data, policy, decision_utc, quality, execution, long)
     b = compute_momentum_receipt("FX-S10", data, policy, decision_utc, quality, execution, short)
     return PairedMomentumResearch(a, b, a.risk is not None and b.risk is not None)
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumReplayWindow:
+    data: MomentumBars
+    decision_utc: datetime
+    long: MomentumCostInputs
+    short: MomentumCostInputs
+
+
+def _validate_momentum_prefix(prior: tuple[MarketBar, ...], current: tuple[MarketBar, ...],
+                              prior_decision: datetime) -> None:
+    if len(current) < len(prior) or not _same_typed_receipt(prior, current[:len(prior)]):
+        raise ValueError("P455_HISTORY_REWRITE")
+    if any(_known_at(bar) <= prior_decision for bar in current[len(prior):]):
+        raise ValueError("P455_RETROACTIVE_ADMISSION")
+
+
+def _validate_momentum_replay_transition(prior: MomentumReplayWindow, current: MomentumReplayWindow) -> None:
+    if current.decision_utc <= prior.decision_utc:
+        raise ValueError("P455_DECISION_ORDER")
+    for field in ("d1", "h4", "h1"):
+        if not _same_typed_receipt(getattr(prior.data, field), getattr(current.data, field)):
+            raise ValueError("P455_HISTORY_REWRITE")
+    for a, b in ((prior.data.m15, current.data.m15),
+                 (prior.data.confirm_h1, current.data.confirm_h1),
+                 (prior.data.confirm_h4, current.data.confirm_h4)):
+        _validate_momentum_prefix(a, b, prior.decision_utc)
+
+
+def replay_momentum_research(windows: tuple[MomentumReplayWindow, ...], policy: MomentumPolicy,
+                             quality: MomentumQualityPolicy,
+                             execution: MomentumExecutionPolicy) -> tuple[PairedMomentumResearch, ...]:
+    if type(windows) is not tuple or not 1 <= len(windows) <= 96:
+        raise ValueError("P455_BOUNDED_REPLAY")
+    output = []
+    for i, window in enumerate(windows):
+        if type(window) is not MomentumReplayWindow:
+            raise TypeError("P455_TYPED_WINDOW")
+        validate_momentum_windows(window.data, policy, window.decision_utc)
+        if i:
+            _validate_momentum_replay_transition(windows[i-1], window)
+        output.append(compute_paired_momentum_research(window.data, policy, window.decision_utc,
+                                                      quality, execution, window.long, window.short))
+    return tuple(output)

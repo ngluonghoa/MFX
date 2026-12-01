@@ -271,3 +271,33 @@ class MomentumResearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"SHARED_QUOTE"):
             compute_paired_momentum_research(data,p,decision,q,e,long,
                                    replace(short,quote=replace(quote,source_revision="SIM:OTHER")))
+
+    def test_p455_replay_preserves_earlier_watch_and_rejects_rewritten_or_retroactive_bars(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p443_sim_momentum_research import (
+            MomentumQualityPolicy, MomentumExecutionPolicy, MomentumCostInputs,
+            MomentumReplayWindow, replay_momentum_research,
+        )
+        data,p,decision=fixture()
+        q=MomentumQualityPolicy("SIM:BODY",D("0.6"))
+        e=MomentumExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.5"),D("0.2"),D("0.01"),D("1"))
+        quote=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.138"),D("1.1382"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        long=MomentumCostInputs(quote,SimExitLevels("SIM:LONG",D("1.110"),D("1.210"),PriceSide.BID),fees)
+        short=MomentumCostInputs(quote,SimExitLevels("SIM:SHORT",D("1.210"),D("1.110"),PriceSide.ASK),fees)
+        early_at=T+timedelta(minutes=15)
+        qe=replace(quote,event_time_utc=early_at,first_known_utc=early_at)
+        prior=MomentumReplayWindow(replace(data,m15=data.m15[:1],confirm_h1=(),confirm_h4=()),
+                                   early_at,replace(long,quote=qe),replace(short,quote=qe))
+        current=MomentumReplayWindow(data,decision,long,short)
+        a,b=replay_momentum_research((prior,current),p,q,e)
+        self.assertEqual(a.long.phase_flags,(True,True,False,False))
+        self.assertEqual(b.long.phase_flags,(True,True,True,True))
+        self.assertEqual(a.long.watch,b.long.watch)
+        edited=replace(data.m15[0],high=D("1.1295"))
+        bad=replace(current,data=replace(data,m15=(edited,)+data.m15[1:]))
+        with self.assertRaisesRegex(ValueError,"HISTORY_REWRITE"):
+            replay_momentum_research((prior,bad),p,q,e)
+        with self.assertRaisesRegex(ValueError,"RETROACTIVE"):
+            replay_momentum_research((replace(prior,decision_utc=T+timedelta(hours=1)),current),p,q,e)
