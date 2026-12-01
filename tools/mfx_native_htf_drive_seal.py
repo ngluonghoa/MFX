@@ -282,7 +282,9 @@ def audit_native_archive(
                     or candidate.manifest != m
                     or candidate.chunk_name != chunk_name
                     or candidate.manifest_name != name
-                    or candidate.chunk_sha256 != m["chunk_sha256"]):
+                    or candidate.chunk_sha256 != m["chunk_sha256"]
+                    or digest(raw_chunk) != candidate.chunk_sha256
+                    or digest(m) != candidate.manifest_sha256):
                 raise ValueError("P055_HISTORY_CHAIN_OR_CONTENT_MISMATCH")
         except (KeyError, TypeError) as exc:
             raise ValueError("P055_MALFORMED_SEALED_ARCHIVE") from exc
