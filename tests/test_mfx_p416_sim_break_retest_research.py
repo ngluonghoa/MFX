@@ -72,3 +72,18 @@ class BreakRetestTests(unittest.TestCase):
         self.assertIsNone(preknown_breakout_pivots("B5",modified,p,decision)[1])
         with self.assertRaisesRegex(ValueError,"ONLY_E05"):
             preknown_breakout_pivots("S5",data,p,decision)
+
+    def test_p418_breakout_requires_actual_crossing_and_binds_event_identity(self):
+        from mfx_research.p416_sim_break_retest_research import observe_breakout_events
+        data,p,decision=fixture()
+        h4,h1=observe_breakout_events("B5",data,p,decision)
+        self.assertNotEqual(h4.event_id,h1.event_id)
+        self.assertEqual((h1.pivot.price,h1.event_end,h1.known_at),(D("1.120"),T,T))
+        self.assertEqual(observe_breakout_events("S7",data,p,decision),(None,None))
+        last=replace(data.h1[-1],close=D("1.120"))
+        self.assertIsNone(observe_breakout_events(
+            "B5",replace(data,h1=data.h1[:-1]+(last,)),p,decision)[1])
+        prior=data.h1[-2]
+        late=replace(prior,observation=replace(prior.observation,retrieved_at_utc=T-timedelta(minutes=30)))
+        self.assertIsNone(observe_breakout_events(
+            "B5",replace(data,h1=data.h1[:-2]+(late,data.h1[-1])),p,decision)[1])

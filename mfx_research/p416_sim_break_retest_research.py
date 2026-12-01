@@ -4,9 +4,11 @@ No frozen source numerical approval, provider, cache, broker or signal authority
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
+from hashlib import sha256
+import json
 
 from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
@@ -113,3 +115,38 @@ def preknown_breakout_pivots(rule: str, bars: BreakRetestBars, policy: BreakRete
     validate_break_retest_windows(bars, policy, decision_utc)
     return (_latest_break_pivot(rule, bars.h4, policy.pivot),
             _latest_break_pivot(rule, bars.h1, policy.pivot))
+
+@dataclass(frozen=True, slots=True)
+class BreakoutEvent:
+    pivot: BreakPivot
+    event_end: datetime
+    known_at: datetime
+    event_id: str
+
+
+def _breakout_identity(rule: str, rows: tuple[MarketBar, ...], pivot: BreakPivot) -> str:
+    payload = {"rule": rule, "pivot": asdict(pivot),
+               "context": [asdict(b) for b in rows], "version": VERSION}
+    return "SIM:E05:" + sha256(json.dumps(payload, sort_keys=True, separators=(",", ":"),
+                                         default=str).encode("utf-8")).hexdigest()
+
+
+def _closed_breakout(rule: str, rows: tuple[MarketBar, ...],
+                      pivot: BreakPivot | None) -> BreakoutEvent | None:
+    if pivot is None:
+        return None
+    prior, last = rows[-2:]
+    if _bar_available_at(prior) > last.key.bar_start_utc:
+        return None
+    crossed = (prior.close <= pivot.price < last.close if rule == "B5"
+               else prior.close >= pivot.price > last.close)
+    if not crossed:
+        return None
+    return BreakoutEvent(pivot, last.key.bar_end_utc, _bar_available_at(last),
+                         _breakout_identity(rule, rows, pivot))
+
+
+def observe_breakout_events(rule: str, bars: BreakRetestBars, policy: BreakRetestPolicy,
+                             decision_utc: datetime) -> tuple[BreakoutEvent | None, BreakoutEvent | None]:
+    h4, h1 = preknown_breakout_pivots(rule, bars, policy, decision_utc)
+    return (_closed_breakout(rule, bars.h4, h4), _closed_breakout(rule, bars.h1, h1))
