@@ -75,8 +75,10 @@ def _sha(value: str, field: str) -> None:
 
 
 def _require_unprivileged(receipt: SealedArchiveSixTFReceipt) -> None:
+    if type(receipt) is not SealedArchiveSixTFReceipt:
+        raise TypeError("V1_SIGNAL_ONLY_TYPED_SEALED_RECEIPT_REQUIRED")
     t = receipt.technical
-    if type(receipt) is not SealedArchiveSixTFReceipt or type(t) is not SixTimeframeResearchReceipt:
+    if type(t) is not SixTimeframeResearchReceipt:
         raise TypeError("V1_SIGNAL_ONLY_TYPED_SEALED_RECEIPT_REQUIRED")
     source_hold = receipt.status == D1_HOLD_PUBLIC_STATUS
     if source_hold:
@@ -125,20 +127,24 @@ def _require_unprivileged(receipt: SealedArchiveSixTFReceipt) -> None:
     if (stamp.tzinfo is None or stamp.utcoffset() != timedelta(0)
             or not t.asof_utc.endswith("+00:00")):
         raise ValueError("V1_SIGNAL_ONLY_EXACT_UTC_ASOF_REQUIRED")
+    if type(t.frames) is not tuple:
+        raise ValueError("V1_SIGNAL_ONLY_SIX_FRAME_COVERAGE_DRIFT")
+    if any(type(e) is not ReadonlyTimeframeEvidence for e in t.frames):
+        raise ValueError("V1_SIGNAL_ONLY_FRAME_AUTHORITY_OR_SIDE_DRIFT")
     present = tuple(e.frame for e in t.frames)
     missing = t.missing_or_stale_frames
-    if (type(t.frames) is not tuple or type(missing) is not tuple
+    if (type(missing) is not tuple
             or present != tuple(f for f in FRAMES if f in present)
             or len(set(present)) != len(present)
             or missing != tuple(f for f in FRAMES if f not in present)
+            or type(t.total_frames) is not int
             or t.total_frames != len(present)
-            or t.research_technical_context_complete != (len(present) == 6)
+            or t.research_technical_context_complete is not (len(present) == 6)
             or t.status != ("SIX_TF_TECHNICAL_RESEARCH_READY_NO_SIGNAL"
                             if len(present) == 6 else "SIX_TF_MISSING_OR_STALE_NO_SIGNAL")):
         raise ValueError("V1_SIGNAL_ONLY_SIX_FRAME_COVERAGE_DRIFT")
     for e in t.frames:
-        if (type(e) is not ReadonlyTimeframeEvidence
-                or e.source_provider != PROVIDER or e.source_price_side != "MID"
+        if (e.source_provider != PROVIDER or e.source_price_side != "MID"
                 or e.verified_feed_subscription
                 or e.independently_verified_archive_custody
                 or e.source_numeric_strategy_approved):

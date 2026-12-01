@@ -182,3 +182,22 @@ class SignalOnlySixTFResponseTests(TestCase):
         r=build_signal_only_research_response(sealed())
         with self.assertRaises(Exception):
             r.action="BUY"
+
+    def test_p348_typed_receipt_before_dereference_and_exact_frame_accounting(self):
+        for bad in (None, {}, object()):
+            with self.subTest(bad=type(bad)), self.assertRaisesRegex(
+                    TypeError, "TYPED_SEALED_RECEIPT"):
+                build_signal_only_research_response(bad)
+        with self.assertRaisesRegex(TypeError, "TYPED_SEALED_RECEIPT"):
+            build_signal_only_research_response(sealed(t=None, technical=object()))
+        for frames in (None, [], iter(())):
+            with self.subTest(frames=type(frames)), self.assertRaisesRegex(
+                    ValueError, "SIX_FRAME_COVERAGE_DRIFT"):
+                build_signal_only_research_response(sealed(replace(technical(), frames=frames)))
+        with self.assertRaisesRegex(ValueError, "FRAME_AUTHORITY_OR_SIDE_DRIFT"):
+            build_signal_only_research_response(sealed(replace(technical(), frames=(object(),))))
+        for bad in (replace(technical(("M5",)), total_frames=True),
+                    replace(technical(), research_technical_context_complete=1)):
+            with self.assertRaisesRegex(ValueError, "SIX_FRAME_COVERAGE_DRIFT"):
+                build_signal_only_research_response(sealed(bad))
+        self.assertEqual(build_signal_only_research_response(sealed()).frames_present, FRAMES)
