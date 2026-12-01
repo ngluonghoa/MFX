@@ -250,3 +250,14 @@ class MfxP178SourceOwner36QueueTests(TestCase):
         self.assertTrue(len(q.source_register_git_blob)>=32)
         self.assertTrue(len(q.source_dossier_git_blob)>=32)
         self.assertFalse(q.owner_evidence_authenticated)
+
+    def test_p367_owner_queue_requires_canonical_source_digest(self):
+        _, crosswalk, readiness = evidence()
+        for digest in ("z" * 64, "A" * 64, " " * 64):
+            with self.assertRaisesRegex(ValueError, "FALSE_SOURCE_OR_LIVE"):
+                compile_queue(
+                    crosswalk=crosswalk,
+                    readiness=replace(readiness, private_input_digest_sha256=digest),
+                    sha=digest,
+                )
+        self.assertEqual(compile_queue().remaining_owner_decisions, 36)
