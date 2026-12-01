@@ -556,3 +556,14 @@ def compute_paired_compression_research(data: CompressionBars, policy: Compressi
     long = compute_compression_receipt("B6", data, policy, decision_utc, costs, long_inputs)
     short = compute_compression_receipt("FX-S9", data, policy, decision_utc, costs, short_inputs)
     return PairedCompressionResearch(long, short, long.risk is not None and short.risk is not None)
+
+def verify_paired_compression_research(receipt: object, data: CompressionBars,
+                                       policy: CompressionPolicy, decision_utc: datetime,
+                                       costs: CompressionCostPolicy, long_inputs: CompressionCostInputs,
+                                       short_inputs: CompressionCostInputs) -> PairedCompressionResearch:
+    if type(receipt) is not PairedCompressionResearch:
+        raise TypeError("P441_TYPED_PAIRED_E06_REQUIRED")
+    fresh = compute_paired_compression_research(data, policy, decision_utc, costs, long_inputs, short_inputs)
+    if not _same_typed_receipt(receipt, fresh):
+        raise ValueError("P441_PAIRED_E06_MISMATCH")
+    return fresh

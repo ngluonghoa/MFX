@@ -291,3 +291,24 @@ class CompressionResearchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"SHARED_QUOTE"):
             compute_paired_compression_research(data,p,decision,costs,long,
                                   replace(short,quote=replace(q,source_revision="SIM:OTHER")))
+
+    def test_p441_exact_paired_rebuild_rejects_reversed_sides_and_erased_asymmetry(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p429_sim_compression_research import (
+            CompressionCostPolicy, CompressionCostInputs, compute_paired_compression_research,
+            verify_paired_compression_research,
+        )
+        data,p,decision=fixture()
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.1420"),D("1.1422"),QuoteQuality.VERIFIED)
+        costs=CompressionCostPolicy("SIM:COST",timedelta(minutes=2),D("0.5"),D("0.1"),D("1"))
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        long=CompressionCostInputs(q,SimExitLevels("SIM:LONG",D("1.115"),D("1.200"),PriceSide.BID),fees)
+        short=CompressionCostInputs(q,SimExitLevels("SIM:SHORT",D("1.200"),D("1.115"),PriceSide.ASK),fees)
+        a=compute_paired_compression_research(data,p,decision,costs,long,short)
+        self.assertEqual(verify_paired_compression_research(a,data,p,decision,costs,long,short),a)
+        for forged in (replace(a,long=a.short,short=a.long),
+                       replace(a,original_early_asymmetry_retained=False),
+                       replace(a,dual_confirm_conflict=0),replace(a,release_ready=True)):
+            with self.assertRaisesRegex(ValueError,"MISMATCH"):
+                verify_paired_compression_research(forged,data,p,decision,costs,long,short)
