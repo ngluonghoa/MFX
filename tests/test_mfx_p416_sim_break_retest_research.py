@@ -125,3 +125,16 @@ class BreakRetestTests(unittest.TestCase):
         delayed=replace(first,observation=replace(first.observation,retrieved_at_utc=T+timedelta(minutes=16)))
         self.assertIsNone(observe_retest_early(
             "B5",replace(data,retest=(delayed,)+data.retest[1:]),p,decision))
+
+    def test_p422_confirmation_requires_later_micro_cross_and_no_chasing(self):
+        from mfx_research.p416_sim_break_retest_research import observe_retest_geometry_confirm
+        data,p,decision=fixture()
+        confirm=observe_retest_geometry_confirm("B5",data,p,decision)
+        self.assertEqual((confirm.index,confirm.close,confirm.distance_from_pivot,confirm.known_at),
+                         (2,D("1.134"),D("0.014"),T+timedelta(minutes=45)))
+        self.assertIsNone(observe_retest_geometry_confirm(
+            "B5",data,replace(p,chase_tr_multiple=D("0.5")),decision))
+        late=replace(data.retest[1],observation=replace(data.retest[1].observation,
+                     retrieved_at_utc=T+timedelta(minutes=31)))
+        self.assertIsNone(observe_retest_geometry_confirm(
+            "B5",replace(data,retest=(data.retest[0],late,data.retest[2])),p,decision))

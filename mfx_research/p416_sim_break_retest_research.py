@@ -236,3 +236,36 @@ def observe_retest_early(rule: str, bars: BreakRetestBars, policy: BreakRetestPo
             level = max(b.high for b in prefix) if rule == "B5" else min(b.low for b in prefix)
             return RetestEarly(watch, index, level, max(_bar_available_at(b) for b in prefix))
     return None
+
+@dataclass(frozen=True, slots=True)
+class RetestGeometryConfirm:
+    index: int
+    close: Decimal
+    distance_from_pivot: Decimal
+    known_at: datetime
+
+
+def _crosses_retest_micro(rule: str, prior: MarketBar, current: MarketBar,
+                           level: Decimal) -> bool:
+    return prior.close <= level < current.close if rule == "B5" else prior.close >= level > current.close
+
+
+def observe_retest_geometry_confirm(rule: str, bars: BreakRetestBars,
+                                     policy: BreakRetestPolicy,
+                                     decision_utc: datetime) -> RetestGeometryConfirm | None:
+    ctx = compute_break_retest_context(rule, bars, policy, decision_utc)
+    early = observe_retest_early(rule, bars, policy, decision_utc)
+    if ctx is None or early is None:
+        return None
+    for index in range(early.index+1, len(bars.retest)):
+        prior, bar = bars.retest[index-1:index+1]
+        if not _inside_retest_risk(rule, bar, early.watch.level, early.watch.tolerance):
+            return None
+        if max(early.known_at, _bar_available_at(prior)) > bar.key.bar_start_utc:
+            continue
+        if _crosses_retest_micro(rule, prior, bar, early.micro_level):
+            distance = abs(bar.close-early.watch.level)
+            if distance > ctx.prebreak_mean_tr*policy.chase_tr_multiple:
+                return None
+            return RetestGeometryConfirm(index, bar.close, distance, _bar_available_at(bar))
+    return None
