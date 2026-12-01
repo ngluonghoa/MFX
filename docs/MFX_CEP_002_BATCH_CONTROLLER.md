@@ -1,7 +1,7 @@
 # MFX-CEP-002 — foreground Batch Execution Controller
 
 Owner approved 2026-11-29 ICT. Supplements, not replaces, MFX-CEP-001, PR-001,
-single writer, exact PR CI, guarded squash, independent main CI and revision-guarded
+exact PR CI, guarded squash, independent main CI and revision-guarded
 Handoff readback. No automatic execution, schedule, vendor contact or release authority.
 
 Active ledger: https://github.com/ngluonghoa/MFX/issues/304 (P299 onward, target 10).
@@ -27,7 +27,7 @@ Existing full CI discovers synthetic tests; no new workflow or scheduled task.
 Verifier re-fetches exact PR/head CI, squash parent/tree, independent push run,
 native main status, ancestry, current main and open PR state. The count is derived,
 not manually supplied. Ancestry across governance changes does not prove their
-authorization: inspect intervening commits under single-writer rules. Drive receipts
+authorization: inspect intervening commits against owner-approved governance scope. Drive receipts
 are operator attestations, not live independent Docs API verification. Issue bodies
 and comments are editable by GitHub users with permission; ledger is append-only
 by policy, not tamper-proof. No automatic closure. Re-read ledger and main at PRE-END,
@@ -79,5 +79,5 @@ independent Drive readback or truth of operator-attested scope/stop cause.
 No automation or automatic ledger closure. Completed historical batch retains
 its accepted BCG/PRE-END receipt; the new current-turn gate is not retroactive.
 
-## Cooperative Single Writer (Option A)
-See [MFX_SINGLE_WRITER_HANDOVER.md](MFX_SINGLE_WRITER_HANDOVER.md). Every mutation requires a valid foreground fence and durable exact-intent reservation after controlled activation. No reset, no governance credit, no bypass on expired lease. Initial migration hold is not authorization to write. Existing BCG, per-turn and PRE-END gates remain mandatory.
+## Owner-directed retirement (2026-12-01 ICT)
+The cooperative chat Single Writer and Controller Handover from PR #320 are retired. Owner confirmed MFX40 fully stopped; epoch 16 had no pending operation. The state-only branch and CAS probe remain historical, never consulted or mutated by new execution. No lease, fencing, admission, intent reservation or writer-state CAS is required. Reconcile the inherited turn, current main, PR and ledger before continuing; do not run competing implementation chats. Retain exact PR and independent main CI, revision-guarded Docs edits/readback, non-forced branch updates, existing cache concurrency and archive integrity gates. Preserve Batch #304, all receipts, BCG and per-turn/PRE-END requirements. Governance earns zero functional credit. MFX only; no MST, cache, source, schedule or release changes.
