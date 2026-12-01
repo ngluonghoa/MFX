@@ -151,3 +151,17 @@ class FirstPivotResearchTests(unittest.TestCase):
         last=replace(data.pullback_m15[-1],low=D("1.080"))
         self.assertIsNone(observe_first_pivot_confirm(
             "B4",replace(data,pullback_m15=data.pullback_m15[:-1]+(last,)),p,decision))
+
+    def test_p411_exact_unapproved_source_anchors_and_full_input_digest(self):
+        from mfx_research.p403_sim_first_pivot_research import compute_first_pivot_receipt
+        data,p,decision=fixture()
+        buy=compute_first_pivot_receipt("B4",data,p,decision)
+        sell=compute_first_pivot_receipt("S5",data,p,decision)
+        self.assertEqual(buy.phase_anchors,(51,52,53,54))
+        self.assertEqual(sell.phase_anchors,(150,151,152,153))
+        self.assertEqual(buy.phase_flags,(True,True,True,True))
+        self.assertEqual(sell.phase_flags,(False,False,False,False))
+        self.assertFalse(buy.source_numeric_approved)
+        self.assertEqual(buy.action,"NO_SIGNAL")
+        changed=compute_first_pivot_receipt("B4",data,p,decision+timedelta(seconds=1))
+        self.assertNotEqual(buy.input_sha256,changed.input_sha256)

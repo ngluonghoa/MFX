@@ -5,9 +5,11 @@ No provider, cache, trade, release or publication authority.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
+from hashlib import sha256
+import json
 
 from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
@@ -18,6 +20,7 @@ from mfx_research.p044_sim_range_rejection import _id
 from mfx_research.shared_pivot_selection import strict_pivot_indices
 
 from mfx_research.shared_pivot_trend import trend_from_pivot_prices
+from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
 
 VERSION = "MFX_P403_SIM_FIRST_HL_LH_AFTER_REVERSAL_V1"
 
@@ -241,3 +244,53 @@ def observe_first_pivot_confirm(rule: str, data: FirstPivotBars, policy: FirstPi
         if crossed:
             return _known(bar)
     return None
+
+@dataclass(frozen=True, slots=True)
+class FirstPivotReceipt:
+    rule: str
+    version: str
+    source_blob: str
+    phase_anchors: tuple[int, ...]
+    input_sha256: str
+    decision_utc: datetime
+    context: AgreedReversal | None
+    watch: PullbackWatch | None
+    early: FirstPivotEarly | None
+    confirm_known_at: datetime | None
+    phase_flags: tuple[bool, bool, bool, bool]
+    source_numeric_approved: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def _first_pivot_anchors(rule: str) -> tuple[int, ...]:
+    _rule(rule)
+    row = next(r for r in read_remaining_entry_gap_report().rules if r.label == rule)
+    anchors = (51, 52, 53, 54) if rule == "B4" else (150, 151, 152, 153)
+    if (row.pair_id != "E04" or row.source_numeric_approval
+            or row.eligible_for_confirmed_signal
+            or tuple(p.original_source_paragraph_index for p in row.phases) != anchors
+            or tuple(p.phase for p in row.phases) != ("R0", "R_C", "R_E", "R_F")):
+        raise ValueError("P411_UNAPPROVED_E04_PHASE_ANCHORS_REQUIRED")
+    return anchors
+
+
+def _first_pivot_digest(rule: str, data: FirstPivotBars, policy: FirstPivotPolicy,
+                        decision_utc: datetime) -> str:
+    record = {"version": VERSION, "source": P029_BLOB, "rule": rule,
+              "bars": asdict(data), "policy": asdict(policy), "asof": decision_utc.isoformat()}
+    return sha256(json.dumps(record, sort_keys=True, separators=(",", ":"),
+                             default=str).encode("utf-8")).hexdigest()
+
+
+def compute_first_pivot_receipt(rule: str, data: FirstPivotBars, policy: FirstPivotPolicy,
+                                decision_utc: datetime) -> FirstPivotReceipt:
+    anchors = _first_pivot_anchors(rule)
+    context = agreed_reversal_context(rule, data, policy, decision_utc)
+    watch = observe_first_pullback(rule, data, policy, decision_utc)
+    early = observe_first_pivot_early(rule, data, policy, decision_utc)
+    confirmed = observe_first_pivot_confirm(rule, data, policy, decision_utc)
+    flags = (context is not None, watch is not None, early is not None, confirmed is not None)
+    return FirstPivotReceipt(rule, VERSION, P029_BLOB, anchors,
+                             _first_pivot_digest(rule, data, policy, decision_utc),
+                             decision_utc, context, watch, early, confirmed, flags)
