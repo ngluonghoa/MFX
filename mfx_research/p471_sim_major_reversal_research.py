@@ -12,10 +12,12 @@ from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
-from mfx_research.p044_sim_range_rejection import _id
+from mfx_research.p044_sim_range_rejection import _id, _multiple
 
 from mfx_research.shared_pivot_selection import strict_pivot_indices
 from mfx_research.shared_pivot_trend import trend_from_pivot_prices
+
+from mfx_research.shared_h1_features import mean_true_range
 
 VERSION = "MFX_P471_SIM_E01_MAJOR_REVERSAL_V1"
 
@@ -151,3 +153,61 @@ def observe_major_trends(data: MajorReversalBars, policy: MajorReversalPolicy,
                          decision: datetime) -> tuple[MajorTrend, MajorTrend]:
     cutoff = validate_major_reversal_inputs(data,policy,decision)
     return _major_trend(data.d1,policy.pivot,cutoff), _major_trend(data.h4,policy.pivot,cutoff)
+
+
+@dataclass(frozen=True, slots=True)
+class MajorLevelPolicy:
+    version: str
+    prior_day_tr_multiple: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version,"major_level")
+        _multiple(self.prior_day_tr_multiple,"prior_day_tr_multiple")
+
+
+@dataclass(frozen=True, slots=True)
+class MajorStructure:
+    d1: MajorTrend
+    h4: MajorTrend
+    level: Decimal
+    prior_day_extreme: Decimal
+    h1_mean_tr: Decimal
+    d1_bos: Decimal
+    h4_bos: Decimal
+    cutoff: datetime
+
+
+def _major_rule(rule: str) -> str:
+    if type(rule) is not str or rule not in ("B1","S1"):
+        raise ValueError("P473_ONLY_E01_B1_S1")
+    return "DOWN" if rule == "B1" else "UP"
+
+
+def _last_major_price(trend: MajorTrend, kind: str) -> Decimal:
+    return next(p.price for p in reversed(trend.pivots) if p.kind == kind)
+
+
+def _major_levels(rule: str, daily: MajorTrend, four: MajorTrend) -> tuple[Decimal, Decimal, Decimal]:
+    same, opposite = ("LOW","HIGH") if rule == "B1" else ("HIGH","LOW")
+    a,b = _last_major_price(daily,same),_last_major_price(four,same)
+    level = min(a,b) if rule == "B1" else max(a,b)
+    return level,_last_major_price(daily,opposite),_last_major_price(four,opposite)
+
+
+def observe_major_structure(rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                            decision: datetime, levels: MajorLevelPolicy) -> MajorStructure | None:
+    required = _major_rule(rule)
+    if type(levels) is not MajorLevelPolicy:
+        raise TypeError("P473_TYPED_LEVEL_POLICY")
+    cutoff = validate_major_reversal_inputs(data,policy,decision)
+    daily,four = observe_major_trends(data,policy,decision)
+    if daily.direction != required or four.direction != required:
+        return None
+    tr = mean_true_range(data.h1,policy.h1_tr_period)
+    if tr <= 0:
+        raise ValueError("P473_POSITIVE_PRIOR_H1_TR")
+    level,d1_bos,h4_bos = _major_levels(rule,daily,four)
+    prior = data.d1[-1].low if rule == "B1" else data.d1[-1].high
+    if abs(prior-level) > tr*levels.prior_day_tr_multiple:
+        return None
+    return MajorStructure(daily,four,level,prior,tr,d1_bos,h4_bos,cutoff)
