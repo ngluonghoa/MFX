@@ -1,0 +1,61 @@
+"""Hermetic E05 B5/S7 breakout/retest research."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+import unittest
+
+from forex_trading.market_data import (
+    BarCoverage, BarLifecycle, BarSide, MarketBar, MarketBarKey,
+    Observation, SourceQuality, Timeframe,
+)
+from mfx_research.confirmed_swings import SyntheticPivotParameters
+from mfx_research.p416_sim_break_retest_research import (
+    BreakRetestBars, BreakRetestPolicy, validate_break_retest_windows,
+)
+
+D = Decimal
+T = datetime(2026, 11, 10, 8, tzinfo=timezone.utc)
+
+
+def make_bar(tf, end, high, low, close):
+    span = {Timeframe.H4: timedelta(hours=4), Timeframe.H1: timedelta(hours=1),
+            Timeframe.M15: timedelta(minutes=15)}[tf]
+    key = MarketBarKey("SIM:EURUSD", tf, end-span, end, "SIM:UTC-CLOSED",
+                       "SIM:AGG", BarSide.MID)
+    obs = Observation("SIM:OFFLINE", "SIM:"+tf.value, "SIM:IN_MEMORY", "SIM:REV1",
+                      "b"*64, end, end, "SIM:UTC", "SYNTHETIC_ONLY")
+    return MarketBar(key, obs, 1, end, D(close), D(high), D(low), D(close),
+                     BarLifecycle.CLOSED, BarCoverage.COMPLETE, SourceQuality.VERIFIED)
+
+
+def fixture():
+    context = (("1.105","1.090","1.100"),("1.120","1.100","1.110"),
+               ("1.110","1.095","1.105"),("1.115","1.100","1.110"),
+               ("1.135","1.115","1.130"))
+    h4 = tuple(make_bar(Timeframe.H4,T-timedelta(hours=4*(len(context)-1-i)),*v)
+               for i,v in enumerate(context))
+    h1 = tuple(make_bar(Timeframe.H1,T-timedelta(hours=len(context)-1-i),*v)
+               for i,v in enumerate(context))
+    triggers = (("1.130","1.118","1.122"),("1.127","1.116","1.124"),
+                ("1.137","1.123","1.134"))
+    m15 = tuple(make_bar(Timeframe.M15,T+timedelta(minutes=15*(i+1)),*v)
+                for i,v in enumerate(triggers))
+    p = BreakRetestPolicy("SIM:P416",SyntheticPivotParameters("SIM:HTF",1,1),
+                          2,12,D("0.25"),D("1.5"))
+    return BreakRetestBars(h4,h1,m15),p,T+timedelta(minutes=45)
+
+
+class BreakRetestTests(unittest.TestCase):
+    def test_p416_exact_preknown_breakout_windows_and_explicit_retest_policy(self):
+        data,p,decision=fixture()
+        self.assertEqual(validate_break_retest_windows(data,p,decision),T)
+        with self.assertRaisesRegex(ValueError,"BOUNDED"):
+            validate_break_retest_windows(replace(data,retest=list(data.retest)),p,decision)
+        with self.assertRaisesRegex(ValueError,"PREBREAK"):
+            replace(p,h1_tr_period=True)
+        with self.assertRaisesRegex(ValueError,"WINDOW"):
+            replace(p,max_retest_bars=129)
+        late=replace(data.h4[-1],observation=replace(data.h4[-1].observation,
+                     retrieved_at_utc=T+timedelta(seconds=1)))
+        with self.assertRaises(ValueError):
+            validate_break_retest_windows(replace(data,h4=data.h4[:-1]+(late,)),p,decision)
