@@ -4,7 +4,9 @@ FX-B9 is MFX-only and S6's return-to-range wording is not a numeric mirror.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+import json
 from datetime import datetime, timedelta
 from decimal import Decimal
 
@@ -21,6 +23,8 @@ from mfx_research.p416_sim_break_retest_research import (
 )
 
 from mfx_research.p044_sim_range_rejection import _id, _multiple
+
+from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
 
 VERSION = "MFX_P456_SIM_E08_FALSE_BREAK_V1"
 
@@ -432,3 +436,65 @@ def evaluate_false_break_risk(rule: str, data: FalseBreakBars, policy: BreakRete
     if economics.experimental_net_risk_reward < execution.min_net_r:
         return None
     return FalseBreakRisk(entry, economics)
+
+
+@dataclass(frozen=True, slots=True)
+class FalseBreakReceipt:
+    rule: str
+    version: str
+    source_blob: str
+    source_scope: str
+    phase_anchors: tuple[int | None, ...]
+    input_sha256: str
+    decision_utc: datetime
+    context: FalseBreakContext | None
+    scope: FalseBreakScope | None
+    watch: FalseBreakWatch | None
+    early: FalseBreakEarly | None
+    micro: FalseBreakMicro | None
+    confirmation: FalseBreakConfirmation | None
+    risk: FalseBreakRisk | None
+    phase_flags: tuple[bool, bool, bool, bool]
+    source_numeric_approved: bool = False
+    numeric_mirror_authorized: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def _false_break_source(rule: str) -> tuple[str, tuple[int | None, ...]]:
+    _false_break_rule(rule)
+    row = next(r for r in read_remaining_entry_gap_report().rules if r.label == rule)
+    anchors = tuple(p.original_source_paragraph_index for p in row.phases)
+    expected = (None,None,None,None) if rule == "FX-B9" else (161,162,163,164)
+    scope = "MFX_APPROVED_DESIGN_ONLY" if rule == "FX-B9" else "ORIGINAL_FOREX_FROZEN_03"
+    if (row.pair_id != "E08" or row.source_scope != scope or row.source_numeric_approval
+            or row.eligible_for_confirmed_signal or anchors != expected
+            or tuple(p.phase for p in row.phases) != ("R0","R_C","R_E","R_F")):
+        raise ValueError("P465_E08_EXACT_SOURCE_DISTINCTION")
+    return scope, anchors
+
+
+def _false_break_digest(rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                         decision: datetime, scope: FalseBreakScopePolicy,
+                         execution: FalseBreakExecutionPolicy, supplied: FalseBreakCostInputs) -> str:
+    record = {"version": VERSION, "source": P029_BLOB, "rule": rule,
+              "data": asdict(data), "policy": asdict(policy), "decision": decision.isoformat(),
+              "scope": asdict(scope), "execution": asdict(execution), "supplied": asdict(supplied)}
+    return sha256(json.dumps(record,sort_keys=True,separators=(",",":"),default=str).encode("utf-8")).hexdigest()
+
+
+def compute_false_break_receipt(rule: str, data: FalseBreakBars, policy: BreakRetestPolicy,
+                                decision: datetime, scope: FalseBreakScopePolicy,
+                                execution: FalseBreakExecutionPolicy, supplied: FalseBreakCostInputs) -> FalseBreakReceipt:
+    source, anchors = _false_break_source(rule)
+    context = observe_false_break_context(rule, data, policy, decision)
+    scope_witness = observe_false_break_scope(rule, data, policy, decision, scope)
+    watch = observe_false_break_watch(rule, data, policy, decision, scope)
+    early = observe_false_break_early(rule, data, policy, decision, scope)
+    micro = observe_false_break_micro(rule, data, policy, decision, scope)
+    confirmation = observe_false_break_confirmation(rule, data, policy, decision, scope)
+    risk = evaluate_false_break_risk(rule, data, policy, decision, scope, execution, supplied)
+    flags = (scope_witness is not None,watch is not None,early is not None,risk is not None)
+    return FalseBreakReceipt(rule, VERSION, P029_BLOB, source, anchors,
+                             _false_break_digest(rule,data,policy,decision,scope,execution,supplied),
+                             decision,context,scope_witness,watch,early,micro,confirmation,risk,flags)

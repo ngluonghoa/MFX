@@ -202,3 +202,28 @@ class FalseBreakResearchTests(unittest.TestCase):
             evaluate_false_break_risk("S6",data,p,decision,scope,exe,
                                       replace(supplied,exits=replace(supplied.exits,exit_side=PriceSide.BID)))
         self.assertFalse(v.economics.may_trade)
+
+    def test_p465_source_receipt_keeps_fxb9_extension_and_s6_original_anchors(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p456_sim_false_break_research import (
+            FalseBreakScopePolicy, FalseBreakExecutionPolicy, FalseBreakCostInputs, compute_false_break_receipt,
+        )
+        data,p,decision=fixture()
+        scope=FalseBreakScopePolicy("SIM:SCOPE",D("0.001"),D("0.040"),2)
+        exe=FalseBreakExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.110"),D("1.1102"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        short=FalseBreakCostInputs(q,SimExitLevels("SIM:SHORT",D("1.140"),D("1.040"),PriceSide.ASK),fees)
+        long=FalseBreakCostInputs(q,SimExitLevels("SIM:LONG",D("1.080"),D("1.180"),PriceSide.BID),fees)
+        a=compute_false_break_receipt("S6",data,p,decision,scope,exe,short)
+        b=compute_false_break_receipt("FX-B9",data,p,decision,scope,exe,long)
+        self.assertEqual((a.source_scope,a.phase_anchors),("ORIGINAL_FOREX_FROZEN_03",(161,162,163,164)))
+        self.assertEqual((b.source_scope,b.phase_anchors),("MFX_APPROVED_DESIGN_ONLY",(None,None,None,None)))
+        self.assertEqual(a.phase_flags,(True,True,True,True))
+        self.assertEqual(b.phase_flags,(False,False,False,False))
+        self.assertFalse(a.numeric_mirror_authorized or b.source_numeric_approved)
+        self.assertEqual((a.action,b.action),("NO_SIGNAL","NO_SIGNAL"))
+        changed=compute_false_break_receipt("S6",data,p,decision,scope,replace(exe,min_net_r=D("3")),short)
+        self.assertNotEqual(a.input_sha256,changed.input_sha256)
+        self.assertEqual(changed.phase_flags,(True,True,True,False))
