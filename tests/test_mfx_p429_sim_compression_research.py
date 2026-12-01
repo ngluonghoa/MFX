@@ -148,3 +148,20 @@ class CompressionResearchTests(unittest.TestCase):
         changed=observe_compression_early(
             "B6",replace(data,m15=(low_close,data.m15[1])),p,decision)
         self.assertEqual((changed.index,changed.kind),(1,"MICRO_BREAK_UP"))
+
+    def test_p435_confirmation_needs_distinct_later_closed_h1_and_h4_crossings(self):
+        from mfx_research.p429_sim_compression_research import observe_compression_confirm
+        data,p,decision=fixture()
+        confirm=observe_compression_confirm("B6",data,p,decision)
+        self.assertEqual((confirm.hourly.index,confirm.four_hour.index,confirm.known_at),
+                         (1,1,T+timedelta(hours=8)))
+        self.assertIsNone(observe_compression_confirm(
+            "B6",replace(data,confirm_h4=data.confirm_h4[:1]),p,decision))
+        first=replace(data.confirm_h1[0],close=D("1.139"))
+        self.assertIsNone(observe_compression_confirm(
+            "B6",replace(data,confirm_h1=(first,data.confirm_h1[1])),p,decision))
+        old=data.confirm_h4[0]
+        late=replace(old,observation=replace(old.observation,
+                     retrieved_at_utc=old.key.bar_end_utc+timedelta(seconds=1)))
+        self.assertIsNone(observe_compression_confirm(
+            "B6",replace(data,confirm_h4=(late,data.confirm_h4[1])),p,decision))

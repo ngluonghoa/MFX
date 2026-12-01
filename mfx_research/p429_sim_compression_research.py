@@ -307,3 +307,43 @@ def observe_compression_early(rule: str, data: CompressionBars, policy: Compress
             return CompressionEarly(watch, index, kind, _known_at(bar),
                                     _early_identity(rule, bar, watch, kind))
     return None
+
+@dataclass(frozen=True, slots=True)
+class HigherCompressionBreak:
+    timeframe: Timeframe
+    index: int
+    level: Decimal
+    close: Decimal
+    known_at: datetime
+
+
+def _higher_compression_break(rule: str, prior: MarketBar, later: tuple[MarketBar, ...],
+                              band: CompressionBand, early: CompressionEarly) -> HigherCompressionBreak | None:
+    level = band.upper.price if rule == "B6" else band.lower.price
+    for index, bar in enumerate(later):
+        if max(early.known_at, _known_at(prior)) <= bar.key.bar_start_utc:
+            crossed = prior.close <= level < bar.close if rule == "B6" else prior.close >= level > bar.close
+            if crossed:
+                return HigherCompressionBreak(band.timeframe, index, level, bar.close, _known_at(bar))
+        prior = bar
+    return None
+
+
+@dataclass(frozen=True, slots=True)
+class CompressionGeometryConfirm:
+    hourly: HigherCompressionBreak
+    four_hour: HigherCompressionBreak
+    known_at: datetime
+
+
+def observe_compression_confirm(rule: str, data: CompressionBars, policy: CompressionPolicy,
+                                 decision_utc: datetime) -> CompressionGeometryConfirm | None:
+    ctx = observe_compression_context(rule, data, policy, decision_utc)
+    early = observe_compression_early(rule, data, policy, decision_utc)
+    if ctx is None or early is None:
+        return None
+    h1 = _higher_compression_break(rule, data.h1[-1], data.confirm_h1, ctx.h1_band, early)
+    h4 = _higher_compression_break(rule, data.h4[-1], data.confirm_h4, ctx.h4_band, early)
+    if h1 is None or h4 is None:
+        return None
+    return CompressionGeometryConfirm(h1, h4, max(h1.known_at, h4.known_at))
