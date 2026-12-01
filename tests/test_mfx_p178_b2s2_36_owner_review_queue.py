@@ -286,3 +286,13 @@ class MfxP178SourceOwner36QueueTests(TestCase):
             with self.assertRaisesRegex(ValueError, "FALSE_SOURCE_OR_LIVE"):
                 compile_queue(crosswalk=forged)
         self.assertEqual(compile_queue().remaining_owner_decisions, 36)
+
+    def test_p372_owner_queue_rejects_untyped_private_gate_rows(self):
+        _, _, r = evidence()
+        a, b = r.gates
+        for gates in ([a,b], (object(),b),
+                      (replace(a,h4_confirmed_high_pivots=False),b),
+                      (replace(a,can_trade=0),b),
+                      (replace(a,missing_preconditions=list(a.missing_preconditions)),b)):
+            with self.assertRaisesRegex(ValueError,"REQUIREMENT_COVERAGE"):
+                compile_queue(readiness=replace(r,gates=gates))

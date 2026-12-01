@@ -14,7 +14,7 @@ from mfx_research.b2_s2_source_computation_crosswalk import (
     SourceComputationCrosswalk, RESEARCH_CATEGORIES, VERSION as CROSSWALK_VERSION,
 )
 from mfx_research.p034_sim_adversarial_review import P021_BLOB_SHA, DOSSIER_BLOB_SHA
-from mfx_research.p177_real_source_b2s2_readiness import PrivateB2S2Readiness
+from mfx_research.p177_real_source_b2s2_readiness import PrivateB2S2Gate, PrivateB2S2Readiness
 from mfx_research.source_parameter_review import REQUIREMENTS, DOCUMENT_ID
 
 VERSION = "MFX_P178_B2S2_36_OWNER_SOURCE_DECISION_QUEUE_V1"
@@ -143,6 +143,26 @@ class OriginalSourceDecisionQueue:
         }
 
 
+def _validate_gate_rows(readiness: PrivateB2S2Readiness) -> None:
+    error = "P178_SOURCE_36_REQUIREMENT_COVERAGE_DRIFT"
+    if type(readiness.gates) is not tuple or len(readiness.gates) != 2:
+        raise ValueError(error)
+    for gate in readiness.gates:
+        if type(gate) is not PrivateB2S2Gate:
+            raise ValueError(error)
+        counts = (gate.h4_confirmed_high_pivots, gate.h4_confirmed_low_pivots,
+                  gate.h1_closed_bars_available, gate.d1_observed_native_rows)
+        if (any(type(n) is not int or n < 0 for n in counts)
+                or type(gate.m15_prior_right_closed_level_available) is not bool
+                or gate.can_publish_buy_sell is not False or gate.can_trade is not False
+                or type(gate.missing_preconditions) is not tuple
+                or any(type(x) is not str or not x for x in gate.missing_preconditions)
+                or len(set(gate.missing_preconditions)) != len(gate.missing_preconditions)
+                or gate.experimental_cross not in ("EXPERIMENTAL_UP_CROSS",
+                    "EXPERIMENTAL_DOWN_CROSS", "NO_RESEARCH_EVENT")):
+            raise ValueError(error)
+
+
 def compile_source_owner_36_review_queue(
     crosswalk: SourceComputationCrosswalk,
     readiness: PrivateB2S2Readiness,
@@ -156,6 +176,7 @@ def compile_source_owner_36_review_queue(
     if (type(crosswalk) is not SourceComputationCrosswalk
             or type(readiness) is not PrivateB2S2Readiness):
         raise TypeError("P178_TYPED_PINNED_SOURCE_REVIEW_REQUIRED")
+    _validate_gate_rows(readiness)
     if (type(same_private_source_sha256) is not str
             or fullmatch(r"[a-f0-9]{64}", same_private_source_sha256) is None
             or readiness.private_input_digest_sha256
