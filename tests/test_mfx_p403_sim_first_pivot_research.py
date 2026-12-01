@@ -75,3 +75,18 @@ class FirstPivotResearchTests(unittest.TestCase):
                      retrieved_at_utc=T-timedelta(minutes=30)))
         scans=preknown_structure_pivots(replace(data,hourly=data.hourly[:-2]+(late,data.hourly[-1])),p,decision)
         self.assertEqual(tuple(x.index for x in scans[1]),(1,2,3,4))
+
+
+    def test_p405_reversal_requires_preknown_prior_trend_and_closed_crossing(self):
+        from mfx_research.p403_sim_first_pivot_research import observe_reversal_context
+        data,p,decision=fixture()
+        a,b=observe_reversal_context("B4",data,p,decision)
+        for item in (a,b):
+            self.assertIsNotNone(item)
+            self.assertEqual((item.break_level,item.invalidation_level,item.known_at),
+                             (D("1.115"),D("1.080"),T))
+        self.assertEqual(observe_reversal_context("S5",data,p,decision),(None,None))
+        weak=replace(data.hourly[-1],close=D("1.115"))
+        a,b=observe_reversal_context("B4",replace(data,hourly=data.hourly[:-1]+(weak,)),p,decision)
+        self.assertIsNotNone(a)
+        self.assertIsNone(b)
