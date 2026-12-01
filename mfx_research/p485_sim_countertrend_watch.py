@@ -275,3 +275,32 @@ def rebuild_countertrend_receipt(receipt: CountertrendReceipt, label: str,
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P492_COUNTERTREND_RECEIPT_DRIFT")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class PairedCountertrendWatch:
+    long_watch: CountertrendReceipt
+    short_watch: CountertrendReceipt
+    conflict: bool
+    numeric_mirror_authorized: bool = False
+    may_open_position: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def compute_paired_countertrend_watch(data: MajorReversalBars,
+                                       policy: CountertrendWatchPolicy, decision: datetime,
+                                       levels: CountertrendLevelPolicy, quote_policy: CountertrendQuotePolicy,
+                                       quote: Quote) -> PairedCountertrendWatch:
+    a = observe_countertrend_receipt("B7",data,policy,decision,levels,quote_policy,quote)
+    b = observe_countertrend_receipt("FX-S11",data,policy,decision,levels,quote_policy,quote)
+    return PairedCountertrendWatch(a,b,a.quality is not None and b.quality is not None)
+
+
+def verify_paired_countertrend_watch(receipt: PairedCountertrendWatch,
+                                      data: MajorReversalBars, policy: CountertrendWatchPolicy,
+                                      decision: datetime, levels: CountertrendLevelPolicy,
+                                      quote_policy: CountertrendQuotePolicy, quote: Quote) -> PairedCountertrendWatch:
+    expected = compute_paired_countertrend_watch(data,policy,decision,levels,quote_policy,quote)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P493_PAIRED_WATCH_DRIFT")
+    return expected

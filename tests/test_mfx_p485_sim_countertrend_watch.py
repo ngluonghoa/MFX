@@ -11,7 +11,7 @@ from forex_trading.market_data import (
 )
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
-from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim,CountertrendQuotePolicy,observe_countertrend_quality,observe_countertrend_receipt,rebuild_countertrend_receipt
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction,observe_countertrend_reclaim,CountertrendQuotePolicy,observe_countertrend_quality,observe_countertrend_receipt,rebuild_countertrend_receipt,compute_paired_countertrend_watch,verify_paired_countertrend_watch
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -150,3 +150,26 @@ class CountertrendWatchTests(unittest.TestCase):
                        replace(row,watch_only=1),replace(row,original_anchors=None)):
             with self.assertRaisesRegex(ValueError,"RECEIPT_DRIFT"):
                 rebuild_countertrend_receipt(forged,"B7",data,p,decision,levels,qp,q)
+
+    def test_p493_reflection_preserves_watch_geometry_not_original_approval(self):
+        data,p,decision=fixture()
+        levels=CountertrendLevelPolicy("SIM:LEVEL",D("0.5"),D("0.5"))
+        qp=CountertrendQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.184"),D("1.1842"),QuoteQuality.VERIFIED)
+        a=compute_paired_countertrend_watch(data,p,decision,levels,qp,q)
+        k=D("2.300")
+        def mirror(b):
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        rd=MajorReversalBars(*(tuple(map(mirror,rows)) for rows in
+                         (data.d1,data.h4,data.h1,data.m15,data.confirm_h4,data.confirm_d1)))
+        qr=replace(q,bid=k-q.ask,ask=k-q.bid)
+        b=compute_paired_countertrend_watch(rd,p,decision,levels,qp,qr)
+        self.assertEqual(a.long_watch.quality.spread,b.short_watch.quality.spread)
+        self.assertEqual(a.long_watch.reaction.extreme+k-b.short_watch.reaction.extreme,
+                         2*a.long_watch.reaction.extreme)
+        self.assertEqual(a.long_watch.level.extension,b.short_watch.level.extension)
+        self.assertIsNone(b.short_watch.original_anchors)
+        self.assertFalse(a.conflict or b.conflict or a.numeric_mirror_authorized or b.may_open_position)
+        self.assertEqual(a,verify_paired_countertrend_watch(a,data,p,decision,levels,qp,q))
+        with self.assertRaisesRegex(ValueError,"PAIRED_WATCH_DRIFT"):
+            verify_paired_countertrend_watch(replace(a,long_watch=a.short_watch),data,p,decision,levels,qp,q)
