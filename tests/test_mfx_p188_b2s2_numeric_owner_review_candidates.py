@@ -217,3 +217,15 @@ class P188B2S2OwnerFormulaReviewTests(TestCase):
         for blocked in ("requests.get(", "requests.post(", "googleapiclient",
                         "place_order(", "send_alert(", "put_if_absent("):
             self.assertNotIn(blocked,source)
+
+    def test_p364_reject_duplicate_or_oversize_review_template(self):
+        with patch(
+            "mfx_research.p188_b2s2_numeric_owner_review_candidates.TEMPLATE"
+        ) as path:
+            for payload in (b'{"schema":"a","schema":"b"}', b" " * 65537):
+                path.read_bytes.return_value = payload
+                with self.assertRaises(ValueError):
+                    prepare_p184_external_review(
+                        externally_supplied_evidence_sha256=DUMMY_EVIDENCE,
+                        selected_requirement_ids=(PROPOSEABLE[0],),
+                    )
