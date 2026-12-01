@@ -75,3 +75,21 @@ class EntryPhaseReviewTests(unittest.TestCase):
                 _anchor_proposals([bad], inventory)
         with self.assertRaises(ValueError):
             _anchor_proposals([row(original), row(original)], inventory)
+
+    def test_p385_proposal_intents_and_text_are_strictly_unapproved(self):
+        from mfx_research.p381_remaining_entry_owner_review import _review_text_payload
+        row = dict(review_intent="SUGGEST_DEFER", formula=None, units=None,
+                   causal_asof_notes=None, rationale="Pending source review")
+        self.assertEqual(_review_text_payload(row)[0], "SUGGEST_DEFER")
+        for change in (dict(review_intent="APPROVED"), dict(review_intent=True),
+                       dict(rationale="   "), dict(formula="x > y"),
+                       dict(rationale="https://example.org"),
+                       dict(rationale="x" * 513), dict(rationale="x\ny"),
+                       dict(review_intent="PROPOSE_FORMULA")):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                _review_text_payload(dict(row, **change))
+        formula = dict(row, review_intent="PROPOSE_FORMULA", formula="x > y",
+                       units="dimensionless", causal_asof_notes="Closed bars only",
+                       rationale=None)
+        self.assertEqual(_review_text_payload(formula)[1:4],
+                         ("x > y", "dimensionless", "Closed bars only"))

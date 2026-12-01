@@ -10,7 +10,9 @@ from hashlib import sha256
 import json
 from typing import Any
 
-from mfx_research.p035_owner_proposal_intake import _keys, _same, _unique_pairs
+from mfx_research.p035_owner_proposal_intake import (
+    INTENTS, _SHA256, _keys, _safe_field, _same, _same_typed_receipt, _unique_pairs,
+)
 
 from mfx_research.p043_remaining_entry_source_gaps import (
     P029_BLOB, SOURCE_COMMIT, SOURCE_TREE,
@@ -144,3 +146,15 @@ def _anchor_proposals(rows: list[Any], inventory: EntryPhaseInventory
         seen.add(key)
         result.append((slot, parsed))
     return tuple(result)
+
+def _review_text_payload(row: dict[str, Any]) -> tuple:
+    intent = row["review_intent"]
+    if type(intent) is not str or intent not in INTENTS:
+        raise ValueError("P385_UNAPPROVED_REVIEW_INTENT_REQUIRED")
+    is_formula = intent == "PROPOSE_FORMULA"
+    payload = tuple(_safe_field(row[name], name, required=is_formula)
+                    for name in ("formula", "units", "causal_asof_notes"))
+    if not is_formula and any(value is not None for value in payload):
+        raise ValueError("P385_NONFORMULA_SUGGESTION_CANNOT_CARRY_FORMULA")
+    rationale = _safe_field(row["rationale"], "rationale", required=not is_formula)
+    return (intent, *payload, rationale)
