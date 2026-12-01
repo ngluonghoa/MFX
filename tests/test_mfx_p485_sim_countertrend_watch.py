@@ -10,7 +10,7 @@ from forex_trading.market_data import (
 )
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars,MajorReversalPolicy
-from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy,validate_countertrend_inputs,observe_countertrend_regime,CountertrendLevelPolicy,observe_countertrend_level,observe_countertrend_reaction
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -79,3 +79,16 @@ class CountertrendWatchTests(unittest.TestCase):
                           replace(levels,min_extension_tr=D("1"))))
         changed=replace(data,m15=data.m15[:1])
         self.assertEqual(receipt,observe_countertrend_level("B7",changed,p,decision,levels))
+
+    def test_p488_first_closed_reaction_is_bounded_and_breach_is_not_a_watch(self):
+        data,p,decision=fixture()
+        levels=CountertrendLevelPolicy("SIM:LEVEL",D("0.5"),D("0.5"))
+        reaction=observe_countertrend_reaction("B7",data,p,decision,levels)
+        self.assertEqual((reaction.index,reaction.extreme,reaction.micro_level),
+                         (0,D("1.168"),D("1.180")))
+        self.assertEqual(reaction.known_at,T+timedelta(minutes=15))
+        self.assertEqual(reaction,observe_countertrend_reaction("B7",
+                         replace(data,m15=data.m15[:1]),p,decision,levels))
+        breach=replace(data.m15[0],low=D("1.150"))
+        self.assertIsNone(observe_countertrend_reaction("B7",replace(data,m15=(breach,)+data.m15[1:]),
+                          p,decision,levels))
