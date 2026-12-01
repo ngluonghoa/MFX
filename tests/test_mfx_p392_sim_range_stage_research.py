@@ -210,3 +210,23 @@ class StageRangeResearchTests(unittest.TestCase):
         for pair in (a,b):
             self.assertFalse(pair.dual_confirm_conflict or pair.release_ready)
             self.assertEqual(pair.action, "NO_SIGNAL")
+
+
+    def test_p401_replay_rejects_time_overlap_and_shared_history_rewrite(self):
+        from mfx_research.p392_sim_range_stage_research import RangeReplayWindow, replay_range_stage_research
+        a, p, da = fixture()
+        b, _, db = fixture("S4", T+timedelta(hours=16))
+        first, second = RangeReplayWindow(a, da), RangeReplayWindow(b, db)
+        results = replay_range_stage_research((first,second), p)
+        self.assertEqual(len(results), 2)
+        self.assertTrue(results[0].buy.phase_flags[-1] and results[1].sell.phase_flags[-1])
+        self.assertTrue(all(x.action == "NO_SIGNAL" for x in results))
+        for invalid in ((first,first),(second,first)):
+            with self.assertRaisesRegex(ValueError, "NONCAUSAL"):
+                replay_range_stage_research(invalid,p)
+        seed = replace(b.four_hour[0], close=D("1.106"))
+        changed = replace(second, data=replace(b, four_hour=(seed,)+b.four_hour[1:]))
+        with self.assertRaisesRegex(ValueError, "HISTORY_REWRITE"):
+            replay_range_stage_research((first,changed),p)
+        with self.assertRaisesRegex(ValueError,"BOUNDED"):
+            replay_range_stage_research((first,)*129,p)

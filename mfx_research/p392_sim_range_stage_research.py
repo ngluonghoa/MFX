@@ -275,3 +275,47 @@ def compute_paired_range_stage_research(data: RangeStageBars, policy: RangeStage
     buy = compute_range_stage_receipt("B3", data, policy, decision_utc)
     sell = compute_range_stage_receipt("S4", data, policy, decision_utc)
     return PairedRangeStageResearch(buy, sell, buy.phase_flags[-1] and sell.phase_flags[-1])
+
+
+@dataclass(frozen=True, slots=True)
+class RangeReplayWindow:
+    data: RangeStageBars
+    decision_utc: datetime
+
+
+def _stream_identity(bar: MarketBar) -> tuple[object, ...]:
+    return (bar.key.instrument_version, bar.key.calendar_version, bar.key.timeframe,
+            bar.key.side, bar.key.aggregation_version, bar.observation.provider_id,
+            bar.observation.stream_id)
+
+
+def _record_history(data: RangeStageBars, history: dict[object, MarketBar],
+                    streams: dict[Timeframe, tuple[object, ...]]) -> None:
+    for bar in data.four_hour + data.hourly + data.trigger_m15:
+        identity = _stream_identity(bar)
+        if streams.setdefault(bar.key.timeframe, identity) != identity:
+            raise ValueError("P401_REPLAY_STREAM_DRIFT")
+        key = bar.key
+        if key in history and not _same_typed_receipt(history[key], bar):
+            raise ValueError("P401_REPLAY_SHARED_HISTORY_REWRITE")
+        history[key] = bar
+
+
+def replay_range_stage_research(windows: tuple[RangeReplayWindow, ...],
+                                policy: RangeStagePolicy) -> tuple[PairedRangeStageResearch, ...]:
+    if type(windows) is not tuple or not 1 <= len(windows) <= 128:
+        raise ValueError("P401_BOUNDED_IMMUTABLE_WINDOWS")
+    history: dict[object, MarketBar] = {}
+    streams: dict[Timeframe, tuple[object, ...]] = {}
+    results: list[PairedRangeStageResearch] = []
+    prior_decision: datetime | None = None
+    for window in windows:
+        if type(window) is not RangeReplayWindow:
+            raise TypeError("P401_EXACT_REPLAY_WINDOW")
+        cutoff = validate_range_stage_inputs(window.data, policy, window.decision_utc)
+        if prior_decision is not None and cutoff <= prior_decision:
+            raise ValueError("P401_REPLAY_NONCAUSAL_OR_OVERLAPPING_WINDOW")
+        _record_history(window.data, history, streams)
+        results.append(compute_paired_range_stage_research(window.data, policy, window.decision_utc))
+        prior_decision = window.decision_utc
+    return tuple(results)
