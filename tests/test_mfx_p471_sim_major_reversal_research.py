@@ -225,3 +225,27 @@ class MajorReversalResearchTests(unittest.TestCase):
             evaluate_major_risk("B1",data,p,decision,levels,watch,exe,
                                 replace(supplied,exits=replace(supplied.exits,exit_side=PriceSide.ASK)))
         self.assertFalse(a.economics.may_trade)
+
+    def test_p480_major_receipt_exact_original_anchors_and_no_signal_authority(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, MajorExecutionPolicy, MajorCostInputs, compute_major_receipt,
+        )
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        exe=MajorExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("1.5"),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.230"),D("1.2302"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        long=MajorCostInputs(q,SimExitLevels("SIM:LONG",D("1.180"),D("1.350"),PriceSide.BID),fees)
+        short=MajorCostInputs(q,SimExitLevels("SIM:SHORT",D("1.280"),D("1.110"),PriceSide.ASK),fees)
+        a=compute_major_receipt("B1",data,p,decision,levels,watch,exe,long)
+        b=compute_major_receipt("S1",data,p,decision,levels,watch,exe,short)
+        self.assertEqual((a.phase_anchors,b.phase_anchors),((18,19,20,21),(106,107,108,109)))
+        self.assertEqual((a.phase_flags,b.phase_flags),((True,True,True,True),(False,False,False,False)))
+        self.assertEqual((a.action,b.action),("NO_SIGNAL","NO_SIGNAL"))
+        self.assertFalse(a.source_numeric_approved or a.numeric_mirror_authorized or a.release_ready)
+        changed=compute_major_receipt("B1",data,p,decision,levels,watch,replace(exe,min_net_r=D("3")),long)
+        self.assertNotEqual(a.input_sha256,changed.input_sha256)
+        self.assertEqual(changed.phase_flags,(True,True,True,False))

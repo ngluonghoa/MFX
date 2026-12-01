@@ -25,6 +25,8 @@ from mfx_research.shared_pivot_trend import trend_from_pivot_prices
 
 from mfx_research.shared_h1_features import mean_true_range
 
+from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
+
 VERSION = "MFX_P471_SIM_E01_MAJOR_REVERSAL_V1"
 
 
@@ -549,3 +551,61 @@ def evaluate_major_risk(rule: str, data: MajorReversalBars, policy: MajorReversa
     if economics.experimental_net_risk_reward < execution.min_net_r:
         return None
     return MajorRisk(entry,economics)
+
+
+@dataclass(frozen=True, slots=True)
+class MajorReceipt:
+    rule: str
+    version: str
+    source_blob: str
+    phase_anchors: tuple[int | None, ...]
+    input_sha256: str
+    decision: datetime
+    structure: MajorStructure | None
+    watch: MajorWatch | None
+    early: MajorEarly | None
+    bos: MajorBosPair | None
+    confirmation: MajorConfirmation | None
+    risk: MajorRisk | None
+    phase_flags: tuple[bool, bool, bool, bool]
+    source_numeric_approved: bool = False
+    numeric_mirror_authorized: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def _major_source_anchors(rule: str) -> tuple[int | None, ...]:
+    _major_rule(rule)
+    row=next(r for r in read_remaining_entry_gap_report().rules if r.label==rule)
+    anchors=tuple(p.original_source_paragraph_index for p in row.phases)
+    expected=(18,19,20,21) if rule=="B1" else (106,107,108,109)
+    if (row.pair_id!="E01" or row.source_scope!="ORIGINAL_FOREX_FROZEN_03"
+            or row.source_numeric_approval or row.eligible_for_confirmed_signal
+            or anchors!=expected or tuple(p.phase for p in row.phases)!=("R0","R_C","R_E","R_F")):
+        raise ValueError("P480_EXACT_E01_SOURCE")
+    return anchors
+
+
+def _major_receipt_digest(rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                             decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy,
+                             execution: MajorExecutionPolicy, supplied: MajorCostInputs) -> str:
+    record={"version":VERSION,"source":P029_BLOB,"rule":rule,"data":asdict(data),
+            "policy":asdict(policy),"decision":decision.isoformat(),"levels":asdict(levels),
+            "watch":asdict(watch),"execution":asdict(execution),"supplied":asdict(supplied)}
+    return sha256(json.dumps(record,sort_keys=True,separators=(",",":"),default=str).encode("utf-8")).hexdigest()
+
+
+def compute_major_receipt(rule: str, data: MajorReversalBars, policy: MajorReversalPolicy,
+                             decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy,
+                             execution: MajorExecutionPolicy, supplied: MajorCostInputs) -> MajorReceipt:
+    anchors=_major_source_anchors(rule)
+    structure=observe_major_structure(rule,data,policy,decision,levels)
+    w=observe_major_watch(rule,data,policy,decision,levels,watch)
+    e=observe_major_early(rule,data,policy,decision,levels,watch)
+    b=observe_major_bos(rule,data,policy,decision,levels,watch)
+    c=observe_major_confirmation(rule,data,policy,decision,levels,watch)
+    risk=evaluate_major_risk(rule,data,policy,decision,levels,watch,execution,supplied)
+    flags=(structure is not None,w is not None,e is not None,risk is not None)
+    return MajorReceipt(rule,VERSION,P029_BLOB,anchors,
+                        _major_receipt_digest(rule,data,policy,decision,levels,watch,execution,supplied),
+                        decision,structure,w,e,b,c,risk,flags)
