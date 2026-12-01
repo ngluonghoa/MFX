@@ -268,3 +268,13 @@ class B2S2RealPrivateReadinessTests(TestCase):
             "H4_TWO_CONFIRMED_HIGHS_AND_LOWS_MISSING",
             "1.100","provider_raw_ohlc"):
             self.assertNotIn(forbidden,text)
+
+    def test_p370_exact_research_receipt_comparison_rejects_bool_int_aliases(self):
+        multi, technical, pivots, microbreak = inputs()
+        for altered in (
+            (multi, technical, replace(pivots, provider_requests=False), microbreak),
+            (multi, technical, pivots, replace(microbreak, provider_requests=False)),
+        ):
+            with self.assertRaisesRegex(ValueError, "SOURCE_PIVOT_OR_CROSS_DRIFT"):
+                run(source=altered)
+        self.assertEqual(run().public_action, "NO_SIGNAL")
