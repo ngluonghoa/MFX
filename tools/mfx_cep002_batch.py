@@ -65,6 +65,69 @@ def fenced_json(body):
 TURN_START = "MFX-CEP-002 TURN START\n"
 TURN_END = "MFX-CEP-002 TURN END\n"
 TURN_MINIMUM = 10
+NATIVE_START = "MFX-CEP-002 BATCH NATIVE START\n"
+GROUP_RECEIPT = "MFX-CEP-002 GROUP RECEIPT\n"
+GROUP_FIELDS = (RECORD_FIELDS - {"checkpoint"}) | {"checkpoints", "short_scope_reason"}
+ACTIVATION_FIELDS = {"batch_id", "start_completed", "governance_merge",
+                     "governance_main_run", "approval"}
+
+
+def native_activation(payload, state, records, turns):
+    require(isinstance(payload, dict) and set(payload) == ACTIVATION_FIELDS
+            and payload["batch_id"] == state["batch_id"]
+            and type(payload["start_completed"]) is int
+            and payload["start_completed"] == len(records)
+            and sha(payload["governance_merge"])
+            and positive(payload["governance_main_run"])
+            and isinstance(payload["approval"], str) and bool(payload["approval"].strip())
+            and (not turns or list(turns.values())[-1]["end"] is not None),
+            "CEP002_NATIVE_ACTIVATION")
+    require("native_activation" not in state, "CEP002_NATIVE_ALREADY_ACTIVE")
+    if not turns:
+        legacy_turn_prefix(state, records, complete=True)
+    state["native_activation"] = payload
+
+
+def group_items(record, first):
+    items = record["checkpoints"]
+    require(isinstance(items, list) and bool(items), "CEP002_EMPTY_GROUP")
+    reason = record["short_scope_reason"]
+    require((len(items) >= TURN_MINIMUM and reason is None)
+            or (len(items) < TURN_MINIMUM and isinstance(reason, str)
+                and bool(reason.strip())), "CEP002_GROUP_SCOPE")
+    seen = set()
+    for number, item in enumerate(items, first):
+        require(isinstance(item, dict) and set(item) == {"checkpoint", "commit", "tests"}
+                and type(item["checkpoint"]) is int and item["checkpoint"] == number
+                and sha(item["commit"]) and item["commit"] not in seen
+                and isinstance(item["tests"], list) and bool(item["tests"])
+                and all(isinstance(t, str) and bool(t.strip()) for t in item["tests"]),
+                "CEP002_GROUP_CHECKPOINT")
+        seen.add(item["commit"])
+    return items
+
+
+def verify_group_chain(get, items, base, head):
+    previous = base
+    parent_tree = get("/commits/" + base)["commit"]["tree"]["sha"]
+    for item in items:
+        commit = get("/commits/" + item["commit"])
+        tree = commit["commit"]["tree"]["sha"]
+        require(commit.get("sha") == item["commit"]
+                and [p["sha"] for p in commit["parents"]] == [previous]
+                and commit["commit"]["message"].splitlines()[0].startswith(
+                    f"P{item['checkpoint']}:")
+                and sha(tree) and tree != parent_tree, "CEP002_GROUP_COMMIT_CHAIN")
+        previous, parent_tree = item["commit"], tree
+    require(previous == head, "CEP002_GROUP_HEAD")
+
+
+def native_review(batch):
+    result = dict(batch)
+    result.update(execution_mode="BATCH_NATIVE", turn_gate="MEASUREMENT_ONLY",
+                  turn_target=None, may_close_automatically=False)
+    return result
+
 # Only the ten previously accepted MFX-P289-001 receipts may predate turn registration.
 # New batches receive no unregistered credit. The historic receipt IDs are pinned.
 TURN_LEGACY_RECEIPTS = {"MFX-P289-001": (
@@ -181,6 +244,7 @@ def ledger_snapshot(get, issue_number):
             and state["target"] >= 10 and sha(state.get("anchor")),
             "CEP002_TARGET_OR_ANCHOR")
     require(isinstance(state.get("records"), list), "CEP002_RECORDS")
+    require("native_activation" not in state, "CEP002_NATIVE_IN_ISSUE_BODY")
     records = list(state["records"])
     legacy_turn_prefix(state, records)
     turns = {}
@@ -189,14 +253,29 @@ def ledger_snapshot(get, issue_number):
         comments = get(f"/issues/{issue_number}/comments?per_page=100&page={page}")
         for comment in comments:
             body = comment["body"]
+            if body.startswith(NATIVE_START):
+                native_activation(fenced_json(body), state, records, turns)
+                continue
+            if body.startswith(GROUP_RECEIPT):
+                require("native_activation" in state, "CEP002_GROUP_BEFORE_ACTIVATION")
+                payload = fenced_json(body)
+                require(isinstance(payload, dict) and set(payload) == {"batch_id", "record"}
+                        and payload["batch_id"] == state["batch_id"]
+                        and isinstance(payload["record"], dict)
+                        and set(payload["record"]) == GROUP_FIELDS, "CEP002_GROUP_RECEIPT")
+                records.append(payload["record"])
+                continue
             if body.startswith(TURN_START):
+                require("native_activation" not in state, "CEP002_LEGACY_TURN_AFTER_ACTIVATION")
                 turn_start(fenced_json(body), state, records, turns)
                 continue
             if body.startswith(TURN_END):
+                require("native_activation" not in state, "CEP002_LEGACY_TURN_AFTER_ACTIVATION")
                 turn_end(fenced_json(body), state, records, turns)
                 continue
             if not body.startswith("MFX-CEP-002 RECEIPT\n"):
                 continue
+            require("native_activation" not in state, "CEP002_LEGACY_RECEIPT_AFTER_ACTIVATION")
             require(not turns or list(turns.values())[-1]["end"] is None,
                     "CEP002_RECEIPT_WITHOUT_ACTIVE_TURN")
             payload = fenced_json(body)
@@ -214,7 +293,7 @@ def ledger_snapshot(get, issue_number):
     require(again["body"] == issue["body"] and again["state"] == issue["state"]
             and again["comments"] == issue["comments"]
             and again["updated_at"] == issue["updated_at"], "CEP002_LEDGER_CHANGED")
-    if not turns:
+    if not turns and "native_activation" not in state:
         legacy_turn_prefix(state, records, complete=True)
     return state, records, turns
 
@@ -282,12 +361,43 @@ def main_status(get, commit, run_id):
 def verify(get, state, records):
     seen_pr, seen_runs, seen_merge = set(), set(), set()
     previous = state["anchor"]
-    for offset, record in enumerate(records):
-        require(isinstance(record, dict) and set(record) == RECORD_FIELDS,
-                "CEP002_RECORD_FIELDS")
-        number = state["start"] + offset
-        require(type(record["checkpoint"]) is int and record["checkpoint"] == number,
-                "CEP002_NON_SEQUENTIAL_CHECKPOINT")
+    count = 0
+    activation = state.get("native_activation")
+    activated = False
+    last_main_run = None
+    short_groups = 0
+    def activate(previous_sha):
+        merge = activation["governance_merge"]
+        run = activation["governance_main_run"]
+        require(run not in seen_runs and merge not in seen_merge,
+                "CEP002_NATIVE_DUPLICATE_GOVERNANCE")
+        comparison = get("/compare/" + previous_sha + "..." + merge)
+        require(comparison.get("status") == "ahead"
+                and comparison["merge_base_commit"]["sha"] == previous_sha,
+                "CEP002_NATIVE_GOVERNANCE_ANCESTRY")
+        successful_run(get, run, "push", merge)
+        main_status(get, merge, run)
+        seen_runs.add(run)
+        seen_merge.add(merge)
+        return merge, run
+
+    for record in records:
+        if activation is not None and not activated and count == activation["start_completed"]:
+            previous, last_main_run = activate(previous)
+            activated = True
+        require(isinstance(record, dict), "CEP002_RECORD_FIELDS")
+        number = state["start"] + count
+        grouped = set(record) == GROUP_FIELDS
+        require(grouped == activated, "CEP002_WRONG_RECEIPT_MODE")
+        if grouped:
+            items = group_items(record, number)
+            if len(items) < TURN_MINIMUM:
+                short_groups += 1
+        else:
+            require(set(record) == RECORD_FIELDS, "CEP002_RECORD_FIELDS")
+            require(type(record["checkpoint"]) is int and record["checkpoint"] == number,
+                    "CEP002_NON_SEQUENTIAL_CHECKPOINT")
+            items = None
         pr_id, pr_run, main_run = (record[k] for k in ("pr", "pr_run", "main_run"))
         merge = record["merge"]
         require(all(positive(x) for x in (pr_id, pr_run, main_run))
@@ -302,6 +412,8 @@ def verify(get, state, records):
                 and pr["base"]["ref"] == "main", "CEP002_MERGED_PR_REQUIRED")
         head, base = pr["head"]["sha"], pr["base"]["sha"]
         require(sha(head) and sha(base), "CEP002_PR_SHA")
+        if grouped:
+            verify_group_chain(get, items, base, head)
         successful_run(get, pr_run, "pull_request", head)
         successful_run(get, main_run, "push", merge)
         commit = get("/commits/" + merge)
@@ -322,6 +434,11 @@ def verify(get, state, records):
         seen_pr.add(pr_id)
         seen_runs.update((pr_run, main_run))
         seen_merge.add(merge)
+        last_main_run = main_run
+        count += len(items) if grouped else 1
+    if activation is not None and not activated:
+        require(count == activation["start_completed"], "CEP002_NATIVE_START_COUNT")
+        previous, last_main_run = activate(previous)
     head = get("/branches/main")["commit"]["sha"]
     require(sha(head), "CEP002_MAIN_SHA")
     if head != previous:
@@ -330,11 +447,10 @@ def verify(get, state, records):
                 and comparison["merge_base_commit"]["sha"] == previous,
                 "CEP002_MAIN_ANCESTRY")
     open_prs = get("/pulls?state=open&per_page=1")
-    count = len(records)
     numeric = count >= state["target"]
     ready = numeric and not open_prs and head == previous
     if ready:
-        main_status(get, head, records[-1]["main_run"])
+        main_status(get, head, last_main_run)
     return {"batch_id": state["batch_id"], "completed": count,
             "target": state["target"], "remaining": max(0, state["target"] - count),
             "next_checkpoint": state["start"] + count, "main_sha": head,
@@ -342,6 +458,8 @@ def verify(get, state, records):
             "pre_end": "REVIEW_REQUIRED" if ready else "NOT_MET",
             "directive": "REVIEW_PRE_END" if ready else "CONTINUE_OR_REPORT_REAL_BLOCKER",
             "handoff": "OPERATOR_ATTESTED_NOT_INDEPENDENT_DRIVE_VERIFICATION",
+            "group_count": sum(set(r) == GROUP_FIELDS for r in records),
+            "short_groups_review_required": short_groups,
             "may_close_automatically": False}
 
 
@@ -352,7 +470,9 @@ def main():
     args = parser.parse_args()
     try:
         state, records, turns = ledger_snapshot(api, args.issue)
-        result = turn_review(verify(api, state, records), turns, args.turn_id)
+        evidence = verify(api, state, records)
+        result = (native_review(evidence) if "native_activation" in state
+                  else turn_review(evidence, turns, args.turn_id))
     except (ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
         print(json.dumps({"bcg": "UNVERIFIED", "turn_gate": "UNVERIFIED", "pre_end": "NOT_MET", "error": str(exc)}))
         return 2
