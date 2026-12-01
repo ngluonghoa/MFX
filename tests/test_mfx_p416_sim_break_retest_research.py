@@ -165,3 +165,23 @@ class BreakRetestTests(unittest.TestCase):
             replace(risk,short_risk_allowed=1)
         with self.assertRaises(ValueError):
             replace(risk,round_trip_cost=D("NaN"))
+
+    def test_p424_e05_anchors_digest_and_geometry_without_risk_authority(self):
+        from mfx_research.p416_sim_break_retest_research import (
+            RetestRiskPolicy, compute_break_retest_receipt,
+        )
+        data,p,decision=fixture()
+        risk=RetestRiskPolicy("SIM:TEST",D("0.001"),D("0.1"),True)
+        a=compute_break_retest_receipt("B5",data,p,decision,risk)
+        b=compute_break_retest_receipt("S7",data,p,decision,risk)
+        self.assertEqual(a.phase_anchors,(62,63,64,65))
+        self.assertEqual(b.phase_anchors,(172,173,174,175))
+        self.assertEqual(a.phase_flags,(True,True,True,True))
+        self.assertEqual(b.phase_flags,(False,False,False,False))
+        self.assertEqual((a.action,a.source_numeric_approved,a.release_ready),
+                         ("NO_SIGNAL",False,False))
+        blocked=compute_break_retest_receipt(
+            "B5",data,p,decision,replace(risk,round_trip_cost=D("0.002")))
+        self.assertEqual(blocked.geometry,a.geometry)
+        self.assertEqual(blocked.phase_flags,(True,True,True,False))
+        self.assertNotEqual(a.input_sha256,blocked.input_sha256)

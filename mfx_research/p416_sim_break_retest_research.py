@@ -17,6 +17,7 @@ from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.shared_pivot_selection import strict_pivot_indices
 from mfx_research.shared_h1_features import mean_true_range
 from mfx_research.p044_sim_range_rejection import _id, _multiple
+from mfx_research.p043_remaining_entry_source_gaps import P029_BLOB, read_remaining_entry_gap_report
 
 VERSION = "MFX_P416_SIM_E05_BREAK_RETEST_V1"
 
@@ -313,3 +314,55 @@ def evaluate_retest_sim_risk(rule: str, bars: BreakRetestBars, policy: BreakRete
     if stop <= 0 or distance <= 0 or risk.round_trip_cost > distance*risk.max_cost_to_risk:
         return None
     return RetestRiskWitness(geometry, stop, distance, risk.round_trip_cost/distance)
+
+@dataclass(frozen=True, slots=True)
+class BreakRetestReceipt:
+    rule: str
+    version: str
+    source_blob: str
+    phase_anchors: tuple[int, ...]
+    input_sha256: str
+    decision_utc: datetime
+    context: BreakRetestContext | None
+    watch: RetestWatch | None
+    early: RetestEarly | None
+    geometry: RetestGeometryConfirm | None
+    risk: RetestRiskWitness | None
+    phase_flags: tuple[bool, bool, bool, bool]
+    source_numeric_approved: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def _retest_source_anchors(rule: str) -> tuple[int, ...]:
+    _require_retest_side(rule)
+    row = next(r for r in read_remaining_entry_gap_report().rules if r.label == rule)
+    anchors = (62, 63, 64, 65) if rule == "B5" else (172, 173, 174, 175)
+    if (row.pair_id != "E05" or row.source_numeric_approval or row.eligible_for_confirmed_signal
+            or tuple(p.original_source_paragraph_index for p in row.phases) != anchors
+            or tuple(p.phase for p in row.phases) != ("R0", "R_C", "R_E", "R_F")):
+        raise ValueError("P424_UNAPPROVED_E05_PHASE_ANCHORS_REQUIRED")
+    return anchors
+
+
+def _retest_digest(rule: str, bars: BreakRetestBars, policy: BreakRetestPolicy,
+                   decision_utc: datetime, risk: RetestRiskPolicy) -> str:
+    record = {"version": VERSION, "source": P029_BLOB, "rule": rule,
+              "bars": asdict(bars), "policy": asdict(policy), "risk": asdict(risk),
+              "asof": decision_utc.isoformat()}
+    return sha256(json.dumps(record, sort_keys=True, separators=(",", ":"),
+                             default=str).encode("utf-8")).hexdigest()
+
+
+def compute_break_retest_receipt(rule: str, bars: BreakRetestBars, policy: BreakRetestPolicy,
+                                 decision_utc: datetime, risk: RetestRiskPolicy) -> BreakRetestReceipt:
+    anchors = _retest_source_anchors(rule)
+    context = compute_break_retest_context(rule, bars, policy, decision_utc)
+    watch = observe_retest_watch(rule, bars, policy, decision_utc)
+    early = observe_retest_early(rule, bars, policy, decision_utc)
+    geometry = observe_retest_geometry_confirm(rule, bars, policy, decision_utc)
+    risk_witness = evaluate_retest_sim_risk(rule, bars, policy, decision_utc, risk)
+    flags = (context is not None, watch is not None, early is not None, risk_witness is not None)
+    return BreakRetestReceipt(rule, VERSION, P029_BLOB, anchors,
+                              _retest_digest(rule, bars, policy, decision_utc, risk),
+                              decision_utc, context, watch, early, geometry, risk_witness, flags)
