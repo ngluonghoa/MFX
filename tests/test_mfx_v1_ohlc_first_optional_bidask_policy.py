@@ -248,3 +248,19 @@ class MfxOhlcFirstOptionalBidaskPolicyTests(TestCase):
                     ValueError, "FORGED_RIGHTS"):
                 classify_ohlc_first_mode(replace(report, **changes))
         self.assertFalse(classify_ohlc_first_mode(report).publishable_buy_sell)
+
+    def test_p356_mode_projection_requires_exact_source_identity_and_utc(self):
+        report = full()
+        for changes in ({"source_manifest_tips": tuple(reversed(report.source_manifest_tips))},
+                        {"source_manifest_tips": (("M5", "a"*64),)*3},
+                        {"source_manifest_tips": (("M5", "a"*64), ("H4",), ("D1", "c"*64))},
+                        {"evidence_fingerprint_sha256": "A"*64},
+                        {"evidence_fingerprint_sha256": None}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(
+                    ValueError, "SOURCE_IDENTITY_DRIFT"):
+                classify_ohlc_first_mode(replace(report, **changes))
+        for stamp in (None, "2026-11-12T12:00:00", "2026-11-12T19:00:00+07:00"):
+            with self.subTest(stamp=stamp), self.assertRaisesRegex(
+                    ValueError, "ASOF_UTC_REQUIRED"):
+                classify_ohlc_first_mode(replace(report, asof_utc=stamp))
+        self.assertTrue(classify_ohlc_first_mode(report).sealed_six_frame_context_complete)

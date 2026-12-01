@@ -7,6 +7,8 @@ MT4/MT5 terminals are NEVER a required dependency for the signal-only scope.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
+import re
 
 from mfx_cache.td_m5_codec import PROVIDER, SYMBOL
 from mfx_research.signal_only_six_tf_response import (
@@ -53,6 +55,24 @@ class OhlcFirstModeDecision:
     broker_orders: int = 0
 
 
+def _require_evidence_identity(view: SignalOnlyResearchResponse) -> None:
+    tips = view.source_manifest_tips
+    if (type(tips) is not tuple or len(tips) != 3
+            or any(type(row) is not tuple or len(row) != 2 for row in tips)
+            or tuple(row[0] for row in tips) != ("M5", "H4", "D1")):
+        raise ValueError("MFX_OHLC_FIRST_SOURCE_IDENTITY_DRIFT")
+    for digest in (view.evidence_fingerprint_sha256, *(row[1] for row in tips)):
+        if type(digest) is not str or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
+            raise ValueError("MFX_OHLC_FIRST_SOURCE_IDENTITY_DRIFT")
+    try:
+        stamp = datetime.fromisoformat(view.asof_utc)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("MFX_OHLC_FIRST_ASOF_UTC_REQUIRED") from exc
+    if (stamp.tzinfo is None or stamp.utcoffset() != timedelta(0)
+            or not view.asof_utc.endswith("+00:00")):
+        raise ValueError("MFX_OHLC_FIRST_ASOF_UTC_REQUIRED")
+
+
 def classify_ohlc_first_mode(
     sealed_view: SignalOnlyResearchResponse,
 ) -> OhlcFirstModeDecision:
@@ -84,6 +104,7 @@ def classify_ohlc_first_mode(
             or type(sealed_view.drive_cache_writes) is not int or sealed_view.drive_cache_writes != 0
             or type(sealed_view.broker_orders) is not int or sealed_view.broker_orders != 0):
         raise ValueError("MFX_OHLC_FIRST_FORGED_RIGHTS_OR_QUOTE_SIDE")
+    _require_evidence_identity(sealed_view)
     present = sealed_view.frames_present
     missing = sealed_view.frames_missing_or_stale
     if (type(present) is not tuple or type(missing) is not tuple
