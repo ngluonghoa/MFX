@@ -1,14 +1,18 @@
 """S3/FX-B10 synthetic position protection research; never actual exit authority."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+import json
 from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
 from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
-from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
+from mfx_research.p030_approved_nonentry_design import CONTRACT_SHA, P029_AUDIT_SHA, read_22_zone_design_manifest
+from mfx_research.p027_signal_source_audit import read_source_evidence_matrix
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p044_sim_range_rejection import _id, _multiple
 from mfx_research.shared_h1_features import mean_true_range
 from mfx_research.confirmed_swings import SyntheticPivotParameters
@@ -315,3 +319,51 @@ def observe_sim_protection_warning(label: str, data: SimProtectionBars,
     target=(q is not None and q.target_reached_by_quote)
     warning=role.research_position_present and (causal_micro or target)
     return SimProtectionWarning(role,micro,q,warning,not role.research_position_present)
+
+
+@dataclass(frozen=True, slots=True)
+class SimProtectionReceipt:
+    label: str
+    version: str
+    original_anchors: tuple[int,int] | None
+    design_blob: str
+    mirror_blob: str
+    input_sha256: str
+    decision: datetime
+    warning: SimProtectionWarning
+    source_numeric_approved: bool = False
+    actual_position_verified: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def _protection_anchors(label: str) -> tuple[int,int] | None:
+    row=next(x for x in read_source_evidence_matrix().entries if x.label=="S3")
+    anchors=(row.source_heading_paragraph_index,row.source_status_paragraph_index)
+    if anchors!=(127,137) or row.source_numeric_approved or row.may_publish:
+        raise ValueError("P503_SEALED_S3_SOURCE")
+    return anchors if label=="S3" else None
+
+
+def compute_sim_protection_receipt(label: str, data: SimProtectionBars,
+                                    pivot: SyntheticPivotParameters, decision: datetime,
+                                    levels: SimProtectionLevelPolicy,
+                                    position: SimOpenProtectionPosition | None,
+                                    qp: SimProtectionQuotePolicy, quote: Quote) -> SimProtectionReceipt:
+    warning=observe_sim_protection_warning(label,data,pivot,decision,levels,position,qp,quote)
+    values=[asdict(x) for x in (data,pivot,levels,qp,quote)]
+    values.append(None if position is None else asdict(position))
+    raw=json.dumps(values,sort_keys=True,separators=(",",":"),default=str)
+    return SimProtectionReceipt(label,VERSION,_protection_anchors(label),CONTRACT_SHA,P029_AUDIT_SHA,
+                                sha256(raw.encode("utf-8")).hexdigest(),decision,warning)
+
+
+def verify_sim_protection_receipt(receipt: SimProtectionReceipt, label: str,
+                                   data: SimProtectionBars, pivot: SyntheticPivotParameters,
+                                   decision: datetime, levels: SimProtectionLevelPolicy,
+                                   position: SimOpenProtectionPosition | None,
+                                   qp: SimProtectionQuotePolicy, quote: Quote) -> SimProtectionReceipt:
+    expected=compute_sim_protection_receipt(label,data,pivot,decision,levels,position,qp,quote)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P503_PROTECTION_RECEIPT_DRIFT")
+    return expected

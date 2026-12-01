@@ -7,7 +7,7 @@ from forex_trading.quotes import Quote,QuoteQuality
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from forex_trading.market_data import (BarCoverage,BarLifecycle,BarSide,MarketBar,MarketBarKey,Observation,SourceQuality,Timeframe)
 
-from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro,SimProtectionQuotePolicy,observe_sim_protection_quote,observe_sim_protection_warning
+from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition,observe_sim_protection_role,SimProtectionBars,validate_sim_protection_context,observe_sim_protection_regime,SimProtectionLevelPolicy,observe_sim_protection_level,observe_sim_protection_approach,observe_sim_protection_micro,SimProtectionQuotePolicy,observe_sim_protection_quote,observe_sim_protection_warning,compute_sim_protection_receipt,verify_sim_protection_receipt
 
 D=Decimal
 T=datetime(2026,11,10,0,tzinfo=timezone.utc)
@@ -169,3 +169,19 @@ class SimPositionProtectionTests(unittest.TestCase):
         early=T+timedelta(minutes=15)
         stale=replace(q,event_time_utc=early,first_known_utc=early)
         self.assertFalse(observe_sim_protection_warning("S3",data,pivot,decision,levels,p,qp,stale).research_protective_warning)
+
+    def test_p503_sealed_receipt_rebuild_rejects_forged_actual_position_and_exit(self):
+        data,decision=fixture()
+        pivot=SyntheticPivotParameters("SIM:PIVOT",1,1)
+        levels=SimProtectionLevelPolicy("SIM:LEVEL",3,D("0.5"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        p=replace(position(),planned_target=D("1.190"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.168"),D("1.1682"),QuoteQuality.VERIFIED)
+        a=compute_sim_protection_receipt("S3",data,pivot,decision,levels,p,qp,q)
+        self.assertEqual(a.original_anchors,(127,137))
+        self.assertFalse(a.actual_position_verified or a.release_ready or a.source_numeric_approved)
+        self.assertEqual(a,verify_sim_protection_receipt(a,"S3",data,pivot,decision,levels,p,qp,q))
+        for bad in (replace(a,actual_position_verified=True),replace(a,original_anchors=None),
+                    replace(a,warning=replace(a.warning,may_auto_exit=True)),replace(a,action="SELL")):
+            with self.assertRaisesRegex(ValueError,"RECEIPT_DRIFT"):
+                verify_sim_protection_receipt(bad,"S3",data,pivot,decision,levels,p,qp,q)
