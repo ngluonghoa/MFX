@@ -16,7 +16,7 @@ these require separate consumer, migration and rollback evidence.
 | forex_trading.catalog | forex_trading | 48 | 5 | 11 | 7 | KEEP | none |
 | forex_trading.google_drive_wire_contract | forex_trading | 226 | 8 | 56 | 0 | KEEP | none |
 | forex_trading.market_data | forex_trading | 213 | 17 | 40 | 42 | KEEP | HIGH_FAN_IN |
-| forex_trading.model | forex_trading | 72 | 6 | 10 | 22 | KEEP | HIGH_FAN_IN |
+| forex_trading.model | forex_trading | 72 | 6 | 10 | 23 | KEEP | HIGH_FAN_IN |
 | forex_trading.pipeline | forex_trading | 38 | 3 | 5 | 0 | KEEP | none |
 | forex_trading.provider_delta_contract | forex_trading | 288 | 24 | 72 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | forex_trading.quotes | forex_trading | 88 | 11 | 20 | 41 | KEEP | HIGH_FAN_IN |
@@ -69,7 +69,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_cache.v3_synthetic_drive_stage | mfx_cache | 177 | 28 | 57 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.__init__ | mfx_research | 1 | 0 | 0 | 0 | KEEP | none |
 | mfx_research.b2_s2_source_computation_crosswalk | mfx_research | 247 | 45 | 57 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.bidask_cost_aware_sim_risk | mfx_research | 200 | 19 | 79 | 7 | KEEP | none |
+| mfx_research.bidask_cost_aware_sim_risk | mfx_research | 200 | 19 | 79 | 8 | KEEP | none |
 | mfx_research.causal_multitf_context | mfx_research | 251 | 42 | 100 | 18 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.confirmed_swings | mfx_research | 325 | 57 | 153 | 12 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.hourly_source_freshness | mfx_research | 142 | 30 | 123 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
@@ -142,7 +142,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p403_sim_first_pivot_research | mfx_research | 377 | 11 | 24 | 0 | KEEP | none |
 | mfx_research.p416_sim_break_retest_research | mfx_research | 451 | 11 | 25 | 0 | KEEP | none |
 | mfx_research.p429_sim_compression_research | mfx_research | 618 | 9 | 21 | 0 | IMPROVE | FILE_500_PLUS |
-| mfx_research.p443_sim_momentum_research | mfx_research | 455 | 11 | 20 | 0 | KEEP | none |
+| mfx_research.p443_sim_momentum_research | mfx_research | 504 | 11 | 20 | 0 | IMPROVE | FILE_500_PLUS |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |

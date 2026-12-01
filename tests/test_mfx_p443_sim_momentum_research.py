@@ -176,3 +176,24 @@ class MomentumResearchTests(unittest.TestCase):
             self.assertIsNone(observe_momentum_entry("B8",data,p,decision,q,e,bad))
         with self.assertRaises(ValueError):
             observe_momentum_entry("B8",data,p,decision,q,e,replace(quote,provider="REAL"))
+
+    def test_p451_momentum_risk_uses_explicit_net_cost_and_correct_exit_side(self):
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p443_sim_momentum_research import (
+            MomentumQualityPolicy, MomentumExecutionPolicy, MomentumCostInputs, evaluate_momentum_risk,
+        )
+        data,p,decision=fixture()
+        q=MomentumQualityPolicy("SIM:BODY",D("0.6"))
+        e=MomentumExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.5"),D("0.2"),D("0.01"),D("1"))
+        quote=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.138"),D("1.1382"),QuoteQuality.VERIFIED)
+        supplied=MomentumCostInputs(quote,SimExitLevels("SIM:EXIT",D("1.110"),D("1.210"),PriceSide.BID),
+                         SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005")))
+        v=evaluate_momentum_risk("B8",data,p,decision,q,e,supplied)
+        self.assertEqual((v.economics.entry_side,v.economics.exit_side),(PriceSide.ASK,PriceSide.BID))
+        self.assertGreater(v.economics.experimental_net_risk_reward,D("2"))
+        self.assertIsNone(evaluate_momentum_risk("B8",data,p,decision,q,replace(e,min_net_r=D("3")),supplied))
+        with self.assertRaises(ValueError):
+            evaluate_momentum_risk("B8",data,p,decision,q,e,replace(supplied,
+                                  exits=replace(supplied.exits,exit_side=PriceSide.ASK)))
+        self.assertFalse(v.economics.may_trade)

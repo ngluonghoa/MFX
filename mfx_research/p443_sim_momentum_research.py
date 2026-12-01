@@ -9,7 +9,11 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
-from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
+from forex_trading.quotes import PriceSide, Quote, QuoteQuality, ensure_utc
+from forex_trading.model import ActionIntent
+from mfx_research.bidask_cost_aware_sim_risk import (
+    CostAwareSimRiskReceipt, SimExitLevels, SimPerUnitCosts, evaluate_cost_aware_sim_risk,
+)
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.shared_pivot_selection import strict_pivot_indices
@@ -453,3 +457,48 @@ def observe_momentum_entry(rule: str, data: MomentumBars, policy: MomentumPolicy
     if ext is None:
         return None
     return _momentum_geometry(rule, quote, conf.early.watch.level, ext, execution)
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumCostInputs:
+    quote: Quote
+    exits: SimExitLevels
+    costs: SimPerUnitCosts
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumRisk:
+    geometry: MomentumEntryGeometry
+    economics: CostAwareSimRiskReceipt
+
+
+def _require_momentum_cost_inputs(rule: str, data: MomentumBars, decision: datetime,
+                                  supplied: MomentumCostInputs) -> None:
+    _momentum_side(rule)
+    if (type(supplied) is not MomentumCostInputs or type(supplied.exits) is not SimExitLevels
+            or type(supplied.costs) is not SimPerUnitCosts):
+        raise TypeError("P451_EXACT_SIM_COST_INPUTS")
+    _require_momentum_sim_quote(data, supplied.quote)
+    if supplied.quote.first_known_utc > decision:
+        raise ValueError("P451_FUTURE_QUOTE")
+    if supplied.exits.exit_side is not (PriceSide.BID if rule == "B8" else PriceSide.ASK):
+        raise ValueError("P451_EXIT_SIDE")
+
+
+def evaluate_momentum_risk(rule: str, data: MomentumBars, policy: MomentumPolicy, decision_utc: datetime,
+                            quality: MomentumQualityPolicy, execution: MomentumExecutionPolicy,
+                            supplied: MomentumCostInputs) -> MomentumRisk | None:
+    validate_momentum_windows(data, policy, decision_utc)
+    _require_momentum_cost_inputs(rule, data, decision_utc, supplied)
+    geometry = observe_momentum_entry(rule, data, policy, decision_utc, quality, execution, supplied.quote)
+    if geometry is None:
+        return None
+    intent = ActionIntent.ENTRY_LONG if rule == "B8" else ActionIntent.ENTRY_SHORT
+    economics = evaluate_cost_aware_sim_risk(
+        quote=supplied.quote, intent=intent, decision_utc=decision_utc,
+        max_quote_age=execution.max_quote_age, exits=supplied.exits, costs=supplied.costs,
+        instrument="EUR/USD",
+    )
+    if economics.experimental_net_risk_reward < execution.min_net_r:
+        return None
+    return MomentumRisk(geometry, economics)
