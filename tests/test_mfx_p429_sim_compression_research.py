@@ -98,3 +98,18 @@ class CompressionResearchTests(unittest.TestCase):
                      retrieved_at_utc=data.h1[6].key.bar_start_utc+timedelta(seconds=1)))
         self.assertEqual(observe_compression_trends(
             replace(data,h1=data.h1[:5]+(late,)+data.h1[6:]),p,decision)[1].direction,"UNKNOWN")
+
+    def test_p432_both_contexts_need_converging_preknown_pivot_bands(self):
+        from mfx_research.p429_sim_compression_research import observe_compression_context
+        data,p,decision=fixture()
+        ctx=observe_compression_context("B6",data,p,decision)
+        for band in (ctx.h4_band,ctx.h1_band):
+            self.assertEqual((band.upper.price,band.lower.price,band.previous_width,band.width),
+                             (D("1.137"),D("1.115"),D("0.035"),D("0.022")))
+        self.assertEqual(ctx.known_at,T)
+        self.assertIsNone(observe_compression_context("FX-S9",data,p,decision))
+        self.assertIsNone(observe_compression_context(
+            "B6",data,replace(p,max_width_fraction=D("0.5")),decision))
+        self.assertIsNone(observe_compression_context(
+            "B6",replace(data,h4=data.h4[:-2]+(replace(data.h4[-2],high=D("1.150")),data.h4[-1])),
+            p,decision))

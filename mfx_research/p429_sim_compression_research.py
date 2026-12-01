@@ -162,3 +162,57 @@ def observe_compression_trends(data: CompressionBars, policy: CompressionPolicy,
                                 decision_utc: datetime) -> tuple[CompressionTrend, CompressionTrend]:
     validate_compression_lineage(data, policy, decision_utc)
     return (_trend_before_compression(data.h4, policy), _trend_before_compression(data.h1, policy))
+
+@dataclass(frozen=True, slots=True)
+class CompressionBand:
+    timeframe: Timeframe
+    upper: CompressionPivot
+    lower: CompressionPivot
+    previous_width: Decimal
+    width: Decimal
+
+
+def _confirmed_compression_band(rows: tuple[MarketBar, ...], policy: CompressionPolicy,
+                                cutoff: datetime) -> CompressionBand | None:
+    pivots = _known_pivots(rows[policy.trend_count:], policy.pivot, cutoff)
+    highs = tuple(p for p in pivots if p.kind == "HIGH")
+    lows = tuple(p for p in pivots if p.kind == "LOW")
+    if len(highs) < 2 or len(lows) < 2:
+        return None
+    upper, lower = highs[-1], lows[-1]
+    old_width = highs[-2].price-lows[-2].price
+    width = upper.price-lower.price
+    if not (upper.price < highs[-2].price and lower.price > lows[-2].price):
+        return None
+    if not 0 < width <= old_width*policy.max_width_fraction:
+        return None
+    return CompressionBand(rows[0].key.timeframe, upper, lower, old_width, width)
+
+
+@dataclass(frozen=True, slots=True)
+class CompressionContext:
+    h4_trend: CompressionTrend
+    h1_trend: CompressionTrend
+    h4_band: CompressionBand
+    h1_band: CompressionBand
+    known_at: datetime
+
+
+def _compression_direction(rule: str) -> str:
+    if type(rule) is not str or rule not in ("B6", "FX-S9"):
+        raise ValueError("P432_ONLY_E06_B6_FXS9")
+    return "UP" if rule == "B6" else "DOWN"
+
+
+def observe_compression_context(rule: str, data: CompressionBars, policy: CompressionPolicy,
+                                 decision_utc: datetime) -> CompressionContext | None:
+    direction = _compression_direction(rule)
+    cutoff = validate_compression_lineage(data, policy, decision_utc)
+    h4_trend, h1_trend = observe_compression_trends(data, policy, decision_utc)
+    if h4_trend.direction != direction or h1_trend.direction != direction:
+        return None
+    h4 = _confirmed_compression_band(data.h4, policy, cutoff)
+    h1 = _confirmed_compression_band(data.h1, policy, cutoff)
+    if h4 is None or h1 is None:
+        return None
+    return CompressionContext(h4_trend, h1_trend, h4, h1, cutoff)
