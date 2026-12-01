@@ -1,0 +1,84 @@
+"""Hermetic B3/S4 sequential range-stage research tests."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from decimal import Decimal
+import unittest
+
+from forex_trading.market_data import (
+    BarCoverage, BarLifecycle, BarSide, MarketBar, MarketBarKey,
+    Observation, SourceQuality, Timeframe,
+)
+from mfx_research.p044_sim_range_rejection import SimRangeResearchParameters
+from mfx_research.p392_sim_range_stage_research import (
+    RangeStageBars, RangeStagePolicy, validate_range_stage_inputs,
+)
+
+D = Decimal
+T = datetime(2026, 11, 10, 8, tzinfo=timezone.utc)
+
+
+def bar(tf, end, o="1.105", h="1.110", low="1.100", c="1.105"):
+    span = {Timeframe.H4: timedelta(hours=4), Timeframe.H1: timedelta(hours=1),
+            Timeframe.M15: timedelta(minutes=15)}[tf]
+    key = MarketBarKey(
+        instrument_version="SIM:EURUSD", timeframe=tf,
+        bar_start_utc=end-span, bar_end_utc=end,
+        calendar_version="SIM:UTC-CLOSED", aggregation_version="SIM:AGG",
+        side=BarSide.MID,
+    )
+    obs = Observation(
+        provider_id="SIM:OFFLINE", stream_id="SIM:" + tf.value,
+        endpoint="SIM:IN_MEMORY", revision_id="SIM:REV1",
+        raw_sha256="a"*64, first_known_utc=end, retrieved_at_utc=end,
+        source_timezone_policy="SIM:UTC", license_scope_claim="SYNTHETIC_ONLY",
+    )
+    return MarketBar(key=key, observation=obs, revision_number=1,
+                     first_known_utc=end, open=D(o), high=D(h), low=D(low), close=D(c),
+                     lifecycle=BarLifecycle.CLOSED, coverage=BarCoverage.COMPLETE,
+                     quality=SourceQuality.VERIFIED)
+
+
+def fixture(rule="B3", base=T):
+    h4 = tuple(bar(Timeframe.H4, base-timedelta(hours=4*(3-i))) for i in range(4))
+    h1 = tuple(bar(Timeframe.H1, base-timedelta(hours=4-i)) for i in range(5))
+    h1 = h1[:-1] + (replace(h1[-1], close=D("1.101" if rule == "B3" else "1.109")),)
+    if rule == "B3":
+        values = (("1.100","1.101","1.098","1.099"),
+                  ("1.099","1.104","1.0988","1.102"),
+                  ("1.102","1.107","1.101","1.105"))
+    else:
+        values = (("1.110","1.112","1.109","1.111"),
+                  ("1.111","1.1112","1.106","1.108"),
+                  ("1.108","1.109","1.103","1.105"))
+    m15 = tuple(bar(Timeframe.M15, base+timedelta(minutes=15*(i+1)), *v)
+                for i, v in enumerate(values))
+    h1_policy = SimRangeResearchParameters("SIM:P392-H1", 4, 2, D("0.10"),
+                                          D("0.50"), D("0.10"))
+    policy = RangeStagePolicy("SIM:P392-H4H1", h1_policy, 3, 2,
+                              D("0.10"), D("0.25"), D("0.25"))
+    return RangeStageBars(h4, h1, m15), policy, base+timedelta(minutes=46)
+
+
+class StageRangeResearchTests(unittest.TestCase):
+    def test_p392_h4_h1_context_is_preknown_exact_and_current(self):
+        data, p, decision = fixture()
+        self.assertEqual(validate_range_stage_inputs(data, p, decision), T)
+        for bad in (replace(data, four_hour=data.four_hour[1:]),
+                    replace(data, hourly=list(data.hourly)),
+                    replace(data, trigger_m15=data.trigger_m15[:2])):
+            with self.assertRaises(ValueError):
+                validate_range_stage_inputs(bad, p, decision)
+        late = data.four_hour[-1]
+        late = replace(late, observation=replace(late.observation,
+                                               retrieved_at_utc=T+timedelta(seconds=1)))
+        with self.assertRaises(ValueError):
+            validate_range_stage_inputs(replace(data, four_hour=data.four_hour[:-1]+(late,)),
+                                        p, decision)
+        stale = tuple(bar(Timeframe.H4, x.key.bar_end_utc-timedelta(hours=4))
+                      for x in data.four_hour)
+        with self.assertRaisesRegex(ValueError, "CONTEXT_NOT_CURRENT"):
+            validate_range_stage_inputs(replace(data, four_hour=stale), p, decision)
+        for change in (dict(h4_lookback=True), dict(h4_min_edge_touches=4),
+                       dict(watch_tr_multiple=D("NaN")), dict(h1=object())):
+            with self.assertRaises((TypeError, ValueError)):
+                replace(p, **change)

@@ -1,0 +1,77 @@
+"""B3/S4 predeclared range and sequential phase research, SIM-only.
+
+Explicit research hypotheses, not source-approved numerical detectors.
+No real source/cache/broker access or actionable signal publication.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from decimal import Decimal
+
+from forex_trading.market_data import MarketBar, Timeframe
+from forex_trading.quotes import ensure_utc
+from mfx_research.causal_multitf_context import _validate_closed_synthetic
+from mfx_research.p044_sim_range_rejection import (
+    SimRangeResearchParameters, _id, _multiple,
+)
+
+VERSION = "MFX_P392_SIM_B3S4_SEQUENTIAL_RANGE_RESEARCH_V1"
+
+
+@dataclass(frozen=True, slots=True)
+class RangeStagePolicy:
+    version: str
+    h1: SimRangeResearchParameters
+    h4_lookback: int
+    h4_min_edge_touches: int
+    h4_touch_tr_multiple: Decimal
+    agreement_tr_multiple: Decimal
+    watch_tr_multiple: Decimal
+
+    def __post_init__(self) -> None:
+        _id(self.version, "stage_policy")
+        if type(self.h1) is not SimRangeResearchParameters:
+            raise TypeError("P392_EXACT_H1_RESEARCH_POLICY")
+        if type(self.h4_lookback) is not int or not 2 <= self.h4_lookback <= 12:
+            raise ValueError("P392_EXPLICIT_H4_LOOKBACK_2_TO_12")
+        if (type(self.h4_min_edge_touches) is not int
+                or not 2 <= self.h4_min_edge_touches <= self.h4_lookback):
+            raise ValueError("P392_EXPLICIT_H4_TOUCH_COUNT")
+        for name in ("h4_touch_tr_multiple", "agreement_tr_multiple", "watch_tr_multiple"):
+            _multiple(getattr(self, name), name)
+
+
+@dataclass(frozen=True, slots=True)
+class RangeStageBars:
+    four_hour: tuple[MarketBar, ...]
+    hourly: tuple[MarketBar, ...]
+    trigger_m15: tuple[MarketBar, MarketBar, MarketBar]
+
+
+def validate_range_stage_inputs(data: RangeStageBars, policy: RangeStagePolicy,
+                                decision_utc: datetime) -> datetime:
+    """Freeze both predeclared context windows before any M15 trigger opens."""
+    if type(data) is not RangeStageBars or type(policy) is not RangeStagePolicy:
+        raise TypeError("P392_EXACT_STAGE_INPUTS")
+    ensure_utc(decision_utc, "decision_utc")
+    for bars, count in ((data.four_hour, policy.h4_lookback + 1),
+                        (data.hourly, policy.h1.h1_lookback + 1),
+                        (data.trigger_m15, 3)):
+        if (type(bars) is not tuple or len(bars) != count
+                or any(type(bar) is not MarketBar for bar in bars)):
+            raise ValueError("P392_EXACT_CLOSED_STAGE_WINDOW")
+    first = data.trigger_m15[0]
+    cutoff = first.key.bar_start_utc
+    pair, provider, calendar = (first.key.instrument_version,
+                                first.observation.provider_id, first.key.calendar_version)
+    if calendar != "SIM:UTC-CLOSED":
+        raise ValueError("P392_EXPLICIT_SIM_UTC_CLOSED_GRID")
+    for bars, tf, asof in ((data.four_hour, Timeframe.H4, cutoff),
+                           (data.hourly, Timeframe.H1, cutoff),
+                           (data.trigger_m15, Timeframe.M15, decision_utc)):
+        _validate_closed_synthetic(bars, tf, asof, pair, provider, calendar)
+    if (data.hourly[-1].key.bar_end_utc != cutoff
+            or not timedelta(0) <= cutoff - data.four_hour[-1].key.bar_end_utc < timedelta(hours=4)):
+        raise ValueError("P392_H1_H4_CONTEXT_NOT_CURRENT_AT_TRIGGER")
+    return cutoff
