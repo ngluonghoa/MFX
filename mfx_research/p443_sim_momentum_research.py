@@ -112,3 +112,41 @@ def validate_momentum_windows(data: MomentumBars, policy: MomentumPolicy,
     _momentum_lineage(data.h1, data.confirm_h1, cutoff)
     _momentum_lineage(data.h4, data.confirm_h4, cutoff)
     return cutoff
+
+@dataclass(frozen=True, slots=True)
+class PriorDailyRange:
+    count: int
+    mean_range: Decimal
+    cutoff: datetime
+
+
+def prior_daily_range(data: MomentumBars, policy: MomentumPolicy, decision_utc: datetime) -> PriorDailyRange:
+    cutoff = validate_momentum_windows(data, policy, decision_utc)
+    mean = sum((b.high-b.low for b in data.d1), Decimal(0))/Decimal(policy.daily_count)
+    if mean <= 0:
+        raise ValueError("P444_POSITIVE_PRIOR_SIM_ADR")
+    return PriorDailyRange(policy.daily_count, mean, cutoff)
+
+
+@dataclass(frozen=True, slots=True)
+class MomentumBase:
+    timeframe: Timeframe
+    upper: Decimal
+    lower: Decimal
+    width: Decimal
+
+
+def _momentum_base(rows: tuple[MarketBar, ...], policy: MomentumPolicy,
+                   adr: PriorDailyRange) -> MomentumBase | None:
+    base = rows[-policy.base_count:]
+    upper, lower = max(b.high for b in base), min(b.low for b in base)
+    width = upper-lower
+    if not 0 < width <= adr.mean_range*policy.base_adr_fraction:
+        return None
+    return MomentumBase(rows[0].key.timeframe, upper, lower, width)
+
+
+def observe_momentum_bases(data: MomentumBars, policy: MomentumPolicy,
+                            decision_utc: datetime) -> tuple[MomentumBase | None, MomentumBase | None]:
+    adr = prior_daily_range(data, policy, decision_utc)
+    return _momentum_base(data.h4, policy, adr), _momentum_base(data.h1, policy, adr)

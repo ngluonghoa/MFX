@@ -71,3 +71,16 @@ class MomentumResearchTests(unittest.TestCase):
             validate_momentum_windows(replace(data,confirm_h1=changed),p,decision)
         with self.assertRaises(ValueError):
             replace(p,daily_count=True)
+
+    def test_p444_adr_uses_only_prior_synthetic_d1_and_bases_exclude_trigger(self):
+        from mfx_research.p443_sim_momentum_research import prior_daily_range, observe_momentum_bases
+        data,p,decision=fixture()
+        adr=prior_daily_range(data,p,decision)
+        self.assertEqual((adr.count,adr.mean_range,adr.cutoff),(3,D("0.060"),T))
+        for b in observe_momentum_bases(data,p,decision):
+            self.assertEqual((b.upper,b.lower,b.width),(D("1.130"),D("1.108"),D("0.022")))
+        changed=replace(data,m15=(replace(data.m15[0],high=D("1.200")),)+data.m15[1:])
+        self.assertEqual(prior_daily_range(changed,p,decision),adr)
+        self.assertEqual(observe_momentum_bases(changed,p,decision),observe_momentum_bases(data,p,decision))
+        self.assertEqual(observe_momentum_bases(data,replace(p,base_adr_fraction=D("0.2")),decision),
+                         (None,None))
