@@ -159,6 +159,7 @@ def compile_source_owner_36_review_queue(
             or fullmatch(r"[a-f0-9]{64}", same_private_source_sha256) is None
             or readiness.private_input_digest_sha256
                != same_private_source_sha256
+            or crosswalk.private_source_digest_sha256 != same_private_source_sha256
             or readiness.asof_utc != crosswalk.asof_utc
             or readiness.public_action != "NO_SIGNAL"
             or readiness.stage != "UNVERIFIED"

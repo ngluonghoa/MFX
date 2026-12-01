@@ -68,7 +68,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_cache.v3_sealed_index | mfx_cache | 377 | 41 | 76 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_cache.v3_synthetic_drive_stage | mfx_cache | 177 | 28 | 57 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.__init__ | mfx_research | 1 | 0 | 0 | 0 | KEEP | none |
-| mfx_research.b2_s2_source_computation_crosswalk | mfx_research | 244 | 45 | 57 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.b2_s2_source_computation_crosswalk | mfx_research | 246 | 45 | 57 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.bidask_cost_aware_sim_risk | mfx_research | 200 | 19 | 79 | 6 | KEEP | none |
 | mfx_research.causal_multitf_context | mfx_research | 251 | 42 | 100 | 13 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.confirmed_swings | mfx_research | 325 | 57 | 153 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
@@ -97,7 +97,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p152_sim_signal_risk_vertical_slice | mfx_research | 205 | 39 | 89 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p174_active_d1_epoch_reader | mfx_research | 273 | 48 | 97 | 2 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p177_real_source_b2s2_readiness | mfx_research | 233 | 67 | 135 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p178_b2s2_36_owner_review_queue | mfx_research | 245 | 61 | 101 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.p178_b2s2_36_owner_review_queue | mfx_research | 246 | 62 | 102 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p182_f2_directional_mirror | mfx_research | 216 | 13 | 39 | 1 | KEEP | none |
 | mfx_research.p184_paired_f2_owner_review | mfx_research | 228 | 35 | 87 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p187_b2s2_six_tf_signal_only_gate | mfx_research | 215 | 41 | 79 | 0 | IMPROVE | HIGH_BRANCH_SCORE |

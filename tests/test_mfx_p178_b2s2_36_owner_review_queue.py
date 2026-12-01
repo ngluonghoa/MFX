@@ -261,3 +261,17 @@ class MfxP178SourceOwner36QueueTests(TestCase):
                     sha=digest,
                 )
         self.assertEqual(compile_queue().remaining_owner_decisions, 36)
+
+    def test_p368_owner_queue_binds_crosswalk_to_same_private_source(self):
+        source, crosswalk, readiness = evidence()
+        digest = source.private_multibar.private_input_digest_sha256
+        self.assertEqual(crosswalk.private_source_digest_sha256, digest)
+        self.assertNotIn(digest, repr(crosswalk))
+        for different in ("", "a" * 64):
+            with self.assertRaisesRegex(ValueError, "FALSE_SOURCE_OR_LIVE"):
+                compile_queue(
+                    crosswalk=replace(crosswalk, private_source_digest_sha256=different),
+                    readiness=readiness,
+                    sha=digest,
+                )
+        self.assertNotIn(digest, json.dumps(compile_queue().as_safe_summary()))
