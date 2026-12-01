@@ -386,3 +386,20 @@ def summarize_break_retest_research(receipt: object, rule: str, bars: BreakRetes
     return {"rule": checked.rule, "observed_phase_count": sum(checked.phase_flags),
             "research_only": True, "source_numeric_approved": False,
             "release_ready": False, "action": "NO_SIGNAL"}
+
+@dataclass(frozen=True, slots=True)
+class PairedBreakRetestResearch:
+    long: BreakRetestReceipt
+    short: BreakRetestReceipt
+    dual_confirm_conflict: bool
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def compute_paired_break_retest_research(bars: BreakRetestBars, policy: BreakRetestPolicy,
+                                         decision_utc: datetime,
+                                         risk: RetestRiskPolicy) -> PairedBreakRetestResearch:
+    long = compute_break_retest_receipt("B5", bars, policy, decision_utc, risk)
+    short = compute_break_retest_receipt("S7", bars, policy, decision_utc, risk)
+    conflict = long.risk is not None and short.risk is not None
+    return PairedBreakRetestResearch(long, short, conflict)

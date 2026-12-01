@@ -202,3 +202,26 @@ class BreakRetestTests(unittest.TestCase):
                 summarize_break_retest_research(forged,"B5",data,p,decision,risk)
         with self.assertRaisesRegex(ValueError,"MISMATCH"):
             summarize_break_retest_research(a,"B5",data,p,decision,replace(risk,round_trip_cost=D("0.002")))
+
+    def test_p426_reflected_e05_pair_preserves_geometry_and_explicit_short_risk(self):
+        from mfx_research.p416_sim_break_retest_research import (
+            RetestRiskPolicy, compute_paired_break_retest_research,
+        )
+        data,p,decision=fixture()
+        risk=RetestRiskPolicy("SIM:TEST",D("0.001"),D("0.1"),True)
+        def mirror(b):
+            k=D("2.300")
+            return replace(b,open=k-b.open,high=k-b.low,low=k-b.high,close=k-b.close)
+        reflected=BreakRetestBars(*(tuple(mirror(b) for b in rows)
+                                    for rows in (data.h4,data.h1,data.retest)))
+        a=compute_paired_break_retest_research(data,p,decision,risk)
+        b=compute_paired_break_retest_research(reflected,p,decision,risk)
+        self.assertEqual(a.long.phase_flags,b.short.phase_flags)
+        self.assertEqual(a.short.phase_flags,b.long.phase_flags)
+        self.assertEqual(a.long.risk.cost_to_risk,b.short.risk.cost_to_risk)
+        self.assertEqual(b.short.phase_flags,(True,True,True,True))
+        self.assertFalse(a.dual_confirm_conflict or b.dual_confirm_conflict)
+        blocked=compute_paired_break_retest_research(
+            reflected,p,decision,replace(risk,short_risk_allowed=False))
+        self.assertEqual(blocked.short.phase_flags,(True,True,True,False))
+        self.assertEqual((a.action,b.action,blocked.action),("NO_SIGNAL",)*3)
