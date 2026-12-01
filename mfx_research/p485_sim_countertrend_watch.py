@@ -134,3 +134,36 @@ def observe_countertrend_reaction(label: str, data: MajorReversalBars,
             return CountertrendReaction(c,i,extreme,micro,
                                         max(b.first_known_utc,b.observation.retrieved_at_utc))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class CountertrendReclaim:
+    reaction: CountertrendReaction
+    index: int
+    close: Decimal
+    known_at: datetime
+    watch_only: bool = True
+
+
+def observe_countertrend_reclaim(label: str, data: MajorReversalBars,
+                                   policy: CountertrendWatchPolicy, decision: datetime,
+                                   levels: CountertrendLevelPolicy) -> CountertrendReclaim | None:
+    reaction = observe_countertrend_reaction(label,data,policy,decision,levels)
+    if reaction is None:
+        return None
+    for i in range(reaction.index+1,len(data.m15)):
+        b,prior = data.m15[i],data.m15[i-1]
+        if reaction.known_at > b.key.bar_start_utc:
+            continue
+        if label == "B7":
+            if b.low < reaction.extreme:
+                return None
+            crossed = prior.close <= reaction.micro_level < b.close
+        else:
+            if b.high > reaction.extreme:
+                return None
+            crossed = prior.close >= reaction.micro_level > b.close
+        if crossed:
+            return CountertrendReclaim(reaction,i,b.close,
+                                       max(b.first_known_utc,b.observation.retrieved_at_utc))
+    return None
