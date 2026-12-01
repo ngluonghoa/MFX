@@ -102,6 +102,7 @@
     "mfx_research/p277_civil_day_research.py",
     "mfx_research/p278_d1_vintage_research.py",
     "mfx_research/p381_remaining_entry_owner_review.py",
+    "mfx_research/p392_sim_range_stage_research.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",
