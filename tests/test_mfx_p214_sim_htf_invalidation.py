@@ -108,3 +108,16 @@ class P214Tests(TestCase):
                                ((Timeframe.H1,), D("-1"))):
             with self.assertRaises(ValueError):
                 SimInvalidationPolicy(frames, buffer)
+
+    def test_p341_retrieval_order_cannot_invert_invalidation_history(self):
+        from test_mfx_p165_option_b_v2_chronological_replay import shift_bar
+        s = snapshot()
+        b = later(s, Timeframe.H1, levels(s)[0])
+        next_bar = shift_bar(b, timedelta(hours=1))
+        delayed = replace(b, observation=replace(
+            b.observation, retrieved_at_utc=next_bar.first_known_utc+timedelta(seconds=1)))
+        now = next_bar.first_known_utc+timedelta(seconds=2)
+        self.assertEqual(self.check(s, Timeframe.H1, (b, next_bar), now=now).status,
+                         "INTACT_THROUGH_CLOSED_GRID")
+        with self.assertRaisesRegex(ValueError, "P341_HTF_AVAILABILITY_ORDER"):
+            self.check(s, Timeframe.H1, (delayed, next_bar), now=now)

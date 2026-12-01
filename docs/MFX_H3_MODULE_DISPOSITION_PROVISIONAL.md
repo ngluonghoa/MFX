@@ -107,7 +107,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p206_b2s2_external_decision_contract | mfx_research | 202 | 37 | 67 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p211_private_revised_six_tf | mfx_research | 130 | 38 | 70 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p213_purged_sim_fold | mfx_research | 145 | 15 | 56 | 2 | KEEP | none |
-| mfx_research.p214_sim_htf_invalidation | mfx_research | 136 | 32 | 69 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.p214_sim_htf_invalidation | mfx_research | 143 | 32 | 70 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p215_sim_structural_tp1 | mfx_research | 149 | 31 | 76 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p216_structural_sim_fold | mfx_research | 155 | 21 | 60 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p217_conditional_sim_outcomes | mfx_research | 161 | 18 | 45 | 1 | KEEP | none |
