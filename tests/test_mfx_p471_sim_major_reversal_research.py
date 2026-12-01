@@ -77,3 +77,16 @@ class MajorReversalResearchTests(unittest.TestCase):
         wider=replace(p,pivot=replace(p.pivot,left_bars=2,right_bars=2),context_count=8)
         with self.assertRaises(ValueError):
             observe_major_trends(data,wider,decision)
+
+    def test_p473_prior_day_extreme_and_h1_tr_bind_structural_support(self):
+        from mfx_research.p471_sim_major_reversal_research import MajorLevelPolicy, observe_major_structure
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        c=observe_major_structure("B1",data,p,decision,levels)
+        self.assertEqual((c.level,c.prior_day_extreme,c.h1_mean_tr,c.d1_bos,c.h4_bos),
+                         (D("1.170"),D("1.175"),D("0.019"),D("1.210"),D("1.210")))
+        self.assertIsNone(observe_major_structure("S1",data,p,decision,levels))
+        self.assertIsNone(observe_major_structure("B1",data,p,decision,
+                          replace(levels,prior_day_tr_multiple=D("0.1"))))
+        changed=replace(data,m15=(replace(data.m15[0],high=D("1.300")),)+data.m15[1:])
+        self.assertEqual(observe_major_structure("B1",changed,p,decision,levels),c)
