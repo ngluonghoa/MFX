@@ -9,6 +9,7 @@ from mfx_research.six_tf_readonly_context import (
 )
 from mfx_research.six_tf_sealed_archive_consumer import (
     VERSION as SEALED_VERSION, SealedArchiveSixTFReceipt,
+    D1_HOLD_PUBLIC_STATUS, D1_KNOWN_SOURCE_REVISION_INCIDENT,
 )
 from mfx_research.signal_only_six_tf_response import (
     FULL_MODE, ROLLING_MODE, build_signal_only_research_response,
@@ -278,3 +279,18 @@ class SignalOnlySixTFResponseTests(TestCase):
         self.assertEqual(build_signal_only_research_response(nov11).action, "NO_SIGNAL")
         with self.assertRaisesRegex(ValueError, "D1_P171_COMPOSITION_REQUIRED"):
             build_signal_only_research_response(replace(nov11, original_preincident_d1_rows_verified=0))
+
+    def test_p352_held_receipt_denies_every_private_research_branch(self):
+        held = sealed(status=D1_HOLD_PUBLIC_STATUS,
+                      native_d1_numeric_revision_quarantine_active=True,
+                      native_d1_numeric_revision_quarantine_incident=D1_KNOWN_SOURCE_REVISION_INCIDENT,
+                      private_signal_research_suppressed_by_d1_hold=True)
+        result = build_signal_only_research_response(held)
+        self.assertEqual(result.technical_status, "SIX_TF_SOURCE_QUARANTINED_NO_SIGNAL")
+        for name in ("private_multibar", "private_pivot_sensitivity",
+                     "private_m15_microbreak", "private_m15_prefix_replay",
+                     "private_b2s2_source_readiness", "private_revised_d1_six_tf",
+                     "private_observed_replay"):
+            with self.subTest(name=name), self.assertRaisesRegex(
+                    ValueError, "D1_SOURCE_HOLD_RECEIPT_DRIFT"):
+                build_signal_only_research_response(replace(held, **{name: object()}))

@@ -147,7 +147,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.shared_h1_features | mfx_research | 47 | 6 | 12 | 3 | KEEP | none |
 | mfx_research.shared_pivot_selection | mfx_research | 24 | 8 | 15 | 4 | KEEP | none |
 | mfx_research.shared_pivot_trend | mfx_research | 21 | 7 | 11 | 2 | KEEP | none |
-| mfx_research.signal_only_six_tf_response | mfx_research | 286 | 86 | 113 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.signal_only_six_tf_response | mfx_research | 288 | 86 | 115 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.six_tf_private_candle_geometry | mfx_research | 214 | 14 | 56 | 0 | KEEP | none |
 | mfx_research.six_tf_readonly_context | mfx_research | 303 | 33 | 82 | 20 | IMPROVE | HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.six_tf_sealed_archive_consumer | mfx_research | 601 | 96 | 303 | 6 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |

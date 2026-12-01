@@ -117,6 +117,8 @@ def _require_unprivileged(receipt: SealedArchiveSixTFReceipt) -> None:
                 or any(getattr(receipt, name) is not None for name in (
                     "private_multibar", "private_pivot_sensitivity",
                     "private_m15_microbreak", "private_m15_prefix_replay",
+                    "private_b2s2_source_readiness", "private_revised_d1_six_tf",
+                    "private_observed_replay",
                 ))):
             raise ValueError("V1_SIGNAL_ONLY_D1_SOURCE_HOLD_RECEIPT_DRIFT")
     elif (receipt.native_d1_numeric_revision_quarantine_active
