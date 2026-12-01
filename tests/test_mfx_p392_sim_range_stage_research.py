@@ -215,7 +215,7 @@ class StageRangeResearchTests(unittest.TestCase):
     def test_p401_replay_rejects_time_overlap_and_shared_history_rewrite(self):
         from mfx_research.p392_sim_range_stage_research import RangeReplayWindow, replay_range_stage_research
         a, p, da = fixture()
-        b, _, db = fixture("S4", T+timedelta(hours=16))
+        b, _, db = fixture("S4", T+timedelta(hours=12))
         first, second = RangeReplayWindow(a, da), RangeReplayWindow(b, db)
         results = replay_range_stage_research((first,second), p)
         self.assertEqual(len(results), 2)
@@ -230,3 +230,17 @@ class StageRangeResearchTests(unittest.TestCase):
             replay_range_stage_research((first,changed),p)
         with self.assertRaisesRegex(ValueError,"BOUNDED"):
             replay_range_stage_research((first,)*129,p)
+
+
+    def test_p402_pair_rebuild_rejects_reversed_sides_and_forged_conflict(self):
+        from mfx_research.p392_sim_range_stage_research import (
+            compute_paired_range_stage_research, verify_paired_range_stage_research,
+        )
+        data, p, decision = fixture()
+        pair = compute_paired_range_stage_research(data,p,decision)
+        self.assertEqual(verify_paired_range_stage_research(pair,data,p,decision),pair)
+        for forged in (replace(pair,buy=pair.sell,sell=pair.buy),
+                       replace(pair,dual_confirm_conflict=0),
+                       replace(pair,action="BUY")):
+            with self.assertRaisesRegex(ValueError,"REBUILD_MISMATCH"):
+                verify_paired_range_stage_research(forged,data,p,decision)

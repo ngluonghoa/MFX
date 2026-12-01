@@ -319,3 +319,14 @@ def replay_range_stage_research(windows: tuple[RangeReplayWindow, ...],
         results.append(compute_paired_range_stage_research(window.data, policy, window.decision_utc))
         prior_decision = window.decision_utc
     return tuple(results)
+
+
+def verify_paired_range_stage_research(receipt: object, data: RangeStageBars,
+                                       policy: RangeStagePolicy,
+                                       decision_utc: datetime) -> PairedRangeStageResearch:
+    if type(receipt) is not PairedRangeStageResearch:
+        raise TypeError("P402_EXACT_PAIRED_RECEIPT_REQUIRED")
+    expected = compute_paired_range_stage_research(data, policy, decision_utc)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P402_PAIRED_RECEIPT_REBUILD_MISMATCH")
+    return expected
