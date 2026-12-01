@@ -90,3 +90,14 @@ class FirstPivotResearchTests(unittest.TestCase):
         a,b=observe_reversal_context("B4",replace(data,hourly=data.hourly[:-1]+(weak,)),p,decision)
         self.assertIsNotNone(a)
         self.assertIsNone(b)
+
+    def test_p406_requires_two_agreed_reversals(self):
+        from mfx_research.p403_sim_first_pivot_research import agreed_reversal_context
+        data,p,decision=fixture()
+        context=agreed_reversal_context("B4",data,p,decision)
+        self.assertIsNotNone(context)
+        self.assertEqual((context.invalidation_level,context.known_at),(D("1.080"),T))
+        weak=replace(data.hourly[-1],close=D("1.115"))
+        self.assertIsNone(agreed_reversal_context(
+            "B4",replace(data,hourly=data.hourly[:-1]+(weak,)),p,decision))
+        self.assertIsNone(agreed_reversal_context("S5",data,p,decision))

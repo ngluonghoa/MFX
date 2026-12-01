@@ -134,3 +134,20 @@ def observe_reversal_context(rule: str, data: FirstPivotBars, policy: FirstPivot
     scans = preknown_structure_pivots(data, policy, decision_utc)
     return tuple(_closed_reversal(rule, bars, scan)
                  for bars, scan in zip((data.four_hour, data.hourly), scans))
+
+@dataclass(frozen=True, slots=True)
+class AgreedReversal:
+    h4: ReversalWitness
+    h1: ReversalWitness
+    invalidation_level: Decimal
+    known_at: datetime
+
+
+def agreed_reversal_context(rule: str, data: FirstPivotBars, policy: FirstPivotPolicy,
+                            decision_utc: datetime) -> AgreedReversal | None:
+    h4, h1 = observe_reversal_context(rule, data, policy, decision_utc)
+    if h4 is None or h1 is None:
+        return None
+    levels = (h4.invalidation_level, h1.invalidation_level)
+    level = max(levels) if rule == "B4" else min(levels)
+    return AgreedReversal(h4, h1, level, max(h4.known_at, h1.known_at))
