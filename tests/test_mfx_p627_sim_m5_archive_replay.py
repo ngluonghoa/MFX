@@ -117,3 +117,15 @@ class SimM5ArchiveReplayTests(unittest.TestCase):
             self.assertEqual(len(row.states),22)
             self.assertEqual(sum(s.state=="UNEVALUATED" for s in row.states),18)
             self.assertEqual(len({s.label for s in row.states}),22)
+
+
+    def test_p634_archive_observation_totals_never_count_unevaluated_labels_as_negative_outcomes(self):
+        from mfx_research.p627_sim_m5_archive_replay import summarize_archive_observations
+        archive,cases,profile=archive_fixture()
+        totals=summarize_archive_observations(archive,cases,profile)
+        self.assertEqual(len(totals),22)
+        self.assertEqual(sum(t.evaluated for t in totals),8)
+        self.assertEqual(sum(t.unevaluated for t in totals),36)
+        for t in totals:
+            self.assertEqual(t.evaluated,t.observed+t.not_observed)
+            self.assertEqual(t.evaluated+t.unevaluated,2)

@@ -9,7 +9,7 @@ from mfx_research.p547_sim_common_event import _validate_event_quote
 from mfx_research.p567_sim_event_adapters import SimEventRecipe
 from mfx_research.p577_derived_event_history import (
     DerivedRecipeEvent, DerivedCoverageProfile, require_derived_coverage, derived_event_policy_identity,
-    DerivedLabelState, _label_states,
+    DerivedLabelState, DerivedLabelObservationTotal, _label_states,
 )
 from mfx_research.p607_sim_m5_source import (
     project_m5_to_m15, SimSixFrameRecipeEvent, replay_six_frame_events,
@@ -187,3 +187,15 @@ def _archive_label_history(receipt: SimArchiveReplayReceipt,
 def archive_label_history(archive: SimM5Source, cases: tuple[SimArchiveRecipeCase, ...],
                           profile: DerivedCoverageProfile) -> tuple[ArchiveLabelSnapshot, ...]:
     return _archive_label_history(replay_sim_m5_archive(archive,cases,profile),cases)
+
+
+def summarize_archive_observations(archive: SimM5Source, cases: tuple[SimArchiveRecipeCase, ...],
+                                    profile: DerivedCoverageProfile) -> tuple[DerivedLabelObservationTotal, ...]:
+    snapshots = archive_label_history(archive,cases,profile)
+    totals: list[DerivedLabelObservationTotal] = []
+    for index, first in enumerate(snapshots[0].states):
+        values = tuple(row.states[index].state for row in snapshots)
+        yes, no = values.count("OBSERVED"), values.count("NOT_OBSERVED")
+        totals.append(DerivedLabelObservationTotal(first.label,first.role,yes+no,yes,no,
+                                                   values.count("UNEVALUATED")))
+    return tuple(totals)
