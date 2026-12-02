@@ -76,3 +76,16 @@ class SimCatalogHistoryTests(unittest.TestCase):
                          tuple(x for x in r.snapshots[0].labels if x.case_id == s.case_id))
         self.assertEqual({x.label for x in observations[later.case_id].labels}, {"B2", "S2"})
         self.assertTrue(all(x.action == "NO_SIGNAL" for o in observations.values() for x in o.labels))
+
+    def test_p542_history_role_totals_exclude_repeated_snapshots_and_keep_watch_separate(self):
+        initial = _all_scenarios()
+        one = replay_sim_catalog_history((initial,))
+        repeated = replay_sim_catalog_history((initial, initial, initial))
+        self.assertEqual(one.role_totals, repeated.role_totals)
+        counts = {x.role:x.label_case_count for x in one.role_totals}
+        self.assertEqual(counts, {"ENTRY_LONG_CANDIDATE":8, "ENTRY_SHORT_CANDIDATE":8,
+                                 "WATCH_ONLY":2, "EXIT_LONG_WARNING_ONLY":2, "EXIT_SHORT_WARNING_ONLY":2})
+        for total in repeated.role_totals:
+            self.assertEqual(total.observed_count, sum(row.observed for case in repeated.case_observations
+                             for row in case.labels if row.design_role == total.role))
+        self.assertEqual(sum(x.label_case_count for x in repeated.role_totals), 22)

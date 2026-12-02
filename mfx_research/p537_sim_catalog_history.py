@@ -37,6 +37,13 @@ class SimCaseObservation:
 
 
 @dataclass(frozen=True, slots=True)
+class SimRoleObservationTotal:
+    role: str
+    label_case_count: int
+    observed_count: int
+
+
+@dataclass(frozen=True, slots=True)
 class SimCatalogReplay:
     snapshots: tuple[SimCatalogReceipt, ...]
     unique_case_count: int
@@ -44,9 +51,17 @@ class SimCatalogReplay:
     transitions: tuple[SimCatalogTransition, ...]
     case_lifetimes: tuple[SimCaseLifetime, ...]
     case_observations: tuple[SimCaseObservation, ...]
+    role_totals: tuple[SimRoleObservationTotal, ...]
     action: str = "NO_SIGNAL"
     may_publish: bool = False
     release_ready: bool = False
+
+
+def _role_totals(observations: tuple[SimCaseObservation, ...]) -> tuple[SimRoleObservationTotal, ...]:
+    rows = tuple(row for observation in observations for row in observation.labels)
+    return tuple(SimRoleObservationTotal(role, sum(row.design_role == role for row in rows),
+                                         sum(row.design_role == role and row.observed for row in rows))
+                 for role in sorted({row.design_role for row in rows}))
 
 
 def replay_sim_catalog_history(
@@ -100,6 +115,7 @@ def replay_sim_catalog_history(
         prior = chain[-1] if chain else "GENESIS"
         chain.append(_fingerprint(("MFX:SIM:CATALOG:HISTORY:V1", len(receipts), prior, receipt.receipt_sha256)))
         previous = receipt
+    unique_observations = tuple(observations[k] for k in sorted(observations))
     return SimCatalogReplay(tuple(receipts), len(seen), tuple(chain), tuple(transitions),
                             tuple(lifetimes[k] for k in sorted(lifetimes)),
-                            tuple(observations[k] for k in sorted(observations)))
+                            unique_observations, _role_totals(unique_observations))
