@@ -27,6 +27,8 @@ from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy, Co
 from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.p495_sim_position_protection import SimProtectionBars, SimProtectionLevelPolicy, SimOpenProtectionPosition, SimProtectionQuotePolicy, compute_paired_sim_protection
 
+from mfx_research.p506_sim_exhaustion_protection import SimExhaustionBars, SimExhaustionPolicy, compute_paired_sim_exhaustion
+
 
 @dataclass(frozen=True, slots=True)
 class SimEntryPhaseEvidence:
@@ -210,4 +212,19 @@ def verify_protection_family(receipt: SimNonEntryFamilyEvidence, data: SimProtec
     expected=compute_protection_family(data,pivot,decision,levels,long,short,qp,quote)
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P525_COMPUTED_FAMILY_DRIFT")
+    return expected
+
+
+def compute_exhaustion_family(data: SimExhaustionBars, policy: MajorReversalPolicy, decision: datetime, limits: SimExhaustionPolicy, long: SimOpenProtectionPosition | None, short: SimOpenProtectionPosition | None, qp: SimProtectionQuotePolicy, quote: Quote) -> SimNonEntryFamilyEvidence:
+    pair=compute_paired_sim_exhaustion(data,policy,decision,limits,long,short,qp,quote)
+    a,b=pair.long,pair.short
+    return SimNonEntryFamilyEvidence(
+        SimNonEntryEvidence(a.label,a.input_sha256,"EXIT_WARNING_ONLY",a.warning.research_protective_warning,a.decision,a.original_anchors,a.design_blob,a.mirror_blob),
+        SimNonEntryEvidence(b.label,b.input_sha256,"EXIT_WARNING_ONLY",b.warning.research_protective_warning,b.decision,b.original_anchors,b.design_blob,b.mirror_blob))
+
+
+def verify_exhaustion_family(receipt: SimNonEntryFamilyEvidence, data: SimExhaustionBars, policy: MajorReversalPolicy, decision: datetime, limits: SimExhaustionPolicy, long: SimOpenProtectionPosition | None, short: SimOpenProtectionPosition | None, qp: SimProtectionQuotePolicy, quote: Quote) -> SimNonEntryFamilyEvidence:
+    expected=compute_exhaustion_family(data,policy,decision,limits,long,short,qp,quote)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P526_COMPUTED_FAMILY_DRIFT")
     return expected

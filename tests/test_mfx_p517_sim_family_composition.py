@@ -224,3 +224,29 @@ class SimFamilyCompositionTests(unittest.TestCase):
         self.assertEqual(verify_protection_family(a,*args),a)
         with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
             verify_protection_family(replace(a,long=replace(a.long,may_auto_exit=True)),*args)
+
+    def test_p526_exhaustion_family_preserves_warning_scope_and_rejects_release_claim(self):
+        from datetime import timedelta
+        from decimal import Decimal as D
+        from test_mfx_p506_sim_exhaustion_protection import fixture, T
+        from forex_trading.quotes import Quote, QuoteQuality
+        from mfx_research.p495_sim_position_protection import SimProtectionQuotePolicy, SimOpenProtectionPosition
+        from mfx_research.p506_sim_exhaustion_protection import SimExhaustionPolicy, compute_paired_sim_exhaustion
+        from mfx_research.p517_sim_family_composition import compute_exhaustion_family, verify_exhaustion_family
+        data,p,decision=fixture()
+        limits=SimExhaustionPolicy("SIM:LIMIT",D("2.5"),D("1.2"),D("0.5"),D("1"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=2),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.190"),D("1.1902"),QuoteQuality.VERIFIED)
+        pos=SimOpenProtectionPosition("SIM:LONG","SIM:EURUSD","LONG",T,T,D("1.100"),D("1.220"))
+        short=SimOpenProtectionPosition("SIM:SHORT","SIM:EURUSD","SHORT",T,T,D("1.300"),D("1.180"))
+        args=(data,p,decision,limits,pos,short,qp,q)
+        direct=compute_paired_sim_exhaustion(*args)
+        a=compute_exhaustion_family(*args)
+        self.assertEqual((a.long.label,a.short.label),("S8","FX-B11"))
+        self.assertEqual((a.long.observed,a.short.observed),(direct.long.warning.research_protective_warning,direct.short.warning.research_protective_warning))
+        self.assertEqual((a.long.original_anchors,a.short.original_anchors),((182,192),None))
+        self.assertEqual((a.long.role,a.short.role),("EXIT_WARNING_ONLY","EXIT_WARNING_ONLY"))
+        self.assertFalse(a.long.may_auto_exit or a.short.may_open_position or a.may_publish)
+        self.assertEqual(verify_exhaustion_family(a,*args),a)
+        with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
+            verify_exhaustion_family(replace(a,release_ready=True),*args)

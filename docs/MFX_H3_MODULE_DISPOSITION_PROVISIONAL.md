@@ -147,8 +147,8 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p471_sim_major_reversal_research | mfx_research | 714 | 9 | 19 | 4 | IMPROVE | FILE_500_PLUS |
 | mfx_research.p485_sim_countertrend_watch | mfx_research | 342 | 8 | 22 | 1 | KEEP | none |
 | mfx_research.p495_sim_position_protection | mfx_research | 436 | 12 | 24 | 2 | KEEP | none |
-| mfx_research.p506_sim_exhaustion_protection | mfx_research | 419 | 11 | 22 | 0 | KEEP | none |
-| mfx_research.p517_sim_family_composition | mfx_research | 213 | 2 | 6 | 0 | KEEP | none |
+| mfx_research.p506_sim_exhaustion_protection | mfx_research | 419 | 11 | 22 | 1 | KEEP | none |
+| mfx_research.p517_sim_family_composition | mfx_research | 230 | 3 | 6 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
