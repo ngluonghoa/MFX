@@ -33,3 +33,18 @@ class SimM5SourceTests(unittest.TestCase):
                 seal_sim_m5_source(replace(p, bars=rows))
         with self.assertRaisesRegex(ValueError,"P607_FUTURE"):
             seal_sim_m5_source(replace(p,decision=p.decision-timedelta(seconds=1)))
+
+
+    def test_p608_reference_window_rejects_future_retrieval_and_incomplete_slots(self):
+        from mfx_research.p607_sim_m5_source import select_m5_reference_window
+        p = m5_source()
+        end = T+timedelta(minutes=15)
+        self.assertEqual(select_m5_reference_window(p,T,end,end),p.bars[:3])
+        late = replace(p.bars[2],observation=replace(p.bars[2].observation,retrieved_at_utc=end+timedelta(seconds=1)))
+        changed = replace(p,bars=p.bars[:2]+(late,)+p.bars[3:])
+        with self.assertRaisesRegex(ValueError,"P608_REFERENCE_NOT_KNOWN"):
+            select_m5_reference_window(changed,T,end,end)
+        with self.assertRaisesRegex(ValueError,"P608_COMPLETE"):
+            select_m5_reference_window(p,T-timedelta(minutes=5),end,end)
+        with self.assertRaises(ValueError):
+            select_m5_reference_window(p,T,end,T)
