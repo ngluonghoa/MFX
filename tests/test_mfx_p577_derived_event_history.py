@@ -83,3 +83,14 @@ class DerivedEventHistoryTests(unittest.TestCase):
             compute_profiled_derived_event(MfxMode.VALIDATION, event, DerivedCoverageProfile(("E01", "E02", "P01")))
         with self.assertRaisesRegex(ValueError, "P580_EXACT"):
             DerivedCoverageProfile(("P01", "E01"))
+
+
+    def test_p581_policy_identity_distinguishes_parameter_changes_from_event_clocks(self):
+        from mfx_research.p577_derived_event_history import derived_event_policy_identity
+        event = event_fixture()
+        first, watch = event.recipes
+        digest = derived_event_policy_identity(event)
+        self.assertEqual(digest, derived_event_policy_identity(later_event(event)))
+        self.assertEqual(digest, derived_event_policy_identity(replace(event, recipes=(replace(first, case_id="SIM:OTHER"), watch))))
+        changed = replace(first, policy=replace(first.policy, max_trigger_bars=first.policy.max_trigger_bars-1))
+        self.assertNotEqual(digest, derived_event_policy_identity(replace(event, recipes=(changed, watch))))
