@@ -8,6 +8,53 @@ from mfx_research.p617_sim_auto_parent_plan import plan_all_complete_parents
 from test_mfx_p597_sim_coherent_event import source, source_recipe_fixture, T
 
 
+def full_catalog_fixture():
+    from decimal import Decimal as D
+    from forex_trading.quotes import Quote, QuoteQuality
+    from mfx_research.p557_sim_event_windows import EventPivotPlan, EventTriggerPlan
+    from mfx_research.p567_sim_event_adapters import EventPullbackPlan, EventFalseBreakPlan, EventCostTerms, SimEventRecipe
+    from test_mfx_p527_sim_catalog_suite import _all_scenarios
+    original={s.pair_id:s.args for s in _all_scenarios()}
+    pull,history,_,_=original["E02"]
+    days=max(len(pull.daily),original["E01"][1].context_count,original["E07"][1].daily_count,
+             original["P01"][1].structure.context_count,original["P03"][1].context_count)
+    p=source(days*96+4)
+    cutoff=T+timedelta(days=days)
+    end=p.decision
+    # Retain a known synthetic pretrigger micro-pivot fixture, never external prices.
+    rows=list(p.bars)
+    for i,b in enumerate(history,days*96-len(history)):
+        rows[i]=replace(rows[i],open=b.open,high=b.high,low=b.low,close=b.close)
+    p=replace(p,bars=tuple(rows),quote=Quote("SIM:OFFLINE","SIM:REV1",end,end,D("1.110"),D("1.1102"),QuoteQuality.VERIFIED))
+    trigger=EventTriggerPlan(cutoff,cutoff+timedelta(minutes=30),cutoff,cutoff,cutoff)
+    recipes=[]
+    for pair,args in sorted(original.items()):
+        data,policy=args[:2]
+        terms=args[3:]
+        if pair=="E02":
+            plan=EventPullbackPlan(cutoff,len(pull.daily),len(pull.four_hour),len(history))
+            policy,terms=None,()
+        elif pair=="E03":
+            plan=cutoff
+        elif pair=="E04":
+            plan=EventPivotPlan(cutoff,trigger.trigger_end,len(data.four_hour),len(data.hourly))
+        elif pair=="E05":
+            plan=EventPivotPlan(cutoff,trigger.trigger_end,len(data.h4),len(data.h1))
+        elif pair=="E08":
+            pivot=EventPivotPlan(cutoff,trigger.trigger_end,len(data.breakout.h4),len(data.breakout.h1))
+            plan=EventFalseBreakPlan(pivot,trigger,0)
+        elif pair=="P02":
+            plan=EventPivotPlan(cutoff,trigger.trigger_end,len(data.h4),len(data.h1))
+        else:
+            plan=trigger
+        if pair in ("E01","E06","E07","E08"):
+            terms=(*args[3:-2],*(EventCostTerms(c.exits,c.costs) for c in args[-2:]))
+        elif pair in ("P01","P02","P03"):
+            terms=args[3:-1]
+        recipes.append(SimEventRecipe(pair,"SIM:COMMON-"+pair,plan,policy,terms))
+    return p,tuple(recipes)
+
+
 class SimAutoParentPlanTests(unittest.TestCase):
     def test_p617_automatic_complete_parent_grid_excludes_partial_boundary_windows(self):
         p=source(100)
@@ -92,3 +139,18 @@ class SimAutoParentPlanTests(unittest.TestCase):
         self.assertEqual(a.plan_audit.required_count,10)
         self.assertEqual(a.computed.computed.built.plan,e.parents)
         self.assertFalse(a.computed.early_entry_authorized or a.release_ready)
+
+
+    def test_p623_full_catalog_executes_all_eleven_families_on_one_coherent_source_event(self):
+        from mfx_research.p617_sim_auto_parent_plan import compute_full_catalog_automatic_event
+        from mfx_research.unified_modes import MfxMode
+        p,recipes=full_catalog_fixture()
+        with self.assertRaisesRegex(ValueError,"P580_MISSING"):
+            compute_full_catalog_automatic_event(MfxMode.RESEARCH,p,recipes[:-1])
+        a=compute_full_catalog_automatic_event(MfxMode.RESEARCH,p,recipes)
+        candidate=a.computed.derived.evidence.candidate
+        self.assertEqual(len(candidate.suite.families),11)
+        self.assertEqual(len(candidate.projection.labels),22)
+        self.assertEqual(len({r.label for r in candidate.projection.labels}),22)
+        self.assertEqual(candidate.projection.unevaluated_pairs,())
+        self.assertFalse(candidate.source_numeric_approved or candidate.release_ready or a.market_oos_verified)
