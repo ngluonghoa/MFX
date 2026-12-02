@@ -116,3 +116,17 @@ class SimRemainingEventAdapterTests(unittest.TestCase):
             derive_event_scenario(replace(packet, quote=None), recipe)
         with self.assertRaisesRegex(TypeError, "P572_BAR_FREE"):
             derive_event_scenario(packet, replace(recipe, terms=args[3:]))
+
+
+    def test_p573_watch_recipe_derives_same_event_without_entry_confirmations(self):
+        from mfx_research.p567_sim_event_adapters import SimEventRecipe, derive_event_scenario
+        from test_mfx_p547_sim_common_event import shared_fixture
+        packet, scenarios = shared_fixture()
+        args = scenarios[1].args
+        data, policy = args[:2]
+        cutoff = data.m15[0].key.bar_start_utc
+        plan = EventTriggerPlan(cutoff, data.m15[-1].key.bar_end_utc, cutoff, cutoff, cutoff)
+        recipe = SimEventRecipe("P01", scenarios[1].case_id, plan, policy, args[3:-1])
+        self.assertEqual(derive_event_scenario(packet, recipe), scenarios[1])
+        with self.assertRaisesRegex(ValueError, "P561_WATCH"):
+            derive_event_scenario(packet, replace(recipe, plan=replace(plan, confirm_h4_end=cutoff+timedelta(hours=4))))
