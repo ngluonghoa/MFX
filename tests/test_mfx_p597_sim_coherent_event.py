@@ -44,3 +44,16 @@ class SimCoherentEventTests(unittest.TestCase):
         self.assertEqual(b.observation.license_scope_claim, "SYNTHETIC_ONLY")
         with self.assertRaisesRegex(ValueError, "P598_COMPLETE"):
             derive_sim_parent_bar(p, Timeframe.H1, T+timedelta(hours=4))
+
+
+    def test_p599_explicit_independent_parent_windows_reject_duplicates_and_off_grid(self):
+        from mfx_research.p597_sim_coherent_event import SimParentWindow, SimParentBuildPlan
+        h1 = SimParentWindow(Timeframe.H1,T,T+timedelta(hours=4))
+        h4 = SimParentWindow(Timeframe.H4,T,T+timedelta(hours=4))
+        self.assertEqual(h1.count,4)
+        self.assertEqual(SimParentBuildPlan((h1,h4)).windows,(h1,h4))
+        for rows in ((h4,h1),(h1,h1),()):
+            with self.assertRaises(ValueError):
+                SimParentBuildPlan(rows)
+        with self.assertRaises(ValueError):
+            SimParentWindow(Timeframe.H1,T+timedelta(minutes=15),T+timedelta(hours=1))

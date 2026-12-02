@@ -59,3 +59,37 @@ def _materialize_parent(rows: tuple[MarketBar, ...], target: Timeframe) -> Marke
 def derive_sim_parent_bar(packet: SimEventPacket, target: Timeframe, start: datetime) -> MarketBar:
     """Materialize synthetic provenance from exact children; never native provenance."""
     return _materialize_parent(_source_rows(seal_m15_event(packet), target, start), target)
+
+
+@dataclass(frozen=True, slots=True)
+class SimParentWindow:
+    target: Timeframe
+    start: datetime
+    end: datetime
+
+    def __post_init__(self) -> None:
+        if type(self.target) is not Timeframe or self.target not in _PARENT_TARGETS:
+            raise ValueError("P599_SUPPORTED_TARGET")
+        span = _SPAN[self.target]
+        _grid(self.start, span)
+        _grid(self.end, span)
+        if self.end <= self.start or (self.end-self.start)//span > 1024:
+            raise ValueError("P599_BOUNDED_WINDOW")
+
+    @property
+    def count(self) -> int:
+        return (self.end-self.start)//_SPAN[self.target]
+
+
+@dataclass(frozen=True, slots=True)
+class SimParentBuildPlan:
+    windows: tuple[SimParentWindow, ...]
+
+    def __post_init__(self) -> None:
+        if type(self.windows) is not tuple or not 1 <= len(self.windows) <= 3:
+            raise ValueError("P599_BOUNDED_PLAN")
+        if any(type(w) is not SimParentWindow for w in self.windows):
+            raise TypeError("P599_EXACT_WINDOW")
+        targets = tuple(w.target.value for w in self.windows)
+        if targets != tuple(sorted(set(targets))):
+            raise ValueError("P599_CANONICAL_UNIQUE_TARGETS")
