@@ -167,3 +167,39 @@ class SimRollingSchedulePlanTests(unittest.TestCase):
         self.assertEqual(result.compiled.points[:1],prior.compiled.points)
         with self.assertRaisesRegex(ValueError,"P655_PLAN_PREFIX"):
             append_planned_rolling_replay(prior,short,template,first,inputs[:1],long,first,inputs[:1])
+
+    def test_p656_full_catalog_plan_evaluates_all_22_labels_from_one_coherent_synthetic_m5_archive(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import (
+            plan_rolling_windows,SimRollingEventInputs,replay_full_catalog_plan)
+        from mfx_research.p607_sim_m5_source import SimM5ProjectionPlan
+        from mfx_research.p627_sim_m5_archive_replay import SimArchiveWindow,SimArchiveRecipeCase
+        from mfx_research.p577_derived_event_history import DerivedCoverageProfile
+        from test_mfx_p617_sim_auto_parent_plan import full_catalog_fixture
+        from test_mfx_p607_sim_m5_source import m5_source,T
+        # Synthetic fixture construction only: repeat known test OHLC into exact M5 slots.
+        # Never infer real intrabar price data from an external M15 candle.
+        packet,recipes=full_catalog_fixture()
+        raw=m5_source(len(packet.bars)*3)
+        rows=tuple(replace(b,open=packet.bars[i//3].open,high=packet.bars[i//3].high,
+                           low=packet.bars[i//3].low,close=packet.bars[i//3].close)
+                   for i,b in enumerate(raw.bars))
+        archive=replace(raw,bars=rows)
+        anchor=SimArchiveRecipeCase(SimArchiveWindow(packet.event_id,SimM5ProjectionPlan(T,packet.decision),
+                                                      packet.decision,packet.quote),recipes)
+        profile=DerivedCoverageProfile(tuple(r.pair_id for r in recipes))
+        template=seal_rolling_recipe_template(archive,anchor,profile)
+        plan=plan_rolling_windows(archive,template,0,1,timedelta(days=1))
+        self.assertEqual(plan.cadence.minimum_stride,timedelta(days=1))
+        point=point_from_archive_case(anchor)
+        inputs=(SimRollingEventInputs(point.window.event_id,point.window.decision,point.window.quote,point.terms),)
+        result=replay_full_catalog_plan(archive,template,plan,inputs)
+        projection=result.replay.archive_replay.events[0].computed.computed.derived.evidence.candidate.projection
+        self.assertEqual(len(projection.labels),22)
+        self.assertEqual(len(projection.evaluated_pairs),11)
+        self.assertEqual(projection.unevaluated_pairs,())
+        self.assertFalse(result.market_oos_verified or result.release_ready)
+        partial,cases,subprofile=archive_fixture()
+        sub=seal_rolling_recipe_template(partial,cases[0],subprofile)
+        with self.assertRaisesRegex(ValueError,"P656_FULL_CATALOG_PROFILE"):
+            replay_full_catalog_plan(partial,sub,plan,inputs)
