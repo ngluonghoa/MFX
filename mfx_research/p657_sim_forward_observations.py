@@ -8,6 +8,7 @@ from mfx_research.p557_sim_event_windows import _grid
 from mfx_research.p607_sim_m5_source import SimM5Source, SimM5Features, _reference_window
 from mfx_research.p627_sim_m5_archive_replay import _seal_archive
 from mfx_research.p527_sim_catalog_suite import _fingerprint
+from decimal import Decimal
 
 _M5 = timedelta(minutes=5)
 
@@ -63,3 +64,36 @@ def _forward_path(features: SimM5Features, decision: datetime, horizon: SimForwa
 def read_sim_forward_path(archive: SimM5Source, decision: datetime, horizon: SimForwardHorizon,
                           evaluation_asof: datetime) -> SimForwardPath:
     return _forward_path(_seal_archive(archive),decision,horizon,evaluation_asof)
+
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimMidForwardObservation:
+    path: SimForwardPath = field(repr=False)
+    reference_close: Decimal | None
+    final_close: Decimal | None
+    high: Decimal | None
+    low: Decimal | None
+    displacement: Decimal | None
+    receipt_sha256: str
+    is_trade_return: bool = False
+    fill_verified: bool = False
+
+
+def _mid_observation(path: SimForwardPath) -> SimMidForwardObservation:
+    if path.status == "COMPLETE":
+        reference = path.baseline.close
+        final = path.future[-1].close
+        high = max(b.high for b in path.future)
+        low = min(b.low for b in path.future)
+        values = (reference,final,high,low,final-reference)
+    else:
+        values = (None,None,None,None,None)
+    digest = _fingerprint(("MFX:SIM:FORWARD:MID:V1",path.receipt_sha256,values))
+    return SimMidForwardObservation(path,*values,digest)
+
+
+def observe_sim_forward_mid(archive: SimM5Source, decision: datetime, horizon: SimForwardHorizon,
+                            evaluation_asof: datetime) -> SimMidForwardObservation:
+    return _mid_observation(read_sim_forward_path(archive,decision,horizon,evaluation_asof))
