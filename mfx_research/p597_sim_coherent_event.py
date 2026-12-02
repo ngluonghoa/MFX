@@ -107,3 +107,24 @@ def _build_parents(features: SimEventFeatures, plan: SimParentBuildPlan) -> tupl
 def build_sim_parents(packet: SimEventPacket, plan: SimParentBuildPlan) -> tuple[MarketBar, ...]:
     """Validate and seal the source once, then use exact contiguous indexed slices."""
     return _build_parents(seal_m15_event(packet), plan)
+
+
+@dataclass(frozen=True, slots=True)
+class SimBuiltEvent:
+    source_sha256: str
+    plan: SimParentBuildPlan
+    packet: SimEventPacket = field(repr=False)
+    event_sha256: str
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    native_source_admitted: bool = False
+    release_ready: bool = False
+
+
+def build_coherent_sim_event(packet: SimEventPacket, plan: SimParentBuildPlan) -> SimBuiltEvent:
+    source = seal_m15_event(packet)
+    parents = _build_parents(source, plan)
+    built = SimEventPacket(packet.event_id, packet.decision, source.bars+parents, packet.quote)
+    features = compute_sim_event_features(built)
+    digest = _fingerprint(("MFX:SIM:COHERENT:V1", source.input_sha256, plan, features.input_sha256))
+    return SimBuiltEvent(source.input_sha256, plan, built, features.input_sha256, digest)

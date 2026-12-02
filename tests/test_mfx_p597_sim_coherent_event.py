@@ -75,3 +75,19 @@ class SimCoherentEventTests(unittest.TestCase):
         self.assertEqual(rows,expected)
         with self.assertRaisesRegex(ValueError,"P598_COMPLETE"):
             build_sim_parents(p,SimParentBuildPlan((replace(plan.windows[0],end=p.decision+timedelta(hours=1)),)))
+
+
+    def test_p601_coherent_event_is_source_and_plan_bound_and_preserves_quote(self):
+        from mfx_research.p597_sim_coherent_event import SimParentWindow, SimParentBuildPlan, build_coherent_sim_event
+        from mfx_research.p587_sim_event_aggregation import compare_m15_event_parent
+        p=source()
+        plan=SimParentBuildPlan((SimParentWindow(Timeframe.H1,T,p.decision),
+                                 SimParentWindow(Timeframe.H4,T,p.decision)))
+        a=build_coherent_sim_event(p,plan)
+        self.assertEqual(a,build_coherent_sim_event(replace(p,bars=p.bars[::-1]),plan))
+        self.assertEqual((a.packet.event_id,a.packet.decision,a.packet.quote),(p.event_id,p.decision,p.quote))
+        self.assertEqual(len(a.packet.bars),21)
+        self.assertEqual(compare_m15_event_parent(a.packet,Timeframe.H4,T,p.decision).status,"MATCH")
+        self.assertFalse(a.native_source_admitted or a.release_ready)
+        b=build_coherent_sim_event(p,SimParentBuildPlan(plan.windows[:1]))
+        self.assertNotEqual(a.receipt_sha256,b.receipt_sha256)
