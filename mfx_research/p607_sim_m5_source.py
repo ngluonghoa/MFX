@@ -1,0 +1,87 @@
+"""M5-derived offline SIM reference data; never an early-entry permission."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+
+from forex_trading.market_data import (
+    BarCoverage, BarLifecycle, BarSide, MarketBar, SourceQuality, Timeframe,
+)
+from forex_trading.quotes import Quote
+from mfx_research.p527_sim_catalog_suite import _fingerprint, _source_identity
+from mfx_research.p547_sim_common_event import _validate_event_quote
+from mfx_research.p557_sim_event_windows import _grid
+from re import fullmatch
+
+_M5 = timedelta(minutes=5)
+_TARGET_SPANS = {Timeframe.M15: timedelta(minutes=15), Timeframe.M30: timedelta(minutes=30)}
+
+
+@dataclass(frozen=True, slots=True)
+class SimM5Source:
+    event_id: str
+    decision: datetime
+    bars: tuple[MarketBar, ...] = field(repr=False)
+    quote: Quote | None = field(default=None, repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class SimM5Features:
+    event_id: str
+    decision: datetime
+    instrument: str
+    provider: str
+    bars: tuple[MarketBar, ...] = field(repr=False)
+    quote: Quote | None = field(repr=False)
+    source_sha256: str
+    early_entry_authorized: bool = False
+
+
+def _validate_reference_row(row: MarketBar, decision: datetime) -> None:
+    if (row.key.timeframe is not Timeframe.M5 or row.key.side is not BarSide.MID
+            or row.key.calendar_version != "SIM:UTC-CLOSED" or row.revision_number != 1):
+        raise ValueError("P607_EXACT_SIM_M5_REFERENCE")
+    if (not row.key.instrument_version.startswith("SIM:")
+            or not row.observation.provider_id.startswith("SIM:")
+            or not row.observation.stream_id.startswith("SIM:")
+            or row.observation.license_scope_claim != "SYNTHETIC_ONLY"):
+        raise ValueError("P607_SYNTHETIC_SOURCE_ONLY")
+    _grid(row.key.bar_start_utc, _M5)
+    if (row.lifecycle is not BarLifecycle.CLOSED or row.coverage is not BarCoverage.COMPLETE
+            or row.quality is not SourceQuality.VERIFIED):
+        raise ValueError("P607_CLOSED_COMPLETE_REFERENCE")
+    if max(row.key.bar_end_utc, row.first_known_utc, row.observation.retrieved_at_utc) > decision:
+        raise ValueError("P607_FUTURE_REFERENCE")
+
+
+def _validate_reference_chain(rows: tuple[MarketBar, ...]) -> None:
+    first = rows[0]
+    lineage = (first.observation.stream_id, first.key.aggregation_version)
+    for i, row in enumerate(rows):
+        if (row.observation.stream_id, row.key.aggregation_version) != lineage:
+            raise ValueError("P607_REFERENCE_LINEAGE_DRIFT")
+        if row.key.bar_start_utc != first.key.bar_start_utc+i*_M5:
+            raise ValueError("P607_REFERENCE_GAP_OR_DUPLICATE")
+        if i and row.first_known_utc < rows[i-1].first_known_utc:
+            raise ValueError("P607_REFERENCE_CLOCK_ORDER")
+
+
+def seal_sim_m5_source(source: SimM5Source) -> SimM5Features:
+    if type(source) is not SimM5Source or type(source.event_id) is not str:
+        raise TypeError("P607_EXACT_M5_SOURCE")
+    if fullmatch(r"SIM:[A-Za-z0-9_.:-]{1,124}", source.event_id) is None:
+        raise ValueError("P607_SIM_EVENT_ID")
+    if type(source.decision) is not datetime or source.decision.utcoffset() != timedelta(0):
+        raise ValueError("P607_UTC_DECISION")
+    if type(source.bars) is not tuple or not 1 <= len(source.bars) <= 12288:
+        raise ValueError("P607_BOUNDED_REFERENCE_SOURCE")
+    if any(type(row) is not MarketBar for row in source.bars):
+        raise TypeError("P607_EXACT_MARKET_BAR")
+    pair, _, provider, _ = _source_identity(source.bars)
+    rows = tuple(sorted(source.bars, key=lambda b: b.key.bar_start_utc))
+    for row in rows:
+        _validate_reference_row(row, source.decision)
+    _validate_reference_chain(rows)
+    _validate_event_quote(source.quote, provider, source.decision)
+    digest = _fingerprint(("MFX:SIM:M5:REFERENCE:V1", source.event_id, source.decision, rows, source.quote))
+    return SimM5Features(source.event_id, source.decision, pair, provider, rows, source.quote, digest)
