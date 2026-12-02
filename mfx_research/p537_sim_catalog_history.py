@@ -122,3 +122,13 @@ def replay_sim_catalog_history(
     return SimCatalogReplay(tuple(receipts), len(seen), tuple(chain), tuple(transitions),
                             tuple(lifetimes[k] for k in sorted(lifetimes)),
                             unique_observations, _role_totals(unique_observations), tuple(sorted(conflicts)))
+
+
+def verify_sim_catalog_history(
+    receipt: object, history: tuple[tuple[SimFamilyScenario, ...], ...],
+) -> SimCatalogReplay:
+    """Require the entire replay receipt to rebuild from the exact raw scenarios."""
+    expected = replay_sim_catalog_history(history)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P544_EXACT_HISTORY_REBUILD_MISMATCH")
+    return expected

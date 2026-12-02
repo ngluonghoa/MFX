@@ -100,3 +100,17 @@ class SimCatalogHistoryTests(unittest.TestCase):
         self.assertTrue(all(any((o.pair_id, o.case_id) == item
                                 for o in repeated.case_observations) for item in expected))
         self.assertEqual(repeated.action, "NO_SIGNAL")
+
+    def test_p544_exact_history_rebuild_denies_forged_totals_chain_and_authority(self):
+        from mfx_research.p537_sim_catalog_history import verify_sim_catalog_history
+        cases = _all_scenarios()
+        raw = (cases, cases)
+        r = replay_sim_catalog_history(raw)
+        self.assertEqual(verify_sim_catalog_history(r, raw), r)
+        for fake in (replace(r, unique_case_count=True),
+                     replace(r, prefix_sha256=("0"*64,)+r.prefix_sha256[1:]),
+                     replace(r, role_totals=()),
+                     replace(r, within_case_conflicts=(("E02", "SIM:FAKE"),)),
+                     replace(r, release_ready=True)):
+            with self.assertRaisesRegex(ValueError, "P544_EXACT_HISTORY_REBUILD_MISMATCH"):
+                verify_sim_catalog_history(fake, raw)
