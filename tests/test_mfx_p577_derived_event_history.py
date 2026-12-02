@@ -133,3 +133,15 @@ class DerivedEventHistoryTests(unittest.TestCase):
             self.assertIn(rows[label].after, ("OBSERVED", "NOT_OBSERVED"))
         self.assertEqual((rows["B2"].before, rows["B2"].after), ("UNEVALUATED",)*2)
         self.assertNotEqual(rows["S8"].role, "ENTRY_SHORT_CANDIDATE")
+
+
+    def test_p584_observation_totals_keep_missing_families_out_of_evaluated_denominator(self):
+        from mfx_research.p577_derived_event_history import summarize_derived_observations
+        e = event_fixture()
+        totals = {r.label:r for r in summarize_derived_observations((e, later_with_exhaustion(e)))}
+        self.assertEqual(len(totals), 22)
+        self.assertEqual((totals["B2"].evaluated, totals["B2"].unevaluated), (0, 2))
+        self.assertEqual((totals["S8"].evaluated, totals["S8"].unevaluated), (1, 1))
+        for row in totals.values():
+            self.assertEqual(row.observed+row.not_observed, row.evaluated)
+            self.assertEqual(row.evaluated+row.unevaluated, 2)

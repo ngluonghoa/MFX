@@ -205,3 +205,28 @@ def derived_label_transitions(events: tuple[DerivedRecipeEvent, ...]
     return tuple(tuple(DerivedLabelTransition(a.label, a.role, a.state, b.state)
                        for a, b in zip(before, after))
                  for before, after in zip(states, states[1:]))
+
+
+@dataclass(frozen=True, slots=True)
+class DerivedLabelObservationTotal:
+    label: str
+    role: str
+    evaluated: int
+    observed: int
+    not_observed: int
+    unevaluated: int
+
+
+def summarize_derived_observations(events: tuple[DerivedRecipeEvent, ...]
+                                    ) -> tuple[DerivedLabelObservationTotal, ...]:
+    """Counts are SIM observations, never OOS outcomes or profitability."""
+    replay = replay_derived_events(events)
+    states = tuple(_label_states(e) for e in replay.events)
+    result: list[DerivedLabelObservationTotal] = []
+    for index, initial in enumerate(states[0]):
+        values = tuple(rows[index].state for rows in states)
+        observed = values.count("OBSERVED")
+        absent = values.count("NOT_OBSERVED")
+        result.append(DerivedLabelObservationTotal(initial.label, initial.role,
+                      observed+absent, observed, absent, values.count("UNEVALUATED")))
+    return tuple(result)
