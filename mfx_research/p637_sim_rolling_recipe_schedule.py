@@ -8,7 +8,10 @@ from forex_trading.market_data import Timeframe
 from mfx_research.p557_sim_event_windows import EventPivotPlan, EventTriggerPlan, _grid, _SPAN
 from mfx_research.p567_sim_event_adapters import EventPullbackPlan, EventFalseBreakPlan, SimEventRecipe
 from mfx_research.p577_derived_event_history import DerivedCoverageProfile, DerivedRecipeEvent, derived_event_policy_identity, _canonical_recipes
-from mfx_research.p607_sim_m5_source import SimM5Source, project_m5_to_m15
+from mfx_research.p607_sim_m5_source import (SimM5Source, project_m5_to_m15,
+    SimSixFrameRecipeEvent, SimSixFrameReplay, replay_six_frame_events)
+from mfx_research.p617_sim_auto_parent_plan import SimAutomaticSixFrameReceipt
+from mfx_research.unified_modes import MfxMode
 from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase, SimArchiveWindow, slice_sim_m5_archive
 from mfx_research.p527_sim_catalog_suite import _fingerprint
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
@@ -156,3 +159,65 @@ def compile_rolling_schedule(archive: SimM5Source, template: SimRollingRecipeTem
         if derived_event_policy_identity(view) != verified.policy_sha256:
             raise ValueError("P641_ROLLING_POLICY_DRIFT")
     return cases
+
+
+@dataclass(frozen=True, slots=True)
+class SimRollingArchiveReplay:
+    """Minimal detector receipts plus an independently replayed full causal inventory."""
+    archive_sha256: str
+    policy_sha256: str
+    events: tuple[SimAutomaticSixFrameReceipt, ...] = field(repr=False)
+    inventory_replay: SimSixFrameReplay = field(repr=False)
+    prefix_sha256: tuple[str, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _replay_rolling_archive(archive: SimM5Source, cases: tuple[SimArchiveRecipeCase, ...],
+                            profile: DerivedCoverageProfile, policy: str) -> SimRollingArchiveReplay:
+    from mfx_research.p627_sim_m5_archive_replay import compute_archive_case, materialize_archive_schedule, _seal_archive
+    sources = materialize_archive_schedule(archive,tuple(c.window for c in cases))
+    events = tuple(compute_archive_case(MfxMode.VALIDATION,archive,c,profile) for c in cases)
+    # A moving minimal HTF demand may introduce already-known parents. The
+    # full parent inventory is derived at EACH original event, not backfilled.
+    witness_events = tuple(SimSixFrameRecipeEvent(source,c.window.projection,e.plan_audit.full,c.recipes)
+                           for source,c,e in zip(sources,cases,events))
+    inventory = replay_six_frame_events(witness_events)
+    prefix: list[str] = []
+    for case,event,full,link in zip(cases,events,inventory.receipts,inventory.prefix_sha256):
+        minimal = event.computed.computed.derived.evidence.candidate
+        witness = full.computed.derived.evidence.candidate
+        if not _same_typed_receipt(tuple(f.case for f in minimal.suite.families),
+                                   tuple(f.case for f in witness.suite.families)):
+            raise ValueError("P642_ROLLING_FULL_INVENTORY_DETECTOR_DRIFT")
+        prior = prefix[-1] if prefix else "GENESIS"
+        prefix.append(_fingerprint(("MFX:SIM:ROLLING:ARCHIVE:EVENT:V1",prior,profile,policy,
+                                    case.window,link,event.receipt_sha256)))
+    archive_sha = _seal_archive(archive).source_sha256
+    digest = _fingerprint(("MFX:SIM:ROLLING:ARCHIVE:V1",archive_sha,profile,policy,tuple(prefix)))
+    return SimRollingArchiveReplay(archive_sha,policy,events,inventory,tuple(prefix),digest)
+
+
+@dataclass(frozen=True, slots=True)
+class SimRollingReplayReceipt:
+    template_sha256: str
+    points_sha256: str
+    archive_replay: SimRollingArchiveReplay = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def replay_rolling_schedule(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                            points: tuple[SimRollingPoint, ...]) -> SimRollingReplayReceipt:
+    cases = compile_rolling_schedule(archive,template,points)
+    replay = _replay_rolling_archive(archive,cases,template.profile,template.policy_sha256)
+    if replay.policy_sha256 != template.policy_sha256:
+        raise ValueError("P642_EXACT_ROLLING_POLICY")
+    point_digest = _fingerprint(("MFX:SIM:ROLLING:POINTS:V1",points))
+    digest = _fingerprint(("MFX:SIM:ROLLING:REPLAY:V1",template.template_sha256,
+                           point_digest,replay.receipt_sha256))
+    return SimRollingReplayReceipt(template.template_sha256,point_digest,replay,digest)
