@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "4a7b7adc8baf1e1c106d4cb1424cd513ca8bb1d9",
-      "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
+      "expected_current_sha": "e17ee28a7f59a7261575aaa486a50d7f1fd376bc",
+      "reason": "P637–P646 exact rolling SIM recipe clocks, explicit economic terms, causal replay, verified extension and temporal label transitions; no real source, OOS or release"
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "ebef0d942f64636944687fb0890636d5aa749463",
-      "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
+      "expected_current_sha": "79f1c1d991ebb44986415c1304c42e9010cc90d1",
+      "reason": "P637–P646 exact rolling SIM recipe clocks, explicit economic terms, causal replay, verified extension and temporal label transitions; no real source, OOS or release"
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4868,6 +4868,18 @@
       "change": "added",
       "expected_current_sha": "95b40b9900a8aa954372de450f2113c2a2cd7144",
       "reason": "P627–P636 exact causal SIM M5 archive schedule, six-frame replay, label coverage and immutable prefix verification; no real source, OOS or release"
+    },
+    {
+      "path": "mfx_research/p637_sim_rolling_recipe_schedule.py",
+      "change": "added",
+      "expected_current_sha": "e91e4f3536abacfc7e67fbd455976f7a2687cc66",
+      "reason": "P637–P646 exact rolling SIM recipe clocks, explicit economic terms, causal replay, verified extension and temporal label transitions; no real source, OOS or release"
+    },
+    {
+      "path": "tests/test_mfx_p637_sim_rolling_recipe_schedule.py",
+      "change": "added",
+      "expected_current_sha": "5a2d3affe4146633fe20f537c2612d8af96fc5fa",
+      "reason": "P637–P646 exact rolling SIM recipe clocks, explicit economic terms, causal replay, verified extension and temporal label transitions; no real source, OOS or release"
     }
   ]
 }

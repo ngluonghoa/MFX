@@ -232,3 +232,32 @@ def rolling_label_transitions(archive: SimM5Source, template: SimRollingRecipeTe
                        a.window.decision,b.window.decision,x.label,x.role,x.state,y.state)
                  for a,b,left,right in zip(points,points[1:],states,states[1:])
                  for x,y in zip(left,right))
+
+@dataclass(frozen=True, slots=True)
+class RollingTransitionTotal:
+    label: str
+    role: str
+    observed_to_observed: int
+    observed_to_absent: int
+    absent_to_observed: int
+    absent_to_absent: int
+    unevaluated: int
+
+
+def summarize_rolling_transitions(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                  points: tuple[SimRollingPoint, ...]) -> tuple[RollingTransitionTotal, ...]:
+    """A count of adjacent SIM observations, not entries, exits, or profit."""
+    from mfx_research.p577_derived_event_history import _label_states
+    receipt = replay_rolling_schedule(archive,template,points)
+    states = tuple(_label_states(event.computed.computed.derived.evidence)
+                   for event in receipt.archive_replay.events)
+    totals = []
+    for index,first in enumerate(states[0]):
+        adjacent = tuple((a[index].state,b[index].state) for a,b in zip(states,states[1:]))
+        totals.append(RollingTransitionTotal(first.label,first.role,
+                       adjacent.count(("OBSERVED","OBSERVED")),
+                       adjacent.count(("OBSERVED","NOT_OBSERVED")),
+                       adjacent.count(("NOT_OBSERVED","OBSERVED")),
+                       adjacent.count(("NOT_OBSERVED","NOT_OBSERVED")),
+                       sum("UNEVALUATED" in pair for pair in adjacent)))
+    return tuple(totals)
