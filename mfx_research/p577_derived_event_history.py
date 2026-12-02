@@ -7,9 +7,13 @@ from datetime import datetime
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p527_sim_catalog_suite import _ENTRY, _NONENTRY, _fingerprint
 from mfx_research.p547_sim_common_event import SimEventPacket, SimEventReceipt, replay_sim_events
+from mfx_research.p557_sim_event_windows import EventPivotPlan, EventTriggerPlan
 from mfx_research.p567_sim_event_adapters import (
-    SimEventRecipe, compute_derived_event_receipt, derive_event_scenario,
+    SimEventRecipe, EventPullbackPlan, EventFalseBreakPlan, EventCostTerms,
+    compute_derived_event_receipt, derive_event_scenario,
 )
+from mfx_research.mfx_b2s2_confirmed_policy_v2 import read_mfx_confirmed_b2s2_v2
+from mfx_research.mfx_b2s2_independent_policy_draft import read_independent_mfx_policy_draft
 from mfx_research.unified_modes import MfxMode
 
 
@@ -110,3 +114,39 @@ def compute_profiled_derived_event(mode: MfxMode, event: DerivedRecipeEvent,
                                     profile: DerivedCoverageProfile) -> DerivedEventEvidence:
     require_derived_coverage(event, profile)
     return compute_derived_event_evidence(mode, event)
+
+
+def _plan_shape(plan: object) -> tuple[object, ...]:
+    if type(plan) is EventPivotPlan:
+        return ("PIVOT", plan.h4_count, plan.h1_count)
+    if type(plan) is EventPullbackPlan:
+        return ("PULLBACK", plan.d1_count, plan.h4_count, plan.micro_count)
+    if type(plan) is EventFalseBreakPlan:
+        return ("FALSE_BREAK", _plan_shape(plan.pivot), plan.range_seed_count)
+    if type(plan) is EventTriggerPlan:
+        return ("TRIGGER",)
+    if type(plan) is datetime:
+        return ("RANGE",)
+    raise TypeError("P581_UNSUPPORTED_PLAN_SHAPE")
+
+
+def _policy_terms(recipe: SimEventRecipe) -> tuple[object, ...]:
+    terms = recipe.terms
+    if recipe.pair_id in ("E01", "E06", "E07", "E08"):
+        if len(terms) < 2 or any(type(c) is not EventCostTerms for c in terms[-2:]):
+            raise TypeError("P581_EXACT_ECONOMIC_TERMS")
+        return (*terms[:-2], *(c.costs for c in terms[-2:]))
+    if recipe.pair_id in ("P02", "P03"):
+        if len(terms) != 4:
+            raise ValueError("P581_EXACT_PROTECTION_TERMS")
+        return terms[0], terms[3]
+    if recipe.pair_id == "E02":
+        return read_mfx_confirmed_b2s2_v2(), read_independent_mfx_policy_draft()
+    return terms
+
+
+def derived_event_policy_identity(event: DerivedRecipeEvent) -> str:
+    """Freeze detector policy/structural counts and economics, not event clocks or positions."""
+    policies = tuple((r.pair_id, _plan_shape(r.plan), r.policy, _policy_terms(r))
+                     for r in _canonical_recipes(event))
+    return _fingerprint(("MFX:SIM:DERIVED:POLICY:V1", policies))
