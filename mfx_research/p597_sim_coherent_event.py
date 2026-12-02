@@ -24,3 +24,38 @@ def seal_m15_event(packet: SimEventPacket) -> SimEventFeatures:
     _validate_closed_synthetic(features.bars, Timeframe.M15, features.decision,
                                features.instrument_version, features.provider_id, features.calendar_version)
     return features
+
+
+def _source_rows(features: SimEventFeatures, target: Timeframe,
+                 start: datetime) -> tuple[MarketBar, ...]:
+    if type(target) is not Timeframe or target not in _PARENT_TARGETS:
+        raise ValueError("P598_SUPPORTED_PARENT")
+    _grid(start, _SPAN[target])
+    origin = features.bars[0].key.bar_start_utc
+    end = start+_SPAN[target]
+    if start < origin or end > features.bars[-1].key.bar_end_utc:
+        raise ValueError("P598_COMPLETE_CHILD_WINDOW")
+    offset = (start-origin)//_SPAN[Timeframe.M15]
+    count = _SPAN[target]//_SPAN[Timeframe.M15]
+    rows = features.bars[offset:offset+count]
+    if len(rows) != count or rows[0].key.bar_start_utc != start or rows[-1].key.bar_end_utc != end:
+        raise ValueError("P598_COMPLETE_CHILD_WINDOW")
+    return rows
+
+
+def _materialize_parent(rows: tuple[MarketBar, ...], target: Timeframe) -> MarketBar:
+    witness = _fold_rows(rows, target)
+    child = rows[0]
+    key = MarketBarKey(child.key.instrument_version, target, witness.start, witness.end,
+                       child.key.calendar_version, "SIM:M15-EXACT-FOLD:V1", BarSide.MID)
+    obs = Observation(child.observation.provider_id, "SIM:M15-FOLD:"+target.value,
+                      "SIM:IN_MEMORY_M15_FOLD", "SIM:"+witness.child_sha256,
+                      witness.child_sha256, witness.available_at, witness.available_at,
+                      "SIM:UTC", "SYNTHETIC_ONLY")
+    return MarketBar(key, obs, 1, witness.available_at, witness.open, witness.high,
+                     witness.low, witness.close, BarLifecycle.CLOSED, BarCoverage.COMPLETE, SourceQuality.VERIFIED)
+
+
+def derive_sim_parent_bar(packet: SimEventPacket, target: Timeframe, start: datetime) -> MarketBar:
+    """Materialize synthetic provenance from exact children; never native provenance."""
+    return _materialize_parent(_source_rows(seal_m15_event(packet), target, start), target)

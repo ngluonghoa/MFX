@@ -27,3 +27,20 @@ class SimCoherentEventTests(unittest.TestCase):
             seal_m15_event(replace(p, bars=p.bars+(parent,)))
         with self.assertRaises(ValueError):
             seal_m15_event(replace(p, decision=p.decision-timedelta(seconds=1)))
+
+
+    def test_p598_materialized_parent_binds_exact_children_and_latest_availability(self):
+        from mfx_research.p597_sim_coherent_event import derive_sim_parent_bar
+        from mfx_research.p587_sim_event_aggregation import aggregate_m15_event_window
+        p = source()
+        late = replace(p.bars[3], observation=replace(p.bars[3].observation,
+                       retrieved_at_utc=p.bars[3].key.bar_end_utc+timedelta(seconds=1)))
+        p = replace(p, bars=p.bars[:3]+(late,)+p.bars[4:])
+        b = derive_sim_parent_bar(p, Timeframe.H1, T)
+        w = aggregate_m15_event_window(p, Timeframe.H1, T, p.decision)
+        self.assertEqual((b.open,b.high,b.low,b.close), (w.open,w.high,w.low,w.close))
+        self.assertEqual(b.observation.raw_sha256, w.child_sha256)
+        self.assertEqual(b.first_known_utc, late.observation.retrieved_at_utc)
+        self.assertEqual(b.observation.license_scope_claim, "SYNTHETIC_ONLY")
+        with self.assertRaisesRegex(ValueError, "P598_COMPLETE"):
+            derive_sim_parent_bar(p, Timeframe.H1, T+timedelta(hours=4))
