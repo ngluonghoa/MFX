@@ -210,3 +210,16 @@ def replay_source_derived_events(events: tuple[SimSourceRecipeEvent, ...]) -> Si
         prior = prefix[-1] if prefix else "GENESIS"
         prefix.append(_fingerprint(("MFX:SIM:SOURCE:REPLAY:V1", prior, common, receipt.receipt_sha256)))
     return SimSourceDerivedReplay(receipts, tuple(prefix))
+
+
+def append_source_derived_replay(previous: object, history: tuple[SimSourceRecipeEvent, ...],
+                                 appended: SimSourceRecipeEvent) -> SimSourceDerivedReplay:
+    expected = replay_source_derived_events(history)
+    if not _same_typed_receipt(previous, expected):
+        raise ValueError("P606_EXACT_PRIOR_SOURCE_REPLAY")
+    extended = replay_source_derived_events((*history, appended))
+    count = len(history)
+    if (not _same_typed_receipt(extended.receipts[:count], expected.receipts)
+            or extended.prefix_sha256[:count] != expected.prefix_sha256):
+        raise ValueError("P606_SOURCE_REPLAY_PREFIX_DRIFT")
+    return extended

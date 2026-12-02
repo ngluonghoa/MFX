@@ -171,3 +171,15 @@ class SimCoherentEventTests(unittest.TestCase):
             replay_source_derived_events((e,changed))
         with self.assertRaises(ValueError):
             replay_source_derived_events((e,e))
+
+
+    def test_p606_verified_append_matches_full_source_replay_and_rejects_forged_history(self):
+        from mfx_research.p597_sim_coherent_event import replay_source_derived_events, append_source_derived_replay
+        e = source_recipe_fixture()
+        later = replace(e, source=replace(e.source, event_id="SIM:NEXT", decision=e.source.decision+timedelta(seconds=1)))
+        a = replay_source_derived_events((e,))
+        result = append_source_derived_replay(a,(e,),later)
+        self.assertEqual(result,replay_source_derived_events((e,later)))
+        for bad in (replace(a,prefix_sha256=("0"*64,)), replace(a,release_ready=True)):
+            with self.assertRaisesRegex(ValueError,"P606_EXACT"):
+                append_source_derived_replay(bad,(e,),later)
