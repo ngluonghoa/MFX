@@ -20,6 +20,9 @@ from mfx_research.p443_sim_momentum_research import (
     MomentumBars, MomentumPolicy, validate_momentum_windows,
 )
 from mfx_research.p403_sim_first_pivot_research import FirstPivotBars, FirstPivotPolicy, _validate_windows
+from mfx_research.p416_sim_break_retest_research import (
+    BreakRetestBars, BreakRetestPolicy, validate_break_retest_windows,
+)
 from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 
 _SPAN = {Timeframe.M15: timedelta(minutes=15), Timeframe.H1: timedelta(hours=1),
@@ -222,4 +225,13 @@ def derive_first_pivot_event_bars(packet: SimEventPacket, plan: EventPivotPlan,
         raise TypeError("P565_EXACT_FIRST_PIVOT_PROFILE")
     result = FirstPivotBars(*_pivot_windows(packet, plan))
     _validate_windows(result, policy, packet.decision)
+    return result
+
+
+def derive_break_retest_event_bars(packet: SimEventPacket, plan: EventPivotPlan,
+                                   policy: BreakRetestPolicy) -> BreakRetestBars:
+    if type(policy) is not BreakRetestPolicy:
+        raise TypeError("P566_EXACT_RETEST_PROFILE")
+    result = BreakRetestBars(*_pivot_windows(packet, plan))
+    validate_break_retest_windows(result, policy, packet.decision)
     return result
