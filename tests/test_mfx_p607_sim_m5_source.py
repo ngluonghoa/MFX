@@ -80,3 +80,18 @@ class SimM5SourceTests(unittest.TestCase):
             project_m5_to_m15(p,replace(plan,end=T+timedelta(minutes=30)))
         with self.assertRaises(ValueError):
             SimM5ProjectionPlan(T+timedelta(minutes=15),p.decision)
+
+
+    def test_p611_m30_direct_and_m15_hierarchy_agree_prices_and_child_availability(self):
+        from mfx_research.p607_sim_m5_source import compare_m5_m30_hierarchy, _crosscheck_m30, derive_m5_reference_parent
+        p=m5_source()
+        row=p.bars[5]
+        late=replace(row,observation=replace(row.observation,retrieved_at_utc=row.first_known_utc+timedelta(seconds=1)))
+        p=replace(p,bars=p.bars[:5]+(late,)+p.bars[6:])
+        a=compare_m5_m30_hierarchy(p,T)
+        self.assertTrue(a.matched)
+        self.assertEqual(a.direct.first_known_utc,late.observation.retrieved_at_utc)
+        rows=tuple(derive_m5_reference_parent(p,Timeframe.M15,T+timedelta(minutes=15*i),p.decision) for i in range(2))
+        self.assertFalse(_crosscheck_m30(replace(a.direct,high=D("1.130")),rows).matched)
+        with self.assertRaises(ValueError):
+            compare_m5_m30_hierarchy(p,T+timedelta(hours=1))
