@@ -135,3 +135,17 @@ class SimM5SourceTests(unittest.TestCase):
             compute_six_frame_event(MfxMode.RESEARCH,replace(e,parents=SimParentBuildPlan(e.parents.windows[1:])))
         with self.assertRaises(ValueError):
             compute_six_frame_event(MfxMode.PRODUCTION,e)
+
+
+    def test_p614_exact_six_frame_rebuild_rejects_forged_m5_m30_and_authority(self):
+        from mfx_research.p607_sim_m5_source import compute_six_frame_event, verify_six_frame_event
+        from mfx_research.unified_modes import MfxMode
+        e=six_frame_fixture()
+        a=compute_six_frame_event(MfxMode.RESEARCH,e)
+        self.assertEqual(verify_six_frame_event(a,e),a)
+        m30=a.projection.m30
+        for bad in (replace(a,projection=replace(a.projection,m30=(replace(m30[0],matched=False),*m30[1:]))),
+                    replace(a,early_entry_authorized=True),replace(a,market_oos_verified=True),
+                    replace(a,projection=replace(a.projection,source_sha256="0"*64))):
+            with self.assertRaisesRegex(ValueError,"P614_EXACT"):
+                verify_six_frame_event(bad,e)
