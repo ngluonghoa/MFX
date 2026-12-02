@@ -145,3 +145,25 @@ class SimRollingSchedulePlanTests(unittest.TestCase):
         for invalid in (forged,replace(result,release_ready=True)):
             with self.assertRaisesRegex(ValueError,"P654_EXACT"):
                 verify_planned_rolling_replay(invalid,archive,template,plan,inputs)
+
+
+    def test_p655_planned_append_preserves_compiled_inputs_and_raw_window_audit_prefix(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import (
+            plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule,append_planned_rolling_replay)
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,profile=archive_fixture()
+        short=m5_source(300)
+        long=m5_source(348)
+        template=seal_rolling_recipe_template(short,cases[0],profile)
+        first=plan_rolling_windows(short,template,0,1,timedelta(hours=4))
+        both=plan_rolling_windows(long,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in both.windows)
+        prior=replay_planned_rolling_schedule(short,template,first,inputs[:1])
+        result=append_planned_rolling_replay(prior,short,template,first,inputs[:1],long,both,inputs)
+        self.assertEqual(result.compiled.audit.windows[:1],prior.compiled.audit.windows)
+        self.assertEqual(result.replay.archive_replay.prefix_sha256[:1],prior.replay.archive_replay.prefix_sha256)
+        self.assertEqual(result.compiled.points[:1],prior.compiled.points)
+        with self.assertRaisesRegex(ValueError,"P655_PLAN_PREFIX"):
+            append_planned_rolling_replay(prior,short,template,first,inputs[:1],long,first,inputs[:1])
