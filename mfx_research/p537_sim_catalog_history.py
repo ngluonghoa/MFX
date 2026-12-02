@@ -4,7 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from mfx_research.p527_sim_catalog_suite import (
-    SimCatalogReceipt, SimFamilyScenario, compute_sim_catalog_receipt,
+    SimCatalogReceipt, SimFamilyScenario, compute_sim_catalog_receipt, _fingerprint,
 )
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 
@@ -13,6 +13,7 @@ from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 class SimCatalogReplay:
     snapshots: tuple[SimCatalogReceipt, ...]
     unique_case_count: int
+    prefix_sha256: tuple[str, ...]
     action: str = "NO_SIGNAL"
     may_publish: bool = False
     release_ready: bool = False
@@ -28,6 +29,7 @@ def replay_sim_catalog_history(
     active: dict[str, str] = {}
     previous: SimCatalogReceipt | None = None
     receipts: list[SimCatalogReceipt] = []
+    chain: list[str] = []
     for scenarios in history:
         receipt = compute_sim_catalog_receipt(scenarios)
         for case in receipt.suite.cases:
@@ -43,5 +45,7 @@ def replay_sim_catalog_history(
         active = {case.pair_id: case.case_id for case in receipt.suite.cases}
         seen.update(active.values())
         receipts.append(receipt)
+        prior = chain[-1] if chain else "GENESIS"
+        chain.append(_fingerprint(("MFX:SIM:CATALOG:HISTORY:V1", len(receipts), prior, receipt.receipt_sha256)))
         previous = receipt
-    return SimCatalogReplay(tuple(receipts), len(seen))
+    return SimCatalogReplay(tuple(receipts), len(seen), tuple(chain))

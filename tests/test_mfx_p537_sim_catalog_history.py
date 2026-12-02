@@ -24,3 +24,12 @@ class SimCatalogHistoryTests(unittest.TestCase):
         for bad in ((), (before,)*65, [before]):
             with self.assertRaises(ValueError):
                 replay_sim_catalog_history(bad)
+
+    def test_p538_replay_chain_is_ordered_and_prefix_stable(self):
+        initial = _all_scenarios()
+        first = replay_sim_catalog_history((initial,))
+        repeated = replay_sim_catalog_history((initial, initial))
+        self.assertEqual(first.prefix_sha256, repeated.prefix_sha256[:1])
+        self.assertEqual(len(set(repeated.prefix_sha256)), 2)
+        self.assertTrue(all(len(h) == 64 for h in repeated.prefix_sha256))
+        self.assertEqual(repeated, replay_sim_catalog_history((tuple(reversed(initial)), initial)))
