@@ -31,3 +31,18 @@ class SimForwardObservationTests(unittest.TestCase):
             read_sim_forward_path(archive,decision+timedelta(seconds=1),horizon,end)
         with self.assertRaises(ValueError):
             SimForwardHorizon(True)
+
+
+    def test_p658_mid_observation_scores_only_complete_synthetic_reference_displacement(self):
+        from mfx_research.p657_sim_forward_observations import observe_sim_forward_mid
+        archive=m5_source(24)
+        changed=replace(archive.bars[17],close=D("1.115"))
+        archive=replace(archive,bars=archive.bars[:17]+(changed,)+archive.bars[18:])
+        decision=T+timedelta(hours=1)
+        result=observe_sim_forward_mid(archive,decision,SimForwardHorizon(6),decision+timedelta(minutes=30))
+        self.assertEqual((result.reference_close,result.final_close,result.high,result.low,result.displacement),
+                         (D("1.110"),D("1.115"),D("1.120"),D("1.100"),D("0.005")))
+        self.assertFalse(result.is_trade_return or result.fill_verified)
+        pending=observe_sim_forward_mid(archive,decision,SimForwardHorizon(6),decision+timedelta(minutes=5))
+        self.assertEqual((pending.reference_close,pending.final_close,pending.high,pending.low,pending.displacement),
+                         (None,None,None,None,None))
