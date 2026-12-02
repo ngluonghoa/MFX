@@ -277,3 +277,41 @@ def select_planned_disjoint_horizons(receipt: object, archive: SimM5Source, temp
                                      horizon: SimForwardHorizon, evaluation_asof: datetime
                                      ) -> tuple[SimDisjointForwardCohort, ...]:
     return _disjoint_forward_cohorts(observe_planned_label_horizons(receipt,archive,template,plan,inputs,horizon,evaluation_asof))
+
+
+@dataclass(frozen=True, slots=True)
+class SimForwardFoldRow:
+    event_id: str
+    decision: datetime
+    horizon_end: datetime
+    partition: str
+
+
+def _partition_forward_event(event: SimEventForwardObservation, split_at: datetime) -> SimForwardFoldRow:
+    path = event.mid.path
+    if event.decision >= split_at:
+        partition = "VALIDATION" if path.status=="COMPLETE" else "VALIDATION_UNRESOLVED"
+    elif path.horizon_end > split_at:
+        partition = "PURGED_CROSS_BOUNDARY"
+    elif path.status != "COMPLETE":
+        partition = "TRAIN_UNRESOLVED"
+    elif any(max(b.first_known_utc,b.observation.retrieved_at_utc)>split_at for b in path.future):
+        partition = "PURGED_LATE_KNOWLEDGE"
+    else:
+        partition = "TRAIN"
+    return SimForwardFoldRow(event.event_id,event.decision,path.horizon_end,partition)
+
+
+def _split_forward_schedule(schedule: SimForwardSchedule, split_at: datetime) -> tuple[SimForwardFoldRow, ...]:
+    if (type(split_at) is not datetime or split_at.utcoffset()!=timedelta(0)
+            or not schedule.events[0].decision < split_at <= schedule.events[-1].decision):
+        raise ValueError("P664_FIXED_CHRONOLOGICAL_SPLIT")
+    return tuple(_partition_forward_event(e,split_at) for e in schedule.events)
+
+
+def split_planned_forward_horizons(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                    plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                    horizon: SimForwardHorizon, evaluation_asof: datetime,
+                                    split_at: datetime) -> tuple[SimForwardFoldRow, ...]:
+    schedule = evaluate_planned_forward_schedule(receipt,archive,template,plan,inputs,horizon,evaluation_asof)
+    return _split_forward_schedule(schedule,split_at)

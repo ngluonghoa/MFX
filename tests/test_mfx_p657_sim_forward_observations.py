@@ -144,3 +144,22 @@ class SimForwardObservationTests(unittest.TestCase):
         self.assertEqual((result.scored_count,result.unresolved_count),(1,1))
         changed=_disjoint_forward_cohorts((replace(c,signed_mid_displacement=D("1")),b,a))[0]
         self.assertEqual(changed.selected_event_ids,result.selected_event_ids)
+
+
+    def test_p664_split_purges_crossing_and_late_known_paths_before_validation(self):
+        from mfx_research.p657_sim_forward_observations import (
+            observe_sim_forward_mid,SimEventForwardObservation,_partition_forward_event)
+        archive=m5_source(36)
+        t=T+timedelta(hours=1)
+        h=SimForwardHorizon(6)
+        mid=observe_sim_forward_mid(archive,t,h,archive.decision)
+        a=SimEventForwardObservation("SIM:A",t,"0"*64,"1"*64,mid,"2"*64)
+        self.assertEqual(_partition_forward_event(a,t+timedelta(minutes=15)).partition,"PURGED_CROSS_BOUNDARY")
+        self.assertEqual(_partition_forward_event(a,t+timedelta(minutes=30)).partition,"TRAIN")
+        self.assertEqual(_partition_forward_event(a,t).partition,"VALIDATION")
+        row=archive.bars[17]
+        late=replace(row,observation=replace(row.observation,retrieved_at_utc=t+timedelta(minutes=31)))
+        delayed=replace(archive,bars=archive.bars[:17]+(late,)+archive.bars[18:])
+        late_mid=observe_sim_forward_mid(delayed,t,h,archive.decision)
+        self.assertEqual(_partition_forward_event(replace(a,mid=late_mid),t+timedelta(minutes=30)).partition,
+                         "PURGED_LATE_KNOWLEDGE")
