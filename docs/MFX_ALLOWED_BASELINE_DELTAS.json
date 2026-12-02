@@ -894,13 +894,13 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "e92186937630826b027fc348324a93f3cd5a4bf6",
+      "expected_current_sha": "4f5adcbff5f44c738ca89443402559c5c646506c",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "c4c87b7101cbbc4e2b415797485bb5739a518229",
+      "expected_current_sha": "fd09685aad31f42e9aac16b6fcc4f7a67c31da4f",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
@@ -4820,6 +4820,18 @@
       "change": "added",
       "expected_current_sha": "a8a0df3b48dd88b529d75f327e6d533f80400142",
       "reason": "P587–P596 exact SIM aggregate witnesses and aggregate-checked derived replay regression"
+    },
+    {
+      "path": "mfx_research/p597_sim_coherent_event.py",
+      "change": "added",
+      "expected_current_sha": "73934afa8a41c2a5904e5f54ffee1a63d217d0d4",
+      "reason": "P597–P606 exact coherent M15-driven synthetic parent construction, source-derived evaluation and verified replay; no native source admission or release"
+    },
+    {
+      "path": "tests/test_mfx_p597_sim_coherent_event.py",
+      "change": "added",
+      "expected_current_sha": "6c1d732d94e7fc1c6c2ef57178335443c80d21e2",
+      "reason": "P597–P606 exact coherent M15-driven synthetic parent construction, source-derived evaluation and verified replay; no native source admission or release"
     }
   ]
 }
