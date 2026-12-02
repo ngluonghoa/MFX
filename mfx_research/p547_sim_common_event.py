@@ -272,3 +272,55 @@ def compute_sim_event_in_mode(mode: MfxMode, packet: SimEventPacket,
     """Research and Validation use identical candidate code; Production stays blocked."""
     require_candidate_mode(mode)
     return SimEventModeReceipt(mode, compute_sim_event_receipt(packet, scenarios))
+
+
+@dataclass(frozen=True, slots=True)
+class SimEventReplay:
+    receipts: tuple[SimEventReceipt, ...] = field(repr=False)
+    prefix_sha256: tuple[str, ...]
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _extend_event_inventory(previous: SimEventFeatures, current: SimEventFeatures,
+                            inventory: dict[tuple[str, datetime], MarketBar]) -> None:
+    if current.decision <= previous.decision:
+        raise ValueError("P556_EVENT_CLOCK_NOT_ADVANCED")
+    if (current.instrument_version, current.calendar_version, current.provider_id) != (
+            previous.instrument_version, previous.calendar_version, previous.provider_id):
+        raise ValueError("P556_EVENT_SOURCE_CHANGED")
+    for bar in current.bars:
+        slot = _slot(bar)
+        if slot in inventory:
+            if not _same_typed_receipt(bar, inventory[slot]):
+                raise ValueError("P556_EVENT_HISTORY_REVISED")
+        elif max(bar.first_known_utc, bar.observation.retrieved_at_utc) <= previous.decision:
+            raise ValueError("P556_RETROACTIVE_EVENT_HISTORY")
+        inventory[slot] = bar
+
+
+def replay_sim_events(
+    events: tuple[tuple[SimEventPacket, tuple[SimFamilyScenario, ...]], ...],
+) -> SimEventReplay:
+    """Chronological validation of shared-event receipts; never market OOS proof."""
+    if type(events) is not tuple or not 1 <= len(events) <= 64:
+        raise ValueError("P556_BOUNDED_EVENT_REPLAY")
+    receipts: list[SimEventReceipt] = []
+    chain: list[str] = []
+    seen: set[str] = set()
+    inventory: dict[tuple[str, datetime], MarketBar] = {}
+    for packet, scenarios in events:
+        receipt = compute_sim_event_in_mode(MfxMode.VALIDATION, packet, scenarios).candidate
+        features = receipt.suite.features
+        if features.event_id in seen:
+            raise ValueError("P556_EVENT_ID_REUSED")
+        if receipts:
+            _extend_event_inventory(receipts[-1].suite.features, features, inventory)
+        else:
+            inventory.update((_slot(bar), bar) for bar in features.bars)
+        seen.add(features.event_id)
+        prior = chain[-1] if chain else "GENESIS"
+        chain.append(_fingerprint(("MFX:SIM:EVENT:REPLAY:V1", prior, receipt.receipt_sha256)))
+        receipts.append(receipt)
+    return SimEventReplay(tuple(receipts), tuple(chain))

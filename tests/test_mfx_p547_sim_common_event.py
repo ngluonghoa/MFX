@@ -139,6 +139,28 @@ class SimCommonEventTests(unittest.TestCase):
             compute_sim_event_in_mode("VALIDATION", packet, scenarios)
 
 
+    def test_p556_chronological_event_replay_preserves_prefix_and_rejects_revision(self):
+        from mfx_research.p547_sim_common_event import replay_sim_events
+        packet, scenarios = shared_fixture()
+        clock = packet.decision + timedelta(seconds=1)
+        later = replace(packet, event_id="SIM:EVENT-2", decision=clock)
+        newer = tuple(replace(s, args=s.args[:2] + (clock,) + s.args[3:]) for s in scenarios)
+        before = replay_sim_events(((packet, scenarios),))
+        after = replay_sim_events(((packet, scenarios), (later, newer)))
+        self.assertEqual(after.prefix_sha256[:1], before.prefix_sha256)
+        self.assertFalse(after.market_oos_verified or after.release_ready)
+        with self.assertRaisesRegex(ValueError, "P556_EVENT_ID_REUSED"):
+            replay_sim_events(((packet, scenarios), (replace(later, event_id=packet.event_id), newer)))
+        revised = replace(later, bars=(replace(later.bars[0], high=Decimal("1.400")),) + later.bars[1:])
+        changed = []
+        for scenario in newer:
+            data = scenario.args[0]
+            d1 = (replace(data.d1[0], high=Decimal("1.400")),) + data.d1[1:]
+            changed.append(replace(scenario, args=(replace(data, d1=d1),) + scenario.args[1:]))
+        with self.assertRaisesRegex(ValueError, "P556_EVENT_HISTORY_REVISED"):
+            replay_sim_events(((packet, scenarios), (revised, tuple(changed))))
+
+
 def shared_fixture():
     from mfx_research.p527_sim_catalog_suite import SimFamilyScenario
     from test_mfx_p527_sim_catalog_suite import _args_p01
