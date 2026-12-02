@@ -238,3 +238,18 @@ def verify_profiled_derived_replay(receipt: object, events: tuple[DerivedRecipeE
     if not _same_typed_receipt(receipt, expected):
         raise ValueError("P585_EXACT_PROFILED_REPLAY_REBUILD")
     return expected
+
+
+def append_profiled_derived_replay(previous: object, known: tuple[DerivedRecipeEvent, ...],
+                                  extension: tuple[DerivedRecipeEvent, ...],
+                                  profile: DerivedCoverageProfile) -> ProfiledDerivedReplay:
+    verified = verify_profiled_derived_replay(previous, known, profile)
+    if type(extension) is not tuple or not extension or len(known)+len(extension) > 64:
+        raise ValueError("P586_BOUNDED_NONEMPTY_EXTENSION")
+    result = replay_profiled_derived_events(known+extension, profile)
+    count = len(known)
+    if (result.policy_sha256 != verified.policy_sha256
+            or not _same_typed_receipt(result.replay.events[:count], verified.replay.events)
+            or result.replay.prefix_sha256[:count] != verified.replay.prefix_sha256):
+        raise ValueError("P586_VERIFIED_PREFIX_CHANGED")
+    return result

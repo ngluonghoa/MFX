@@ -894,13 +894,13 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "0e8ce8895517112b3578994e4225d5505d319cd7",
+      "expected_current_sha": "8063a6fac48f5d2f3e9314e9f06f0a7a8ad25304",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "e616c60e9ad893880919d7ec726326e58440564d",
+      "expected_current_sha": "800b747b309948a92823b8684411bb59ac9f9ce6",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
@@ -4796,6 +4796,18 @@
       "change": "added",
       "expected_current_sha": "8c39814bf8670a51721ecd821febf3d43115a13a",
       "reason": "P567–P576 remaining four common-event adapters and fixed bar-free event recipe dispatch across eleven families; offline SIM only, no real market admission or release."
+    },
+    {
+      "path": "mfx_research/p577_derived_event_history.py",
+      "change": "added",
+      "expected_current_sha": "f14d83750e031023a325c89c7774528d42d47159",
+      "reason": "P577–P586 derived recipe evidence and fixed-profile causal event replay, label evaluation transitions, coverage totals and verified append; SIM only, no source admission or release."
+    },
+    {
+      "path": "tests/test_mfx_p577_derived_event_history.py",
+      "change": "added",
+      "expected_current_sha": "743154604b13dca5d574eddcd4e566842fdcf653",
+      "reason": "P577–P586 derived recipe evidence and fixed-profile causal event replay, label evaluation transitions, coverage totals and verified append; SIM only, no source admission or release."
     }
   ]
 }

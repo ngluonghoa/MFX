@@ -160,3 +160,17 @@ class DerivedEventHistoryTests(unittest.TestCase):
                     replace(a, replay=replace(a.replay, events=(altered, a.replay.events[1])))):
             with self.assertRaisesRegex(ValueError, "P585_EXACT"):
                 verify_profiled_derived_replay(bad, inputs, profile)
+
+
+    def test_p586_append_only_profiled_history_preserves_verified_receipt_prefix(self):
+        from mfx_research.p577_derived_event_history import DerivedCoverageProfile, replay_profiled_derived_events, append_profiled_derived_replay
+        e = event_fixture()
+        profile = DerivedCoverageProfile(("E01", "P01"))
+        a = replay_profiled_derived_events((e,), profile)
+        result = append_profiled_derived_replay(a, (e,), (later_event(e),), profile)
+        self.assertEqual(result.replay.events[:1], a.replay.events)
+        self.assertEqual(result.replay.prefix_sha256[:1], a.replay.prefix_sha256)
+        with self.assertRaisesRegex(ValueError, "P586_BOUNDED"):
+            append_profiled_derived_replay(a, (e,), (), profile)
+        with self.assertRaisesRegex(ValueError, "P556_EVENT_ID_REUSED"):
+            append_profiled_derived_replay(a, (e,), (replace(later_event(e), packet=replace(later_event(e).packet, event_id=e.packet.event_id)),), profile)
