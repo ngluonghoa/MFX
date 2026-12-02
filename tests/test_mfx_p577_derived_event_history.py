@@ -41,3 +41,16 @@ class DerivedEventHistoryTests(unittest.TestCase):
         self.assertFalse(a.market_oos_verified or a.release_ready)
         with self.assertRaisesRegex(ValueError, "P577_UNIQUE"):
             compute_derived_event_evidence(MfxMode.RESEARCH, replace(event, recipes=(event.recipes[0],)*2))
+
+
+    def test_p578_rebuild_rejects_recipe_digest_and_nested_authority_tamper(self):
+        from mfx_research.p577_derived_event_history import verify_derived_event_evidence
+        event = event_fixture()
+        a = compute_derived_event_evidence(MfxMode.RESEARCH, event)
+        self.assertEqual(verify_derived_event_evidence(a, event), a)
+        for bad in (replace(a, recipe_sha256="0"*64), replace(a, release_ready=True),
+                    replace(a, candidate=replace(a.candidate, source_numeric_approved=True))):
+            with self.assertRaisesRegex(ValueError, "P578_EXACT"):
+                verify_derived_event_evidence(bad, event)
+        with self.assertRaisesRegex(ValueError, "P578_EXACT"):
+            verify_derived_event_evidence(a, later_event(event))

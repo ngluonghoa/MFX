@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p527_sim_catalog_suite import _ENTRY, _NONENTRY, _fingerprint
 from mfx_research.p547_sim_common_event import SimEventPacket, SimEventReceipt
 from mfx_research.p567_sim_event_adapters import SimEventRecipe, compute_derived_event_receipt
@@ -50,3 +51,10 @@ def compute_derived_event_evidence(mode: MfxMode, event: DerivedRecipeEvent) -> 
     recipes = _canonical_recipes(event)
     candidate = compute_derived_event_receipt(mode, event.packet, recipes).candidate
     return _derived_evidence(event, candidate)
+
+
+def verify_derived_event_evidence(receipt: object, event: DerivedRecipeEvent) -> DerivedEventEvidence:
+    expected = compute_derived_event_evidence(MfxMode.VALIDATION, event)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P578_EXACT_DERIVED_EVIDENCE_REBUILD")
+    return expected
