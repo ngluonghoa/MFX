@@ -53,3 +53,16 @@ class SimEventAggregationTests(unittest.TestCase):
         late = replace(child,observation=replace(child.observation,retrieved_at_utc=child.key.bar_end_utc+timedelta(seconds=1)))
         self.assertEqual(compare(replace(packet,bars=tuple(late if b==child else b for b in packet.bars))).status,"PARENT_PRECEDES_CHILD_AVAILABILITY")
         self.assertFalse(compare(packet).native_source_verified)
+
+
+    def test_p589_higher_frame_folds_require_exact_complete_supported_edges(self):
+        from mfx_research.p587_sim_event_aggregation import aggregate_event_window
+        packet,start=packet_fixture()
+        for child,target,count in ((Timeframe.H1,Timeframe.H4,4),
+                                   (Timeframe.H1,Timeframe.D1,24),(Timeframe.H4,Timeframe.D1,6)):
+            a=aggregate_event_window(packet,child,target,start,packet.decision)
+            self.assertEqual((a.child,a.target,a.child_count,a.high),(child,target,count,D("1.120")))
+        with self.assertRaisesRegex(ValueError,"P589_SUPPORTED"):
+            aggregate_event_window(packet,Timeframe.H4,Timeframe.H1,start,packet.decision)
+        with self.assertRaisesRegex(ValueError,"P557_MISSING"):
+            aggregate_event_window(replace(packet,bars=packet.bars[:96]+packet.bars[97:]),Timeframe.H1,Timeframe.H4,start,packet.decision)

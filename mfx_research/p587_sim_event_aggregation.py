@@ -42,9 +42,7 @@ def aggregate_m15_event_window(packet: SimEventPacket, target: Timeframe, start:
                                asof: datetime) -> SimAggregateWitness:
     if type(target) is not Timeframe or target not in (Timeframe.H1, Timeframe.H4, Timeframe.D1):
         raise ValueError("P587_SUPPORTED_TARGET")
-    _grid(start, _SPAN[target])
-    rows = select_event_window(packet, Timeframe.M15, start, start+_SPAN[target], asof)
-    return _fold_rows(rows, target)
+    return aggregate_event_window(packet, Timeframe.M15, target, start, asof)
 
 
 @dataclass(frozen=True, slots=True)
@@ -77,3 +75,19 @@ def _compare_parent(packet: SimEventPacket, witness: SimAggregateWitness,
 def compare_m15_event_parent(packet: SimEventPacket, target: Timeframe, start: datetime,
                              asof: datetime) -> SimParentComparison:
     return _compare_parent(packet, aggregate_m15_event_window(packet, target, start, asof), asof)
+
+
+_AGGREGATION_EDGES = frozenset((
+    (Timeframe.M15, Timeframe.H1), (Timeframe.M15, Timeframe.H4), (Timeframe.M15, Timeframe.D1),
+    (Timeframe.H1, Timeframe.H4), (Timeframe.H1, Timeframe.D1), (Timeframe.H4, Timeframe.D1),
+))
+
+
+def aggregate_event_window(packet: SimEventPacket, child: Timeframe, target: Timeframe,
+                           start: datetime, asof: datetime) -> SimAggregateWitness:
+    if (type(child) is not Timeframe or type(target) is not Timeframe
+            or (child, target) not in _AGGREGATION_EDGES):
+        raise ValueError("P589_SUPPORTED_AGGREGATION_EDGE")
+    _grid(start, _SPAN[target])
+    rows = select_event_window(packet, child, start, start+_SPAN[target], asof)
+    return _fold_rows(rows, target)
