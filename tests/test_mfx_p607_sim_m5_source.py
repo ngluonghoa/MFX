@@ -1,0 +1,35 @@
+"""Offline reference-only M5 source and six-frame projection regressions."""
+from dataclasses import replace
+from datetime import timedelta
+from decimal import Decimal as D
+import unittest
+
+from forex_trading.market_data import Timeframe, BarCoverage
+from mfx_research.p607_sim_m5_source import SimM5Source, seal_sim_m5_source
+from test_mfx_p506_sim_exhaustion_protection import bar, T
+
+
+def m5_source(count=12):
+    rows = []
+    for i in range(count):
+        end = T+timedelta(minutes=5*(i+1))
+        original = bar(Timeframe.M15, end, "1.120", "1.100", "1.110")
+        key = replace(original.key, timeframe=Timeframe.M5, bar_start_utc=end-timedelta(minutes=5))
+        rows.append(replace(original, key=key, observation=replace(original.observation, stream_id="SIM:M5")))
+    return SimM5Source("SIM:M5-SOURCE", rows[-1].key.bar_end_utc, tuple(rows))
+
+
+class SimM5SourceTests(unittest.TestCase):
+    def test_p607_seal_exact_contiguous_m5_reference_without_enabling_early_entry(self):
+        p = m5_source()
+        a = seal_sim_m5_source(p)
+        self.assertEqual(a, seal_sim_m5_source(replace(p, bars=p.bars[::-1])))
+        self.assertFalse(a.early_entry_authorized)
+        for rows in (p.bars[1:2]+p.bars[3:], p.bars+(p.bars[0],),
+                     (replace(p.bars[0], coverage=BarCoverage.PARTIAL),)+p.bars[1:],
+                     (replace(p.bars[0], observation=replace(p.bars[0].observation,
+                         license_scope_claim="UNKNOWN")),)+p.bars[1:]):
+            with self.assertRaises(ValueError):
+                seal_sim_m5_source(replace(p, bars=rows))
+        with self.assertRaisesRegex(ValueError,"P607_FUTURE"):
+            seal_sim_m5_source(replace(p,decision=p.decision-timedelta(seconds=1)))
