@@ -99,8 +99,11 @@ class SimEventWindowTests(unittest.TestCase):
                                data.confirm_h1[-1].key.bar_end_utc if data.confirm_h1 else cutoff,
                                data.confirm_h4[-1].key.bar_end_utc if data.confirm_h4 else cutoff, cutoff)
         self.assertEqual(derive_compression_event_bars(packet, plan, policy), data)
+        with self.assertRaisesRegex(ValueError, "P557_GRID_BOUNDARY"):
+            replace(plan, confirm_d1_end=cutoff+timedelta(days=1))
+        next_midnight = cutoff.replace(hour=0, minute=0, second=0, microsecond=0)+timedelta(days=1)
         with self.assertRaisesRegex(ValueError, "P563_UNUSED"):
-            derive_compression_event_bars(packet, replace(plan, confirm_d1_end=cutoff+timedelta(days=1)), policy)
+            derive_compression_event_bars(packet, replace(plan, confirm_d1_end=next_midnight), policy)
 
 
     def test_p564_momentum_adapter_seals_daily_context_and_later_confirmations(self):

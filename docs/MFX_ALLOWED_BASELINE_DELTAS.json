@@ -4776,13 +4776,13 @@
     {
       "path": "mfx_research/p557_sim_event_windows.py",
       "change": "added",
-      "expected_current_sha": "8405d6f199e6bdb4a5ec40d1add62c806728fe19",
+      "expected_current_sha": "c87f6bac94df4a5c10d186988d34bc233d5cffb2",
       "reason": "P557–P566 deterministic common-event closed window extraction and seven detector adapters; SIM only, no source admission or release."
     },
     {
       "path": "tests/test_mfx_p557_sim_event_windows.py",
       "change": "added",
-      "expected_current_sha": "6ac6e247abb132d845f08e381512af0f9d46cdd6",
+      "expected_current_sha": "27f71dab23af0d35617467bc0378129fe26eb5fc",
       "reason": "P557–P566 deterministic common-event closed window extraction and seven detector adapters; SIM only, no source admission or release."
     }
   ]

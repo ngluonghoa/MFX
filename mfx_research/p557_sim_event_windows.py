@@ -89,7 +89,7 @@ class EventTriggerPlan:
                         (self.confirm_h1_end, Timeframe.H1),
                         (self.confirm_h4_end, Timeframe.H4),
                         (self.confirm_d1_end, Timeframe.D1)):
-            _grid(end, _SPAN[tf])
+            _grid(end, _SPAN[Timeframe.M15] if end == self.cutoff else _SPAN[tf])
             if end < self.cutoff:
                 raise ValueError("P559_CONFIRM_BEFORE_CUTOFF")
         if self.trigger_end <= self.cutoff:
