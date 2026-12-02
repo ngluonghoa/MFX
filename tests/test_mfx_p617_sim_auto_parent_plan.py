@@ -189,3 +189,19 @@ class SimAutoParentPlanTests(unittest.TestCase):
         changed=replace(b.recipes[0],plan=replace(b.recipes[0].plan,h1_count=6))
         with self.assertRaisesRegex(ValueError,"P625_AUTO_REPLAY_POLICY"):
             replay_automatic_source_events((a,replace(b,recipes=(changed,b.recipes[1]))),profile)
+
+
+    def test_p626_verified_automatic_append_preserves_profile_policy_and_exact_parent_plan_history(self):
+        from mfx_research.p617_sim_auto_parent_plan import (
+            SimAutomaticSourceEvent,replay_automatic_source_events,append_automatic_source_replay,
+        )
+        from mfx_research.p577_derived_event_history import DerivedCoverageProfile
+        e=source_recipe_fixture()
+        a=SimAutomaticSourceEvent(e.source,e.recipes)
+        b=replace(a,source=replace(a.source,event_id="SIM:NEXT",decision=a.source.decision+timedelta(seconds=1)))
+        profile=DerivedCoverageProfile(("E04","E05"))
+        first=replay_automatic_source_events((a,),profile)
+        result=append_automatic_source_replay(first,(a,),b,profile)
+        self.assertEqual(result,replay_automatic_source_events((a,b),profile))
+        with self.assertRaisesRegex(ValueError,"P626_EXACT"):
+            append_automatic_source_replay(replace(first,policy_sha256="0"*64),(a,),b,profile)

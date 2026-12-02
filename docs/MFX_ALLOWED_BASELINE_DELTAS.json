@@ -894,13 +894,13 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "1eb4223a5fdd480b8c5595779472ac0ac2bc4756",
+      "expected_current_sha": "06ab0f41f6e0e5290a1eda84491a9b68cf963738",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "2b763e5460c35151ed787b19f84b64c54454629f",
+      "expected_current_sha": "2632ad395faefb66fb563f954289d67dec298eb8",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
@@ -4844,6 +4844,18 @@
       "change": "added",
       "expected_current_sha": "95f306519e6ceabaa6a716b2766a0094d945ee59",
       "reason": "P607–P616 exact M5 reference-only source, M15/M30 hierarchical projection, coherent six-frame research engine and immutable raw M5 replay; no early entry, real source, OOS or release"
+    },
+    {
+      "path": "mfx_research/p617_sim_auto_parent_plan.py",
+      "change": "added",
+      "expected_current_sha": "52d77c7a41b2406acd908a2f543723aae67d9ca3",
+      "reason": "P617–P626 exact recipe-driven automatic parent demand planning, strict full 22-label coherent SIM evaluation, six-frame reference-only coverage and verified profiled replay; no real approval or release"
+    },
+    {
+      "path": "tests/test_mfx_p617_sim_auto_parent_plan.py",
+      "change": "added",
+      "expected_current_sha": "a56574050bffbcdd4bcb496c9664b0f3a79d467c",
+      "reason": "P617–P626 exact recipe-driven automatic parent demand planning, strict full 22-label coherent SIM evaluation, six-frame reference-only coverage and verified profiled replay; no real approval or release"
     }
   ]
 }
