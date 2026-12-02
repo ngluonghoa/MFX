@@ -53,3 +53,18 @@ class SimAutoParentPlanTests(unittest.TestCase):
         b=audit_automatic_parent_plan(e.source,(shifted,e.recipes[1]))
         self.assertGreater(b.required_count,a.required_count)
         self.assertEqual(b.materialized_count,b.required_count+b.unconsumed_count)
+
+
+    def test_p620_compiled_minimal_source_event_preserves_exact_detector_input_digests(self):
+        from mfx_research.p617_sim_auto_parent_plan import compile_automatic_source_event
+        from mfx_research.p597_sim_coherent_event import compute_source_derived_event
+        from mfx_research.unified_modes import MfxMode
+        e=source_recipe_fixture()
+        audit,compiled=compile_automatic_source_event(e.source,e.recipes)
+        self.assertEqual(compiled,e)
+        self.assertEqual(compute_source_derived_event(MfxMode.RESEARCH,compiled),
+                         compute_source_derived_event(MfxMode.RESEARCH,e))
+        self.assertEqual(audit.required_count,10)
+        broken=replace(e.source,bars=e.source.bars[16:])
+        with self.assertRaises(ValueError):
+            compile_automatic_source_event(broken,e.recipes)

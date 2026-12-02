@@ -10,7 +10,7 @@ from mfx_research.p547_sim_common_event import SimEventPacket
 from mfx_research.p567_sim_event_adapters import SimEventRecipe, derive_event_scenario
 from mfx_research.p577_derived_event_history import DerivedRecipeEvent, _canonical_recipes
 from mfx_research.p557_sim_event_windows import _EPOCH, _SPAN
-from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow, seal_m15_event, build_coherent_sim_event
+from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow, seal_m15_event, build_coherent_sim_event, SimSourceRecipeEvent
 
 _PARENT_FRAMES = (Timeframe.D1, Timeframe.H1, Timeframe.H4)
 
@@ -84,3 +84,14 @@ def audit_automatic_parent_plan(source: SimEventPacket,
     digest = _fingerprint(("MFX:SIM:AUTO:PARENT:V1",built.source_sha256,full,minimal,demands))
     return SimParentPlanAudit(built.source_sha256,full,minimal,demands,required,materialized,
                               materialized-required,digest)
+
+
+def compile_automatic_source_event(source: SimEventPacket, recipes: tuple[SimEventRecipe, ...]
+                                    ) -> tuple[SimParentPlanAudit, SimSourceRecipeEvent]:
+    audit = audit_automatic_parent_plan(source,recipes)
+    built = build_coherent_sim_event(source,audit.minimal)
+    actual = inspect_family_parent_demands(DerivedRecipeEvent(built.packet,recipes))
+    if actual != audit.demands:
+        raise ValueError("P620_AUTOMATIC_PLAN_CHANGED_DETECTOR_INPUT")
+    return audit, SimSourceRecipeEvent(source,audit.minimal,
+                                       _canonical_recipes(DerivedRecipeEvent(built.packet,recipes)))
