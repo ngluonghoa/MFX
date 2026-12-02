@@ -18,7 +18,10 @@ from mfx_research.p456_sim_false_break_research import FalseBreakBars, FalseBrea
 from mfx_research.p495_sim_position_protection import SimProtectionBars, validate_sim_protection_context
 from mfx_research.p471_sim_major_reversal_research import MajorReversalPolicy, MajorCostInputs
 from mfx_research.p506_sim_exhaustion_protection import SimExhaustionBars, validate_sim_exhaustion_context
-from mfx_research.p547_sim_common_event import SimEventPacket, bind_sim_event_family
+from mfx_research.p547_sim_common_event import (
+    SimEventPacket, SimEventModeReceipt, bind_sim_event_family, compute_sim_event_in_mode,
+)
+from mfx_research.unified_modes import MfxMode, require_candidate_mode
 from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy
 from mfx_research.p527_sim_catalog_suite import SimFamilyScenario, _market_bars
 from mfx_research.p392_sim_range_stage_research import RangeStagePolicy
@@ -247,3 +250,17 @@ def _pullback_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[obje
         raise ValueError("P575_PULLBACK_USES_PINNED_DRAFT_ONLY")
     data, history = derive_pullback_event_bars(packet, recipe.plan)
     return data, history, read_mfx_confirmed_b2s2_v2(), packet.decision
+
+
+def compute_derived_event_receipt(mode: MfxMode, packet: SimEventPacket,
+                                  recipes: tuple[SimEventRecipe, ...]) -> SimEventModeReceipt:
+    """One event, derived detector packets, and one private candidate across modes."""
+    require_candidate_mode(mode)
+    if type(recipes) is not tuple or not 2 <= len(recipes) <= 11:
+        raise ValueError("P576_BOUNDED_EVENT_RECIPES")
+    for recipe in recipes:
+        _recipe_header(recipe)
+    if len({r.pair_id for r in recipes}) != len(recipes):
+        raise ValueError("P576_DUPLICATE_FAMILY_RECIPE")
+    scenarios = tuple(derive_event_scenario(packet, recipe) for recipe in recipes)
+    return compute_sim_event_in_mode(mode, packet, scenarios)
