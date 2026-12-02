@@ -8,6 +8,7 @@ from forex_trading.market_data import (
     BarCoverage, BarLifecycle, BarSide, MarketBar, MarketBarKey, Observation, SourceQuality, Timeframe,
 )
 from forex_trading.quotes import Quote
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p527_sim_catalog_suite import _fingerprint, _source_identity
 from mfx_research.p547_sim_common_event import SimEventPacket, _validate_event_quote
 from mfx_research.p557_sim_event_windows import _grid
@@ -250,3 +251,10 @@ def compute_six_frame_event(mode: MfxMode, event: SimSixFrameRecipeEvent) -> Sim
     require_candidate_mode(mode)
     projection, derived = _six_frame_event(event)
     return _six_frame_receipt(projection, compute_source_derived_event(mode, derived))
+
+
+def verify_six_frame_event(receipt: object, event: SimSixFrameRecipeEvent) -> SimSixFrameReceipt:
+    expected = compute_six_frame_event(MfxMode.VALIDATION, event)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P614_EXACT_SIX_FRAME_REBUILD")
+    return expected
