@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "bd71cf0609638a89de225bf97a90c9e91ca6ec57",
-      "reason": "P647–P656 actual family clock cadence, causal generated windows, explicit quote/economic bindings, verified rolling plan/replay/append and full 22-label SIM coverage; no source admission or release"
+      "expected_current_sha": "67d695a28d44f7cd1a11e7af7faa6c139079dc11",
+      "reason": "P657–P666 offline synthetic forward observation horizons, causal censoring, exact detector binding, nonoverlap cohorts, fixed chronological split and verified partition coverage; no trading or release authority"
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "2821333450be21a9c9678b64328ee914959d4bd7",
-      "reason": "P647–P656 actual family clock cadence, causal generated windows, explicit quote/economic bindings, verified rolling plan/replay/append and full 22-label SIM coverage; no source admission or release"
+      "expected_current_sha": "7a8495792f6ca26540a4d38977828d91c4b8a85e",
+      "reason": "P657–P666 offline synthetic forward observation horizons, causal censoring, exact detector binding, nonoverlap cohorts, fixed chronological split and verified partition coverage; no trading or release authority"
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4892,6 +4892,18 @@
       "change": "added",
       "expected_current_sha": "e154f4b55bdf568f6a6cdea2b4be7089041a3825",
       "reason": "P647–P656 actual family clock cadence, causal generated windows, explicit quote/economic bindings, verified rolling plan/replay/append and full 22-label SIM coverage; no source admission or release"
+    },
+    {
+      "path": "mfx_research/p657_sim_forward_observations.py",
+      "change": "added",
+      "expected_current_sha": "39849a12343dce66f5dfbef338965fad7ce03ddf",
+      "reason": "P657–P666 offline synthetic forward observation horizons, causal censoring, exact detector binding, nonoverlap cohorts, fixed chronological split and verified partition coverage; no trading or release authority"
+    },
+    {
+      "path": "tests/test_mfx_p657_sim_forward_observations.py",
+      "change": "added",
+      "expected_current_sha": "387d90ce6ca59f7fb9b8b921dfd868302c4be5be",
+      "reason": "P657–P666 offline synthetic forward observation horizons, causal censoring, exact detector binding, nonoverlap cohorts, fixed chronological split and verified partition coverage; no trading or release authority"
     }
   ]
 }
