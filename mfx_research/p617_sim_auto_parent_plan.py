@@ -5,7 +5,10 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from forex_trading.market_data import Timeframe
+from mfx_research.p527_sim_catalog_suite import _fingerprint, _market_bars
 from mfx_research.p547_sim_common_event import SimEventPacket
+from mfx_research.p567_sim_event_adapters import SimEventRecipe, derive_event_scenario
+from mfx_research.p577_derived_event_history import DerivedRecipeEvent, _canonical_recipes
 from mfx_research.p557_sim_event_windows import _EPOCH, _SPAN
 from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow, seal_m15_event
 
@@ -25,3 +28,25 @@ def plan_all_complete_parents(source: SimEventPacket) -> SimParentBuildPlan:
         if start < end:
             windows.append(SimParentWindow(tf,start,end))
     return SimParentBuildPlan(tuple(windows))
+
+
+@dataclass(frozen=True, slots=True)
+class SimFamilyParentDemand:
+    pair_id: str
+    case_id: str
+    slots: tuple[tuple[Timeframe, datetime], ...]
+    scenario_sha256: str
+
+
+def inspect_family_parent_demands(event: DerivedRecipeEvent) -> tuple[SimFamilyParentDemand, ...]:
+    """Compute required parent slots from actual fixed detector adapters, not guessed counts."""
+    result: list[SimFamilyParentDemand] = []
+    for recipe in _canonical_recipes(event):
+        scenario = derive_event_scenario(event.packet, recipe)
+        slots = {(b.key.timeframe,b.key.bar_start_utc) for b in _market_bars(scenario.args)
+                 if b.key.timeframe in _PARENT_FRAMES}
+        if not slots:
+            raise ValueError("P618_NO_ACTUAL_PARENT_INPUT")
+        result.append(SimFamilyParentDemand(recipe.pair_id,recipe.case_id,
+                      tuple(sorted(slots,key=lambda x:(x[0].value,x[1]))),_fingerprint(scenario)))
+    return tuple(result)
