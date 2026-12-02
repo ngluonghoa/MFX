@@ -46,3 +46,18 @@ class SimCatalogHistoryTests(unittest.TestCase):
         self.assertEqual(len(r.transitions[1].retained_pairs), 10)
         self.assertTrue(r.transitions[2].idempotent_snapshot)
         self.assertEqual(sum(x.new_case_count for x in r.transitions), r.unique_case_count)
+
+    def test_p540_lifetime_index_keeps_retired_case_and_actual_source_digest(self):
+        before = _all_scenarios()
+        s = before[1]
+        after = before[:1]+(replace(s, case_id="SIM:REPLACEMENT-E02",
+                                  args=s.args[:-1]+(s.args[-1]+timedelta(seconds=1),)),)+before[2:]
+        r = replay_sim_catalog_history((before, after, after))
+        lives = {x.case_id:x for x in r.case_lifetimes}
+        self.assertEqual(len(lives), 12)
+        old = lives[s.case_id]
+        self.assertEqual((old.first_snapshot, old.last_snapshot), (0, 0))
+        new = lives["SIM:REPLACEMENT-E02"]
+        self.assertEqual((new.first_snapshot, new.last_snapshot), (1, 2))
+        self.assertEqual(new.input_sha256, r.snapshots[1].suite.cases[1].input_sha256)
+        self.assertEqual(lives[before[0].case_id].last_snapshot, 2)
