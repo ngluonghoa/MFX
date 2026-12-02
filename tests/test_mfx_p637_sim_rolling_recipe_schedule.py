@@ -172,3 +172,23 @@ class SimRollingRecipeScheduleTests(unittest.TestCase):
                             (first.window.event_id,second.window.event_id,first.window.decision,second.window.decision)
                             for r in rows))
         self.assertEqual(rolling_label_transitions(archive,template,(first,)),())
+
+    def test_p646_transition_totals_separate_evaluated_pairs_and_missing_coverage(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import (
+            seal_rolling_recipe_template, point_from_archive_case, summarize_rolling_transitions)
+        from mfx_research.p627_sim_m5_archive_replay import SimArchiveWindow
+        from mfx_research.p607_sim_m5_source import SimM5ProjectionPlan
+        from test_mfx_p607_sim_m5_source import m5_source, T
+        _,cases,profile=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        first=point_from_archive_case(cases[0])
+        second=replace(first,window=SimArchiveWindow("SIM:SHIFTED",SimM5ProjectionPlan(T,archive.decision),archive.decision))
+        totals=summarize_rolling_transitions(archive,template,(first,second))
+        self.assertEqual(len(totals),22)
+        self.assertEqual(sum(t.unevaluated for t in totals),18)
+        for t in totals:
+            self.assertEqual(t.observed_to_observed+t.observed_to_absent+t.absent_to_observed+t.absent_to_absent+t.unevaluated,1)
+        single=summarize_rolling_transitions(archive,template,(first,))
+        self.assertEqual(len(single),22)
+        self.assertTrue(all(t.observed_to_observed+t.observed_to_absent+t.absent_to_observed+t.absent_to_absent+t.unevaluated==0 for t in single))
