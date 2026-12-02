@@ -894,13 +894,13 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "39fac67643576debc5f92a3a38a3a17bd8217a70",
+      "expected_current_sha": "0462910cf5e595ec95a3c588ce509693e7a2dfa6",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "e9516f02b430fb12a535df69402e31af461a4736",
+      "expected_current_sha": "228e0bbf87f4eb85e2dcb1acdbf99eb51a507f2e",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
@@ -4772,6 +4772,18 @@
       "change": "added",
       "expected_current_sha": "6a1a9f8dea339a7ec4c2826eb3a2b1cdbc7f5d63",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
+    },
+    {
+      "path": "mfx_research/p557_sim_event_windows.py",
+      "change": "added",
+      "expected_current_sha": "8405d6f199e6bdb4a5ec40d1add62c806728fe19",
+      "reason": "P557–P566 deterministic common-event closed window extraction and seven detector adapters; SIM only, no source admission or release."
+    },
+    {
+      "path": "tests/test_mfx_p557_sim_event_windows.py",
+      "change": "added",
+      "expected_current_sha": "6ac6e247abb132d845f08e381512af0f9d46cdd6",
+      "reason": "P557–P566 deterministic common-event closed window extraction and seven detector adapters; SIM only, no source admission or release."
     }
   ]
 }

@@ -133,3 +133,17 @@ class SimEventWindowTests(unittest.TestCase):
         self.assertEqual(derive_first_pivot_event_bars(packet, plan, policy), data)
         with self.assertRaisesRegex(ValueError, "P565_EXACT"):
             replace(plan, h4_count=True)
+
+
+    def test_p566_break_retest_adapter_preserves_detector_history_and_retest_limit(self):
+        from mfx_research.p557_sim_event_windows import EventPivotPlan, derive_break_retest_event_bars
+        from mfx_research.p547_sim_common_event import SimEventPacket
+        from mfx_research.p527_sim_catalog_suite import _market_bars
+        from test_mfx_p527_sim_catalog_suite import _args_e05
+        data, policy, decision, _ = _args_e05()
+        packet = SimEventPacket("SIM:RETEST", decision, _market_bars(data))
+        plan = EventPivotPlan(data.retest[0].key.bar_start_utc, data.retest[-1].key.bar_end_utc,
+                              len(data.h4), len(data.h1))
+        self.assertEqual(derive_break_retest_event_bars(packet, plan, policy), data)
+        with self.assertRaises(ValueError):
+            derive_break_retest_event_bars(packet, replace(plan, h1_count=1), policy)
