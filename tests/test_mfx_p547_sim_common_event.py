@@ -113,6 +113,18 @@ class SimCommonEventTests(unittest.TestCase):
         self.assertFalse(review.may_open_position or review.may_auto_exit)
 
 
+    def test_p554_rebuild_seals_event_roles_and_all_authority_fields(self):
+        from mfx_research.p547_sim_common_event import compute_sim_event_receipt, verify_sim_event_receipt
+        packet, scenarios = shared_fixture()
+        receipt = compute_sim_event_receipt(packet, scenarios)
+        self.assertEqual(verify_sim_event_receipt(receipt, packet, scenarios), receipt)
+        for fake in (replace(receipt, source_numeric_approved=True),
+                     replace(receipt, receipt_sha256="0"*64),
+                     replace(receipt, roles=replace(receipt.roles, may_auto_exit=1))):
+            with self.assertRaisesRegex(ValueError, "P554_EVENT_RECEIPT"):
+                verify_sim_event_receipt(fake, packet, scenarios)
+
+
 def shared_fixture():
     from mfx_research.p527_sim_catalog_suite import SimFamilyScenario
     from test_mfx_p527_sim_catalog_suite import _args_p01

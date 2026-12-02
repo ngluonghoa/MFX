@@ -226,3 +226,31 @@ def review_sim_event_roles(packet: SimEventPacket,
                            scenarios: tuple[SimFamilyScenario, ...]) -> SimEventRoleReview:
     """Observe opposing entry candidates only; no ranking, netting or orders."""
     return _role_review(project_sim_event(packet, scenarios))
+
+
+@dataclass(frozen=True, slots=True)
+class SimEventReceipt:
+    suite: SimEventFamilySuite = field(repr=False)
+    projection: SimEventProjection
+    roles: SimEventRoleReview
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    source_numeric_approved: bool = False
+    release_ready: bool = False
+
+
+def compute_sim_event_receipt(packet: SimEventPacket,
+                              scenarios: tuple[SimFamilyScenario, ...]) -> SimEventReceipt:
+    suite = compute_sim_event_suite(packet, scenarios)
+    projection = _project_event(suite)
+    roles = _role_review(projection)
+    digest = _fingerprint(("MFX:SIM:EVENT:RECEIPT:V1", suite, projection, roles))
+    return SimEventReceipt(suite, projection, roles, digest)
+
+
+def verify_sim_event_receipt(receipt: object, packet: SimEventPacket,
+                             scenarios: tuple[SimFamilyScenario, ...]) -> SimEventReceipt:
+    expected = compute_sim_event_receipt(packet, scenarios)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P554_EVENT_RECEIPT_EXACT_REBUILD")
+    return expected
