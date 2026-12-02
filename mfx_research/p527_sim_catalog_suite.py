@@ -17,6 +17,7 @@ from mfx_research.mfx_b2s2_confirmed_policy_v2 import (
     compute_mfx_b2s2_v2_closed_candidate,
 )
 from mfx_research.offline_ema_signals import CandidateAction
+from mfx_research.p030_approved_nonentry_design import MfxDesignZone, read_22_zone_design_manifest
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p517_sim_family_composition import (
     SimEntryFamilyEvidence, compute_major_family, compute_range_family,
@@ -245,3 +246,79 @@ def compute_sim_catalog(scenarios: tuple[SimFamilyScenario, ...]) -> SimCatalogS
     if len({s.case_id for s in scenarios}) != len(scenarios):
         raise ValueError("P532_INDEPENDENT_CASE_IDENTITIES_REQUIRED")
     return SimCatalogSuite(tuple(compute_case_evidence(s) for s in sorted(scenarios, key=lambda s: s.pair_id)))
+
+
+_ENTRY_LABELS = {
+    "E01": ("B1", "S1"), "E02": ("B2", "S2"), "E03": ("B3", "S4"),
+    "E04": ("B4", "S5"), "E05": ("B5", "S7"), "E06": ("B6", "FX-S9"),
+    "E07": ("B8", "FX-S10"), "E08": ("FX-B9", "S6"),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class SimCatalogLabel:
+    pair_id: str
+    case_id: str
+    label: str
+    design_role: str
+    original_label: bool
+    observed: bool
+    phase_flags: tuple[bool, bool, bool, bool] | None
+    anchor_scope: str
+    anchors: tuple[int | None, ...] | None
+    lineage_fingerprints: tuple[str, ...]
+    input_sha256: str
+    action: str = "NO_SIGNAL"
+    source_numeric_approved: bool = False
+
+
+def _label_row(case: SimCaseEvidence, zone: MfxDesignZone, originals: tuple[str, ...],
+               observed: bool, phases: tuple[bool, bool, bool, bool] | None,
+               scope: str, anchors: tuple[int | None, ...] | None,
+               fingerprints: tuple[str, ...], digest: str) -> SimCatalogLabel:
+    return SimCatalogLabel(case.pair_id, case.case_id, zone.label, zone.purpose,
+                           zone.label in originals, observed, phases, scope,
+                           anchors, fingerprints, digest)
+
+
+def _project_pair(case: SimCaseEvidence, zones: dict[str, MfxDesignZone],
+                  originals: tuple[str, ...]) -> tuple[SimCatalogLabel, SimCatalogLabel]:
+    e = case.computed
+    expected = (_ENTRY_LABELS | _NONENTRY_LABELS)[case.pair_id]
+    if type(e) is SimB2S2FamilyEvidence:
+        a, b = e.long, e.short
+        labels = (a.rule_id, b.rule_id)
+        rows = tuple(_label_row(case, zones[r.rule_id], originals, r.experimental_action is action,
+                               None, "INDEPENDENT_P161_DRAFT_36_PENDING", None,
+                               (r.policy_fingerprint_sha256,), e.input_sha256)
+                     for r, action in ((a, CandidateAction.BUY), (b, CandidateAction.SELL)))
+    elif type(e) is SimEntryFamilyEvidence:
+        a, b = e.long, e.short
+        labels = (a.label, b.label)
+        rows = tuple(_label_row(case, zones[r.label], originals, r.phases[3], r.phases,
+                               "SOURCE_PHASE_OR_MFX_EXTENSION", r.phase_anchors,
+                               (r.source_blob,), r.input_sha256) for r in (a, b))
+    elif type(e) is SimNonEntryFamilyEvidence:
+        a, b = e.long, e.short
+        labels = (a.label, b.label)
+        rows = tuple(_label_row(case, zones[r.label], originals, r.observed, None,
+                               "NONENTRY_ORIGINAL_RANGE_OR_MFX_OVERLAY", r.original_anchors,
+                               (r.design_blob, r.mirror_blob), r.input_sha256) for r in (a, b))
+    else:
+        raise ValueError("P533_EXACT_COMPUTED_FAMILY_TYPE_REQUIRED")
+    if labels != expected:
+        raise ValueError("P533_COMPUTED_LABEL_PAIR_DRIFT")
+    return rows[0], rows[1]
+
+
+def _project_catalog(suite: SimCatalogSuite) -> tuple[SimCatalogLabel, ...]:
+    manifest = read_22_zone_design_manifest()
+    zones = {z.label: z for z in manifest.zones}
+    rows = tuple(row for case in suite.cases for row in _project_pair(case, zones, manifest.original_labels))
+    if len(rows) != 22 or {r.label for r in rows} != set(zones):
+        raise ValueError("P533_EXACT_COMPUTED_22_DESIGN_LABELS_REQUIRED")
+    return rows
+
+
+def project_sim_catalog_labels(scenarios: tuple[SimFamilyScenario, ...]) -> tuple[SimCatalogLabel, ...]:
+    return _project_catalog(compute_sim_catalog(scenarios))

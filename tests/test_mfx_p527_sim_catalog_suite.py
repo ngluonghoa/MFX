@@ -263,3 +263,18 @@ class SimCatalogSuiteTests(unittest.TestCase):
                         cases[:-1]+(replace(cases[-1], case_id=cases[0].case_id),)):
             with self.assertRaises(ValueError):
                 compute_sim_catalog(invalid)
+
+
+    def test_p533_projects_exact_sealed_22_labels_preserving_e02_and_nonentry_scope(self):
+        from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
+        from mfx_research.p527_sim_catalog_suite import project_sim_catalog_labels
+        rows = project_sim_catalog_labels(_all_scenarios())
+        design = read_22_zone_design_manifest()
+        self.assertEqual({r.label: r.design_role for r in rows},
+                         {z.label: z.purpose for z in design.zones})
+        self.assertEqual(sum(r.original_label for r in rows), 18)
+        e02 = [r for r in rows if r.pair_id == "E02"]
+        self.assertTrue(all(r.phase_flags is None and r.anchors is None for r in e02))
+        self.assertTrue(all(r.anchor_scope == "INDEPENDENT_P161_DRAFT_36_PENDING" for r in e02))
+        self.assertTrue(all(r.phase_flags is None for r in rows if r.pair_id.startswith("P")))
+        self.assertTrue(all(r.action == "NO_SIGNAL" and not r.source_numeric_approved for r in rows))
