@@ -163,3 +163,26 @@ class SimForwardObservationTests(unittest.TestCase):
         late_mid=observe_sim_forward_mid(delayed,t,h,archive.decision)
         self.assertEqual(_partition_forward_event(replace(a,mid=late_mid),t+timedelta(minutes=30)).partition,
                          "PURGED_LATE_KNOWLEDGE")
+
+
+    def test_p665_forward_study_binds_and_rebuilds_sim_evidence_without_oos_authority(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from mfx_research.p657_sim_forward_observations import compute_forward_study,verify_forward_study
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        _,cases,profile=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        replay=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        args=(replay,archive,template,plan,inputs,SimForwardHorizon(6),archive.decision,plan.windows[1].decision)
+        result=compute_forward_study(*args)
+        self.assertEqual(len(result.labels),44)
+        self.assertEqual(len(result.totals),22)
+        self.assertEqual(tuple(r.partition for r in result.fold),("TRAIN","VALIDATION_UNRESOLVED"))
+        self.assertEqual(verify_forward_study(result,*args),result)
+        for forged in (replace(result,market_oos_verified=True),replace(result,labels=result.labels[:-1])):
+            with self.assertRaisesRegex(ValueError,"P665_EXACT"):
+                verify_forward_study(forged,*args)
