@@ -221,3 +221,11 @@ def replay_rolling_schedule(archive: SimM5Source, template: SimRollingRecipeTemp
     digest = _fingerprint(("MFX:SIM:ROLLING:REPLAY:V1",template.template_sha256,
                            point_digest,replay.receipt_sha256))
     return SimRollingReplayReceipt(template.template_sha256,point_digest,replay,digest)
+
+
+def verify_rolling_replay(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          points: tuple[SimRollingPoint, ...]) -> SimRollingReplayReceipt:
+    expected = replay_rolling_schedule(archive,template,points)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P643_EXACT_ROLLING_REPLAY_REBUILD")
+    return expected
