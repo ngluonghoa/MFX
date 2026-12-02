@@ -362,3 +362,30 @@ def _summarize_catalog(suite: SimCatalogSuite, rows: tuple[SimCatalogLabel, ...]
 def summarize_sim_catalog(scenarios: tuple[SimFamilyScenario, ...]) -> SimCatalogSummary:
     suite = compute_sim_catalog(scenarios)
     return _summarize_catalog(suite, _project_catalog(suite))
+
+
+@dataclass(frozen=True, slots=True)
+class SimCatalogReceipt:
+    suite: SimCatalogSuite = field(repr=False)
+    labels: tuple[SimCatalogLabel, ...]
+    summary: SimCatalogSummary
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    source_numeric_approved: bool = False
+    may_publish: bool = False
+    release_ready: bool = False
+
+
+def compute_sim_catalog_receipt(scenarios: tuple[SimFamilyScenario, ...]) -> SimCatalogReceipt:
+    suite = compute_sim_catalog(scenarios)
+    rows = _project_catalog(suite)
+    summary = _summarize_catalog(suite, rows)
+    return SimCatalogReceipt(suite, rows, summary, _fingerprint((suite, rows, summary)))
+
+
+def verify_sim_catalog_receipt(receipt: object,
+                               scenarios: tuple[SimFamilyScenario, ...]) -> SimCatalogReceipt:
+    expected = compute_sim_catalog_receipt(scenarios)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P535_CATALOG_RECEIPT_EXACT_REBUILD_MISMATCH")
+    return expected

@@ -294,3 +294,20 @@ class SimCatalogSuiteTests(unittest.TestCase):
         self.assertEqual(report.within_case_conflicts, expected)
         self.assertEqual(report.scope, "INDEPENDENT_CASE_OBSERVATIONS_NOT_COMBINED_SIGNALS")
         self.assertFalse(report.may_trade or report.may_auto_exit or report.may_publish)
+
+
+    def test_p535_catalog_receipt_rebuild_rejects_forged_role_count_digest_and_authority(self):
+        from mfx_research.p527_sim_catalog_suite import compute_sim_catalog_receipt, verify_sim_catalog_receipt
+        scenarios = _all_scenarios()
+        r = compute_sim_catalog_receipt(scenarios)
+        self.assertEqual(len(r.receipt_sha256), 64)
+        self.assertEqual(verify_sim_catalog_receipt(r, tuple(reversed(scenarios))), r)
+        fake_row = replace(r.labels[0], design_role="WATCH_ONLY")
+        fake_summary = replace(r.summary, role_counts=r.summary.role_counts[:-1])
+        for fake in (replace(r, labels=(fake_row,)+r.labels[1:]),
+                     replace(r, summary=fake_summary),
+                     replace(r, receipt_sha256="0"*64),
+                     replace(r, source_numeric_approved=0),
+                     replace(r, may_publish=True)):
+            with self.assertRaisesRegex(ValueError, "P535_CATALOG_RECEIPT_EXACT_REBUILD_MISMATCH"):
+                verify_sim_catalog_receipt(fake, scenarios)
