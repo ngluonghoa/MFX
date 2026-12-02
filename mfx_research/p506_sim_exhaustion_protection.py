@@ -191,3 +191,38 @@ def observe_sim_exhaustion_micro(label: str, data: SimExhaustionBars,
                 return None
             return SimExhaustionMicro(a,i,b.close,max(b.first_known_utc,b.observation.retrieved_at_utc))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class SimExhaustionConfirmation:
+    micro: SimExhaustionMicro
+    h1_index: int
+    h4_index: int
+    known_at: datetime
+
+
+def _later_exhaustion_cross(rows: tuple[MarketBar,...], a: SimExhaustionMicro) -> tuple[int,datetime] | None:
+    long=a.reaction.regime.role.protects=="LONG"
+    for i,b in enumerate(rows):
+        if b.high>a.reaction.extreme if long else b.low<a.reaction.extreme:
+            return None
+        if b.key.bar_start_utc<a.known_at:
+            continue
+        crossed=b.close<a.reaction.micro if long else b.close>a.reaction.micro
+        if crossed:
+            return i,max(b.first_known_utc,b.observation.retrieved_at_utc)
+    return None
+
+
+def observe_sim_exhaustion_confirmation(label: str, data: SimExhaustionBars,
+                                         policy: MajorReversalPolicy, decision: datetime,
+                                         limits: SimExhaustionPolicy,
+                                         position: SimOpenProtectionPosition | None) -> SimExhaustionConfirmation | None:
+    a=observe_sim_exhaustion_micro(label,data,policy,decision,limits,position)
+    if a is None:
+        return None
+    one=_later_exhaustion_cross(data.confirm_h1,a)
+    four=_later_exhaustion_cross(data.major.confirm_h4,a)
+    if one is None or four is None:
+        return None
+    return SimExhaustionConfirmation(a,one[0],four[0],max(one[1],four[1]))

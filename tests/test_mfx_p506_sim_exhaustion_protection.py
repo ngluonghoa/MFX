@@ -114,3 +114,16 @@ class SimExhaustionProtectionTests(unittest.TestCase):
                      retrieved_at_utc=T+timedelta(minutes=16)))
         self.assertIsNone(observe_sim_exhaustion_micro("S8",replace(data,major=replace(data.major,
                           m15=(late,data.major.m15[1]))),p,decision,limits,None))
+
+    def test_p511_later_dual_frame_confirmation_requires_independent_closed_recovery(self):
+        from mfx_research.p506_sim_exhaustion_protection import observe_sim_exhaustion_confirmation
+        data,p,decision=fixture()
+        limits=SimExhaustionPolicy("SIM:LIMIT",D("2.5"),D("1.2"),D("0.5"),D("1"))
+        a=observe_sim_exhaustion_confirmation("S8",data,p,decision,limits,None)
+        self.assertEqual((a.h1_index,a.h4_index,a.known_at),(1,1,decision))
+        for altered in (replace(data,confirm_h1=data.confirm_h1[:1]),
+                        replace(data,major=replace(data.major,confirm_h4=data.major.confirm_h4[:1]))):
+            self.assertIsNone(observe_sim_exhaustion_confirmation("S8",altered,p,decision,limits,None))
+        b=replace(data.confirm_h1[0],high=D("1.220"))
+        self.assertIsNone(observe_sim_exhaustion_confirmation("S8",replace(data,confirm_h1=(b,data.confirm_h1[1])),
+                          p,decision,limits,None))
