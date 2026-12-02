@@ -130,3 +130,28 @@ class SimRemainingEventAdapterTests(unittest.TestCase):
         self.assertEqual(derive_event_scenario(packet, recipe), scenarios[1])
         with self.assertRaisesRegex(ValueError, "P561_WATCH"):
             derive_event_scenario(packet, replace(recipe, plan=replace(plan, confirm_h4_end=cutoff+timedelta(hours=4))))
+
+
+    def test_p574_position_protection_recipes_preserve_nonentry_authority_and_roles(self):
+        from mfx_research.p567_sim_event_adapters import SimEventRecipe, derive_event_scenario
+        from mfx_research.p527_sim_catalog_suite import compute_case_evidence
+        from test_mfx_p527_sim_catalog_suite import _args_p02, _args_p03
+        for pair, args in (("P02", _args_p02()), ("P03", _args_p03())):
+            data, policy, decision = args[:3]
+            packet = SimEventPacket("SIM:"+pair, decision, _market_bars(data), args[-1])
+            if pair == "P02":
+                plan = EventPivotPlan(data.m15[0].key.bar_start_utc, data.m15[-1].key.bar_end_utc,
+                                      len(data.h4), len(data.h1))
+            else:
+                cutoff = data.major.m15[0].key.bar_start_utc
+                plan = EventTriggerPlan(cutoff, data.major.m15[-1].key.bar_end_utc,
+                                        data.confirm_h1[-1].key.bar_end_utc,
+                                        data.major.confirm_h4[-1].key.bar_end_utc, cutoff)
+            recipe = SimEventRecipe(pair, "SIM:PROTECTION", plan, policy, args[3:-1])
+            scenario = derive_event_scenario(packet, recipe)
+            self.assertEqual(scenario.args, args)
+            result = compute_case_evidence(scenario)
+            self.assertEqual(result.action, "NO_SIGNAL")
+            self.assertFalse(result.computed.long.may_auto_exit or result.computed.short.may_open_position)
+            with self.assertRaisesRegex(ValueError, "P571_EXACT_RECIPE_TERMS"):
+                derive_event_scenario(packet, replace(recipe, terms=recipe.terms[:-1]))
