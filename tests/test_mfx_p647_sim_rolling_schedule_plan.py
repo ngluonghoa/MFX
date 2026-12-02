@@ -128,3 +128,20 @@ class SimRollingSchedulePlanTests(unittest.TestCase):
         self.assertEqual(result.compiled.plan_sha256,plan.receipt_sha256)
         self.assertFalse(result.market_oos_verified or result.release_ready)
         self.assertEqual(result.action,"NO_SIGNAL")
+
+
+    def test_p654_planned_replay_verifier_rejects_forged_nested_audit_and_authority(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import (
+            plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule,verify_planned_rolling_replay)
+        archive,cases,profile=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        plan=plan_rolling_windows(archive,template,0,1,timedelta(hours=4))
+        point=point_from_archive_case(cases[0])
+        inputs=(SimRollingEventInputs(point.window.event_id,point.window.decision,point.window.quote,point.terms),)
+        result=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        self.assertEqual(verify_planned_rolling_replay(result,archive,template,plan,inputs),result)
+        forged=replace(result,compiled=replace(result.compiled,audit=replace(result.compiled.audit,receipt_sha256="0"*64)))
+        for invalid in (forged,replace(result,release_ready=True)):
+            with self.assertRaisesRegex(ValueError,"P654_EXACT"):
+                verify_planned_rolling_replay(invalid,archive,template,plan,inputs)

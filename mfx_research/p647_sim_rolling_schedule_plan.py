@@ -227,3 +227,12 @@ def replay_planned_rolling_schedule(archive: SimM5Source, template: SimRollingRe
                                      ) -> SimPlannedRollingReplay:
     compiled = compile_planned_rolling_schedule(archive,template,plan,inputs)
     return _planned_receipt(compiled,replay_rolling_schedule(archive,template,compiled.points))
+
+
+def verify_planned_rolling_replay(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                  plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...]
+                                  ) -> SimPlannedRollingReplay:
+    expected = replay_planned_rolling_schedule(archive,template,plan,inputs)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P654_EXACT_PLANNED_REPLAY_REBUILD")
+    return expected
