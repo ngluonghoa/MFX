@@ -73,3 +73,24 @@ class SimRollingSchedulePlanTests(unittest.TestCase):
         delayed=replace(archive,bars=archive.bars[:-1]+(late,),decision=archive.decision+timedelta(minutes=5))
         with self.assertRaisesRegex(ValueError,"P608_REFERENCE_NOT_KNOWN"):
             audit_rolling_windows(delayed,template,plan)
+
+
+    def test_p651_inputs_require_exact_order_event_clock_and_explicit_terms(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,bind_rolling_inputs
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,profile=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        points=bind_rolling_inputs(archive,template,plan,inputs)
+        self.assertEqual(tuple(p.window for p in points),plan.windows)
+        self.assertTrue(all(p.terms==terms for p in points))
+        with self.assertRaisesRegex(ValueError,"P651_EXACT_INPUT_COVERAGE"):
+            bind_rolling_inputs(archive,template,plan,inputs[:1])
+        with self.assertRaisesRegex(ValueError,"P651_EVENT_INPUT_IDENTITY"):
+            bind_rolling_inputs(archive,template,plan,inputs[::-1])
+        with self.assertRaisesRegex(ValueError,"P651_EVENT_INPUT_IDENTITY"):
+            bind_rolling_inputs(archive,template,plan,(inputs[0],replace(inputs[1],decision=inputs[0].decision)))

@@ -143,3 +143,37 @@ def audit_rolling_windows(archive: SimM5Source, template: SimRollingRecipeTempla
     evidence = tuple(rows)
     digest = _fingerprint(("MFX:SIM:ROLLING:WINDOW:AUDIT:V1",verified.receipt_sha256,evidence))
     return SimRollingWindowAudit(verified.receipt_sha256,evidence,digest)
+
+
+from forex_trading.quotes import Quote
+from dataclasses import replace
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingPoint
+
+
+@dataclass(frozen=True, slots=True)
+class SimRollingEventInputs:
+    event_id: str
+    decision: datetime
+    quote: Quote | None
+    terms: tuple[tuple[str,tuple[object, ...]], ...] = field(repr=False)
+
+
+def _bind_rolling_inputs(plan: SimRollingWindowPlan,
+                         inputs: tuple[SimRollingEventInputs, ...]) -> tuple[SimRollingPoint, ...]:
+    if type(inputs) is not tuple or len(inputs) != len(plan.windows):
+        raise ValueError("P651_EXACT_INPUT_COVERAGE")
+    points = []
+    for window,item in zip(plan.windows,inputs):
+        if type(item) is not SimRollingEventInputs:
+            raise TypeError("P651_EXACT_EVENT_INPUT")
+        if (item.event_id,item.decision) != (window.event_id,window.decision):
+            raise ValueError("P651_EVENT_INPUT_IDENTITY")
+        points.append(SimRollingPoint(replace(window,quote=item.quote),item.terms))
+    return tuple(points)
+
+
+def bind_rolling_inputs(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                         plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...]
+                         ) -> tuple[SimRollingPoint, ...]:
+    verified = _verify_window_plan(archive,template,plan)
+    return _bind_rolling_inputs(verified,inputs)
