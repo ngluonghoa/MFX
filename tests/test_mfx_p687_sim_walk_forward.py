@@ -127,3 +127,23 @@ class TestP687WalkForwardPlan(unittest.TestCase):
         self.assertEqual(rows[0].signed_mid, entry.signed_mid)
         self.assertTrue(all(r.signed_mid == (None, None) for r in rows[1:]))
         self.assertEqual(tuple(r.label for r in rows), ("B4", "W1", "B4", "W1"))
+
+
+    def test_p692_disjoint_selection_does_not_prefer_a_later_complete_event(self):
+        from decimal import Decimal
+        from mfx_research.p687_sim_walk_forward import SimWalkForwardLabel, _select_fold_cohorts
+        a = SimWalkForwardLabel(0, "A", _clock(0), "B4", "ENTRY_LONG_CANDIDATE",
+                                "OBSERVED", "TRAIN_UNRESOLVED", (None, None), "a"*64)
+        b = replace(a, event_id="B", decision=_clock(5), joint_partition="TRAIN",
+                    signed_mid=(Decimal("1"), Decimal("2")))
+        c = replace(b, event_id="C", decision=_clock(15))
+        validation = replace(b, event_id="D", decision=_clock(70), joint_partition="VALIDATION")
+        result = _select_fold_cohorts(_plan(), (b, validation, c, a))
+        train, test = result
+        self.assertEqual(train.selected_ids, ("A", "C"))
+        self.assertEqual(train.overlap_excluded_ids, ("B",))
+        self.assertEqual(train.jointly_complete_ids, ("C",))
+        self.assertEqual(train.unresolved_ids, ("A",))
+        self.assertEqual(test.selected_ids, ("D",))
+        late = replace(a, joint_partition="PURGED_TRAIN_LATE_KNOWLEDGE")
+        self.assertEqual(_select_fold_cohorts(_plan(), (late, b, c, validation)), result)
