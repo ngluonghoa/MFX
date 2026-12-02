@@ -894,13 +894,13 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "0462910cf5e595ec95a3c588ce509693e7a2dfa6",
+      "expected_current_sha": "0e8ce8895517112b3578994e4225d5505d319cd7",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "228e0bbf87f4eb85e2dcb1acdbf99eb51a507f2e",
+      "expected_current_sha": "e616c60e9ad893880919d7ec726326e58440564d",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
@@ -4784,6 +4784,18 @@
       "change": "added",
       "expected_current_sha": "27f71dab23af0d35617467bc0378129fe26eb5fc",
       "reason": "P557–P566 deterministic common-event closed window extraction and seven detector adapters; SIM only, no source admission or release."
+    },
+    {
+      "path": "mfx_research/p567_sim_event_adapters.py",
+      "change": "added",
+      "expected_current_sha": "4bb10a6c025c3523d7502f122f87d73315725602",
+      "reason": "P567–P576 remaining four common-event adapters and fixed bar-free event recipe dispatch across eleven families; offline SIM only, no real market admission or release."
+    },
+    {
+      "path": "tests/test_mfx_p567_sim_event_adapters.py",
+      "change": "added",
+      "expected_current_sha": "8c39814bf8670a51721ecd821febf3d43115a13a",
+      "reason": "P567–P576 remaining four common-event adapters and fixed bar-free event recipe dispatch across eleven families; offline SIM only, no real market admission or release."
     }
   ]
 }
