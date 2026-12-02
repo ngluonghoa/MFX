@@ -9,6 +9,7 @@ from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p471_sim_major_reversal_research import (
     MajorReversalBars, MajorReversalPolicy, validate_major_reversal_inputs,
 )
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy
 from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 
 _SPAN = {Timeframe.M15: timedelta(minutes=15), Timeframe.H1: timedelta(hours=1),
@@ -109,3 +110,13 @@ def derive_major_event_bars(packet: SimEventPacket, plan: EventTriggerPlan,
     )
     validate_major_reversal_inputs(result, policy, packet.decision)
     return result
+
+
+def derive_watch_event_bars(packet: SimEventPacket, plan: EventTriggerPlan,
+                            policy: CountertrendWatchPolicy) -> MajorReversalBars:
+    """P01 watches preknown context and triggers without entry confirmations."""
+    if type(policy) is not CountertrendWatchPolicy or type(plan) is not EventTriggerPlan:
+        raise TypeError("P561_EXACT_WATCH_PROFILE")
+    if (plan.confirm_h1_end, plan.confirm_h4_end, plan.confirm_d1_end) != (plan.cutoff,)*3:
+        raise ValueError("P561_WATCH_CONFIRMATION_FORBIDDEN")
+    return derive_major_event_bars(packet, plan, policy.structure)
