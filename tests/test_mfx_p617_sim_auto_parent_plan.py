@@ -154,3 +154,22 @@ class SimAutoParentPlanTests(unittest.TestCase):
         self.assertEqual(len({r.label for r in candidate.projection.labels}),22)
         self.assertEqual(candidate.projection.unevaluated_pairs,())
         self.assertFalse(candidate.source_numeric_approved or candidate.release_ready or a.market_oos_verified)
+
+
+    def test_p624_auto_rebuild_rejects_forged_demands_and_reference_only_coverage(self):
+        from mfx_research.p617_sim_auto_parent_plan import (
+            compute_automatic_source_event,verify_automatic_source_event,
+            compute_automatic_six_frame_event,verify_automatic_six_frame_event,
+        )
+        from mfx_research.unified_modes import MfxMode
+        from test_mfx_p607_sim_m5_source import six_frame_fixture
+        e=source_recipe_fixture()
+        a=compute_automatic_source_event(MfxMode.RESEARCH,e.source,e.recipes)
+        self.assertEqual(a,verify_automatic_source_event(a,e.source,e.recipes))
+        with self.assertRaisesRegex(ValueError,"P624_EXACT"):
+            verify_automatic_source_event(replace(a,plan_audit=replace(a.plan_audit,required_count=1)),e.source,e.recipes)
+        f=six_frame_fixture()
+        b=compute_automatic_six_frame_event(MfxMode.RESEARCH,f.source,f.projection,f.recipes)
+        self.assertEqual(b,verify_automatic_six_frame_event(b,f.source,f.projection,f.recipes))
+        with self.assertRaisesRegex(ValueError,"P624_EXACT"):
+            verify_automatic_six_frame_event(replace(b,reference_only_slots=()),f.source,f.projection,f.recipes)

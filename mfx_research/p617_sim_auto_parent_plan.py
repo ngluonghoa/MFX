@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from forex_trading.market_data import Timeframe
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
 from mfx_research.p527_sim_catalog_suite import _fingerprint, _market_bars, _ENTRY, _NONENTRY
 from mfx_research.p547_sim_common_event import SimEventPacket
@@ -176,3 +177,20 @@ def compute_full_catalog_automatic_event(mode: MfxMode, source: SimEventPacket,
             or len(projection.labels) != len(expected) or {r.label for r in projection.labels} != expected):
         raise ValueError("P623_FULL_CATALOG_PROJECTION_MISMATCH")
     return result
+
+
+def verify_automatic_source_event(receipt: object, source: SimEventPacket,
+                                  recipes: tuple[SimEventRecipe, ...]) -> SimAutomaticSourceReceipt:
+    expected = compute_automatic_source_event(MfxMode.VALIDATION,source,recipes)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P624_EXACT_AUTO_SOURCE_REBUILD")
+    return expected
+
+
+def verify_automatic_six_frame_event(receipt: object, source: SimM5Source,
+                                     projection: SimM5ProjectionPlan,
+                                     recipes: tuple[SimEventRecipe, ...]) -> SimAutomaticSixFrameReceipt:
+    expected = compute_automatic_six_frame_event(MfxMode.VALIDATION,source,projection,recipes)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P624_EXACT_AUTO_SIX_REBUILD")
+    return expected
