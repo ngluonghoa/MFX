@@ -208,3 +208,27 @@ def append_rolling_replay(previous: object, archive: SimM5Source, template: SimR
     digest = _fingerprint(("MFX:SIM:ROLLING:REPLAY:V1",template.template_sha256,
                            point_digest,replay.receipt_sha256))
     return SimRollingReplayReceipt(template.template_sha256,point_digest,replay,digest)
+
+
+@dataclass(frozen=True, slots=True)
+class RollingLabelTransition:
+    from_event: str
+    to_event: str
+    from_decision: datetime
+    to_decision: datetime
+    label: str
+    role: str
+    before: str
+    after: str
+
+
+def rolling_label_transitions(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                              points: tuple[SimRollingPoint, ...]) -> tuple[RollingLabelTransition, ...]:
+    from mfx_research.p577_derived_event_history import _label_states
+    receipt = replay_rolling_schedule(archive,template,points)
+    states = tuple(_label_states(event.computed.computed.derived.evidence)
+                   for event in receipt.archive_replay.events)
+    return tuple(RollingLabelTransition(a.window.event_id,b.window.event_id,
+                       a.window.decision,b.window.decision,x.label,x.role,x.state,y.state)
+                 for a,b,left,right in zip(points,points[1:],states,states[1:])
+                 for x,y in zip(left,right))
