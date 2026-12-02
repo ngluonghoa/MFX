@@ -65,3 +65,18 @@ class SimM5SourceTests(unittest.TestCase):
             self.assertEqual(parent.first_known_utc,w.available_at)
         with self.assertRaisesRegex(ValueError,"P609_SUPPORTED"):
             derive_m5_reference_parent(p,Timeframe.H1,T,p.decision)
+
+
+    def test_p610_exact_projection_plan_uses_all_m5_source_without_silent_truncation(self):
+        from mfx_research.p607_sim_m5_source import SimM5ProjectionPlan, project_m5_to_m15
+        from mfx_research.p597_sim_coherent_event import seal_m15_event
+        p=m5_source()
+        plan=SimM5ProjectionPlan(T,p.decision)
+        a=project_m5_to_m15(p,plan)
+        self.assertEqual(len(a.bars),4)
+        self.assertEqual(seal_m15_event(a).event_id,p.event_id)
+        self.assertEqual(a,project_m5_to_m15(replace(p,bars=p.bars[::-1]),plan))
+        with self.assertRaisesRegex(ValueError,"P610_EXACT"):
+            project_m5_to_m15(p,replace(plan,end=T+timedelta(minutes=30)))
+        with self.assertRaises(ValueError):
+            SimM5ProjectionPlan(T+timedelta(minutes=15),p.decision)
