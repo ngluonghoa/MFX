@@ -96,3 +96,17 @@ class SimEventAggregationTests(unittest.TestCase):
         self.assertEqual(audit_m15_parent_window(changed,Timeframe.H1,start,start+timedelta(hours=1)).status,"CHILD_NOT_KNOWN_AT_ASOF")
         with self.assertRaisesRegex(ValueError,"P557_GRID"):
             audit_m15_parent_window(p,Timeframe.H1,start+timedelta(minutes=15),p.decision)
+
+
+    def test_p592_explicit_aggregation_plan_requires_every_parent_window(self):
+        from mfx_research.p587_sim_event_aggregation import SimAggregationPlan, require_aggregation_plan, audit_aggregation_plan
+        p,start=packet_fixture()
+        plan=SimAggregationPlan((Timeframe.D1,Timeframe.H1,Timeframe.H4),start,T)
+        self.assertEqual(len(require_aggregation_plan(p,plan,p.decision)),31)
+        changed=replace(p,bars=p.bars[1:])
+        audit=audit_aggregation_plan(changed,plan,p.decision)
+        self.assertEqual(sum(r.status=="MISSING_CHILD_SLOT" for r in audit),3)
+        with self.assertRaisesRegex(ValueError,"P592_AGGREGATION"):
+            require_aggregation_plan(changed,plan,p.decision)
+        with self.assertRaisesRegex(ValueError,"P592_EXACT"):
+            replace(plan,targets=(Timeframe.H4,Timeframe.H1))

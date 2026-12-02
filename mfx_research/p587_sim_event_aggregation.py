@@ -135,3 +135,38 @@ def audit_m15_parent_window(packet: SimEventPacket, target: Timeframe, start: da
             return SimAggregateWindowAudit(target, start, "CHILD_NOT_KNOWN_AT_ASOF")
         raise
     return SimAggregateWindowAudit(target, start, comparison.status, comparison)
+
+
+@dataclass(frozen=True, slots=True)
+class SimAggregationPlan:
+    targets: tuple[Timeframe, ...]
+    start: datetime
+    end: datetime
+
+    def __post_init__(self) -> None:
+        if (type(self.targets) is not tuple or not 1 <= len(self.targets) <= 3
+                or any(type(tf) is not Timeframe or tf not in (Timeframe.H1, Timeframe.H4, Timeframe.D1)
+                       for tf in self.targets)
+                or tuple(sorted(set(self.targets), key=lambda tf: tf.value)) != self.targets):
+            raise ValueError("P592_EXACT_CANONICAL_TARGETS")
+        for tf in self.targets:
+            _grid(self.start, _SPAN[tf])
+            _grid(self.end, _SPAN[tf])
+        if self.end <= self.start or sum((self.end-self.start)//_SPAN[tf] for tf in self.targets)>128:
+            raise ValueError("P592_BOUNDED_PLAN")
+
+
+def audit_aggregation_plan(packet: SimEventPacket, plan: SimAggregationPlan,
+                           asof: datetime) -> tuple[SimAggregateWindowAudit, ...]:
+    if type(plan) is not SimAggregationPlan:
+        raise TypeError("P592_EXACT_AGGREGATION_PLAN")
+    return tuple(audit_m15_parent_window(packet, tf, plan.start+i*_SPAN[tf], asof)
+                 for tf in plan.targets for i in range((plan.end-plan.start)//_SPAN[tf]))
+
+
+def require_aggregation_plan(packet: SimEventPacket, plan: SimAggregationPlan,
+                              asof: datetime) -> tuple[SimAggregateWindowAudit, ...]:
+    results = audit_aggregation_plan(packet, plan, asof)
+    if any(r.status != "MATCH" for r in results):
+        raise ValueError("P592_AGGREGATION_PLAN_NOT_COMPLETE")
+    return results
