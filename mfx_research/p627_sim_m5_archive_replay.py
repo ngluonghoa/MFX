@@ -9,6 +9,7 @@ from mfx_research.p547_sim_common_event import _validate_event_quote
 from mfx_research.p567_sim_event_adapters import SimEventRecipe
 from mfx_research.p577_derived_event_history import (
     DerivedRecipeEvent, DerivedCoverageProfile, require_derived_coverage, derived_event_policy_identity,
+    DerivedLabelState, _label_states,
 )
 from mfx_research.p607_sim_m5_source import (
     project_m5_to_m15, SimSixFrameRecipeEvent, replay_six_frame_events,
@@ -167,3 +168,22 @@ def replay_sim_m5_archive(archive: SimM5Source, cases: tuple[SimArchiveRecipeCas
     archive_sha = _seal_archive(archive).source_sha256
     digest = _fingerprint(("MFX:SIM:ARCHIVE:REPLAY:V1",archive_sha,profile,policy,tuple(prefix)))
     return SimArchiveReplayReceipt(archive_sha,profile,policy,results,tuple(prefix),digest)
+
+
+@dataclass(frozen=True, slots=True)
+class ArchiveLabelSnapshot:
+    event_id: str
+    decision: datetime
+    states: tuple[DerivedLabelState, ...]
+
+
+def _archive_label_history(receipt: SimArchiveReplayReceipt,
+                           cases: tuple[SimArchiveRecipeCase, ...]) -> tuple[ArchiveLabelSnapshot, ...]:
+    return tuple(ArchiveLabelSnapshot(c.window.event_id,c.window.decision,
+                 _label_states(r.computed.computed.derived.evidence))
+                 for c,r in zip(cases,receipt.events))
+
+
+def archive_label_history(archive: SimM5Source, cases: tuple[SimArchiveRecipeCase, ...],
+                          profile: DerivedCoverageProfile) -> tuple[ArchiveLabelSnapshot, ...]:
+    return _archive_label_history(replay_sim_m5_archive(archive,cases,profile),cases)
