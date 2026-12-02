@@ -52,3 +52,18 @@ class SimRollingRecipeScheduleTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"P637_CAUSAL"):
             translate_recipe_clock(cutoff,cutoff+timedelta(minutes=30),cutoff+timedelta(minutes=30))
         self.assertEqual(translate_recipe_clock(cutoff,cutoff+timedelta(minutes=45),cutoff+timedelta(hours=1,minutes=45)),cutoff+timedelta(hours=1))
+
+
+    def test_p640_compile_rolling_case_matches_anchor_and_rejects_forged_template_or_missing_terms(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case,compile_rolling_case
+        archive,cases,profile=archive_fixture()
+        a=seal_rolling_recipe_template(archive,cases[0],profile)
+        p=point_from_archive_case(cases[0])
+        self.assertEqual(compile_rolling_case(archive,a,p),a.anchor)
+        with self.assertRaisesRegex(ValueError,"P640_EXACT"):
+            compile_rolling_case(archive,replace(a,policy_sha256="0"*64),p)
+        with self.assertRaisesRegex(ValueError,"P640_POINT_TERMS"):
+            compile_rolling_case(archive,a,replace(p,terms=p.terms[:1]))
+        late=replace(p,window=replace(p.window,decision=p.window.decision+timedelta(hours=4)))
+        with self.assertRaises(ValueError):
+            compile_rolling_case(archive,a,late)

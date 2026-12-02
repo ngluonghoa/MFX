@@ -11,6 +11,7 @@ from mfx_research.p577_derived_event_history import DerivedCoverageProfile, Deri
 from mfx_research.p607_sim_m5_source import SimM5Source, project_m5_to_m15
 from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase, SimArchiveWindow, slice_sim_m5_archive
 from mfx_research.p527_sim_catalog_suite import _fingerprint
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 
 _M15 = timedelta(minutes=15)
 
@@ -106,3 +107,35 @@ def point_from_archive_case(case: SimArchiveRecipeCase) -> SimRollingPoint:
     if type(case) is not SimArchiveRecipeCase:
         raise TypeError("P639_EXACT_ARCHIVE_CASE")
     return SimRollingPoint(case.window,tuple(sorted((r.pair_id,r.terms) for r in case.recipes)))
+
+
+def _verify_template(archive: SimM5Source, template: SimRollingRecipeTemplate) -> SimRollingRecipeTemplate:
+    if type(template) is not SimRollingRecipeTemplate:
+        raise TypeError("P640_EXACT_ROLLING_TEMPLATE")
+    expected = seal_rolling_recipe_template(archive,template.anchor,template.profile)
+    if not _same_typed_receipt(template,expected):
+        raise ValueError("P640_EXACT_TEMPLATE_REBUILD")
+    return expected
+
+
+def _compile_point(template: SimRollingRecipeTemplate, point: SimRollingPoint) -> SimArchiveRecipeCase:
+    if type(point) is not SimRollingPoint:
+        raise TypeError("P640_EXACT_ROLLING_POINT")
+    if tuple(pair for pair,_ in point.terms) != template.profile.required_pairs:
+        raise ValueError("P640_POINT_TERMS_COVERAGE")
+    anchor = template.anchor.window.decision
+    terms = dict(point.terms)
+    recipes = tuple(replace(recipe,plan=translate_recipe_clock(recipe.plan,anchor,point.window.decision),
+                            terms=terms[recipe.pair_id]) for recipe in template.anchor.recipes)
+    return SimArchiveRecipeCase(point.window,recipes)
+
+
+def compile_rolling_case(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          point: SimRollingPoint) -> SimArchiveRecipeCase:
+    verified = _verify_template(archive,template)
+    case = _compile_point(verified,point)
+    source = slice_sim_m5_archive(archive,case.window)
+    view = DerivedRecipeEvent(project_m5_to_m15(source,case.window.projection),case.recipes)
+    if derived_event_policy_identity(view) != verified.policy_sha256:
+        raise ValueError("P640_ROLLING_POLICY_DRIFT")
+    return case
