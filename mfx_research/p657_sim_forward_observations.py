@@ -1,0 +1,65 @@
+"""Offline synthetic MID observations after sealed detector decisions, never trades or fills."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from forex_trading.market_data import MarketBar
+from mfx_research.p557_sim_event_windows import _grid
+from mfx_research.p607_sim_m5_source import SimM5Source, SimM5Features, _reference_window
+from mfx_research.p627_sim_m5_archive_replay import _seal_archive
+from mfx_research.p527_sim_catalog_suite import _fingerprint
+
+_M5 = timedelta(minutes=5)
+
+
+@dataclass(frozen=True, slots=True)
+class SimForwardHorizon:
+    m5_count: int
+
+    def __post_init__(self) -> None:
+        if type(self.m5_count) is not int or not 1 <= self.m5_count <= 288:
+            raise ValueError("P657_BOUNDED_M5_HORIZON")
+
+
+@dataclass(frozen=True, slots=True)
+class SimForwardPath:
+    decision: datetime
+    horizon_end: datetime
+    evaluation_asof: datetime
+    status: str
+    baseline: MarketBar = field(repr=False)
+    future: tuple[MarketBar, ...] = field(repr=False)
+    receipt_sha256: str
+
+
+def _forward_path(features: SimM5Features, decision: datetime, horizon: SimForwardHorizon,
+                  evaluation_asof: datetime) -> SimForwardPath:
+    _grid(decision,_M5)
+    if type(horizon) is not SimForwardHorizon:
+        raise TypeError("P657_EXACT_HORIZON")
+    if (type(evaluation_asof) is not datetime or evaluation_asof.utcoffset() != timedelta(0)
+            or not decision <= evaluation_asof <= features.decision):
+        raise ValueError("P657_CAUSAL_EVALUATION_CLOCK")
+    baseline = _reference_window(features,decision-_M5,decision,decision)[0]
+    end = decision+horizon.m5_count*_M5
+    rows: tuple[MarketBar, ...] = ()
+    if evaluation_asof < end:
+        status = "PENDING_HORIZON"
+    elif end > features.bars[-1].key.bar_end_utc:
+        status = "INCOMPLETE_REFERENCE"
+    else:
+        try:
+            rows = _reference_window(features,decision,end,evaluation_asof)
+        except ValueError as exc:
+            if str(exc) != "P608_REFERENCE_NOT_KNOWN_AT_ASOF":
+                raise
+            status = "NOT_KNOWN_AT_EVALUATION"
+        else:
+            status = "COMPLETE"
+    digest = _fingerprint(("MFX:SIM:FORWARD:PATH:V1",decision,end,evaluation_asof,status,baseline,rows))
+    return SimForwardPath(decision,end,evaluation_asof,status,baseline,rows,digest)
+
+
+def read_sim_forward_path(archive: SimM5Source, decision: datetime, horizon: SimForwardHorizon,
+                          evaluation_asof: datetime) -> SimForwardPath:
+    return _forward_path(_seal_archive(archive),decision,horizon,evaluation_asof)
