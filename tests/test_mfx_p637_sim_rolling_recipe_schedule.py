@@ -120,3 +120,34 @@ class SimRollingRecipeScheduleTests(unittest.TestCase):
         for item in forged:
             with self.assertRaisesRegex(ValueError,"P643_EXACT"):
                 verify_rolling_replay(item,archive,template,points)
+
+
+    def test_p644_rolling_append_preserves_raw_archive_and_previous_compiled_event_receipts(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import (
+            seal_rolling_recipe_template, point_from_archive_case, replay_rolling_schedule, append_rolling_replay)
+        from mfx_research.p627_sim_m5_archive_replay import SimArchiveWindow
+        from mfx_research.p607_sim_m5_source import SimM5ProjectionPlan
+        from test_mfx_p607_sim_m5_source import m5_source, T
+        archive,cases,profile=archive_fixture()
+        short=replace(archive,bars=archive.bars[:300],decision=cases[0].window.decision)
+        extended=m5_source(348)
+        template=seal_rolling_recipe_template(short,cases[0],profile)
+        first=point_from_archive_case(cases[0])
+        second=replace(first,window=SimArchiveWindow("SIM:SHIFTED",SimM5ProjectionPlan(T,extended.decision),extended.decision))
+        receipt=replay_rolling_schedule(short,template,(first,))
+        from mfx_research.p627_sim_m5_archive_replay import replay_sim_m5_archive
+        from mfx_research.p637_sim_rolling_recipe_schedule import compile_rolling_schedule
+        # The pre-existing strict minimal-inventory gate must still reject this case.
+        with self.assertRaisesRegex(ValueError,"P556_RETROACTIVE_EVENT_HISTORY"):
+            replay_sim_m5_archive(extended,compile_rolling_schedule(extended,template,(first,second)),profile)
+        result=append_rolling_replay(receipt,short,template,(first,),extended,(second,))
+        self.assertEqual(result,replay_rolling_schedule(extended,template,(first,second)))
+        self.assertEqual(result.archive_replay.events[:1],receipt.archive_replay.events)
+        self.assertEqual(result.archive_replay.prefix_sha256[:1],receipt.archive_replay.prefix_sha256)
+        self.assertEqual(result.archive_replay.inventory_replay.prefix_sha256[:1],
+                         receipt.archive_replay.inventory_replay.prefix_sha256)
+        with self.assertRaisesRegex(ValueError,"P644_BOUNDED"):
+            append_rolling_replay(receipt,short,template,(first,),extended,())
+        revised=replace(extended,bars=(replace(extended.bars[0],close=extended.bars[0].high),)+extended.bars[1:])
+        with self.assertRaises(ValueError):
+            append_rolling_replay(receipt,short,template,(first,),revised,(second,))

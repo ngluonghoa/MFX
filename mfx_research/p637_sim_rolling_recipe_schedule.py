@@ -229,3 +229,28 @@ def verify_rolling_replay(receipt: object, archive: SimM5Source, template: SimRo
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P643_EXACT_ROLLING_REPLAY_REBUILD")
     return expected
+
+
+def append_rolling_replay(previous: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          known: tuple[SimRollingPoint, ...], extended_archive: SimM5Source,
+                          extension: tuple[SimRollingPoint, ...]) -> SimRollingReplayReceipt:
+    from mfx_research.p627_sim_m5_archive_replay import _require_archive_extension, _seal_archive
+    verified = verify_rolling_replay(previous,archive,template,known)
+    if type(extension) is not tuple or not extension or len(known)+len(extension)>64:
+        raise ValueError("P644_BOUNDED_NONEMPTY_EXTENSION")
+    old_cases = compile_rolling_schedule(archive,template,known)
+    all_points = known+extension
+    new_cases = compile_rolling_schedule(extended_archive,template,all_points)
+    if not _same_typed_receipt(new_cases[:len(known)],old_cases):
+        raise ValueError("P644_COMPILED_CASE_PREFIX")
+    _require_archive_extension(_seal_archive(archive),_seal_archive(extended_archive))
+    replay = _replay_rolling_archive(extended_archive,new_cases,template.profile,template.policy_sha256)
+    count = len(known)
+    if (not _same_typed_receipt(replay.events[:count],verified.archive_replay.events)
+            or replay.prefix_sha256[:count] != verified.archive_replay.prefix_sha256
+            or replay.inventory_replay.prefix_sha256[:count] != verified.archive_replay.inventory_replay.prefix_sha256):
+        raise ValueError("P644_VERIFIED_ROLLING_PREFIX_CHANGED")
+    point_digest = _fingerprint(("MFX:SIM:ROLLING:POINTS:V1",all_points))
+    digest = _fingerprint(("MFX:SIM:ROLLING:REPLAY:V1",template.template_sha256,
+                           point_digest,replay.receipt_sha256))
+    return SimRollingReplayReceipt(template.template_sha256,point_digest,replay,digest)
