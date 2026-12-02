@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p527_sim_catalog_suite import _fingerprint, _market_bars
 from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 from mfx_research.p557_sim_event_windows import _SPAN, _grid, select_event_window
@@ -229,3 +230,11 @@ def compute_aggregate_checked_derived_event(mode: MfxMode,
     if coverage.required_count != coverage.matched_count:
         raise ValueError("P594_RECIPE_AGGREGATE_COVERAGE_FAILED")
     return _checked_evidence(coverage, compute_derived_event_evidence(mode, event))
+
+
+def verify_aggregate_checked_derived_event(receipt: object,
+                                            event: DerivedRecipeEvent) -> AggregateCheckedDerivedEvent:
+    expected = compute_aggregate_checked_derived_event(MfxMode.VALIDATION, event)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P595_EXACT_AGGREGATE_RECEIPT_REBUILD")
+    return expected

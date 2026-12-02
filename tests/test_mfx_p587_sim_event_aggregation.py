@@ -148,3 +148,16 @@ class SimEventAggregationTests(unittest.TestCase):
             compute_aggregate_checked_derived_event(MfxMode.RESEARCH,bad)
         with self.assertRaises(ValueError):
             compute_aggregate_checked_derived_event(MfxMode.PRODUCTION,e)
+
+
+    def test_p595_exact_aggregate_checked_receipt_rebuild_rejects_forged_coverage(self):
+        from mfx_research.p587_sim_event_aggregation import compute_aggregate_checked_derived_event, verify_aggregate_checked_derived_event
+        from mfx_research.unified_modes import MfxMode
+        e=recipe_fixture()
+        a=compute_aggregate_checked_derived_event(MfxMode.RESEARCH,e)
+        self.assertEqual(verify_aggregate_checked_derived_event(a,e),a)
+        for bad in (replace(a,receipt_sha256="0"*64),replace(a,release_ready=True),
+                    replace(a,coverage=replace(a.coverage,native_source_verified=True)),
+                    replace(a,coverage=replace(a.coverage,matched_count=0))):
+            with self.assertRaisesRegex(ValueError,"P595_EXACT"):
+                verify_aggregate_checked_derived_event(bad,e)
