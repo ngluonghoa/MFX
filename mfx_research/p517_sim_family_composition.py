@@ -19,6 +19,8 @@ from mfx_research.p443_sim_momentum_research import MomentumBars, MomentumPolicy
 
 from mfx_research.p456_sim_false_break_research import FalseBreakBars, FalseBreakScopePolicy, FalseBreakExecutionPolicy, FalseBreakCostInputs, compute_paired_false_break_research
 
+from mfx_research.p471_sim_major_reversal_research import MajorReversalBars, MajorReversalPolicy, MajorLevelPolicy, MajorWatchPolicy, MajorExecutionPolicy, MajorCostInputs, compute_paired_major_research
+
 
 @dataclass(frozen=True, slots=True)
 class SimEntryPhaseEvidence:
@@ -133,4 +135,18 @@ def verify_false_break_family(receipt: SimEntryFamilyEvidence, data: FalseBreakB
     expected=compute_false_break_family(data,policy,decision,scope,execution,long_inputs,short_inputs)
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P522_COMPUTED_FAMILY_DRIFT")
+    return expected
+
+
+def compute_major_family(data: MajorReversalBars, policy: MajorReversalPolicy, decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy, execution: MajorExecutionPolicy, long_inputs: MajorCostInputs, short_inputs: MajorCostInputs) -> SimEntryFamilyEvidence:
+    pair=compute_paired_major_research(data,policy,decision,levels,watch,execution,long_inputs,short_inputs)
+    a,b=pair.long,pair.short
+    return _entry_pair("E01",SimEntryPhaseEvidence(a.rule,a.input_sha256,a.phase_flags,a.decision,a.source_blob,a.phase_anchors),
+                       SimEntryPhaseEvidence(b.rule,b.input_sha256,b.phase_flags,b.decision,b.source_blob,b.phase_anchors))
+
+
+def verify_major_family(receipt: SimEntryFamilyEvidence, data: MajorReversalBars, policy: MajorReversalPolicy, decision: datetime, levels: MajorLevelPolicy, watch: MajorWatchPolicy, execution: MajorExecutionPolicy, long_inputs: MajorCostInputs, short_inputs: MajorCostInputs) -> SimEntryFamilyEvidence:
+    expected=compute_major_family(data,policy,decision,levels,watch,execution,long_inputs,short_inputs)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P523_COMPUTED_FAMILY_DRIFT")
     return expected

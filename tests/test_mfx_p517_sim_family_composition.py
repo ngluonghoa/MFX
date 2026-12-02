@@ -143,3 +143,34 @@ class SimFamilyCompositionTests(unittest.TestCase):
         self.assertEqual(verify_false_break_family(a,*args),a)
         with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
             verify_false_break_family(replace(a,long=replace(a.long,source_numeric_approved=True)),*args)
+
+    def test_p523_major_family_preserves_original_anchors_and_recomputed_cost_lineage(self):
+        from datetime import timedelta
+        from decimal import Decimal as D
+        from test_mfx_p471_sim_major_reversal_research import fixture
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p471_sim_major_reversal_research import (
+            MajorLevelPolicy, MajorWatchPolicy, MajorExecutionPolicy, MajorCostInputs,
+            compute_paired_major_research,
+        )
+        from mfx_research.p517_sim_family_composition import compute_major_family, verify_major_family
+        data,p,decision=fixture()
+        levels=MajorLevelPolicy("SIM:LEVEL",D("0.5"))
+        watch=MajorWatchPolicy("SIM:WATCH",D("0.5"),D("0.5"),D("0.2"))
+        exe=MajorExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("1.5"),D("0.1"),D("1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.230"),D("1.2302"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        long=MajorCostInputs(q,SimExitLevels("SIM:LONG",D("1.180"),D("1.350"),PriceSide.BID),fees)
+        short=MajorCostInputs(q,SimExitLevels("SIM:SHORT",D("1.280"),D("1.110"),PriceSide.ASK),fees)
+        args=(data,p,decision,levels,watch,exe,long,short)
+        direct=compute_paired_major_research(*args)
+        a=compute_major_family(*args)
+        self.assertEqual((a.pair_id,a.long.label,a.short.label),("E01","B1","S1"))
+        self.assertEqual((a.long.phases,a.short.phases),(direct.long.phase_flags,direct.short.phase_flags))
+        self.assertEqual((a.long.input_sha256,a.short.input_sha256),(direct.long.input_sha256,direct.short.input_sha256))
+        self.assertEqual((a.long.phase_anchors,a.short.phase_anchors),(direct.long.phase_anchors,direct.short.phase_anchors))
+        self.assertEqual(a.conflict,direct.dual_confirm_conflict)
+        self.assertEqual(verify_major_family(a,*args),a)
+        with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
+            verify_major_family(replace(a,long=replace(a.long,phase_anchors=(18,19,20,22))),*args)
