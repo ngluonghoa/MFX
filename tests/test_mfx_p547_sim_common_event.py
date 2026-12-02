@@ -66,3 +66,22 @@ class SimCommonEventTests(unittest.TestCase):
         self.assertEqual(result.case, compute_case_evidence(scenario))
         self.assertEqual(result.event_sha256, compute_sim_event_features(packet).input_sha256)
         self.assertFalse(result.may_trade or result.may_publish)
+
+
+    def test_p551_major_and_countertrend_compute_on_one_event_with_distinct_windows(self):
+        from mfx_research.p527_sim_catalog_suite import SimFamilyScenario
+        from mfx_research.p547_sim_common_event import compute_sim_event_suite
+        from test_mfx_p527_sim_catalog_suite import _args_p01
+        packet, args = fixture()
+        other = _args_p01()
+        watch_data = replace(args[0], confirm_h4=(), confirm_d1=())
+        watch_args = (watch_data, replace(other[1], structure=args[1]), args[2],
+                      other[3], other[4], packet.quote)
+        scenarios = (SimFamilyScenario("E01", "SIM:E01", args),
+                     SimFamilyScenario("P01", "SIM:P01", watch_args))
+        result = compute_sim_event_suite(packet, scenarios)
+        self.assertEqual(result, compute_sim_event_suite(packet, tuple(reversed(scenarios))))
+        self.assertEqual(tuple(f.case.pair_id for f in result.families), ("E01", "P01"))
+        self.assertTrue(all(f.event_sha256 == result.features.input_sha256 for f in result.families))
+        with self.assertRaisesRegex(ValueError, "P551_DUPLICATE_EVENT_FAMILY"):
+            compute_sim_event_suite(packet, (scenarios[0], scenarios[0]))

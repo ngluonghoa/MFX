@@ -141,3 +141,29 @@ def _compute_bound_family(features: SimEventFeatures, scenario: SimFamilyScenari
 
 def compute_sim_event_family(packet: SimEventPacket, scenario: SimFamilyScenario) -> SimEventFamilyEvidence:
     return _compute_bound_family(compute_sim_event_features(packet), scenario)
+
+
+@dataclass(frozen=True, slots=True)
+class SimEventFamilySuite:
+    features: SimEventFeatures = field(repr=False)
+    families: tuple[SimEventFamilyEvidence, ...] = field(repr=False)
+    action: str = "NO_SIGNAL"
+    may_trade: bool = False
+    may_publish: bool = False
+
+
+def compute_sim_event_suite(packet: SimEventPacket,
+                            scenarios: tuple[SimFamilyScenario, ...]) -> SimEventFamilySuite:
+    """Multiple supported families may consume disjoint windows of one actual SIM event."""
+    if type(scenarios) is not tuple or not 2 <= len(scenarios) <= 11:
+        raise ValueError("P551_MULTIPLE_EVENT_FAMILIES_REQUIRED")
+    if any(type(s) is not SimFamilyScenario or type(s.pair_id) is not str
+           or type(s.case_id) is not str for s in scenarios):
+        raise TypeError("P551_EXACT_TYPED_FAMILIES")
+    if len({s.pair_id for s in scenarios}) != len(scenarios):
+        raise ValueError("P551_DUPLICATE_EVENT_FAMILY")
+    if len({s.case_id for s in scenarios}) != len(scenarios):
+        raise ValueError("P551_DUPLICATE_CASE_ID")
+    features = compute_sim_event_features(packet)
+    families = tuple(_compute_bound_family(features, s) for s in sorted(scenarios, key=lambda s: s.pair_id))
+    return SimEventFamilySuite(features, families)
