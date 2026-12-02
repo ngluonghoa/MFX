@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
+from decimal import Decimal
 from mfx_research.p527_sim_catalog_suite import _fingerprint
-from mfx_research.p657_sim_forward_observations import SimForwardHorizon, SimForwardSchedule, _bind_event_forward
+from mfx_research.p657_sim_forward_observations import SimForwardHorizon, SimForwardSchedule, _bind_event_forward, _forward_label_rows
 from mfx_research.p607_sim_m5_source import SimM5Source
 from mfx_research.p627_sim_m5_archive_replay import _seal_archive
 from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
@@ -102,3 +103,41 @@ def audit_nested_horizons(receipt: object, archive: SimM5Source, template: SimRo
                           profile: SimFixedHorizonProfile, evaluation_asof: datetime
                           ) -> tuple[SimNestedHorizonEvidence, ...]:
     return _nested_horizon_evidence(evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof))
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimHorizonLabelSeries:
+    event_id: str
+    decision: datetime
+    label: str
+    role: str
+    state: str
+    horizons: tuple[int, ...]
+    statuses: tuple[str, ...]
+    signed_mid: tuple[Decimal | None, ...]
+    evidence_sha256: str
+
+
+def _horizon_label_series(observation: SimMultiHorizonObservation) -> tuple[SimHorizonLabelSeries, ...]:
+    _nested_horizon_evidence(observation)
+    rows = []
+    for series in zip(*(_forward_label_rows(s) for s in observation.schedules),strict=True):
+        first = series[0]
+        identity = (first.event_id,first.decision,first.label,first.role,first.state)
+        if any((r.event_id,r.decision,r.label,r.role,r.state)!=identity for r in series):
+            raise ValueError("P670_LABEL_IDENTITY_DRIFT")
+        horizons = tuple(h.m5_count for h in observation.profile.horizons)
+        statuses = tuple(r.path_status for r in series)
+        values = tuple(r.signed_mid_displacement for r in series)
+        digest = _fingerprint(("MFX:SIM:HORIZON:LABEL:V1",identity,horizons,statuses,values,
+                               tuple(r.event_receipt_sha256 for r in series)))
+        rows.append(SimHorizonLabelSeries(*identity,horizons,statuses,values,digest))
+    return tuple(rows)
+
+
+def observe_horizon_labels(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                           plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                           profile: SimFixedHorizonProfile, evaluation_asof: datetime
+                           ) -> tuple[SimHorizonLabelSeries, ...]:
+    return _horizon_label_series(evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof))
