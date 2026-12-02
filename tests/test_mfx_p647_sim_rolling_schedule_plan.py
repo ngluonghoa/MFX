@@ -113,3 +113,18 @@ class SimRollingSchedulePlanTests(unittest.TestCase):
         self.assertEqual(result.audit.plan_sha256,plan.receipt_sha256)
         with self.assertRaisesRegex(ValueError,"P640_POINT_TERMS"):
             compile_planned_rolling_schedule(archive,template,plan,(inputs[0],replace(inputs[1],terms=terms[:1])))
+
+
+    def test_p653_planned_replay_matches_independent_actual_detector_engine(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case,replay_rolling_schedule
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        archive,cases,profile=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        plan=plan_rolling_windows(archive,template,0,1,timedelta(hours=4))
+        point=point_from_archive_case(cases[0])
+        inputs=(SimRollingEventInputs(point.window.event_id,point.window.decision,point.window.quote,point.terms),)
+        result=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        self.assertEqual(result.replay,replay_rolling_schedule(archive,template,(point,)))
+        self.assertEqual(result.compiled.plan_sha256,plan.receipt_sha256)
+        self.assertFalse(result.market_oos_verified or result.release_ready)
+        self.assertEqual(result.action,"NO_SIGNAL")
