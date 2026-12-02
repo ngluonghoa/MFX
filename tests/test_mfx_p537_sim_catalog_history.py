@@ -1,0 +1,26 @@
+"""Multi-snapshot SIM catalog history regressions."""
+from dataclasses import replace
+from datetime import timedelta
+import unittest
+
+from mfx_research.p537_sim_catalog_history import replay_sim_catalog_history
+from test_mfx_p527_sim_catalog_suite import _all_scenarios
+
+
+class SimCatalogHistoryTests(unittest.TestCase):
+    def test_p537_history_rejects_nonadjacent_case_resurrection_and_counts_distinct_cases(self):
+        before = _all_scenarios()
+        first = before[1]
+        next_case = replace(first, case_id="SIM:NEW-E02",
+                            args=first.args[:-1]+(first.args[-1]+timedelta(seconds=1),))
+        after = before[:1]+(next_case,)+before[2:]
+        r = replay_sim_catalog_history((before, after, after))
+        self.assertEqual(r.unique_case_count, 12)
+        self.assertEqual(len(r.snapshots), 3)
+        self.assertFalse(r.may_publish or r.release_ready)
+        resurrect = replace(first, args=first.args[:-1]+(first.args[-1]+timedelta(seconds=2),))
+        with self.assertRaisesRegex(ValueError, "P537_RETIRED_CASE_ID_REUSED"):
+            replay_sim_catalog_history((before, after, before[:1]+(resurrect,)+before[2:]))
+        for bad in ((), (before,)*65, [before]):
+            with self.assertRaises(ValueError):
+                replay_sim_catalog_history(bad)
