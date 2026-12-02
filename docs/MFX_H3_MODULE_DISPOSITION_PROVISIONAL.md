@@ -163,7 +163,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p637_sim_rolling_recipe_schedule | mfx_research | 310 | 8 | 23 | 3 | KEEP | none |
 | mfx_research.p647_sim_rolling_schedule_plan | mfx_research | 281 | 12 | 22 | 2 | KEEP | none |
 | mfx_research.p657_sim_forward_observations | mfx_research | 385 | 9 | 26 | 1 | KEEP | none |
-| mfx_research.p667_sim_multi_horizon_study | mfx_research | 356 | 12 | 22 | 0 | KEEP | none |
+| mfx_research.p667_sim_multi_horizon_study | mfx_research | 716 | 14 | 27 | 0 | IMPROVE | FILE_500_PLUS |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
