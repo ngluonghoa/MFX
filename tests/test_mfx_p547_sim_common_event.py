@@ -55,3 +55,14 @@ class SimCommonEventTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P549_EXACT_CAUSAL"):
             compute_sim_event_features(replace(packet, quote=replace(args[6].quote,
                                        first_known_utc=packet.decision + timedelta(seconds=1))))
+
+
+    def test_p550_computes_real_detector_from_bound_event_not_caller_observation(self):
+        from mfx_research.p527_sim_catalog_suite import SimFamilyScenario, compute_case_evidence
+        from mfx_research.p547_sim_common_event import compute_sim_event_family
+        packet, args = fixture()
+        scenario = SimFamilyScenario("E01", "SIM:E01", args)
+        result = compute_sim_event_family(packet, scenario)
+        self.assertEqual(result.case, compute_case_evidence(scenario))
+        self.assertEqual(result.event_sha256, compute_sim_event_features(packet).input_sha256)
+        self.assertFalse(result.may_trade or result.may_publish)

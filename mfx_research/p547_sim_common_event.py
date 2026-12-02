@@ -10,7 +10,7 @@ from forex_trading.quotes import Quote, QuoteQuality
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p527_sim_catalog_suite import (
-    SimFamilyScenario, _ENTRY, _NONENTRY, _fingerprint, _market_bars, _scenario_shape, _source_identity,
+    SimCaseEvidence, SimFamilyScenario, compute_case_evidence, _ENTRY, _NONENTRY, _fingerprint, _market_bars, _scenario_shape, _source_identity,
 )
 
 
@@ -120,3 +120,24 @@ def _bind_quotes(features: SimEventFeatures, scenario: SimFamilyScenario) -> Non
     for quote in _quotes(scenario.args):
         if not _same_typed_receipt(quote, features.quote):
             raise ValueError("P549_FAMILY_QUOTE_NOT_EVENT_QUOTE")
+
+
+@dataclass(frozen=True, slots=True)
+class SimEventFamilyEvidence:
+    event_sha256: str
+    binding_sha256: str
+    case: SimCaseEvidence = field(repr=False)
+    action: str = "NO_SIGNAL"
+    may_trade: bool = False
+    may_publish: bool = False
+
+
+def _compute_bound_family(features: SimEventFeatures, scenario: SimFamilyScenario) -> SimEventFamilyEvidence:
+    _bind_family(features, scenario)
+    case = compute_case_evidence(scenario)
+    binding = _fingerprint((features.input_sha256, scenario))
+    return SimEventFamilyEvidence(features.input_sha256, binding, case)
+
+
+def compute_sim_event_family(packet: SimEventPacket, scenario: SimFamilyScenario) -> SimEventFamilyEvidence:
+    return _compute_bound_family(compute_sim_event_features(packet), scenario)
