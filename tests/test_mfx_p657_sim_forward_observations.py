@@ -111,3 +111,19 @@ class SimForwardObservationTests(unittest.TestCase):
         self.assertEqual(len(rows),22)
         self.assertEqual(sum(r.state=="UNEVALUATED" for r in rows),18)
         self.assertTrue(all(r.signed_mid_displacement is None for r in rows if r.state!="OBSERVED"))
+
+
+    def test_p662_forward_totals_account_for_unresolved_entries_and_unobserved_roles(self):
+        from mfx_research.p657_sim_forward_observations import SimLabelForwardObservation,_summarize_label_rows
+        t=T+timedelta(hours=1)
+        row=SimLabelForwardObservation("SIM:A",t,t+timedelta(minutes=30),"B4","ENTRY_LONG_CANDIDATE",
+                                       "OBSERVED","COMPLETE",D("0.005"),"0"*64)
+        rows=(row,replace(row,event_id="SIM:B",path_status="PENDING_HORIZON",signed_mid_displacement=None),
+              replace(row,event_id="SIM:C",state="NOT_OBSERVED",signed_mid_displacement=None),
+              replace(row,event_id="SIM:D",state="UNEVALUATED",signed_mid_displacement=None),
+              replace(row,label="B7",role="WATCH_ONLY",signed_mid_displacement=None))
+        totals={x.label:x for x in _summarize_label_rows(rows)}
+        b=totals["B4"]
+        self.assertEqual((b.observed,b.not_observed,b.unevaluated,b.scored_entry,b.unresolved_entry),(2,1,1,1,1))
+        self.assertEqual((b.positive_mid,b.negative_mid,b.flat_mid),(1,0,0))
+        self.assertEqual((totals["B7"].observed,totals["B7"].scored_entry,totals["B7"].unresolved_entry),(1,0,0))
