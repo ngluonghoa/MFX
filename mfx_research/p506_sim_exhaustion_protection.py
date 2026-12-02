@@ -372,3 +372,48 @@ def verify_paired_sim_exhaustion(receipt: PairedSimExhaustion,
     if not _same_typed_receipt(receipt,checked):
         raise ValueError("P515_PAIRED_EXHAUSTION_DRIFT")
     return checked
+
+
+@dataclass(frozen=True, slots=True)
+class ExhaustionReplayWindow:
+    data: SimExhaustionBars
+    decision: datetime
+    quote: Quote
+
+
+def _exhaustion_prefix(old: tuple[MarketBar,...], new: tuple[MarketBar,...],
+                       cutoff: datetime) -> None:
+    if len(new)<len(old) or not _same_typed_receipt(old,new[:len(old)]):
+        raise ValueError("P516_PREFIX_REWRITE")
+    if any(b.key.bar_end_utc<=cutoff or max(b.first_known_utc,b.observation.retrieved_at_utc)<=cutoff
+           for b in new[len(old):]):
+        raise ValueError("P516_RETROACTIVE_OBSERVATION")
+
+
+def _exhaustion_transition(old: ExhaustionReplayWindow, new: ExhaustionReplayWindow) -> None:
+    if new.decision<=old.decision:
+        raise ValueError("P516_DECISION_ORDER")
+    a,b=old.data.major,new.data.major
+    if not _same_typed_receipt((a.d1,a.h4,a.h1),(b.d1,b.h4,b.h1)):
+        raise ValueError("P516_PRIOR_CONTEXT_REWRITE")
+    for x,y in ((a.m15,b.m15),(a.confirm_h4,b.confirm_h4),(old.data.confirm_h1,new.data.confirm_h1)):
+        _exhaustion_prefix(x,y,old.decision)
+    if (len(a.m15),len(a.confirm_h4),len(old.data.confirm_h1))==(len(b.m15),len(b.confirm_h4),len(new.data.confirm_h1)):
+        raise ValueError("P516_NO_NEW_CLOSED_EVIDENCE")
+
+
+def replay_sim_exhaustion(windows: tuple[ExhaustionReplayWindow,...],
+                            policy: MajorReversalPolicy, limits: SimExhaustionPolicy,
+                            long: SimOpenProtectionPosition | None, short: SimOpenProtectionPosition | None,
+                            qp: SimProtectionQuotePolicy) -> tuple[PairedSimExhaustion,...]:
+    if type(windows) is not tuple or not 1<=len(windows)<=96:
+        raise ValueError("P516_BOUNDED_REPLAY")
+    result=[]
+    for i,w in enumerate(windows):
+        if type(w) is not ExhaustionReplayWindow:
+            raise TypeError("P516_TYPED_WINDOW")
+        validate_sim_exhaustion_context(w.data,policy,w.decision)
+        if i:
+            _exhaustion_transition(windows[i-1],w)
+        result.append(compute_paired_sim_exhaustion(w.data,policy,w.decision,limits,long,short,qp,w.quote))
+    return tuple(result)
