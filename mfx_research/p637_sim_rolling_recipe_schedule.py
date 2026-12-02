@@ -1,0 +1,53 @@
+"""Explicit causal clock translation for reusable SIM archive recipes; no live authority."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field, replace
+from datetime import datetime, timedelta
+
+from forex_trading.market_data import Timeframe
+from mfx_research.p557_sim_event_windows import EventPivotPlan, EventTriggerPlan, _grid, _SPAN
+from mfx_research.p567_sim_event_adapters import EventPullbackPlan, EventFalseBreakPlan, SimEventRecipe
+
+_M15 = timedelta(minutes=15)
+
+
+def _plan_clocks(plan: object) -> tuple[datetime, ...]:
+    if type(plan) is datetime:
+        return (plan,plan+timedelta(minutes=30))
+    if type(plan) is EventPullbackPlan:
+        return (plan.cutoff,plan.cutoff+timedelta(minutes=30))
+    if type(plan) is EventPivotPlan:
+        return (plan.cutoff,plan.trigger_end)
+    if type(plan) is EventTriggerPlan:
+        return (plan.cutoff,plan.trigger_end,plan.confirm_h1_end,plan.confirm_h4_end,plan.confirm_d1_end)
+    if type(plan) is EventFalseBreakPlan:
+        return (*_plan_clocks(plan.pivot),*_plan_clocks(plan.trigger))
+    raise TypeError("P637_EXACT_RECIPE_CLOCK_PLAN")
+
+
+def _shift_plan(plan: object, delta: timedelta) -> object:
+    if type(plan) is datetime:
+        return plan+delta
+    if type(plan) is EventPullbackPlan:
+        return replace(plan,cutoff=plan.cutoff+delta)
+    if type(plan) is EventPivotPlan:
+        return replace(plan,cutoff=plan.cutoff+delta,trigger_end=plan.trigger_end+delta)
+    if type(plan) is EventTriggerPlan:
+        return replace(plan,cutoff=plan.cutoff+delta,trigger_end=plan.trigger_end+delta,
+                       confirm_h1_end=plan.confirm_h1_end+delta,confirm_h4_end=plan.confirm_h4_end+delta,
+                       confirm_d1_end=plan.confirm_d1_end+delta)
+    if type(plan) is EventFalseBreakPlan:
+        return replace(plan,pivot=_shift_plan(plan.pivot,delta),trigger=_shift_plan(plan.trigger,delta))
+    raise TypeError("P637_EXACT_RECIPE_CLOCK_PLAN")
+
+
+def translate_recipe_clock(plan: object, anchor: datetime, decision: datetime) -> object:
+    """Retain all structural counts and translate only explicit clock boundaries."""
+    _grid(anchor,_M15)
+    _grid(decision,_M15)
+    if decision < anchor or max(_plan_clocks(plan)) > anchor:
+        raise ValueError("P637_CAUSAL_CLOCK_TRANSLATION")
+    result = _shift_plan(plan,decision-anchor)
+    if max(_plan_clocks(result)) > decision:
+        raise ValueError("P637_TRANSLATED_FUTURE_CLOCK")
+    return result
