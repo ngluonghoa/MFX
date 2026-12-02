@@ -7,6 +7,7 @@ from re import fullmatch
 
 from forex_trading.market_data import MarketBar, MarketBarKey
 from forex_trading.quotes import Quote, QuoteQuality
+from mfx_research.unified_modes import MfxMode, require_candidate_mode
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
@@ -254,3 +255,20 @@ def verify_sim_event_receipt(receipt: object, packet: SimEventPacket,
     if not _same_typed_receipt(receipt, expected):
         raise ValueError("P554_EVENT_RECEIPT_EXACT_REBUILD")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimEventModeReceipt:
+    mode: MfxMode
+    candidate: SimEventReceipt = field(repr=False)
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    may_publish: bool = False
+    release_ready: bool = False
+
+
+def compute_sim_event_in_mode(mode: MfxMode, packet: SimEventPacket,
+                              scenarios: tuple[SimFamilyScenario, ...]) -> SimEventModeReceipt:
+    """Research and Validation use identical candidate code; Production stays blocked."""
+    require_candidate_mode(mode)
+    return SimEventModeReceipt(mode, compute_sim_event_receipt(packet, scenarios))

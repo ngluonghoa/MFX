@@ -125,6 +125,20 @@ class SimCommonEventTests(unittest.TestCase):
                 verify_sim_event_receipt(fake, packet, scenarios)
 
 
+    def test_p555_research_and_validation_share_exact_candidate_production_denied(self):
+        from mfx_research.p547_sim_common_event import compute_sim_event_in_mode
+        from mfx_research.unified_modes import MfxMode
+        packet, scenarios = shared_fixture()
+        research = compute_sim_event_in_mode(MfxMode.RESEARCH, packet, scenarios)
+        validation = compute_sim_event_in_mode(MfxMode.VALIDATION, packet, scenarios)
+        self.assertEqual(research.candidate, validation.candidate)
+        self.assertFalse(validation.market_oos_verified or validation.may_publish or validation.release_ready)
+        with self.assertRaisesRegex(ValueError, "P271_PRODUCTION"):
+            compute_sim_event_in_mode(MfxMode.PRODUCTION, packet, scenarios)
+        with self.assertRaises(TypeError):
+            compute_sim_event_in_mode("VALIDATION", packet, scenarios)
+
+
 def shared_fixture():
     from mfx_research.p527_sim_catalog_suite import SimFamilyScenario
     from test_mfx_p527_sim_catalog_suite import _args_p01
