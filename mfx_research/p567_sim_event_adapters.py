@@ -8,10 +8,14 @@ from forex_trading.market_data import MarketBar, Timeframe
 from mfx_research.causal_multitf_context import SyntheticMultiTfBars
 from mfx_research.mfx_b2s2_confirmed_policy_v2 import read_mfx_confirmed_b2s2_v2
 from mfx_research.mfx_b2s2_independent_policy_draft import read_independent_mfx_policy_draft
+from forex_trading.quotes import Quote
+from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+from mfx_research.p429_sim_compression_research import CompressionPolicy, CompressionCostInputs
+from mfx_research.p443_sim_momentum_research import MomentumPolicy, MomentumCostInputs
 from mfx_research.p416_sim_break_retest_research import BreakRetestPolicy
-from mfx_research.p456_sim_false_break_research import FalseBreakBars, validate_false_break_inputs
+from mfx_research.p456_sim_false_break_research import FalseBreakBars, FalseBreakCostInputs, validate_false_break_inputs
 from mfx_research.p495_sim_position_protection import SimProtectionBars, validate_sim_protection_context
-from mfx_research.p471_sim_major_reversal_research import MajorReversalPolicy
+from mfx_research.p471_sim_major_reversal_research import MajorReversalPolicy, MajorCostInputs
 from mfx_research.p506_sim_exhaustion_protection import SimExhaustionBars, validate_sim_exhaustion_context
 from mfx_research.p547_sim_common_event import SimEventPacket, bind_sim_event_family
 from mfx_research.p527_sim_catalog_suite import SimFamilyScenario, _market_bars
@@ -20,6 +24,7 @@ from mfx_research.p403_sim_first_pivot_research import FirstPivotPolicy
 from mfx_research.p557_sim_event_windows import (
     EventPivotPlan, EventTriggerPlan, derive_break_retest_event_bars,
     derive_range_event_bars, derive_first_pivot_event_bars,
+    derive_compression_event_bars, derive_momentum_event_bars,
     prior_event_window, select_event_window, _pivot_windows, derive_major_event_bars, _grid, _SPAN, _EPOCH,
 )
 
@@ -148,7 +153,58 @@ def _plain_entry_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[o
 
 def derive_event_scenario(packet: SimEventPacket, recipe: SimEventRecipe) -> SimFamilyScenario:
     _recipe_header(recipe)
-    args = _plain_entry_args(packet, recipe)
+    args = (_cost_entry_args(packet, recipe) if recipe.pair_id in _COST_ENTRY
+            else _plain_entry_args(packet, recipe))
     scenario = SimFamilyScenario(recipe.pair_id, recipe.case_id, args)
     bind_sim_event_family(packet, scenario)
     return scenario
+
+
+@dataclass(frozen=True, slots=True)
+class EventCostTerms:
+    exits: SimExitLevels
+    costs: SimPerUnitCosts
+
+
+@dataclass(frozen=True, slots=True)
+class EventFalseBreakPlan:
+    pivot: EventPivotPlan
+    trigger: EventTriggerPlan
+    range_seed_count: int
+
+
+_COST_ENTRY = {"E01": (5, MajorCostInputs), "E06": (3, CompressionCostInputs),
+               "E07": (4, MomentumCostInputs), "E08": (4, FalseBreakCostInputs)}
+
+
+def _event_quote(packet: SimEventPacket) -> Quote:
+    if type(packet.quote) is not Quote:
+        raise ValueError("P572_EXACT_EVENT_QUOTE_REQUIRED")
+    return packet.quote
+
+
+def _make_cost_inputs(packet: SimEventPacket, terms: object, constructor: type) -> object:
+    if type(terms) is not EventCostTerms:
+        raise TypeError("P572_BAR_FREE_COST_TERMS")
+    if type(terms.exits) is not SimExitLevels or type(terms.costs) is not SimPerUnitCosts:
+        raise TypeError("P572_EXACT_COST_TYPES")
+    return constructor(_event_quote(packet), terms.exits, terms.costs)
+
+
+def _cost_entry_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[object, ...]:
+    pair, plan, policy = recipe.pair_id, recipe.plan, recipe.policy
+    count, constructor = _COST_ENTRY[pair]
+    _term_count(recipe, count)
+    if pair == "E01" and type(plan) is EventTriggerPlan and type(policy) is MajorReversalPolicy:
+        data = derive_major_event_bars(packet, plan, policy)
+    elif pair == "E06" and type(plan) is EventTriggerPlan and type(policy) is CompressionPolicy:
+        data = derive_compression_event_bars(packet, plan, policy)
+    elif pair == "E07" and type(plan) is EventTriggerPlan and type(policy) is MomentumPolicy:
+        data = derive_momentum_event_bars(packet, plan, policy)
+    elif pair == "E08" and type(plan) is EventFalseBreakPlan and type(policy) is BreakRetestPolicy:
+        data = derive_false_break_event_bars(packet, plan.pivot, plan.trigger, policy, plan.range_seed_count)
+    else:
+        raise ValueError("P572_EXACT_COST_ENTRY_PROFILE")
+    leading = recipe.terms[:-2]
+    long, short = (_make_cost_inputs(packet, terms, constructor) for terms in recipe.terms[-2:])
+    return (data, policy, packet.decision, *leading, long, short)
