@@ -129,3 +129,37 @@ def observe_sim_exhaustion_regime(label: str, data: SimExhaustionBars,
     if daily is None or four is None or tr<=0:
         return None
     return SimExhaustionRegime(role,cutoff,daily,four,tr)
+
+
+@dataclass(frozen=True, slots=True)
+class SimExhaustionReaction:
+    regime: SimExhaustionRegime
+    index: int
+    extreme: Decimal
+    micro: Decimal
+    wick_fraction: Decimal
+    known_at: datetime
+
+
+def observe_sim_exhaustion_reaction(label: str, data: SimExhaustionBars,
+                                     policy: MajorReversalPolicy, decision: datetime,
+                                     limits: SimExhaustionPolicy,
+                                     position: SimOpenProtectionPosition | None) -> SimExhaustionReaction | None:
+    regime=observe_sim_exhaustion_regime(label,data,policy,decision,limits,position)
+    if regime is None:
+        return None
+    long=regime.role.protects=="LONG"
+    anchor=data.major.h4[-1].high if long else data.major.h4[-1].low
+    for i,b in enumerate(data.major.m15):
+        extreme,micro=(b.high,b.low) if long else (b.low,b.high)
+        extension=extreme-anchor if long else anchor-extreme
+        if extension>regime.h1_mean_tr*limits.max_extension_tr:
+            return None
+        width=b.high-b.low
+        if extension<=0 or width<=0:
+            continue
+        wick=(b.high-b.close if long else b.close-b.low)/width
+        if wick>=limits.min_wick_fraction:
+            return SimExhaustionReaction(regime,i,extreme,micro,wick,
+                     max(b.first_known_utc,b.observation.retrieved_at_utc))
+    return None
