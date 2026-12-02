@@ -6,8 +6,10 @@ from datetime import datetime
 
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p527_sim_catalog_suite import _ENTRY, _NONENTRY, _fingerprint
-from mfx_research.p547_sim_common_event import SimEventPacket, SimEventReceipt
-from mfx_research.p567_sim_event_adapters import SimEventRecipe, compute_derived_event_receipt
+from mfx_research.p547_sim_common_event import SimEventPacket, SimEventReceipt, replay_sim_events
+from mfx_research.p567_sim_event_adapters import (
+    SimEventRecipe, compute_derived_event_receipt, derive_event_scenario,
+)
 from mfx_research.unified_modes import MfxMode
 
 
@@ -58,3 +60,28 @@ def verify_derived_event_evidence(receipt: object, event: DerivedRecipeEvent) ->
     if not _same_typed_receipt(receipt, expected):
         raise ValueError("P578_EXACT_DERIVED_EVIDENCE_REBUILD")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class DerivedEventReplay:
+    events: tuple[DerivedEventEvidence, ...] = field(repr=False)
+    prefix_sha256: tuple[str, ...]
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def replay_derived_events(events: tuple[DerivedRecipeEvent, ...]) -> DerivedEventReplay:
+    """Derive every family input then reuse common-event causal inventory replay."""
+    if type(events) is not tuple or not 1 <= len(events) <= 64:
+        raise ValueError("P579_BOUNDED_DERIVED_REPLAY")
+    inputs = tuple((e.packet, tuple(derive_event_scenario(e.packet, r) for r in _canonical_recipes(e)))
+                   for e in events)
+    raw = replay_sim_events(inputs)
+    receipts = tuple(_derived_evidence(e, c) for e, c in zip(events, raw.receipts))
+    prefix: list[str] = []
+    for evidence, common in zip(receipts, raw.prefix_sha256):
+        previous = prefix[-1] if prefix else "GENESIS"
+        prefix.append(_fingerprint(("MFX:SIM:DERIVED:REPLAY:V1", previous,
+                                    common, evidence.evidence_sha256)))
+    return DerivedEventReplay(receipts, tuple(prefix))
