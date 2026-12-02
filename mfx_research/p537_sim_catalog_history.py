@@ -5,7 +5,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime
 
 from mfx_research.p527_sim_catalog_suite import (
-    SimCatalogReceipt, SimFamilyScenario, compute_sim_catalog_receipt, _fingerprint,
+    SimCatalogLabel, SimCatalogReceipt, SimFamilyScenario, compute_sim_catalog_receipt, _fingerprint,
 )
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 
@@ -30,12 +30,20 @@ class SimCaseLifetime:
 
 
 @dataclass(frozen=True, slots=True)
+class SimCaseObservation:
+    case_id: str
+    pair_id: str
+    labels: tuple[SimCatalogLabel, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class SimCatalogReplay:
     snapshots: tuple[SimCatalogReceipt, ...]
     unique_case_count: int
     prefix_sha256: tuple[str, ...]
     transitions: tuple[SimCatalogTransition, ...]
     case_lifetimes: tuple[SimCaseLifetime, ...]
+    case_observations: tuple[SimCaseObservation, ...]
     action: str = "NO_SIGNAL"
     may_publish: bool = False
     release_ready: bool = False
@@ -54,6 +62,7 @@ def replay_sim_catalog_history(
     chain: list[str] = []
     transitions: list[SimCatalogTransition] = []
     lifetimes: dict[str, SimCaseLifetime] = {}
+    observations: dict[str, SimCaseObservation] = {}
     for scenarios in history:
         receipt = compute_sim_catalog_receipt(scenarios)
         for case in receipt.suite.cases:
@@ -81,9 +90,16 @@ def replay_sim_catalog_history(
                                                           case.input_sha256, len(receipts), len(receipts))
             else:
                 lifetimes[case.case_id] = replace(prior_life, last_snapshot=len(receipts))
+        for case in receipt.suite.cases:
+            rows = tuple(row for row in receipt.labels if row.case_id == case.case_id)
+            observation = SimCaseObservation(case.case_id, case.pair_id, rows)
+            if case.case_id in observations and not _same_typed_receipt(observations[case.case_id], observation):
+                raise ValueError("P541_IMMUTABLE_CASE_LABELS_REVISED")
+            observations[case.case_id] = observation
         receipts.append(receipt)
         prior = chain[-1] if chain else "GENESIS"
         chain.append(_fingerprint(("MFX:SIM:CATALOG:HISTORY:V1", len(receipts), prior, receipt.receipt_sha256)))
         previous = receipt
     return SimCatalogReplay(tuple(receipts), len(seen), tuple(chain), tuple(transitions),
-                            tuple(lifetimes[k] for k in sorted(lifetimes)))
+                            tuple(lifetimes[k] for k in sorted(lifetimes)),
+                            tuple(observations[k] for k in sorted(observations)))

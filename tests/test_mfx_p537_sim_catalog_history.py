@@ -61,3 +61,18 @@ class SimCatalogHistoryTests(unittest.TestCase):
         self.assertEqual((new.first_snapshot, new.last_snapshot), (1, 2))
         self.assertEqual(new.input_sha256, r.snapshots[1].suite.cases[1].input_sha256)
         self.assertEqual(lives[before[0].case_id].last_snapshot, 2)
+
+    def test_p541_case_observation_index_keeps_two_labels_once_per_distinct_case(self):
+        before = _all_scenarios()
+        s = before[1]
+        later = replace(s, case_id="SIM:NEW-LABEL-CASE",
+                        args=s.args[:-1]+(s.args[-1]+timedelta(seconds=1),))
+        after = before[:1]+(later,)+before[2:]
+        r = replay_sim_catalog_history((before, after, after))
+        observations = {x.case_id:x for x in r.case_observations}
+        self.assertEqual(len(observations), 12)
+        self.assertTrue(all(len(x.labels) == 2 for x in observations.values()))
+        self.assertEqual(observations[s.case_id].labels,
+                         tuple(x for x in r.snapshots[0].labels if x.case_id == s.case_id))
+        self.assertEqual({x.label for x in observations[later.case_id].labels}, {"B2", "S2"})
+        self.assertTrue(all(x.action == "NO_SIGNAL" for o in observations.values() for x in o.labels))
