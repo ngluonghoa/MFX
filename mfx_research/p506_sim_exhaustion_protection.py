@@ -265,3 +265,29 @@ def observe_sim_exhaustion_quote(label: str, data: SimExhaustionBars,
         return None
     long=c.micro.reaction.regime.role.protects=="LONG"
     return SimExhaustionQuote(c,quote,"BID" if long else "ASK",quote.bid if long else quote.ask)
+
+
+@dataclass(frozen=True, slots=True)
+class SimExhaustionWarning:
+    role: SimProtectionRole
+    confirmation: SimExhaustionConfirmation | None
+    observed_quote: SimExhaustionQuote | None
+    research_protective_warning: bool
+    watch_only: bool
+    actual_fill_verified: bool = False
+    action: str = "NO_SIGNAL"
+    may_publish: bool = False
+    may_auto_exit: bool = False
+    may_open_position: bool = False
+
+
+def observe_sim_exhaustion_warning(label: str, data: SimExhaustionBars,
+                                    policy: MajorReversalPolicy, decision: datetime,
+                                    limits: SimExhaustionPolicy, position: SimOpenProtectionPosition | None,
+                                    qp: SimProtectionQuotePolicy, quote: Quote) -> SimExhaustionWarning:
+    role=observe_sim_exhaustion_role(label,position,decision)
+    confirmation=observe_sim_exhaustion_confirmation(label,data,policy,decision,limits,position)
+    observed=observe_sim_exhaustion_quote(label,data,policy,decision,limits,position,qp,quote)
+    return SimExhaustionWarning(role,confirmation,observed,
+                                 role.research_position_present and observed is not None,
+                                 not role.research_position_present)

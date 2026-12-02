@@ -144,3 +144,22 @@ class SimExhaustionProtectionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"FUTURE_QUOTE"):
             observe_sim_exhaustion_quote("S8",data,p,decision,limits,None,qp,
                                          replace(q,first_known_utc=decision+timedelta(seconds=1)))
+
+    def test_p513_only_causal_matching_sim_position_can_receive_exhaustion_warning(self):
+        from forex_trading.quotes import Quote,QuoteQuality
+        from mfx_research.p495_sim_position_protection import SimProtectionQuotePolicy
+        from mfx_research.p506_sim_exhaustion_protection import observe_sim_exhaustion_warning
+        data,p,decision=fixture()
+        limits=SimExhaustionPolicy("SIM:LIMIT",D("2.5"),D("1.2"),D("0.5"),D("1"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=2),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.190"),D("1.1902"),QuoteQuality.VERIFIED)
+        pos=SimOpenProtectionPosition("SIM:POS","SIM:EURUSD","LONG",T,T,D("1.100"),D("1.220"))
+        a=observe_sim_exhaustion_warning("S8",data,p,decision,limits,pos,qp,q)
+        self.assertTrue(a.research_protective_warning)
+        self.assertFalse(a.watch_only or a.may_open_position or a.may_auto_exit or a.actual_fill_verified or a.may_publish)
+        self.assertEqual(a.action,"NO_SIGNAL")
+        b=observe_sim_exhaustion_warning("S8",data,p,decision,limits,None,qp,q)
+        self.assertTrue(b.watch_only)
+        self.assertFalse(b.research_protective_warning)
+        self.assertFalse(observe_sim_exhaustion_warning("S8",data,p,decision,limits,pos,qp,
+                         replace(q,quality=QuoteQuality.UNVERIFIED)).research_protective_warning)
