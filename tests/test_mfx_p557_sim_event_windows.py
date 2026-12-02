@@ -47,3 +47,15 @@ class SimEventWindowTests(unittest.TestCase):
             event_trigger_window(packet, plan, 1)
         with self.assertRaises(ValueError):
             replace(plan, trigger_end=start)
+
+
+    def test_p560_major_adapter_rebuilds_original_detector_windows(self):
+        from mfx_research.p557_sim_event_windows import EventTriggerPlan, derive_major_event_bars
+        packet, args = fixture()
+        data, policy = args[:2]
+        cutoff = data.m15[0].key.bar_start_utc
+        plan = EventTriggerPlan(cutoff, data.m15[-1].key.bar_end_utc, cutoff,
+                               data.confirm_h4[-1].key.bar_end_utc, data.confirm_d1[-1].key.bar_end_utc)
+        self.assertEqual(derive_major_event_bars(packet, plan, policy), data)
+        with self.assertRaisesRegex(ValueError, "P560_UNUSED"):
+            derive_major_event_bars(packet, replace(plan, confirm_h1_end=cutoff+timedelta(hours=1)), policy)

@@ -6,6 +6,9 @@ from datetime import datetime, timedelta, timezone
 
 from forex_trading.market_data import MarketBar, Timeframe
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
+from mfx_research.p471_sim_major_reversal_research import (
+    MajorReversalBars, MajorReversalPolicy, validate_major_reversal_inputs,
+)
 from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 
 _SPAN = {Timeframe.M15: timedelta(minutes=15), Timeframe.H1: timedelta(hours=1),
@@ -86,3 +89,23 @@ def event_trigger_window(packet: SimEventPacket, plan: EventTriggerPlan,
     if (plan.trigger_end-plan.cutoff)//_SPAN[Timeframe.M15] > maximum:
         raise ValueError("P559_TRIGGER_EXCEEDS_POLICY")
     return select_event_window(packet, Timeframe.M15, plan.cutoff, plan.trigger_end, packet.decision)
+
+
+def derive_major_event_bars(packet: SimEventPacket, plan: EventTriggerPlan,
+                            policy: MajorReversalPolicy) -> MajorReversalBars:
+    """E01 consumes only windows derived from the common sealed inventory."""
+    if type(plan) is not EventTriggerPlan or type(policy) is not MajorReversalPolicy:
+        raise TypeError("P560_EXACT_MAJOR_PROFILE")
+    cutoff = plan.cutoff
+    if plan.confirm_h1_end != cutoff:
+        raise ValueError("P560_UNUSED_H1_CONFIRM")
+    result = MajorReversalBars(
+        prior_event_window(packet, Timeframe.D1, cutoff, policy.context_count),
+        prior_event_window(packet, Timeframe.H4, cutoff, policy.context_count),
+        prior_event_window(packet, Timeframe.H1, cutoff, policy.h1_tr_period+1),
+        event_trigger_window(packet, plan, policy.max_trigger_bars),
+        select_event_window(packet, Timeframe.H4, cutoff, plan.confirm_h4_end, packet.decision),
+        select_event_window(packet, Timeframe.D1, cutoff, plan.confirm_d1_end, packet.decision),
+    )
+    validate_major_reversal_inputs(result, policy, packet.decision)
+    return result
