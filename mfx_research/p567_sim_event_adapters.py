@@ -4,10 +4,11 @@ from __future__ import annotations
 from forex_trading.market_data import Timeframe
 from mfx_research.p416_sim_break_retest_research import BreakRetestPolicy
 from mfx_research.p456_sim_false_break_research import FalseBreakBars, validate_false_break_inputs
+from mfx_research.p495_sim_position_protection import SimProtectionBars, validate_sim_protection_context
 from mfx_research.p547_sim_common_event import SimEventPacket
 from mfx_research.p557_sim_event_windows import (
     EventPivotPlan, EventTriggerPlan, derive_break_retest_event_bars,
-    prior_event_window, select_event_window,
+    prior_event_window, select_event_window, _pivot_windows,
 )
 
 
@@ -32,4 +33,10 @@ def derive_false_break_event_bars(packet: SimEventPacket, pivot: EventPivotPlan,
         seed,
     )
     validate_false_break_inputs(result, policy, packet.decision)
+    return result
+
+
+def derive_protection_event_bars(packet: SimEventPacket, plan: EventPivotPlan) -> SimProtectionBars:
+    result = SimProtectionBars(*_pivot_windows(packet, plan))
+    validate_sim_protection_context(result, packet.decision)
     return result

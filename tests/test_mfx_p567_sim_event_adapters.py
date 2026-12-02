@@ -31,3 +31,15 @@ class SimRemainingEventAdapterTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P567_TRIGGER"):
             derive_false_break_event_bars(packet, replace(pivot, trigger_end=end+timedelta(minutes=15)),
                                           trigger, policy, 4)
+
+
+    def test_p568_protection_adapter_requires_exact_preknown_h4_h1_context(self):
+        from mfx_research.p567_sim_event_adapters import derive_protection_event_bars
+        from test_mfx_p527_sim_catalog_suite import _args_p02
+        data, _, decision = _args_p02()[:3]
+        packet = SimEventPacket("SIM:PROTECT", decision, _market_bars(data))
+        plan = EventPivotPlan(data.m15[0].key.bar_start_utc, data.m15[-1].key.bar_end_utc,
+                              len(data.h4), len(data.h1))
+        self.assertEqual(derive_protection_event_bars(packet, plan), data)
+        with self.assertRaises(ValueError):
+            derive_protection_event_bars(packet, replace(plan, h1_count=6))
