@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "dbe9fb0fb47b70347ac199b8b5671d7a0fd1b6b8",
-      "reason": "P537–P546 offline SIM multi-snapshot history, exact replay, append-only and redacted evidence; no release authority."
+      "expected_current_sha": "39fac67643576debc5f92a3a38a3a17bd8217a70",
+      "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "af6f2b766d23c7b51ddf8f90069c0ed38d6a010b",
-      "reason": "P537–P546 offline SIM multi-snapshot history, exact replay, append-only and redacted evidence; no release authority."
+      "expected_current_sha": "e9516f02b430fb12a535df69402e31af461a4736",
+      "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4760,6 +4760,18 @@
       "change": "added",
       "expected_current_sha": "54bd829894865269c88a0c8e8177825ae4d0b3e0",
       "reason": "P537–P546 offline SIM multi-snapshot history, exact replay, append-only and redacted evidence; no release authority."
+    },
+    {
+      "path": "mfx_research/p547_sim_common_event.py",
+      "change": "added",
+      "expected_current_sha": "30695e4cb53695fa2f2086e27c1fd95876bdabc2",
+      "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
+    },
+    {
+      "path": "tests/test_mfx_p547_sim_common_event.py",
+      "change": "added",
+      "expected_current_sha": "6a1a9f8dea339a7ec4c2826eb3a2b1cdbc7f5d63",
+      "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     }
   ]
 }
