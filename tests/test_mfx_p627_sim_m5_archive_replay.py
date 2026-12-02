@@ -129,3 +129,14 @@ class SimM5ArchiveReplayTests(unittest.TestCase):
         for t in totals:
             self.assertEqual(t.evaluated,t.observed+t.not_observed)
             self.assertEqual(t.evaluated+t.unevaluated,2)
+
+
+    def test_p635_archive_replay_verifier_rejects_forged_source_prefix_or_authority(self):
+        from mfx_research.p627_sim_m5_archive_replay import replay_sim_m5_archive,verify_sim_m5_archive_replay
+        archive,cases,profile=archive_fixture()
+        original=replay_sim_m5_archive(archive,cases[:1],profile)
+        self.assertEqual(verify_sim_m5_archive_replay(original,archive,cases[:1],profile),original)
+        for forged in (replace(original,archive_sha256="0"*64),replace(original,prefix_sha256=("0"*64,)),
+                       replace(original,release_ready=True),replace(original,market_oos_verified=True)):
+            with self.assertRaisesRegex(ValueError,"P635_EXACT"):
+                verify_sim_m5_archive_replay(forged,archive,cases[:1],profile)

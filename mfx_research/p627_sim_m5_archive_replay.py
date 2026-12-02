@@ -15,6 +15,7 @@ from mfx_research.p607_sim_m5_source import (
     project_m5_to_m15, SimSixFrameRecipeEvent, replay_six_frame_events,
 )
 from mfx_research.p527_sim_catalog_suite import _fingerprint
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p617_sim_auto_parent_plan import (
     SimAutomaticSixFrameReceipt, compute_automatic_six_frame_event, SimParentPlanAudit,
     compile_automatic_source_event, _six_frame_reference_plan,
@@ -199,3 +200,12 @@ def summarize_archive_observations(archive: SimM5Source, cases: tuple[SimArchive
         totals.append(DerivedLabelObservationTotal(first.label,first.role,yes+no,yes,no,
                                                    values.count("UNEVALUATED")))
     return tuple(totals)
+
+
+def verify_sim_m5_archive_replay(receipt: object, archive: SimM5Source,
+                                 cases: tuple[SimArchiveRecipeCase, ...],
+                                 profile: DerivedCoverageProfile) -> SimArchiveReplayReceipt:
+    expected = replay_sim_m5_archive(archive,cases,profile)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P635_EXACT_ARCHIVE_REPLAY_REBUILD")
+    return expected
