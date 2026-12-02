@@ -11,6 +11,8 @@ from mfx_research.p392_sim_range_stage_research import (
 
 from mfx_research.p403_sim_first_pivot_research import FirstPivotBars, FirstPivotPolicy, compute_paired_first_pivot_research
 
+from mfx_research.p416_sim_break_retest_research import BreakRetestBars, BreakRetestPolicy, RetestRiskPolicy, compute_paired_break_retest_research
+
 
 @dataclass(frozen=True, slots=True)
 class SimEntryPhaseEvidence:
@@ -69,4 +71,18 @@ def verify_first_pivot_family(receipt: SimEntryFamilyEvidence, data: FirstPivotB
     expected=compute_first_pivot_family(data,policy,decision)
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P518_COMPUTED_FAMILY_DRIFT")
+    return expected
+
+
+def compute_break_retest_family(data: BreakRetestBars, policy: BreakRetestPolicy, decision: datetime, risk: RetestRiskPolicy) -> SimEntryFamilyEvidence:
+    pair=compute_paired_break_retest_research(data,policy,decision,risk)
+    a,b=pair.long,pair.short
+    return _entry_pair("E05",SimEntryPhaseEvidence(a.rule,a.input_sha256,a.phase_flags,a.decision_utc,a.source_blob,a.phase_anchors),
+                       SimEntryPhaseEvidence(b.rule,b.input_sha256,b.phase_flags,b.decision_utc,b.source_blob,b.phase_anchors))
+
+
+def verify_break_retest_family(receipt: SimEntryFamilyEvidence, data: BreakRetestBars, policy: BreakRetestPolicy, decision: datetime, risk: RetestRiskPolicy) -> SimEntryFamilyEvidence:
+    expected=compute_break_retest_family(data,policy,decision,risk)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P519_COMPUTED_FAMILY_DRIFT")
     return expected
