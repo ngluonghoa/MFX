@@ -240,3 +240,17 @@ def replay_automatic_source_events(events: tuple[SimAutomaticSourceEvent, ...],
         previous = chain[-1] if chain else "GENESIS"
         chain.append(_fingerprint(("MFX:SIM:AUTO:REPLAY:V1",profile,policy,previous,common,receipt.receipt_sha256)))
     return SimAutomaticProfiledReplay(profile,policy,receipts,tuple(chain))
+
+
+def append_automatic_source_replay(previous: object, history: tuple[SimAutomaticSourceEvent, ...],
+                                    appended: SimAutomaticSourceEvent, profile: DerivedCoverageProfile
+                                    ) -> SimAutomaticProfiledReplay:
+    expected = replay_automatic_source_events(history,profile)
+    if not _same_typed_receipt(previous,expected):
+        raise ValueError("P626_EXACT_PRIOR_AUTOMATIC_REPLAY")
+    extended = replay_automatic_source_events((*history,appended),profile)
+    n = len(history)
+    if (not _same_typed_receipt(extended.receipts[:n],expected.receipts)
+            or extended.prefix_sha256[:n] != expected.prefix_sha256):
+        raise ValueError("P626_AUTOMATIC_REPLAY_PREFIX_DRIFT")
+    return extended
