@@ -16,6 +16,7 @@ from mfx_research.p587_sim_event_aggregation import _fold_rows
 from mfx_research.p567_sim_event_adapters import SimEventRecipe
 from mfx_research.p597_sim_coherent_event import (
     SimParentBuildPlan, SimSourceRecipeEvent, SimSourceDerivedReceipt, compute_source_derived_event,
+    replay_source_derived_events,
 )
 from mfx_research.unified_modes import MfxMode, require_candidate_mode
 from re import fullmatch
@@ -258,3 +259,45 @@ def verify_six_frame_event(receipt: object, event: SimSixFrameRecipeEvent) -> Si
     if not _same_typed_receipt(receipt, expected):
         raise ValueError("P614_EXACT_SIX_FRAME_REBUILD")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimSixFrameReplay:
+    receipts: tuple[SimSixFrameReceipt, ...] = field(repr=False)
+    prefix_sha256: tuple[str, ...]
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _extend_m5_reference(previous: SimM5Features, current: SimM5Features,
+                         inventory: dict[datetime, MarketBar]) -> None:
+    if current.decision <= previous.decision or (current.instrument,current.provider) != (
+            previous.instrument,previous.provider):
+        raise ValueError("P615_M5_SOURCE_OR_CLOCK_DRIFT")
+    for row in current.bars:
+        start = row.key.bar_start_utc
+        if start in inventory:
+            if not _same_typed_receipt(inventory[start], row):
+                raise ValueError("P615_M5_REFERENCE_REVISED")
+        elif max(row.first_known_utc,row.observation.retrieved_at_utc) <= previous.decision:
+            raise ValueError("P615_RETROACTIVE_M5_REFERENCE")
+        inventory[start] = row
+
+
+def replay_six_frame_events(events: tuple[SimSixFrameRecipeEvent, ...]) -> SimSixFrameReplay:
+    if type(events) is not tuple or not 1 <= len(events) <= 64:
+        raise ValueError("P615_BOUNDED_SIX_FRAME_REPLAY")
+    pairs = tuple(_six_frame_event(e) for e in events)
+    features = tuple(seal_sim_m5_source(e.source) for e in events)
+    inventory = {b.key.bar_start_utc:b for b in features[0].bars}
+    for prev, cur in zip(features, features[1:]):
+        _extend_m5_reference(prev, cur, inventory)
+    replay = replay_source_derived_events(tuple(derived for _,derived in pairs))
+    receipts = tuple(_six_frame_receipt(projected,computed)
+                     for (projected,_),computed in zip(pairs,replay.receipts))
+    chain: list[str] = []
+    for receipt, common in zip(receipts,replay.prefix_sha256):
+        prior = chain[-1] if chain else "GENESIS"
+        chain.append(_fingerprint(("MFX:SIM:SIX:REPLAY:V1",prior,common,receipt.receipt_sha256)))
+    return SimSixFrameReplay(receipts,tuple(chain))
