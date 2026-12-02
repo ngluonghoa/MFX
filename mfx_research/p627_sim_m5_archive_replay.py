@@ -140,3 +140,30 @@ def _replay_archive_cases(slices: tuple[SimM5Source, ...], cases: tuple[SimArchi
                     _fingerprint(("MFX:SIM:AUTO:SIX:V1",c.audit.receipt_sha256,c.reference_only,r.receipt_sha256)))
                     for c,r in zip(compiled,replay.receipts))
     return results,replay.prefix_sha256
+
+
+@dataclass(frozen=True, slots=True)
+class SimArchiveReplayReceipt:
+    archive_sha256: str
+    profile: DerivedCoverageProfile
+    policy_sha256: str
+    events: tuple[SimAutomaticSixFrameReceipt, ...] = field(repr=False)
+    prefix_sha256: tuple[str, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def replay_sim_m5_archive(archive: SimM5Source, cases: tuple[SimArchiveRecipeCase, ...],
+                           profile: DerivedCoverageProfile) -> SimArchiveReplayReceipt:
+    slices,policy = _case_schedule(archive,cases,profile)
+    results,common = _replay_archive_cases(slices,cases)
+    prefix: list[str] = []
+    for case,result,link in zip(cases,results,common):
+        prior = prefix[-1] if prefix else "GENESIS"
+        prefix.append(_fingerprint(("MFX:SIM:ARCHIVE:EVENT:V1",prior,profile,policy,
+                                    case.window,link,result.receipt_sha256)))
+    archive_sha = _seal_archive(archive).source_sha256
+    digest = _fingerprint(("MFX:SIM:ARCHIVE:REPLAY:V1",archive_sha,profile,policy,tuple(prefix)))
+    return SimArchiveReplayReceipt(archive_sha,profile,policy,results,tuple(prefix),digest)
