@@ -19,6 +19,16 @@ def m5_source(count=12):
     return SimM5Source("SIM:M5-SOURCE", rows[-1].key.bar_end_utc, tuple(rows))
 
 
+def six_frame_fixture():
+    from mfx_research.p607_sim_m5_source import SimM5ProjectionPlan, SimSixFrameRecipeEvent
+    from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow
+    from test_mfx_p597_sim_coherent_event import source_recipe_fixture
+    p=m5_source(300)
+    e=source_recipe_fixture()
+    plan=SimParentBuildPlan((SimParentWindow(Timeframe.D1,T,T+timedelta(days=1)),*e.plan.windows))
+    return SimSixFrameRecipeEvent(p,SimM5ProjectionPlan(T,p.decision),plan,e.recipes)
+
+
 class SimM5SourceTests(unittest.TestCase):
     def test_p607_seal_exact_contiguous_m5_reference_without_enabling_early_entry(self):
         p = m5_source()
@@ -108,3 +118,20 @@ class SimM5SourceTests(unittest.TestCase):
         self.assertEqual(a,project_m5_reference(replace(p,bars=p.bars[::-1]),plan))
         changed=replace(p,bars=(replace(p.bars[0],low=D("1.090")),)+p.bars[1:])
         self.assertNotEqual(a.receipt_sha256,project_m5_reference(changed,plan).receipt_sha256)
+
+
+    def test_p613_six_frame_reference_pipeline_feeds_actual_derived_detector_engine(self):
+        from mfx_research.p607_sim_m5_source import compute_six_frame_event
+        from mfx_research.p597_sim_coherent_event import SimParentBuildPlan
+        from mfx_research.unified_modes import MfxMode
+        e=six_frame_fixture()
+        a=compute_six_frame_event(MfxMode.RESEARCH,e)
+        self.assertEqual(a,compute_six_frame_event(MfxMode.VALIDATION,e))
+        self.assertEqual((len(a.projection.m15.bars),len(a.projection.m30)),(100,50))
+        self.assertEqual({b.key.timeframe for b in a.computed.built.packet.bars},
+                         {Timeframe.M15,Timeframe.H1,Timeframe.H4,Timeframe.D1})
+        self.assertFalse(a.early_entry_authorized or a.market_oos_verified or a.release_ready)
+        with self.assertRaisesRegex(ValueError,"P613_ALL"):
+            compute_six_frame_event(MfxMode.RESEARCH,replace(e,parents=SimParentBuildPlan(e.parents.windows[1:])))
+        with self.assertRaises(ValueError):
+            compute_six_frame_event(MfxMode.PRODUCTION,e)
