@@ -155,7 +155,9 @@ def _plain_entry_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[o
 
 def derive_event_scenario(packet: SimEventPacket, recipe: SimEventRecipe) -> SimFamilyScenario:
     _recipe_header(recipe)
-    if recipe.pair_id in ("P02", "P03"):
+    if recipe.pair_id == "E02":
+        args = _pullback_args(packet, recipe)
+    elif recipe.pair_id in ("P02", "P03"):
         args = _protection_args(packet, recipe)
     elif recipe.pair_id == "P01":
         args = _watch_args(packet, recipe)
@@ -237,3 +239,11 @@ def _protection_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[ob
     else:
         raise ValueError("P574_EXACT_PROTECTION_RECIPE")
     return (data, recipe.policy, packet.decision, *recipe.terms, _event_quote(packet))
+
+
+def _pullback_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[object, ...]:
+    _term_count(recipe, 0)
+    if type(recipe.plan) is not EventPullbackPlan or recipe.policy is not None:
+        raise ValueError("P575_PULLBACK_USES_PINNED_DRAFT_ONLY")
+    data, history = derive_pullback_event_bars(packet, recipe.plan)
+    return data, history, read_mfx_confirmed_b2s2_v2(), packet.decision
