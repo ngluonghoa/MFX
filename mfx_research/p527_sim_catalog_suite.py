@@ -1,8 +1,12 @@
 """Offline SIM catalog family computation, never a live signal or release."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime
+from dataclasses import dataclass, field, fields, is_dataclass
+from datetime import datetime, timedelta
+from decimal import Decimal
+from enum import Enum
+from hashlib import sha256
+import json
 
 from forex_trading.market_data import MarketBar
 from mfx_research.causal_multitf_context import SyntheticMultiTfBars
@@ -11,6 +15,7 @@ from mfx_research.mfx_b2s2_confirmed_policy_v2 import (
     compute_mfx_b2s2_v2_closed_candidate,
 )
 from mfx_research.offline_ema_signals import CandidateAction
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 
 
 @dataclass(frozen=True, slots=True)
@@ -21,6 +26,7 @@ class SimB2S2FamilyEvidence:
     short: MfxB2S2V2ClosedResearch = field(repr=False)
     decision: datetime
     conflict: bool
+    input_sha256: str
     pair_id: str = "E02"
     original_source_obligations_pending: int = 36
     source_numeric_approved: bool = False
@@ -40,4 +46,40 @@ def compute_b2s2_family(
         long, short, decision,
         long.experimental_action is CandidateAction.BUY
         and short.experimental_action is CandidateAction.SELL,
+        _fingerprint((bars, history, policy, decision)),
     )
+
+
+def _canonical(value: object) -> object:
+    """Typed canonical SIM input; never serialize unknown object repr."""
+    tag = type(value).__module__ + "." + type(value).__qualname__
+    if is_dataclass(value) and not isinstance(value, type):
+        return [tag, [[f.name, _canonical(getattr(value, f.name))] for f in fields(value)]]
+    if isinstance(value, Enum):
+        return [tag, _canonical(value.value)]
+    if type(value) is tuple:
+        return [tag, [_canonical(item) for item in value]]
+    if type(value) is datetime:
+        return [tag, value.isoformat(), value.fold]
+    if type(value) is timedelta:
+        return [tag, value.days, value.seconds, value.microseconds]
+    if type(value) is Decimal:
+        return [tag, str(value)]
+    if value is None or type(value) in (str, int, bool):
+        return [tag, value]
+    raise TypeError("P528_UNSUPPORTED_TYPED_SIM_VALUE:" + tag)
+
+
+def _fingerprint(value: object) -> str:
+    return sha256(json.dumps(_canonical(value), separators=(",", ":"),
+                             ensure_ascii=True).encode("utf-8")).hexdigest()
+
+
+def verify_b2s2_family(
+    receipt: object, bars: SyntheticMultiTfBars, history: tuple[MarketBar, ...],
+    policy: MfxConfirmedB2S2V2Policy, decision: datetime,
+) -> SimB2S2FamilyEvidence:
+    expected = compute_b2s2_family(bars, history, policy, decision)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P528_E02_EXACT_REBUILD_MISMATCH")
+    return expected

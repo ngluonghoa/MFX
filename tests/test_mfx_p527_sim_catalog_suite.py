@@ -21,3 +21,21 @@ class SimCatalogSuiteTests(unittest.TestCase):
             self.assertIs(other.experimental_action, CandidateAction.NO_SIGNAL)
             self.assertFalse(result.conflict or result.source_numeric_approved or result.may_publish)
             self.assertEqual((result.action, result.original_source_obligations_pending), ("NO_SIGNAL", 36))
+
+
+    def test_p528_e02_seals_full_pretrigger_history_and_rejects_forged_receipt(self):
+        from mfx_research.p527_sim_catalog_suite import verify_b2s2_family
+        bars, history, policy, decision = b2s2_fixture("B2")
+        args = (bars, history, policy, decision)
+        r = compute_b2s2_family(*args)
+        self.assertEqual(len(r.input_sha256), 64)
+        self.assertEqual(verify_b2s2_family(r, *args), r)
+        revised = (replace(history[0], open=history[0].close),) + history[1:]
+        self.assertNotEqual(history, revised)
+        self.assertNotEqual(compute_b2s2_family(bars, revised, policy, decision).input_sha256,
+                            r.input_sha256)
+        for fake in (replace(r, source_numeric_approved=True),
+                     replace(r, input_sha256="0"*64),
+                     replace(r, original_source_obligations_pending=True)):
+            with self.assertRaisesRegex(ValueError, "P528_E02_EXACT_REBUILD_MISMATCH"):
+                verify_b2s2_family(fake, *args)
