@@ -5,12 +5,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from forex_trading.market_data import (
-    BarCoverage, BarLifecycle, BarSide, MarketBar, SourceQuality, Timeframe,
+    BarCoverage, BarLifecycle, BarSide, MarketBar, MarketBarKey, Observation, SourceQuality, Timeframe,
 )
 from forex_trading.quotes import Quote
 from mfx_research.p527_sim_catalog_suite import _fingerprint, _source_identity
 from mfx_research.p547_sim_common_event import _validate_event_quote
 from mfx_research.p557_sim_event_windows import _grid
+from mfx_research.p587_sim_event_aggregation import _fold_rows
 from re import fullmatch
 
 _M5 = timedelta(minutes=5)
@@ -108,3 +109,24 @@ def _reference_window(features: SimM5Features, start: datetime, end: datetime,
 def select_m5_reference_window(source: SimM5Source, start: datetime, end: datetime,
                                asof: datetime) -> tuple[MarketBar, ...]:
     return _reference_window(seal_sim_m5_source(source), start, end, asof)
+
+
+def _m5_parent(features: SimM5Features, target: Timeframe, start: datetime,
+               asof: datetime) -> MarketBar:
+    if type(target) is not Timeframe or target not in _TARGET_SPANS:
+        raise ValueError("P609_SUPPORTED_REFERENCE_PARENT")
+    _grid(start, _TARGET_SPANS[target])
+    rows = _reference_window(features, start, start+_TARGET_SPANS[target], asof)
+    witness = _fold_rows(rows, target)
+    key = MarketBarKey(features.instrument, target, witness.start, witness.end,
+                       "SIM:UTC-CLOSED", "SIM:M5-EXACT-FOLD:V1", BarSide.MID)
+    obs = Observation(features.provider, "SIM:M5-FOLD:"+target.value, "SIM:IN_MEMORY_M5_FOLD",
+                      "SIM:"+witness.child_sha256, witness.child_sha256, witness.available_at,
+                      witness.available_at, "SIM:UTC", "SYNTHETIC_ONLY")
+    return MarketBar(key, obs, 1, witness.available_at, witness.open, witness.high, witness.low,
+                     witness.close, BarLifecycle.CLOSED, BarCoverage.COMPLETE, SourceQuality.VERIFIED)
+
+
+def derive_m5_reference_parent(source: SimM5Source, target: Timeframe, start: datetime,
+                               asof: datetime) -> MarketBar:
+    return _m5_parent(seal_sim_m5_source(source), target, start, asof)

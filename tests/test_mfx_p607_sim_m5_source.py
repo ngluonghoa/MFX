@@ -48,3 +48,20 @@ class SimM5SourceTests(unittest.TestCase):
             select_m5_reference_window(p,T-timedelta(minutes=5),end,end)
         with self.assertRaises(ValueError):
             select_m5_reference_window(p,T,end,T)
+
+
+    def test_p609_m5_materialized_m15_and_m30_use_exact_child_prices_and_availability(self):
+        from mfx_research.p607_sim_m5_source import derive_m5_reference_parent
+        from mfx_research.p587_sim_event_aggregation import _fold_rows
+        p = m5_source()
+        rows = (replace(p.bars[0],open=D("1.105"),low=D("1.090")),p.bars[1],
+                replace(p.bars[2],high=D("1.130"),close=D("1.115")))+p.bars[3:]
+        p = replace(p,bars=rows)
+        for tf,count in ((Timeframe.M15,3),(Timeframe.M30,6)):
+            parent = derive_m5_reference_parent(p,tf,T,p.decision)
+            w = _fold_rows(rows[:count],tf)
+            self.assertEqual((parent.open,parent.high,parent.low,parent.close),(w.open,w.high,w.low,w.close))
+            self.assertEqual(parent.observation.raw_sha256,w.child_sha256)
+            self.assertEqual(parent.first_known_utc,w.available_at)
+        with self.assertRaisesRegex(ValueError,"P609_SUPPORTED"):
+            derive_m5_reference_parent(p,Timeframe.H1,T,p.decision)
