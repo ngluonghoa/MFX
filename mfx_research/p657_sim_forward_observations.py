@@ -14,6 +14,7 @@ from mfx_research.p647_sim_rolling_schedule_plan import (
     SimPlannedRollingReplay, SimRollingWindowPlan, SimRollingEventInputs, verify_planned_rolling_replay,
 )
 from mfx_research.p577_derived_event_history import _label_states
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 
 _M5 = timedelta(minutes=5)
 
@@ -315,3 +316,41 @@ def split_planned_forward_horizons(receipt: object, archive: SimM5Source, templa
                                     split_at: datetime) -> tuple[SimForwardFoldRow, ...]:
     schedule = evaluate_planned_forward_schedule(receipt,archive,template,plan,inputs,horizon,evaluation_asof)
     return _split_forward_schedule(schedule,split_at)
+
+
+@dataclass(frozen=True, slots=True)
+class SimForwardStudy:
+    schedule: SimForwardSchedule = field(repr=False)
+    labels: tuple[SimLabelForwardObservation, ...] = field(repr=False)
+    totals: tuple[SimLabelForwardTotal, ...]
+    cohorts: tuple[SimDisjointForwardCohort, ...]
+    split_at: datetime
+    fold: tuple[SimForwardFoldRow, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def compute_forward_study(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                          horizon: SimForwardHorizon, evaluation_asof: datetime,
+                          split_at: datetime) -> SimForwardStudy:
+    schedule = evaluate_planned_forward_schedule(receipt,archive,template,plan,inputs,horizon,evaluation_asof)
+    labels = _forward_label_rows(schedule)
+    totals = _summarize_label_rows(labels)
+    cohorts = _disjoint_forward_cohorts(labels)
+    fold = _split_forward_schedule(schedule,split_at)
+    digest = _fingerprint(("MFX:SIM:FORWARD:STUDY:V1",schedule.receipt_sha256,
+                           labels,totals,cohorts,split_at,fold))
+    return SimForwardStudy(schedule,labels,totals,cohorts,split_at,fold,digest)
+
+
+def verify_forward_study(study: object, receipt: object, archive: SimM5Source,
+                         template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                         inputs: tuple[SimRollingEventInputs, ...], horizon: SimForwardHorizon,
+                         evaluation_asof: datetime, split_at: datetime) -> SimForwardStudy:
+    expected = compute_forward_study(receipt,archive,template,plan,inputs,horizon,evaluation_asof,split_at)
+    if not _same_typed_receipt(study,expected):
+        raise ValueError("P665_EXACT_FORWARD_STUDY_REBUILD")
+    return expected
