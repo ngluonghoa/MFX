@@ -57,3 +57,21 @@ class SimCoherentEventTests(unittest.TestCase):
                 SimParentBuildPlan(rows)
         with self.assertRaises(ValueError):
             SimParentWindow(Timeframe.H1,T+timedelta(minutes=15),T+timedelta(hours=1))
+
+
+    def test_p600_parent_set_constructs_every_slot_without_resealing_per_parent(self):
+        from unittest.mock import patch
+        from mfx_research.p597_sim_coherent_event import (
+            SimParentWindow, SimParentBuildPlan, build_sim_parents, seal_m15_event, derive_sim_parent_bar,
+        )
+        p = source()
+        plan = SimParentBuildPlan((SimParentWindow(Timeframe.H1,T,p.decision),
+                                   SimParentWindow(Timeframe.H4,T,p.decision)))
+        with patch("mfx_research.p597_sim_coherent_event.seal_m15_event", wraps=seal_m15_event) as seal:
+            rows = build_sim_parents(p,plan)
+            self.assertEqual(seal.call_count,1)
+        expected = tuple(derive_sim_parent_bar(p,w.target,w.start+i*timedelta(hours=1 if w.target is Timeframe.H1 else 4))
+                         for w in plan.windows for i in range(w.count))
+        self.assertEqual(rows,expected)
+        with self.assertRaisesRegex(ValueError,"P598_COMPLETE"):
+            build_sim_parents(p,SimParentBuildPlan((replace(plan.windows[0],end=p.decision+timedelta(hours=1)),)))

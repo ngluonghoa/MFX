@@ -93,3 +93,17 @@ class SimParentBuildPlan:
         targets = tuple(w.target.value for w in self.windows)
         if targets != tuple(sorted(set(targets))):
             raise ValueError("P599_CANONICAL_UNIQUE_TARGETS")
+
+
+def _build_parents(features: SimEventFeatures, plan: SimParentBuildPlan) -> tuple[MarketBar, ...]:
+    if type(plan) is not SimParentBuildPlan:
+        raise TypeError("P600_EXACT_BUILD_PLAN")
+    if len(features.bars)+sum(w.count for w in plan.windows) > 4096:
+        raise ValueError("P600_COMPLETE_EVENT_BOUND")
+    return tuple(_materialize_parent(_source_rows(features, w.target, w.start+i*_SPAN[w.target]), w.target)
+                 for w in plan.windows for i in range(w.count))
+
+
+def build_sim_parents(packet: SimEventPacket, plan: SimParentBuildPlan) -> tuple[MarketBar, ...]:
+    """Validate and seal the source once, then use exact contiguous indexed slices."""
+    return _build_parents(seal_m15_event(packet), plan)
