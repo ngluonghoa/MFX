@@ -354,3 +354,32 @@ def verify_forward_study(study: object, receipt: object, archive: SimM5Source,
     if not _same_typed_receipt(study,expected):
         raise ValueError("P665_EXACT_FORWARD_STUDY_REBUILD")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimForwardPartitionCoverage:
+    partition: str
+    event_count: int
+    labels: tuple[SimLabelForwardTotal, ...]
+
+
+def summarize_forward_partitions(study: object, receipt: object, archive: SimM5Source,
+                                 template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                 inputs: tuple[SimRollingEventInputs, ...], horizon: SimForwardHorizon,
+                                 evaluation_asof: datetime, split_at: datetime
+                                 ) -> tuple[SimForwardPartitionCoverage, ...]:
+    """Separate eligible SIM partitions and censored/purged rows; no return aggregation."""
+    verified = verify_forward_study(study,receipt,archive,template,plan,inputs,horizon,evaluation_asof,split_at)
+    result = []
+    for partition in ("TRAIN","VALIDATION","TRAIN_UNRESOLVED","VALIDATION_UNRESOLVED",
+                      "PURGED_CROSS_BOUNDARY","PURGED_LATE_KNOWLEDGE"):
+        ids = {row.event_id for row in verified.fold if row.partition==partition}
+        labels = tuple(row for row in verified.labels if row.event_id in ids)
+        if partition not in ("TRAIN","VALIDATION"):
+            labels = tuple(SimLabelForwardObservation(row.event_id,row.decision,row.horizon_end,
+                           row.label,row.role,row.state,row.path_status,None,row.event_receipt_sha256)
+                           for row in labels)
+        result.append(SimForwardPartitionCoverage(partition,len(ids),_summarize_label_rows(labels)))
+    if sum(row.event_count for row in result) != len(verified.schedule.events):
+        raise ValueError("P666_EXACT_PARTITION_COVERAGE")
+    return tuple(result)
