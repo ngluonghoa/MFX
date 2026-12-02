@@ -12,6 +12,7 @@ from mfx_research.p547_sim_common_event import SimEventPacket
 from mfx_research.p567_sim_event_adapters import SimEventRecipe, derive_event_scenario
 from mfx_research.p577_derived_event_history import (
     DerivedRecipeEvent, _canonical_recipes, DerivedCoverageProfile, require_derived_coverage,
+    derived_event_policy_identity,
 )
 from mfx_research.p607_sim_m5_source import (
     SimM5Source, SimM5ProjectionPlan, SimSixFrameRecipeEvent, SimSixFrameReceipt,
@@ -19,7 +20,7 @@ from mfx_research.p607_sim_m5_source import (
 )
 from mfx_research.unified_modes import MfxMode, require_candidate_mode
 from mfx_research.p557_sim_event_windows import _EPOCH, _SPAN
-from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow, seal_m15_event, build_coherent_sim_event, SimSourceRecipeEvent, SimSourceDerivedReceipt, compute_source_derived_event
+from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow, seal_m15_event, build_coherent_sim_event, SimSourceRecipeEvent, SimSourceDerivedReceipt, compute_source_derived_event, replay_source_derived_events
 
 _PARENT_FRAMES = (Timeframe.D1, Timeframe.H1, Timeframe.H4)
 
@@ -194,3 +195,48 @@ def verify_automatic_six_frame_event(receipt: object, source: SimM5Source,
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P624_EXACT_AUTO_SIX_REBUILD")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimAutomaticSourceEvent:
+    source: SimEventPacket = field(repr=False)
+    recipes: tuple[SimEventRecipe, ...] = field(repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class SimAutomaticProfiledReplay:
+    profile: DerivedCoverageProfile
+    policy_sha256: str
+    receipts: tuple[SimAutomaticSourceReceipt, ...] = field(repr=False)
+    prefix_sha256: tuple[str, ...]
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _profiled_auto_inputs(events: tuple[SimAutomaticSourceEvent, ...], profile: DerivedCoverageProfile
+                           ) -> tuple[tuple[DerivedRecipeEvent, ...],str]:
+    if type(events) is not tuple or not 1 <= len(events) <= 64:
+        raise ValueError("P625_BOUNDED_AUTO_REPLAY")
+    if any(type(e) is not SimAutomaticSourceEvent for e in events):
+        raise TypeError("P625_EXACT_AUTO_SOURCE_EVENT")
+    views = tuple(DerivedRecipeEvent(e.source,e.recipes) for e in events)
+    for view in views:
+        require_derived_coverage(view,profile)
+    policy = derived_event_policy_identity(views[0])
+    if any(derived_event_policy_identity(v) != policy for v in views[1:]):
+        raise ValueError("P625_AUTO_REPLAY_POLICY_DRIFT")
+    return views,policy
+
+
+def replay_automatic_source_events(events: tuple[SimAutomaticSourceEvent, ...],
+                                   profile: DerivedCoverageProfile) -> SimAutomaticProfiledReplay:
+    views,policy = _profiled_auto_inputs(events,profile)
+    pairs = tuple(compile_automatic_source_event(v.packet,v.recipes) for v in views)
+    replay = replay_source_derived_events(tuple(event for _,event in pairs))
+    receipts = tuple(_auto_receipt(audit,r) for (audit,_),r in zip(pairs,replay.receipts))
+    chain: list[str] = []
+    for receipt,common in zip(receipts,replay.prefix_sha256):
+        previous = chain[-1] if chain else "GENESIS"
+        chain.append(_fingerprint(("MFX:SIM:AUTO:REPLAY:V1",profile,policy,previous,common,receipt.receipt_sha256)))
+    return SimAutomaticProfiledReplay(profile,policy,receipts,tuple(chain))

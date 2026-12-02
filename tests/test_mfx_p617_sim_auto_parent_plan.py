@@ -173,3 +173,19 @@ class SimAutoParentPlanTests(unittest.TestCase):
         self.assertEqual(b,verify_automatic_six_frame_event(b,f.source,f.projection,f.recipes))
         with self.assertRaisesRegex(ValueError,"P624_EXACT"):
             verify_automatic_six_frame_event(replace(b,reference_only_slots=()),f.source,f.projection,f.recipes)
+
+
+    def test_p625_automatic_replay_freezes_family_profile_and_policy_while_recompiling_parent_windows(self):
+        from mfx_research.p617_sim_auto_parent_plan import SimAutomaticSourceEvent,replay_automatic_source_events
+        from mfx_research.p577_derived_event_history import DerivedCoverageProfile
+        e=source_recipe_fixture()
+        a=SimAutomaticSourceEvent(e.source,e.recipes)
+        b=replace(a,source=replace(a.source,event_id="SIM:NEXT",decision=a.source.decision+timedelta(seconds=1)))
+        profile=DerivedCoverageProfile(("E04","E05"))
+        first=replay_automatic_source_events((a,),profile)
+        extended=replay_automatic_source_events((a,b),profile)
+        self.assertEqual(extended.receipts[:1],first.receipts)
+        self.assertEqual(extended.prefix_sha256[:1],first.prefix_sha256)
+        changed=replace(b.recipes[0],plan=replace(b.recipes[0].plan,h1_count=6))
+        with self.assertRaisesRegex(ValueError,"P625_AUTO_REPLAY_POLICY"):
+            replay_automatic_source_events((a,replace(b,recipes=(changed,b.recipes[1]))),profile)
