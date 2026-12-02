@@ -9,8 +9,9 @@ from mfx_research.p527_sim_catalog_suite import _fingerprint, _market_bars
 from mfx_research.p547_sim_common_event import SimEventPacket
 from mfx_research.p567_sim_event_adapters import SimEventRecipe, derive_event_scenario
 from mfx_research.p577_derived_event_history import DerivedRecipeEvent, _canonical_recipes
+from mfx_research.unified_modes import MfxMode, require_candidate_mode
 from mfx_research.p557_sim_event_windows import _EPOCH, _SPAN
-from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow, seal_m15_event, build_coherent_sim_event, SimSourceRecipeEvent
+from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow, seal_m15_event, build_coherent_sim_event, SimSourceRecipeEvent, SimSourceDerivedReceipt, compute_source_derived_event
 
 _PARENT_FRAMES = (Timeframe.D1, Timeframe.H1, Timeframe.H4)
 
@@ -95,3 +96,25 @@ def compile_automatic_source_event(source: SimEventPacket, recipes: tuple[SimEve
         raise ValueError("P620_AUTOMATIC_PLAN_CHANGED_DETECTOR_INPUT")
     return audit, SimSourceRecipeEvent(source,audit.minimal,
                                        _canonical_recipes(DerivedRecipeEvent(built.packet,recipes)))
+
+
+@dataclass(frozen=True, slots=True)
+class SimAutomaticSourceReceipt:
+    plan_audit: SimParentPlanAudit
+    computed: SimSourceDerivedReceipt = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _auto_receipt(audit: SimParentPlanAudit, result: SimSourceDerivedReceipt) -> SimAutomaticSourceReceipt:
+    digest = _fingerprint(("MFX:SIM:AUTO:SOURCE:V1",audit.receipt_sha256,result.receipt_sha256))
+    return SimAutomaticSourceReceipt(audit,result,digest)
+
+
+def compute_automatic_source_event(mode: MfxMode, source: SimEventPacket,
+                                    recipes: tuple[SimEventRecipe, ...]) -> SimAutomaticSourceReceipt:
+    require_candidate_mode(mode)
+    audit, event = compile_automatic_source_event(source,recipes)
+    return _auto_receipt(audit,compute_source_derived_event(mode,event))

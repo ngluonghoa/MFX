@@ -68,3 +68,15 @@ class SimAutoParentPlanTests(unittest.TestCase):
         broken=replace(e.source,bars=e.source.bars[16:])
         with self.assertRaises(ValueError):
             compile_automatic_source_event(broken,e.recipes)
+
+
+    def test_p621_automatic_source_receipt_binds_plan_and_real_detector_receipt_across_modes(self):
+        from mfx_research.p617_sim_auto_parent_plan import compute_automatic_source_event
+        from mfx_research.unified_modes import MfxMode
+        e=source_recipe_fixture()
+        a=compute_automatic_source_event(MfxMode.RESEARCH,e.source,e.recipes)
+        self.assertEqual(a,compute_automatic_source_event(MfxMode.VALIDATION,e.source,e.recipes[::-1]))
+        self.assertEqual(a.plan_audit.required_count,a.computed.derived.coverage.required_count)
+        self.assertFalse(a.market_oos_verified or a.release_ready)
+        with self.assertRaises(ValueError):
+            compute_automatic_source_event(MfxMode.PRODUCTION,e.source,e.recipes)
