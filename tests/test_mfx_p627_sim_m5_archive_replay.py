@@ -40,3 +40,20 @@ class SimM5ArchiveReplayTests(unittest.TestCase):
         for windows in ((b,a),(a,replace(b,event_id=a.event_id)),(a,replace(b,decision=a.decision)),()):
             with self.assertRaises(ValueError):
                 materialize_archive_schedule(p,windows)
+
+
+    def test_p629_archive_case_computes_actual_profiled_six_frame_engine_without_future_archive_rows(self):
+        from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase,compute_archive_case
+        from mfx_research.p577_derived_event_history import DerivedCoverageProfile
+        from mfx_research.unified_modes import MfxMode
+        e=six_frame_fixture()
+        archive=m5_source(306)
+        case=SimArchiveRecipeCase(SimArchiveWindow(e.source.event_id,e.projection,e.source.decision),e.recipes)
+        profile=DerivedCoverageProfile(("E04","E05"))
+        a=compute_archive_case(MfxMode.RESEARCH,archive,case,profile)
+        b=compute_archive_case(MfxMode.VALIDATION,e.source,case,profile)
+        self.assertEqual(a,b)
+        self.assertEqual(a.plan_audit.required_count,10)
+        self.assertFalse(a.computed.early_entry_authorized or a.release_ready)
+        with self.assertRaises(ValueError):
+            compute_archive_case(MfxMode.RESEARCH,archive,case,DerivedCoverageProfile(("E01","E04")))

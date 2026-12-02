@@ -6,6 +6,13 @@ from datetime import datetime, timedelta
 
 from forex_trading.quotes import Quote
 from mfx_research.p547_sim_common_event import _validate_event_quote
+from mfx_research.p567_sim_event_adapters import SimEventRecipe
+from mfx_research.p577_derived_event_history import DerivedRecipeEvent, DerivedCoverageProfile, require_derived_coverage
+from mfx_research.p607_sim_m5_source import project_m5_to_m15
+from mfx_research.p617_sim_auto_parent_plan import (
+    SimAutomaticSixFrameReceipt, compute_automatic_six_frame_event,
+)
+from mfx_research.unified_modes import MfxMode, require_candidate_mode
 from mfx_research.p607_sim_m5_source import (
     SimM5Source, SimM5Features, SimM5ProjectionPlan, seal_sim_m5_source, _reference_window,
 )
@@ -67,3 +74,20 @@ def materialize_archive_schedule(archive: SimM5Source,
     _validate_schedule(windows)
     features = _seal_archive(archive)
     return tuple(_slice_archive(features,w) for w in windows)
+
+
+@dataclass(frozen=True, slots=True)
+class SimArchiveRecipeCase:
+    window: SimArchiveWindow
+    recipes: tuple[SimEventRecipe, ...] = field(repr=False)
+
+
+def compute_archive_case(mode: MfxMode, archive: SimM5Source, case: SimArchiveRecipeCase,
+                         profile: DerivedCoverageProfile) -> SimAutomaticSixFrameReceipt:
+    require_candidate_mode(mode)
+    if type(case) is not SimArchiveRecipeCase:
+        raise TypeError("P629_EXACT_ARCHIVE_CASE")
+    source = slice_sim_m5_archive(archive,case.window)
+    m15 = project_m5_to_m15(source,case.window.projection)
+    require_derived_coverage(DerivedRecipeEvent(m15,case.recipes),profile)
+    return compute_automatic_six_frame_event(mode,source,case.window.projection,case.recipes)
