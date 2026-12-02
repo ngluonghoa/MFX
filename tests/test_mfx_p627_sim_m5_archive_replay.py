@@ -92,3 +92,16 @@ class SimM5ArchiveReplayTests(unittest.TestCase):
         self.assertEqual(receipts[0],compute_archive_case(MfxMode.VALIDATION,archive,cases[0],profile))
         self.assertEqual(receipts[1],compute_archive_case(MfxMode.VALIDATION,archive,cases[1],profile))
         self.assertFalse(receipts[1].computed.early_entry_authorized)
+
+
+    def test_p632_archive_receipt_binds_full_source_but_prefix_does_not_depend_on_unseen_future_rows(self):
+        from mfx_research.p627_sim_m5_archive_replay import replay_sim_m5_archive
+        archive,cases,profile=archive_fixture()
+        a=replay_sim_m5_archive(archive,cases[:1],profile)
+        short=replace(archive,bars=archive.bars[:300],decision=cases[0].window.decision)
+        b=replay_sim_m5_archive(short,cases[:1],profile)
+        self.assertNotEqual(a.archive_sha256,b.archive_sha256)
+        self.assertNotEqual(a.receipt_sha256,b.receipt_sha256)
+        self.assertEqual(a.prefix_sha256,b.prefix_sha256)
+        self.assertEqual(a.events,b.events)
+        self.assertEqual(replay_sim_m5_archive(archive,cases,profile).prefix_sha256[:1],a.prefix_sha256)
