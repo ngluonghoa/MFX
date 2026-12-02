@@ -7,6 +7,7 @@ from datetime import datetime
 from forex_trading.market_data import (
     BarCoverage, BarLifecycle, BarSide, MarketBar, MarketBarKey, Observation, SourceQuality, Timeframe,
 )
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p527_sim_catalog_suite import _fingerprint
 from mfx_research.p547_sim_common_event import SimEventPacket, SimEventFeatures, compute_sim_event_features
@@ -128,3 +129,11 @@ def build_coherent_sim_event(packet: SimEventPacket, plan: SimParentBuildPlan) -
     features = compute_sim_event_features(built)
     digest = _fingerprint(("MFX:SIM:COHERENT:V1", source.input_sha256, plan, features.input_sha256))
     return SimBuiltEvent(source.input_sha256, plan, built, features.input_sha256, digest)
+
+
+def verify_coherent_sim_event(receipt: object, packet: SimEventPacket,
+                              plan: SimParentBuildPlan) -> SimBuiltEvent:
+    expected = build_coherent_sim_event(packet, plan)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P602_EXACT_COHERENT_EVENT_REBUILD")
+    return expected

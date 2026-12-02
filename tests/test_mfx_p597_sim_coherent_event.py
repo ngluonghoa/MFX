@@ -91,3 +91,20 @@ class SimCoherentEventTests(unittest.TestCase):
         self.assertFalse(a.native_source_admitted or a.release_ready)
         b=build_coherent_sim_event(p,SimParentBuildPlan(plan.windows[:1]))
         self.assertNotEqual(a.receipt_sha256,b.receipt_sha256)
+
+
+    def test_p602_coherent_receipt_verification_rebuilds_prices_and_provenance(self):
+        from mfx_research.p597_sim_coherent_event import (
+            SimParentWindow, SimParentBuildPlan, build_coherent_sim_event, verify_coherent_sim_event,
+        )
+        p = source()
+        plan = SimParentBuildPlan((SimParentWindow(Timeframe.H1, T, p.decision),))
+        a = build_coherent_sim_event(p, plan)
+        self.assertEqual(verify_coherent_sim_event(a, p, plan), a)
+        parent = a.packet.bars[-1]
+        altered = replace(parent, high=Decimal("1.130"))
+        bad = replace(a, packet=replace(a.packet, bars=a.packet.bars[:-1]+(altered,)))
+        for forged in (bad, replace(a, source_sha256="0"*64),
+                       replace(a, native_source_admitted=True), replace(a, release_ready=True)):
+            with self.assertRaisesRegex(ValueError, "P602_EXACT"):
+                verify_coherent_sim_event(forged, p, plan)
