@@ -114,3 +114,20 @@ class SimCatalogHistoryTests(unittest.TestCase):
                      replace(r, release_ready=True)):
             with self.assertRaisesRegex(ValueError, "P544_EXACT_HISTORY_REBUILD_MISMATCH"):
                 verify_sim_catalog_history(fake, raw)
+
+    def test_p545_append_history_requires_verified_exact_prefix_without_truncation(self):
+        from mfx_research.p537_sim_catalog_history import append_sim_catalog_history
+        before = _all_scenarios()
+        s = before[1]
+        later = replace(s, case_id="SIM:APPEND-E02",
+                        args=s.args[:-1]+(s.args[-1]+timedelta(seconds=1),))
+        after = before[:1]+(later,)+before[2:]
+        prior = replay_sim_catalog_history((before,))
+        result = append_sim_catalog_history(prior, (before,), (before, after))
+        self.assertEqual(result.prefix_sha256[:1], prior.prefix_sha256)
+        with self.assertRaisesRegex(ValueError, "P545_HISTORY_EXTENSION_REQUIRED"):
+            append_sim_catalog_history(prior, (before,), (before,))
+        with self.assertRaisesRegex(ValueError, "P545_HISTORY_PREFIX_CHANGED"):
+            append_sim_catalog_history(prior, (before,), (after, after))
+        with self.assertRaisesRegex(ValueError, "P544_EXACT_HISTORY_REBUILD_MISMATCH"):
+            append_sim_catalog_history(replace(prior, may_publish=True), (before,), (before, after))

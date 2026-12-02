@@ -132,3 +132,20 @@ def verify_sim_catalog_history(
     if not _same_typed_receipt(receipt, expected):
         raise ValueError("P544_EXACT_HISTORY_REBUILD_MISMATCH")
     return expected
+
+
+def append_sim_catalog_history(
+    prior_receipt: object,
+    previous_history: tuple[tuple[SimFamilyScenario, ...], ...],
+    extended_history: tuple[tuple[SimFamilyScenario, ...], ...],
+) -> SimCatalogReplay:
+    """Prove append-only extension against a rebuilt, exact prior receipt."""
+    previous = verify_sim_catalog_history(prior_receipt, previous_history)
+    updated = replay_sim_catalog_history(extended_history)
+    n = len(previous.snapshots)
+    if len(updated.snapshots) <= n:
+        raise ValueError("P545_HISTORY_EXTENSION_REQUIRED")
+    if (updated.prefix_sha256[:n] != previous.prefix_sha256
+            or not _same_typed_receipt(updated.snapshots[:n], previous.snapshots)):
+        raise ValueError("P545_HISTORY_PREFIX_CHANGED")
+    return updated
