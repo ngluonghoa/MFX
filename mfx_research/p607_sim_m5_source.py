@@ -85,3 +85,26 @@ def seal_sim_m5_source(source: SimM5Source) -> SimM5Features:
     _validate_event_quote(source.quote, provider, source.decision)
     digest = _fingerprint(("MFX:SIM:M5:REFERENCE:V1", source.event_id, source.decision, rows, source.quote))
     return SimM5Features(source.event_id, source.decision, pair, provider, rows, source.quote, digest)
+
+
+def _reference_window(features: SimM5Features, start: datetime, end: datetime,
+                      asof: datetime) -> tuple[MarketBar, ...]:
+    _grid(start, _M5)
+    _grid(end, _M5)
+    if type(asof) is not datetime or asof.utcoffset() != timedelta(0):
+        raise ValueError("P608_UTC_ASOF")
+    if not start < end <= asof <= features.decision:
+        raise ValueError("P608_CAUSAL_WINDOW")
+    origin = features.bars[0].key.bar_start_utc
+    offset, count = (start-origin)//_M5, (end-start)//_M5
+    if offset < 0 or offset+count > len(features.bars):
+        raise ValueError("P608_COMPLETE_REFERENCE_WINDOW")
+    rows = features.bars[offset:offset+count]
+    if any(max(b.first_known_utc, b.observation.retrieved_at_utc) > asof for b in rows):
+        raise ValueError("P608_REFERENCE_NOT_KNOWN_AT_ASOF")
+    return rows
+
+
+def select_m5_reference_window(source: SimM5Source, start: datetime, end: datetime,
+                               asof: datetime) -> tuple[MarketBar, ...]:
+    return _reference_window(seal_sim_m5_source(source), start, end, asof)
