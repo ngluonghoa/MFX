@@ -1,6 +1,7 @@
 """Causal window extraction from one sealed offline SIM event."""
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
 from forex_trading.market_data import MarketBar, Timeframe
@@ -54,3 +55,34 @@ def prior_event_window(packet: SimEventPacket, tf: Timeframe, cutoff: datetime,
         raise ValueError("P558_EXACT_PRIOR_COUNT")
     _grid(cutoff, _SPAN[tf])
     return select_event_window(packet, tf, cutoff-count*_SPAN[tf], cutoff, cutoff)
+
+
+@dataclass(frozen=True, slots=True)
+class EventTriggerPlan:
+    """Explicit trigger and confirmation boundaries; no caller OHLC."""
+    cutoff: datetime
+    trigger_end: datetime
+    confirm_h1_end: datetime
+    confirm_h4_end: datetime
+    confirm_d1_end: datetime
+
+    def __post_init__(self) -> None:
+        _grid(self.cutoff, _SPAN[Timeframe.M15])
+        for end, tf in ((self.trigger_end, Timeframe.M15),
+                        (self.confirm_h1_end, Timeframe.H1),
+                        (self.confirm_h4_end, Timeframe.H4),
+                        (self.confirm_d1_end, Timeframe.D1)):
+            _grid(end, _SPAN[tf])
+            if end < self.cutoff:
+                raise ValueError("P559_CONFIRM_BEFORE_CUTOFF")
+        if self.trigger_end <= self.cutoff:
+            raise ValueError("P559_EMPTY_TRIGGER")
+
+
+def event_trigger_window(packet: SimEventPacket, plan: EventTriggerPlan,
+                         maximum: int) -> tuple[MarketBar, ...]:
+    if type(plan) is not EventTriggerPlan or type(maximum) is not int or maximum < 1:
+        raise ValueError("P559_EXACT_TRIGGER_PLAN")
+    if (plan.trigger_end-plan.cutoff)//_SPAN[Timeframe.M15] > maximum:
+        raise ValueError("P559_TRIGGER_EXCEEDS_POLICY")
+    return select_event_window(packet, Timeframe.M15, plan.cutoff, plan.trigger_end, packet.decision)
