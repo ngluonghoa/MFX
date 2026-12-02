@@ -10,6 +10,16 @@ from mfx_research.p627_sim_m5_archive_replay import SimArchiveWindow, slice_sim_
 from test_mfx_p607_sim_m5_source import m5_source, six_frame_fixture, T
 
 
+def archive_fixture():
+    from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase
+    from mfx_research.p577_derived_event_history import DerivedCoverageProfile
+    e=six_frame_fixture()
+    archive=m5_source(306)
+    first=SimArchiveRecipeCase(SimArchiveWindow("SIM:FIRST",e.projection,e.source.decision),e.recipes)
+    second=replace(first,window=SimArchiveWindow("SIM:SECOND",SimM5ProjectionPlan(T,archive.decision),archive.decision))
+    return archive,(first,second),DerivedCoverageProfile(("E04","E05"))
+
+
 class SimM5ArchiveReplayTests(unittest.TestCase):
     def test_p627_archive_slice_uses_only_exact_closed_known_window_and_its_own_quote(self):
         p=m5_source(24)
@@ -37,7 +47,7 @@ class SimM5ArchiveReplayTests(unittest.TestCase):
             rows=materialize_archive_schedule(p,(a,b))
             self.assertEqual(seal.call_count,1)
         self.assertEqual((rows[0].bars,rows[1].bars),(p.bars[:12],p.bars[6:]))
-        for windows in ((b,a),(a,replace(b,event_id=a.event_id)),(a,replace(b,decision=a.decision)),()):
+        for windows in ((b,a),(a,replace(b,event_id=a.event_id)),(a,replace(a,event_id="SIM:B")),()):
             with self.assertRaises(ValueError):
                 materialize_archive_schedule(p,windows)
 
@@ -57,3 +67,16 @@ class SimM5ArchiveReplayTests(unittest.TestCase):
         self.assertFalse(a.computed.early_entry_authorized or a.release_ready)
         with self.assertRaises(ValueError):
             compute_archive_case(MfxMode.RESEARCH,archive,case,DerivedCoverageProfile(("E01","E04")))
+
+
+    def test_p630_archive_case_schedule_freezes_policy_and_family_profile_before_replay(self):
+        from mfx_research.p627_sim_m5_archive_replay import _case_schedule
+        archive,cases,profile=archive_fixture()
+        slices,policy=_case_schedule(archive,cases,profile)
+        self.assertEqual(tuple(len(p.bars) for p in slices),(300,306))
+        self.assertEqual(len(policy),64)
+        changed=replace(cases[1].recipes[0],plan=replace(cases[1].recipes[0].plan,h1_count=6))
+        with self.assertRaisesRegex(ValueError,"P630_ARCHIVE_POLICY"):
+            _case_schedule(archive,(cases[0],replace(cases[1],recipes=(changed,cases[1].recipes[1]))),profile)
+        with self.assertRaisesRegex(ValueError,"P580_MISSING"):
+            _case_schedule(archive,(cases[0],replace(cases[1],recipes=(cases[1].recipes[0],replace(cases[1].recipes[1],pair_id="E03")))),profile)

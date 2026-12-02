@@ -7,7 +7,9 @@ from datetime import datetime, timedelta
 from forex_trading.quotes import Quote
 from mfx_research.p547_sim_common_event import _validate_event_quote
 from mfx_research.p567_sim_event_adapters import SimEventRecipe
-from mfx_research.p577_derived_event_history import DerivedRecipeEvent, DerivedCoverageProfile, require_derived_coverage
+from mfx_research.p577_derived_event_history import (
+    DerivedRecipeEvent, DerivedCoverageProfile, require_derived_coverage, derived_event_policy_identity,
+)
 from mfx_research.p607_sim_m5_source import project_m5_to_m15
 from mfx_research.p617_sim_auto_parent_plan import (
     SimAutomaticSixFrameReceipt, compute_automatic_six_frame_event,
@@ -91,3 +93,20 @@ def compute_archive_case(mode: MfxMode, archive: SimM5Source, case: SimArchiveRe
     m15 = project_m5_to_m15(source,case.window.projection)
     require_derived_coverage(DerivedRecipeEvent(m15,case.recipes),profile)
     return compute_automatic_six_frame_event(mode,source,case.window.projection,case.recipes)
+
+
+def _case_schedule(archive: SimM5Source, cases: tuple[SimArchiveRecipeCase, ...],
+                    profile: DerivedCoverageProfile) -> tuple[tuple[SimM5Source, ...], str]:
+    if type(cases) is not tuple or not 1 <= len(cases) <= 64:
+        raise ValueError("P630_BOUNDED_ARCHIVE_CASES")
+    if any(type(c) is not SimArchiveRecipeCase for c in cases):
+        raise TypeError("P630_EXACT_ARCHIVE_CASES")
+    slices = materialize_archive_schedule(archive,tuple(c.window for c in cases))
+    views = tuple(DerivedRecipeEvent(project_m5_to_m15(source,c.window.projection),c.recipes)
+                  for source,c in zip(slices,cases))
+    for view in views:
+        require_derived_coverage(view,profile)
+    policy = derived_event_policy_identity(views[0])
+    if any(derived_event_policy_identity(v) != policy for v in views[1:]):
+        raise ValueError("P630_ARCHIVE_POLICY_DRIFT")
+    return slices,policy
