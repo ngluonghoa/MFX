@@ -122,3 +122,17 @@ class SimEventWindowTests(unittest.TestCase):
         missing = replace(packet, bars=tuple(b for b in packet.bars if b != data.d1[0]))
         with self.assertRaises(ValueError):
             derive_momentum_event_bars(missing, plan, policy)
+
+
+    def test_p565_first_pivot_adapter_rebuilds_explicit_structural_history(self):
+        from mfx_research.p557_sim_event_windows import EventPivotPlan, derive_first_pivot_event_bars
+        from mfx_research.p547_sim_common_event import SimEventPacket
+        from mfx_research.p527_sim_catalog_suite import _market_bars
+        from test_mfx_p527_sim_catalog_suite import _args_e04
+        data, policy, decision = _args_e04()
+        packet = SimEventPacket("SIM:PIVOT", decision, _market_bars(data))
+        plan = EventPivotPlan(data.pullback_m15[0].key.bar_start_utc,
+                              data.pullback_m15[-1].key.bar_end_utc, len(data.four_hour), len(data.hourly))
+        self.assertEqual(derive_first_pivot_event_bars(packet, plan, policy), data)
+        with self.assertRaisesRegex(ValueError, "P565_EXACT"):
+            replace(plan, h4_count=True)

@@ -19,6 +19,7 @@ from mfx_research.p429_sim_compression_research import (
 from mfx_research.p443_sim_momentum_research import (
     MomentumBars, MomentumPolicy, validate_momentum_windows,
 )
+from mfx_research.p403_sim_first_pivot_research import FirstPivotBars, FirstPivotPolicy, _validate_windows
 from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 
 _SPAN = {Timeframe.M15: timedelta(minutes=15), Timeframe.H1: timedelta(hours=1),
@@ -183,4 +184,42 @@ def derive_momentum_event_bars(packet: SimEventPacket, plan: EventTriggerPlan,
         select_event_window(packet, Timeframe.H4, cutoff, plan.confirm_h4_end, packet.decision),
     )
     validate_momentum_windows(result, policy, packet.decision)
+    return result
+
+
+@dataclass(frozen=True, slots=True)
+class EventPivotPlan:
+    cutoff: datetime
+    trigger_end: datetime
+    h4_count: int
+    h1_count: int
+
+    def __post_init__(self) -> None:
+        _grid(self.cutoff, _SPAN[Timeframe.H1])
+        _grid(self.trigger_end, _SPAN[Timeframe.M15])
+        if self.trigger_end <= self.cutoff:
+            raise ValueError("P565_EMPTY_PIVOT_TRIGGER")
+        if any(type(n) is not int or not 1 <= n <= 128 for n in (self.h4_count, self.h1_count)):
+            raise ValueError("P565_EXACT_BOUNDED_CONTEXT_COUNTS")
+
+
+def _pivot_windows(packet: SimEventPacket, plan: EventPivotPlan
+                   ) -> tuple[tuple[MarketBar, ...], tuple[MarketBar, ...], tuple[MarketBar, ...]]:
+    if type(plan) is not EventPivotPlan:
+        raise TypeError("P565_EXACT_PIVOT_PLAN")
+    cutoff = plan.cutoff
+    h4_end = cutoff-(cutoff-_EPOCH)%_SPAN[Timeframe.H4]
+    h4 = select_event_window(packet, Timeframe.H4, h4_end-plan.h4_count*_SPAN[Timeframe.H4],
+                             h4_end, cutoff)
+    h1 = prior_event_window(packet, Timeframe.H1, cutoff, plan.h1_count)
+    trigger = select_event_window(packet, Timeframe.M15, cutoff, plan.trigger_end, packet.decision)
+    return h4, h1, trigger
+
+
+def derive_first_pivot_event_bars(packet: SimEventPacket, plan: EventPivotPlan,
+                                  policy: FirstPivotPolicy) -> FirstPivotBars:
+    if type(policy) is not FirstPivotPolicy:
+        raise TypeError("P565_EXACT_FIRST_PIVOT_PROFILE")
+    result = FirstPivotBars(*_pivot_windows(packet, plan))
+    _validate_windows(result, policy, packet.decision)
     return result
