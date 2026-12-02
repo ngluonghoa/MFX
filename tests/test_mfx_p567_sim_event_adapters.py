@@ -57,3 +57,21 @@ class SimRemainingEventAdapterTests(unittest.TestCase):
         self.assertEqual(derive_exhaustion_event_bars(packet, plan, policy), data)
         with self.assertRaisesRegex(ValueError, "P569_D1"):
             derive_exhaustion_event_bars(packet, replace(plan, confirm_d1_end=cutoff+timedelta(days=1)), policy)
+
+
+    def test_p570_pullback_adapter_reconstructs_both_pinned_numeric_draft_inputs(self):
+        from mfx_research.p567_sim_event_adapters import EventPullbackPlan, derive_pullback_event_bars
+        from mfx_research.p527_sim_catalog_suite import compute_b2s2_family
+        from test_mfx_p189_b2s2_closed_ohlc_mirror import fixture
+        for side in ("B2", "S2"):
+            data, history, policy, decision = fixture(side)
+            bars = tuple(dict.fromkeys(_market_bars((data, history))))
+            packet = SimEventPacket("SIM:PULLBACK-"+side, decision, bars)
+            plan = EventPullbackPlan(data.trigger_m15[0].key.bar_start_utc,
+                                     len(data.daily), len(data.four_hour), len(history))
+            actual, prior = derive_pullback_event_bars(packet, plan)
+            self.assertEqual((actual, prior), (data, history))
+            self.assertEqual(compute_b2s2_family(actual, prior, policy, decision),
+                             compute_b2s2_family(data, history, policy, decision))
+            with self.assertRaises(ValueError):
+                derive_pullback_event_bars(packet, replace(plan, micro_count=len(history)+1))
