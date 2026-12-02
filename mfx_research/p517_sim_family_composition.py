@@ -13,6 +13,8 @@ from mfx_research.p403_sim_first_pivot_research import FirstPivotBars, FirstPivo
 
 from mfx_research.p416_sim_break_retest_research import BreakRetestBars, BreakRetestPolicy, RetestRiskPolicy, compute_paired_break_retest_research
 
+from mfx_research.p429_sim_compression_research import CompressionBars, CompressionPolicy, CompressionCostPolicy, CompressionCostInputs, compute_paired_compression_research
+
 
 @dataclass(frozen=True, slots=True)
 class SimEntryPhaseEvidence:
@@ -85,4 +87,18 @@ def verify_break_retest_family(receipt: SimEntryFamilyEvidence, data: BreakRetes
     expected=compute_break_retest_family(data,policy,decision,risk)
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P519_COMPUTED_FAMILY_DRIFT")
+    return expected
+
+
+def compute_compression_family(data: CompressionBars, policy: CompressionPolicy, decision: datetime, costs: CompressionCostPolicy, long_inputs: CompressionCostInputs, short_inputs: CompressionCostInputs) -> SimEntryFamilyEvidence:
+    pair=compute_paired_compression_research(data,policy,decision,costs,long_inputs,short_inputs)
+    a,b=pair.long,pair.short
+    return _entry_pair("E06",SimEntryPhaseEvidence(a.rule,a.input_sha256,a.phase_flags,a.decision_utc,a.source_blob,a.phase_anchors),
+                       SimEntryPhaseEvidence(b.rule,b.input_sha256,b.phase_flags,b.decision_utc,b.source_blob,b.phase_anchors))
+
+
+def verify_compression_family(receipt: SimEntryFamilyEvidence, data: CompressionBars, policy: CompressionPolicy, decision: datetime, costs: CompressionCostPolicy, long_inputs: CompressionCostInputs, short_inputs: CompressionCostInputs) -> SimEntryFamilyEvidence:
+    expected=compute_compression_family(data,policy,decision,costs,long_inputs,short_inputs)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P520_COMPUTED_FAMILY_DRIFT")
     return expected
