@@ -36,3 +36,19 @@ class SimRollingRecipeScheduleTests(unittest.TestCase):
         self.assertEqual(len(a.policy_sha256),64)
         with self.assertRaisesRegex(ValueError,"P638_EXACT_TEMPLATE_PROFILE"):
             seal_rolling_recipe_template(archive,cases[0],DerivedCoverageProfile(("E01","E04")))
+
+
+    def test_p639_rolling_point_requires_explicit_canonical_terms_and_exact_range_clock(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import point_from_archive_case
+        archive,cases,profile=archive_fixture()
+        p=point_from_archive_case(cases[0])
+        self.assertEqual(tuple(pair for pair,_ in p.terms),profile.required_pairs)
+        for terms in (p.terms[::-1],p.terms+p.terms[:1]):
+            with self.assertRaisesRegex(ValueError,"P639_CANONICAL"):
+                replace(p,terms=terms)
+        with self.assertRaises(TypeError):
+            replace(p,terms=(("E04",[]),))
+        cutoff=cases[0].recipes[0].plan.cutoff
+        with self.assertRaisesRegex(ValueError,"P637_CAUSAL"):
+            translate_recipe_clock(cutoff,cutoff+timedelta(minutes=30),cutoff+timedelta(minutes=30))
+        self.assertEqual(translate_recipe_clock(cutoff,cutoff+timedelta(minutes=45),cutoff+timedelta(hours=1,minutes=45)),cutoff+timedelta(hours=1))

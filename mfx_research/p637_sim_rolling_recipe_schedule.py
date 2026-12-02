@@ -9,7 +9,7 @@ from mfx_research.p557_sim_event_windows import EventPivotPlan, EventTriggerPlan
 from mfx_research.p567_sim_event_adapters import EventPullbackPlan, EventFalseBreakPlan, SimEventRecipe
 from mfx_research.p577_derived_event_history import DerivedCoverageProfile, DerivedRecipeEvent, derived_event_policy_identity, _canonical_recipes
 from mfx_research.p607_sim_m5_source import SimM5Source, project_m5_to_m15
-from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase, slice_sim_m5_archive
+from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase, SimArchiveWindow, slice_sim_m5_archive
 from mfx_research.p527_sim_catalog_suite import _fingerprint
 
 _M15 = timedelta(minutes=15)
@@ -17,7 +17,7 @@ _M15 = timedelta(minutes=15)
 
 def _plan_clocks(plan: object) -> tuple[datetime, ...]:
     if type(plan) is datetime:
-        return (plan,plan+timedelta(minutes=30))
+        return (plan,plan+timedelta(minutes=45))
     if type(plan) is EventPullbackPlan:
         return (plan.cutoff,plan.cutoff+timedelta(minutes=30))
     if type(plan) is EventPivotPlan:
@@ -31,7 +31,10 @@ def _plan_clocks(plan: object) -> tuple[datetime, ...]:
 
 def _shift_plan(plan: object, delta: timedelta) -> object:
     if type(plan) is datetime:
-        return plan+delta
+        _grid(plan,_SPAN[Timeframe.H1])
+        result = plan+delta
+        _grid(result,_SPAN[Timeframe.H1])
+        return result
     if type(plan) is EventPullbackPlan:
         return replace(plan,cutoff=plan.cutoff+delta)
     if type(plan) is EventPivotPlan:
@@ -80,3 +83,26 @@ def seal_rolling_recipe_template(archive: SimM5Source, anchor: SimArchiveRecipeC
     policy = derived_event_policy_identity(view)
     digest = _fingerprint(("MFX:SIM:ROLLING:TEMPLATE:V1",canonical,profile,policy))
     return SimRollingRecipeTemplate(canonical,profile,policy,digest)
+
+
+@dataclass(frozen=True, slots=True)
+class SimRollingPoint:
+    """Explicit event quote and economic terms; do not move old positions or prices in time."""
+    window: SimArchiveWindow
+    terms: tuple[tuple[str, tuple[object, ...]], ...] = field(repr=False)
+
+    def __post_init__(self) -> None:
+        if type(self.window) is not SimArchiveWindow or type(self.terms) is not tuple:
+            raise TypeError("P639_EXACT_ROLLING_POINT")
+        if any(type(row) is not tuple or len(row)!=2 or type(row[0]) is not str
+               or type(row[1]) is not tuple for row in self.terms):
+            raise TypeError("P639_EXACT_POINT_TERMS")
+        pairs = tuple(row[0] for row in self.terms)
+        if tuple(sorted(set(pairs))) != pairs:
+            raise ValueError("P639_CANONICAL_DISTINCT_POINT_TERMS")
+
+
+def point_from_archive_case(case: SimArchiveRecipeCase) -> SimRollingPoint:
+    if type(case) is not SimArchiveRecipeCase:
+        raise TypeError("P639_EXACT_ARCHIVE_CASE")
+    return SimRollingPoint(case.window,tuple(sorted((r.pair_id,r.terms) for r in case.recipes)))
