@@ -1,0 +1,23 @@
+"""Offline computed family composition regressions."""
+from dataclasses import replace
+import unittest
+from test_mfx_p392_sim_range_stage_research import fixture
+from mfx_research.p392_sim_range_stage_research import compute_paired_range_stage_research
+from mfx_research.p517_sim_family_composition import compute_range_family,verify_range_family
+
+
+class SimFamilyCompositionTests(unittest.TestCase):
+    def test_p517_range_family_recomputes_both_sides_instead_of_accepting_label_claims(self):
+        for label in ("B3","S4"):
+            data,policy,decision=fixture(label)
+            direct=compute_paired_range_stage_research(data,policy,decision)
+            a=compute_range_family(data,policy,decision)
+            self.assertEqual((a.pair_id,a.long.label,a.short.label),("E03","B3","S4"))
+            self.assertEqual((a.long.phases,a.short.phases),(direct.buy.phase_flags,direct.sell.phase_flags))
+            self.assertEqual((a.long.input_sha256,a.short.input_sha256),
+                             (direct.buy.input_sha256,direct.sell.input_sha256))
+            self.assertEqual(a.conflict,direct.dual_confirm_conflict)
+            self.assertFalse(a.may_publish or a.release_ready or a.long.source_numeric_approved)
+            self.assertEqual(verify_range_family(a,data,policy,decision),a)
+            with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
+                verify_range_family(replace(a,long=replace(a.long,input_sha256="0"*64)),data,policy,decision)
