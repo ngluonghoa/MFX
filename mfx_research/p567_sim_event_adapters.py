@@ -13,9 +13,13 @@ from mfx_research.p456_sim_false_break_research import FalseBreakBars, validate_
 from mfx_research.p495_sim_position_protection import SimProtectionBars, validate_sim_protection_context
 from mfx_research.p471_sim_major_reversal_research import MajorReversalPolicy
 from mfx_research.p506_sim_exhaustion_protection import SimExhaustionBars, validate_sim_exhaustion_context
-from mfx_research.p547_sim_common_event import SimEventPacket
+from mfx_research.p547_sim_common_event import SimEventPacket, bind_sim_event_family
+from mfx_research.p527_sim_catalog_suite import SimFamilyScenario, _market_bars
+from mfx_research.p392_sim_range_stage_research import RangeStagePolicy
+from mfx_research.p403_sim_first_pivot_research import FirstPivotPolicy
 from mfx_research.p557_sim_event_windows import (
     EventPivotPlan, EventTriggerPlan, derive_break_retest_event_bars,
+    derive_range_event_bars, derive_first_pivot_event_bars,
     prior_event_window, select_event_window, _pivot_windows, derive_major_event_bars, _grid, _SPAN, _EPOCH,
 )
 
@@ -102,3 +106,49 @@ def derive_pullback_event_bars(packet: SimEventPacket, plan: EventPullbackPlan
     history = prior_event_window(packet, Timeframe.M15, cutoff, plan.micro_count)
     trigger = select_event_window(packet, Timeframe.M15, cutoff, cutoff+timedelta(minutes=30), packet.decision)
     return SyntheticMultiTfBars(daily, h4, h1, history[-1:], (trigger[0], trigger[1])), history
+
+
+@dataclass(frozen=True, slots=True)
+class SimEventRecipe:
+    """Explicit research profile; never includes caller-authored price bars."""
+    pair_id: str
+    case_id: str
+    plan: object
+    policy: object
+    terms: tuple[object, ...] = ()
+
+
+def _recipe_header(recipe: SimEventRecipe) -> None:
+    if type(recipe) is not SimEventRecipe or type(recipe.pair_id) is not str:
+        raise TypeError("P571_EXACT_RECIPE")
+    if type(recipe.terms) is not tuple or _market_bars((recipe.plan, recipe.policy, recipe.terms)):
+        raise ValueError("P571_NO_CALLER_PRICE_BARS")
+
+
+def _term_count(recipe: SimEventRecipe, count: int) -> None:
+    if len(recipe.terms) != count:
+        raise ValueError("P571_EXACT_RECIPE_TERMS")
+
+
+def _plain_entry_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[object, ...]:
+    pair, plan, policy = recipe.pair_id, recipe.plan, recipe.policy
+    if pair == "E03" and type(plan) is datetime and type(policy) is RangeStagePolicy:
+        _term_count(recipe, 0)
+        data = derive_range_event_bars(packet, plan, policy)
+    elif pair == "E04" and type(plan) is EventPivotPlan and type(policy) is FirstPivotPolicy:
+        _term_count(recipe, 0)
+        data = derive_first_pivot_event_bars(packet, plan, policy)
+    elif pair == "E05" and type(plan) is EventPivotPlan and type(policy) is BreakRetestPolicy:
+        _term_count(recipe, 1)
+        data = derive_break_retest_event_bars(packet, plan, policy)
+    else:
+        raise ValueError("P571_UNSUPPORTED_PLAIN_ENTRY_RECIPE")
+    return (data, policy, packet.decision, *recipe.terms)
+
+
+def derive_event_scenario(packet: SimEventPacket, recipe: SimEventRecipe) -> SimFamilyScenario:
+    _recipe_header(recipe)
+    args = _plain_entry_args(packet, recipe)
+    scenario = SimFamilyScenario(recipe.pair_id, recipe.case_id, args)
+    bind_sim_event_family(packet, scenario)
+    return scenario
