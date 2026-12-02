@@ -80,3 +80,15 @@ class SimM5ArchiveReplayTests(unittest.TestCase):
             _case_schedule(archive,(cases[0],replace(cases[1],recipes=(changed,cases[1].recipes[1]))),profile)
         with self.assertRaisesRegex(ValueError,"P580_MISSING"):
             _case_schedule(archive,(cases[0],replace(cases[1],recipes=(cases[1].recipes[0],replace(cases[1].recipes[1],pair_id="E03")))),profile)
+
+
+    def test_p631_archive_replay_executes_coherent_engine_and_matches_independent_event_receipts(self):
+        from mfx_research.p627_sim_m5_archive_replay import _case_schedule,_replay_archive_cases,compute_archive_case
+        from mfx_research.unified_modes import MfxMode
+        archive,cases,profile=archive_fixture()
+        slices,_=_case_schedule(archive,cases,profile)
+        receipts,chain=_replay_archive_cases(slices,cases)
+        self.assertEqual(len(chain),2)
+        self.assertEqual(receipts[0],compute_archive_case(MfxMode.VALIDATION,archive,cases[0],profile))
+        self.assertEqual(receipts[1],compute_archive_case(MfxMode.VALIDATION,archive,cases[1],profile))
+        self.assertFalse(receipts[1].computed.early_entry_authorized)

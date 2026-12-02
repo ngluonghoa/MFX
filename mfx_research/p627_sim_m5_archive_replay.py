@@ -10,9 +10,13 @@ from mfx_research.p567_sim_event_adapters import SimEventRecipe
 from mfx_research.p577_derived_event_history import (
     DerivedRecipeEvent, DerivedCoverageProfile, require_derived_coverage, derived_event_policy_identity,
 )
-from mfx_research.p607_sim_m5_source import project_m5_to_m15
+from mfx_research.p607_sim_m5_source import (
+    project_m5_to_m15, SimSixFrameRecipeEvent, replay_six_frame_events,
+)
+from mfx_research.p527_sim_catalog_suite import _fingerprint
 from mfx_research.p617_sim_auto_parent_plan import (
-    SimAutomaticSixFrameReceipt, compute_automatic_six_frame_event,
+    SimAutomaticSixFrameReceipt, compute_automatic_six_frame_event, SimParentPlanAudit,
+    compile_automatic_source_event, _six_frame_reference_plan,
 )
 from mfx_research.unified_modes import MfxMode, require_candidate_mode
 from mfx_research.p607_sim_m5_source import (
@@ -110,3 +114,29 @@ def _case_schedule(archive: SimM5Source, cases: tuple[SimArchiveRecipeCase, ...]
     if any(derived_event_policy_identity(v) != policy for v in views[1:]):
         raise ValueError("P630_ARCHIVE_POLICY_DRIFT")
     return slices,policy
+
+
+@dataclass(frozen=True, slots=True)
+class _ArchiveCompiledCase:
+    audit: SimParentPlanAudit
+    reference_only: tuple
+    event: SimSixFrameRecipeEvent = field(repr=False)
+
+
+def _compile_archive_case(source: SimM5Source, case: SimArchiveRecipeCase) -> _ArchiveCompiledCase:
+    m15 = project_m5_to_m15(source,case.window.projection)
+    audit, event = compile_automatic_source_event(m15,case.recipes)
+    plan = _six_frame_reference_plan(audit)
+    demanded = {w.target for w in audit.minimal.windows}
+    extra = tuple((w.target,w.start) for w in plan.windows if w.target not in demanded)
+    return _ArchiveCompiledCase(audit,extra,SimSixFrameRecipeEvent(source,case.window.projection,plan,event.recipes))
+
+
+def _replay_archive_cases(slices: tuple[SimM5Source, ...], cases: tuple[SimArchiveRecipeCase, ...]
+                          ) -> tuple[tuple[SimAutomaticSixFrameReceipt, ...],tuple[str, ...]]:
+    compiled = tuple(_compile_archive_case(source,case) for source,case in zip(slices,cases))
+    replay = replay_six_frame_events(tuple(c.event for c in compiled))
+    results = tuple(SimAutomaticSixFrameReceipt(c.audit,c.reference_only,r,
+                    _fingerprint(("MFX:SIM:AUTO:SIX:V1",c.audit.receipt_sha256,c.reference_only,r.receipt_sha256)))
+                    for c,r in zip(compiled,replay.receipts))
+    return results,replay.prefix_sha256
