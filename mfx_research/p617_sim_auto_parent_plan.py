@@ -9,6 +9,10 @@ from mfx_research.p527_sim_catalog_suite import _fingerprint, _market_bars
 from mfx_research.p547_sim_common_event import SimEventPacket
 from mfx_research.p567_sim_event_adapters import SimEventRecipe, derive_event_scenario
 from mfx_research.p577_derived_event_history import DerivedRecipeEvent, _canonical_recipes
+from mfx_research.p607_sim_m5_source import (
+    SimM5Source, SimM5ProjectionPlan, SimSixFrameRecipeEvent, SimSixFrameReceipt,
+    project_m5_to_m15, compute_six_frame_event,
+)
 from mfx_research.unified_modes import MfxMode, require_candidate_mode
 from mfx_research.p557_sim_event_windows import _EPOCH, _SPAN
 from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow, seal_m15_event, build_coherent_sim_event, SimSourceRecipeEvent, SimSourceDerivedReceipt, compute_source_derived_event
@@ -118,3 +122,39 @@ def compute_automatic_source_event(mode: MfxMode, source: SimEventPacket,
     require_candidate_mode(mode)
     audit, event = compile_automatic_source_event(source,recipes)
     return _auto_receipt(audit,compute_source_derived_event(mode,event))
+
+
+def _six_frame_reference_plan(audit: SimParentPlanAudit) -> SimParentBuildPlan:
+    available = {w.target:w for w in audit.full.windows}
+    minimal = {w.target:w for w in audit.minimal.windows}
+    if set(available) != set(_PARENT_FRAMES):
+        raise ValueError("P622_COMPLETE_SIX_FRAME_SOURCE_REQUIRED")
+    windows = tuple(minimal[tf] if tf in minimal else
+                    SimParentWindow(tf,available[tf].end-_SPAN[tf],available[tf].end)
+                    for tf in _PARENT_FRAMES)
+    return SimParentBuildPlan(windows)
+
+
+@dataclass(frozen=True, slots=True)
+class SimAutomaticSixFrameReceipt:
+    plan_audit: SimParentPlanAudit
+    reference_only_slots: tuple[tuple[Timeframe,datetime], ...]
+    computed: SimSixFrameReceipt = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def compute_automatic_six_frame_event(mode: MfxMode, source: SimM5Source,
+                                       projection: SimM5ProjectionPlan,
+                                       recipes: tuple[SimEventRecipe, ...]) -> SimAutomaticSixFrameReceipt:
+    require_candidate_mode(mode)
+    m15 = project_m5_to_m15(source,projection)
+    audit, event = compile_automatic_source_event(m15,recipes)
+    plan = _six_frame_reference_plan(audit)
+    demanded = {w.target for w in audit.minimal.windows}
+    reference_only = tuple((w.target,w.start) for w in plan.windows if w.target not in demanded)
+    computed = compute_six_frame_event(mode,SimSixFrameRecipeEvent(source,projection,plan,event.recipes))
+    digest = _fingerprint(("MFX:SIM:AUTO:SIX:V1",audit.receipt_sha256,reference_only,computed.receipt_sha256))
+    return SimAutomaticSixFrameReceipt(audit,reference_only,computed,digest)

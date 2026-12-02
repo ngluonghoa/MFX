@@ -80,3 +80,15 @@ class SimAutoParentPlanTests(unittest.TestCase):
         self.assertFalse(a.market_oos_verified or a.release_ready)
         with self.assertRaises(ValueError):
             compute_automatic_source_event(MfxMode.PRODUCTION,e.source,e.recipes)
+
+
+    def test_p622_automatic_six_frame_plan_marks_unconsumed_reference_only_daily_slot(self):
+        from mfx_research.p617_sim_auto_parent_plan import compute_automatic_six_frame_event
+        from mfx_research.unified_modes import MfxMode
+        from test_mfx_p607_sim_m5_source import six_frame_fixture
+        e=six_frame_fixture()
+        a=compute_automatic_six_frame_event(MfxMode.RESEARCH,e.source,e.projection,e.recipes)
+        self.assertEqual(a.reference_only_slots,((Timeframe.D1,T),))
+        self.assertEqual(a.plan_audit.required_count,10)
+        self.assertEqual(a.computed.computed.built.plan,e.parents)
+        self.assertFalse(a.computed.early_entry_authorized or a.release_ready)
