@@ -21,3 +21,19 @@ class SimFamilyCompositionTests(unittest.TestCase):
             self.assertEqual(verify_range_family(a,data,policy,decision),a)
             with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
                 verify_range_family(replace(a,long=replace(a.long,input_sha256="0"*64)),data,policy,decision)
+
+    def test_p518_first_pivot_family_preserves_computed_phases_and_source_binding(self):
+        from test_mfx_p403_sim_first_pivot_research import fixture
+        data,policy,decision=fixture()
+        args=(data,policy,decision)
+        from mfx_research.p403_sim_first_pivot_research import compute_paired_first_pivot_research
+        from mfx_research.p517_sim_family_composition import compute_first_pivot_family,verify_first_pivot_family
+        direct=compute_paired_first_pivot_research(*args)
+        a=compute_first_pivot_family(*args)
+        self.assertEqual((a.pair_id,a.long.label,a.short.label),("E04","B4","S5"))
+        self.assertEqual((a.long.phases,a.short.phases),(direct.long.phase_flags,direct.short.phase_flags))
+        self.assertEqual((a.long.source_blob,a.long.phase_anchors),(direct.long.source_blob,direct.long.phase_anchors))
+        self.assertEqual(a.conflict,direct.dual_confirm_conflict)
+        self.assertEqual(verify_first_pivot_family(a,*args),a)
+        with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
+            verify_first_pivot_family(replace(a,short=replace(a.short,source_numeric_approved=True)),*args)
