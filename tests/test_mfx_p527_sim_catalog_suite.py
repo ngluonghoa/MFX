@@ -39,3 +39,18 @@ class SimCatalogSuiteTests(unittest.TestCase):
                      replace(r, original_source_obligations_pending=True)):
             with self.assertRaisesRegex(ValueError, "P528_E02_EXACT_REBUILD_MISMATCH"):
                 verify_b2s2_family(fake, *args)
+
+
+    def test_p529_entry_scenario_dispatch_uses_fixed_detector_not_caller_labels(self):
+        from mfx_research.p527_sim_catalog_suite import SimFamilyScenario, compute_entry_scenario
+        from mfx_research.p517_sim_family_composition import compute_range_family
+        from test_mfx_p392_sim_range_stage_research import fixture
+        args = fixture("B3")
+        s = SimFamilyScenario("E03", "SIM:RANGE", args)
+        self.assertEqual(compute_entry_scenario(s), compute_range_family(*args))
+        e02 = SimFamilyScenario("E02", "SIM:PULLBACK", b2s2_fixture("B2"))
+        self.assertEqual(compute_entry_scenario(e02), compute_b2s2_family(*e02.args))
+        for fake in (replace(s, pair_id="P01"), replace(s, case_id="LIVE:EURUSD"),
+                     replace(s, args=s.args[:-1]), replace(s, args=(s.args[0], s.args[1], s.args[2].replace(tzinfo=None)))):
+            with self.assertRaises(ValueError):
+                compute_entry_scenario(fake)

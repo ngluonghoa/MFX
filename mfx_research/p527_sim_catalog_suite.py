@@ -7,6 +7,8 @@ from decimal import Decimal
 from enum import Enum
 from hashlib import sha256
 import json
+from re import fullmatch
+from typing import Callable
 
 from forex_trading.market_data import MarketBar
 from mfx_research.causal_multitf_context import SyntheticMultiTfBars
@@ -16,6 +18,11 @@ from mfx_research.mfx_b2s2_confirmed_policy_v2 import (
 )
 from mfx_research.offline_ema_signals import CandidateAction
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
+from mfx_research.p517_sim_family_composition import (
+    SimEntryFamilyEvidence, compute_major_family, compute_range_family,
+    compute_first_pivot_family, compute_break_retest_family, compute_compression_family,
+    compute_momentum_family, compute_false_break_family,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -83,3 +90,49 @@ def verify_b2s2_family(
     if not _same_typed_receipt(receipt, expected):
         raise ValueError("P528_E02_EXACT_REBUILD_MISMATCH")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimFamilyScenario:
+    """One independent offline case, not a shared market-event assertion."""
+
+    pair_id: str
+    case_id: str
+    args: tuple[object, ...] = field(repr=False)
+
+
+EntryEvidence = SimEntryFamilyEvidence | SimB2S2FamilyEvidence
+_ENTRY: dict[str, tuple[int, int, Callable[..., EntryEvidence]]] = {
+    "E01": (8, 2, compute_major_family),
+    "E02": (4, 3, compute_b2s2_family),
+    "E03": (3, 2, compute_range_family),
+    "E04": (3, 2, compute_first_pivot_family),
+    "E05": (4, 2, compute_break_retest_family),
+    "E06": (6, 2, compute_compression_family),
+    "E07": (7, 2, compute_momentum_family),
+    "E08": (7, 2, compute_false_break_family),
+}
+
+
+def _scenario_shape(scenario: SimFamilyScenario, count: int, clock_index: int) -> datetime:
+    if type(scenario) is not SimFamilyScenario:
+        raise TypeError("P529_EXACT_SCENARIO_REQUIRED")
+    if type(scenario.case_id) is not str or fullmatch(r"SIM:[A-Za-z0-9_.:-]{1,124}", scenario.case_id) is None:
+        raise ValueError("P529_SYNTHETIC_CASE_ID_REQUIRED")
+    if type(scenario.args) is not tuple or len(scenario.args) != count:
+        raise ValueError("P529_EXACT_ARGUMENT_PACKET_REQUIRED")
+    clock = scenario.args[clock_index]
+    if type(clock) is not datetime or clock.utcoffset() != timedelta(0):
+        raise ValueError("P529_EXACT_UTC_CASE_CLOCK_REQUIRED")
+    return clock
+
+
+def compute_entry_scenario(scenario: SimFamilyScenario) -> EntryEvidence:
+    if type(scenario) is not SimFamilyScenario or type(scenario.pair_id) is not str or scenario.pair_id not in _ENTRY:
+        raise ValueError("P529_ENTRY_FAMILY_REQUIRED")
+    count, clock_index, compute = _ENTRY[scenario.pair_id]
+    _scenario_shape(scenario, count, clock_index)
+    result = compute(*scenario.args)
+    if result.pair_id != scenario.pair_id:
+        raise ValueError("P529_COMPUTED_PAIR_ID_DRIFT")
+    return result
