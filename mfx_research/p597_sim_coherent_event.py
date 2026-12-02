@@ -12,7 +12,12 @@ from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p527_sim_catalog_suite import _fingerprint
 from mfx_research.p547_sim_common_event import SimEventPacket, SimEventFeatures, compute_sim_event_features
 from mfx_research.p557_sim_event_windows import _SPAN, _grid
-from mfx_research.p587_sim_event_aggregation import _fold_rows
+from mfx_research.p587_sim_event_aggregation import (
+    _fold_rows, AggregateCheckedDerivedEvent, compute_aggregate_checked_derived_event,
+)
+from mfx_research.p567_sim_event_adapters import SimEventRecipe
+from mfx_research.p577_derived_event_history import DerivedRecipeEvent
+from mfx_research.unified_modes import MfxMode, require_candidate_mode
 
 _PARENT_TARGETS = (Timeframe.D1, Timeframe.H1, Timeframe.H4)
 
@@ -137,3 +142,40 @@ def verify_coherent_sim_event(receipt: object, packet: SimEventPacket,
     if not _same_typed_receipt(receipt, expected):
         raise ValueError("P602_EXACT_COHERENT_EVENT_REBUILD")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimSourceRecipeEvent:
+    source: SimEventPacket = field(repr=False)
+    plan: SimParentBuildPlan
+    recipes: tuple[SimEventRecipe, ...] = field(repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class SimSourceDerivedReceipt:
+    built: SimBuiltEvent = field(repr=False)
+    derived: AggregateCheckedDerivedEvent = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    release_ready: bool = False
+    market_oos_verified: bool = False
+
+
+def _source_recipe_event(event: SimSourceRecipeEvent) -> tuple[SimBuiltEvent, DerivedRecipeEvent]:
+    if type(event) is not SimSourceRecipeEvent:
+        raise TypeError("P603_EXACT_SOURCE_RECIPE_EVENT")
+    built = build_coherent_sim_event(event.source, event.plan)
+    return built, DerivedRecipeEvent(built.packet, event.recipes)
+
+
+def _source_derived_receipt(built: SimBuiltEvent,
+                            derived: AggregateCheckedDerivedEvent) -> SimSourceDerivedReceipt:
+    digest = _fingerprint(("MFX:SIM:SOURCE:DERIVED:V1", built.receipt_sha256, derived.receipt_sha256))
+    return SimSourceDerivedReceipt(built, derived, digest)
+
+
+def compute_source_derived_event(mode: MfxMode, event: SimSourceRecipeEvent) -> SimSourceDerivedReceipt:
+    require_candidate_mode(mode)
+    built, derived_event = _source_recipe_event(event)
+    derived = compute_aggregate_checked_derived_event(mode, derived_event)
+    return _source_derived_receipt(built, derived)

@@ -15,6 +15,20 @@ def source(count=16):
     return SimEventPacket("SIM:SOURCE", rows[-1].key.bar_end_utc, rows)
 
 
+def source_recipe_fixture():
+    from mfx_research.p597_sim_coherent_event import SimParentWindow, SimParentBuildPlan, SimSourceRecipeEvent
+    from mfx_research.p557_sim_event_windows import EventPivotPlan
+    from mfx_research.p567_sim_event_adapters import SimEventRecipe
+    from test_mfx_p527_sim_catalog_suite import _args_e04, _args_e05
+    p = source(100)
+    cutoff = T+timedelta(days=1)
+    plan = SimParentBuildPlan((SimParentWindow(Timeframe.H1, cutoff-timedelta(hours=5), cutoff),
+                               SimParentWindow(Timeframe.H4, cutoff-timedelta(hours=20), cutoff)))
+    pivot = EventPivotPlan(cutoff, p.decision, 5, 5)
+    return SimSourceRecipeEvent(p, plan, (SimEventRecipe("E04", "SIM:PIVOT", pivot, _args_e04()[1]),
+                                       SimEventRecipe("E05", "SIM:RETEST", pivot, _args_e05()[1], (_args_e05()[3],))))
+
+
 class SimCoherentEventTests(unittest.TestCase):
     def test_p597_source_seal_requires_contiguous_m15_only_and_exact_clock(self):
         from mfx_research.p597_sim_coherent_event import seal_m15_event
@@ -108,3 +122,18 @@ class SimCoherentEventTests(unittest.TestCase):
                        replace(a, native_source_admitted=True), replace(a, release_ready=True)):
             with self.assertRaisesRegex(ValueError, "P602_EXACT"):
                 verify_coherent_sim_event(forged, p, plan)
+
+
+    def test_p603_source_driven_detector_engine_runs_only_with_complete_derived_parents(self):
+        from mfx_research.p597_sim_coherent_event import compute_source_derived_event, SimParentBuildPlan
+        from mfx_research.unified_modes import MfxMode
+        e = source_recipe_fixture()
+        a = compute_source_derived_event(MfxMode.RESEARCH, e)
+        b = compute_source_derived_event(MfxMode.VALIDATION, e)
+        self.assertEqual(a, b)
+        self.assertEqual((a.derived.coverage.required_count, a.derived.coverage.matched_count), (10, 10))
+        self.assertFalse(a.release_ready or a.market_oos_verified)
+        with self.assertRaises(ValueError):
+            compute_source_derived_event(MfxMode.PRODUCTION, e)
+        with self.assertRaises(ValueError):
+            compute_source_derived_event(MfxMode.RESEARCH, replace(e, plan=SimParentBuildPlan(e.plan.windows[:1])))
