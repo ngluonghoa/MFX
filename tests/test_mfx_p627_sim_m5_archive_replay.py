@@ -105,3 +105,15 @@ class SimM5ArchiveReplayTests(unittest.TestCase):
         self.assertEqual(a.prefix_sha256,b.prefix_sha256)
         self.assertEqual(a.events,b.events)
         self.assertEqual(replay_sim_m5_archive(archive,cases,profile).prefix_sha256[:1],a.prefix_sha256)
+
+
+    def test_p633_archive_label_history_preserves_event_identity_and_unevaluated_labels(self):
+        from mfx_research.p627_sim_m5_archive_replay import archive_label_history
+        archive,cases,profile=archive_fixture()
+        rows=archive_label_history(archive,cases,profile)
+        self.assertEqual(tuple(r.event_id for r in rows),("SIM:FIRST","SIM:SECOND"))
+        self.assertEqual(tuple(r.decision for r in rows),tuple(c.window.decision for c in cases))
+        for row in rows:
+            self.assertEqual(len(row.states),22)
+            self.assertEqual(sum(s.state=="UNEVALUATED" for s in row.states),18)
+            self.assertEqual(len({s.label for s in row.states}),22)
