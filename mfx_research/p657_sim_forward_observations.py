@@ -9,6 +9,10 @@ from mfx_research.p607_sim_m5_source import SimM5Source, SimM5Features, _referen
 from mfx_research.p627_sim_m5_archive_replay import _seal_archive
 from mfx_research.p527_sim_catalog_suite import _fingerprint
 from decimal import Decimal
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
+from mfx_research.p647_sim_rolling_schedule_plan import (
+    SimPlannedRollingReplay, SimRollingWindowPlan, SimRollingEventInputs, verify_planned_rolling_replay,
+)
 
 _M5 = timedelta(minutes=5)
 
@@ -97,3 +101,39 @@ def _mid_observation(path: SimForwardPath) -> SimMidForwardObservation:
 def observe_sim_forward_mid(archive: SimM5Source, decision: datetime, horizon: SimForwardHorizon,
                             evaluation_asof: datetime) -> SimMidForwardObservation:
     return _mid_observation(read_sim_forward_path(archive,decision,horizon,evaluation_asof))
+
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimEventForwardObservation:
+    event_id: str
+    decision: datetime
+    detector_sha256: str
+    detector_prefix_sha256: str
+    mid: SimMidForwardObservation = field(repr=False)
+    receipt_sha256: str
+
+
+def _bind_event_forward(features: SimM5Features, verified: SimPlannedRollingReplay, index: int,
+                        horizon: SimForwardHorizon, evaluation_asof: datetime) -> SimEventForwardObservation:
+    if type(index) is not int or not 0 <= index < len(verified.compiled.points):
+        raise ValueError("P659_EXACT_EVENT_INDEX")
+    point = verified.compiled.points[index]
+    event = verified.replay.archive_replay.events[index]
+    prefix = verified.replay.archive_replay.prefix_sha256[index]
+    clock = event.computed.computed.derived.evidence.candidate.suite.features
+    if (clock.event_id,clock.decision) != (point.window.event_id,point.window.decision):
+        raise ValueError("P659_EVENT_IDENTITY_DRIFT")
+    mid = _mid_observation(_forward_path(features,clock.decision,horizon,evaluation_asof))
+    digest = _fingerprint(("MFX:SIM:FORWARD:EVENT:V1",clock.event_id,clock.decision,
+                           event.receipt_sha256,prefix,mid.receipt_sha256))
+    return SimEventForwardObservation(clock.event_id,clock.decision,event.receipt_sha256,prefix,mid,digest)
+
+
+def observe_verified_planned_event(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                  plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                  index: int, horizon: SimForwardHorizon,
+                                  evaluation_asof: datetime) -> SimEventForwardObservation:
+    verified = verify_planned_rolling_replay(receipt,archive,template,plan,inputs)
+    return _bind_event_forward(_seal_archive(archive),verified,index,horizon,evaluation_asof)
