@@ -66,3 +66,23 @@ class SimForwardObservationTests(unittest.TestCase):
         self.assertEqual(result.mid.path.status,"COMPLETE")
         with self.assertRaisesRegex(ValueError,"P654_EXACT"):
             observe_verified_planned_event(replace(receipt,release_ready=True),archive,template,plan,inputs,0,SimForwardHorizon(6),archive.decision)
+
+
+    def test_p660_schedule_forward_receipt_keeps_complete_and_right_censored_events_separate(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import (
+            plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule)
+        from mfx_research.p657_sim_forward_observations import evaluate_planned_forward_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        _,cases,profile=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        replay=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        result=evaluate_planned_forward_schedule(replay,archive,template,plan,inputs,SimForwardHorizon(6),archive.decision)
+        self.assertEqual(tuple(e.mid.path.status for e in result.events),("COMPLETE","PENDING_HORIZON"))
+        self.assertEqual(tuple(e.detector_prefix_sha256 for e in result.events),replay.replay.archive_replay.prefix_sha256)
+        self.assertEqual(result.planned,replay)
+        self.assertFalse(result.market_oos_verified or result.release_ready)

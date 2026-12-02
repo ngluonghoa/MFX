@@ -137,3 +137,27 @@ def observe_verified_planned_event(receipt: object, archive: SimM5Source, templa
                                   evaluation_asof: datetime) -> SimEventForwardObservation:
     verified = verify_planned_rolling_replay(receipt,archive,template,plan,inputs)
     return _bind_event_forward(_seal_archive(archive),verified,index,horizon,evaluation_asof)
+
+
+@dataclass(frozen=True, slots=True)
+class SimForwardSchedule:
+    planned: SimPlannedRollingReplay = field(repr=False)
+    horizon: SimForwardHorizon
+    evaluation_asof: datetime
+    events: tuple[SimEventForwardObservation, ...] = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def evaluate_planned_forward_schedule(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                       plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                       horizon: SimForwardHorizon, evaluation_asof: datetime) -> SimForwardSchedule:
+    verified = verify_planned_rolling_replay(receipt,archive,template,plan,inputs)
+    features = _seal_archive(archive)
+    events = tuple(_bind_event_forward(features,verified,i,horizon,evaluation_asof)
+                   for i in range(len(verified.compiled.points)))
+    digest = _fingerprint(("MFX:SIM:FORWARD:SCHEDULE:V1",verified.receipt_sha256,horizon,evaluation_asof,
+                           tuple(e.receipt_sha256 for e in events)))
+    return SimForwardSchedule(verified,horizon,evaluation_asof,events,digest)
