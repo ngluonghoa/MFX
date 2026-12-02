@@ -4,7 +4,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 from mfx_research.p527_sim_catalog_suite import _fingerprint
-from mfx_research.p657_sim_forward_observations import SimForwardHorizon
+from mfx_research.p657_sim_forward_observations import SimForwardHorizon, SimForwardSchedule, _bind_event_forward
+from mfx_research.p607_sim_m5_source import SimM5Source
+from mfx_research.p627_sim_m5_archive_replay import _seal_archive
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
+from mfx_research.p647_sim_rolling_schedule_plan import (
+    SimRollingWindowPlan, SimRollingEventInputs, verify_planned_rolling_replay,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -23,3 +29,36 @@ class SimFixedHorizonProfile:
     @property
     def profile_sha256(self) -> str:
         return _fingerprint(("MFX:SIM:FIXED:HORIZONS:V1",self.horizons))
+
+
+@dataclass(frozen=True, slots=True)
+class SimMultiHorizonObservation:
+    profile: SimFixedHorizonProfile
+    detector_sha256: str
+    evaluation_asof: datetime
+    schedules: tuple[SimForwardSchedule, ...] = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def evaluate_fixed_horizons(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                            plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                            profile: SimFixedHorizonProfile, evaluation_asof: datetime
+                            ) -> SimMultiHorizonObservation:
+    if type(profile) is not SimFixedHorizonProfile:
+        raise TypeError("P668_EXACT_FIXED_PROFILE")
+    verified = verify_planned_rolling_replay(receipt,archive,template,plan,inputs)
+    features = _seal_archive(archive)
+    schedules = []
+    for horizon in profile.horizons:
+        events = tuple(_bind_event_forward(features,verified,i,horizon,evaluation_asof)
+                       for i in range(len(verified.compiled.points)))
+        digest = _fingerprint(("MFX:SIM:FORWARD:SCHEDULE:V1",verified.receipt_sha256,horizon,evaluation_asof,
+                               tuple(e.receipt_sha256 for e in events)))
+        schedules.append(SimForwardSchedule(verified,horizon,evaluation_asof,events,digest))
+    result = tuple(schedules)
+    digest = _fingerprint(("MFX:SIM:MULTI:HORIZON:V1",profile.profile_sha256,verified.receipt_sha256,
+                           evaluation_asof,tuple(s.receipt_sha256 for s in result)))
+    return SimMultiHorizonObservation(profile,verified.receipt_sha256,evaluation_asof,result,digest)
