@@ -183,3 +183,26 @@ def compare_m5_m30_hierarchy(source: SimM5Source, start: datetime) -> SimM30Cros
     m15 = tuple(_m5_parent(features, Timeframe.M15, start+i*_TARGET_SPANS[Timeframe.M15], features.decision)
                 for i in range(2))
     return _crosscheck_m30(m30, m15)
+
+
+@dataclass(frozen=True, slots=True)
+class SimM5Projection:
+    source_sha256: str
+    plan: SimM5ProjectionPlan
+    m15: SimEventPacket = field(repr=False)
+    m30: tuple[SimM30Crosscheck, ...] = field(repr=False)
+    receipt_sha256: str
+    early_entry_authorized: bool = False
+    native_source_admitted: bool = False
+
+
+def project_m5_reference(source: SimM5Source, plan: SimM5ProjectionPlan) -> SimM5Projection:
+    features = seal_sim_m5_source(source)
+    m15 = _project_reference_parents(features, plan, Timeframe.M15)
+    m30 = _project_reference_parents(features, plan, Timeframe.M30)
+    checks = tuple(_crosscheck_m30(parent, m15[i*2:i*2+2]) for i,parent in enumerate(m30))
+    if not all(c.matched for c in checks):
+        raise ValueError("P612_M30_HIERARCHY_MISMATCH")
+    packet = SimEventPacket(features.event_id, features.decision, m15, features.quote)
+    digest = _fingerprint(("MFX:SIM:M5:PROJECTION:V1", features.source_sha256, plan, packet, checks))
+    return SimM5Projection(features.source_sha256, plan, packet, checks, digest)

@@ -95,3 +95,16 @@ class SimM5SourceTests(unittest.TestCase):
         self.assertFalse(_crosscheck_m30(replace(a.direct,high=D("1.130")),rows).matched)
         with self.assertRaises(ValueError):
             compare_m5_m30_hierarchy(p,T+timedelta(hours=1))
+
+
+    def test_p612_projection_binds_all_m15_and_m30_windows_to_one_m5_source(self):
+        from mfx_research.p607_sim_m5_source import SimM5ProjectionPlan, project_m5_reference
+        p=m5_source()
+        plan=SimM5ProjectionPlan(T,p.decision)
+        a=project_m5_reference(p,plan)
+        self.assertEqual((len(a.m15.bars),len(a.m30)),(4,2))
+        self.assertTrue(all(c.matched for c in a.m30))
+        self.assertFalse(a.early_entry_authorized or a.native_source_admitted)
+        self.assertEqual(a,project_m5_reference(replace(p,bars=p.bars[::-1]),plan))
+        changed=replace(p,bars=(replace(p.bars[0],low=D("1.090")),)+p.bars[1:])
+        self.assertNotEqual(a.receipt_sha256,project_m5_reference(changed,plan).receipt_sha256)
