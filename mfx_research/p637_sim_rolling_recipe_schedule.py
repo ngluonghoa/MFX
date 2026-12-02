@@ -139,3 +139,20 @@ def compile_rolling_case(archive: SimM5Source, template: SimRollingRecipeTemplat
     if derived_event_policy_identity(view) != verified.policy_sha256:
         raise ValueError("P640_ROLLING_POLICY_DRIFT")
     return case
+
+
+def compile_rolling_schedule(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             points: tuple[SimRollingPoint, ...]) -> tuple[SimArchiveRecipeCase, ...]:
+    from mfx_research.p627_sim_m5_archive_replay import materialize_archive_schedule
+    verified = _verify_template(archive,template)
+    if type(points) is not tuple or not 1 <= len(points) <= 64:
+        raise ValueError("P641_BOUNDED_ROLLING_SCHEDULE")
+    if any(type(point) is not SimRollingPoint for point in points):
+        raise TypeError("P641_EXACT_ROLLING_POINTS")
+    cases = tuple(_compile_point(verified,point) for point in points)
+    slices = materialize_archive_schedule(archive,tuple(c.window for c in cases))
+    for source,case in zip(slices,cases):
+        view = DerivedRecipeEvent(project_m5_to_m15(source,case.window.projection),case.recipes)
+        if derived_event_policy_identity(view) != verified.policy_sha256:
+            raise ValueError("P641_ROLLING_POLICY_DRIFT")
+    return cases

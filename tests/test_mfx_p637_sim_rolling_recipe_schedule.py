@@ -67,3 +67,20 @@ class SimRollingRecipeScheduleTests(unittest.TestCase):
         late=replace(p,window=replace(p.window,decision=p.window.decision+timedelta(hours=4)))
         with self.assertRaises(ValueError):
             compile_rolling_case(archive,a,late)
+
+
+    def test_p641_compile_rolling_schedule_verifies_template_once_and_exact_chronology(self):
+        from unittest.mock import patch
+        from mfx_research.p637_sim_rolling_recipe_schedule import (
+            seal_rolling_recipe_template, point_from_archive_case, compile_rolling_schedule, _verify_template)
+        archive,cases,profile=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        point=point_from_archive_case(cases[0])
+        with patch("mfx_research.p637_sim_rolling_recipe_schedule._verify_template",wraps=_verify_template) as verify:
+            self.assertEqual(compile_rolling_schedule(archive,template,(point,)),(template.anchor,))
+            self.assertEqual(verify.call_count,1)
+        for points in ((),(point,point),(point,)*65):
+            with self.assertRaises(ValueError):
+                compile_rolling_schedule(archive,template,points)
+        with self.assertRaises(TypeError):
+            compile_rolling_schedule(archive,template,(object(),))
