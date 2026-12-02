@@ -34,3 +34,29 @@ def family_clock_stride(recipe: SimEventRecipe) -> timedelta:
         cutoff = plan if type(plan) is datetime else plan.cutoff
     _grid(cutoff,_SPAN[frame])
     return _SPAN[frame]
+
+
+from mfx_research.p607_sim_m5_source import SimM5Source, SimM5ProjectionPlan
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate, _verify_template
+from mfx_research.p527_sim_catalog_suite import _fingerprint
+
+
+@dataclass(frozen=True, slots=True)
+class SimRollingCadence:
+    template_sha256: str
+    anchor: datetime
+    family_strides: tuple[tuple[str,timedelta], ...]
+    minimum_stride: timedelta
+    receipt_sha256: str
+
+
+def compute_rolling_cadence(archive: SimM5Source, template: SimRollingRecipeTemplate) -> SimRollingCadence:
+    verified = _verify_template(archive,template)
+    strides = tuple((r.pair_id,family_clock_stride(r)) for r in verified.anchor.recipes)
+    # All supported UTC synthetic grids divide D1. M30 projection must also align.
+    minimum = max(timedelta(minutes=30),*(stride for _,stride in strides))
+    if any(minimum % stride for _,stride in strides):
+        raise ValueError("P648_INCOMPATIBLE_FAMILY_GRIDS")
+    anchor = verified.anchor.window.decision
+    digest = _fingerprint(("MFX:SIM:ROLLING:CADENCE:V1",verified.template_sha256,anchor,strides,minimum))
+    return SimRollingCadence(verified.template_sha256,anchor,strides,minimum,digest)

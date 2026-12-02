@@ -16,3 +16,17 @@ class SimRollingSchedulePlanTests(unittest.TestCase):
         self.assertEqual({r.pair_id:family_clock_stride(r)//timedelta(minutes=1) for r in recipes},expected)
         with self.assertRaisesRegex(ValueError,"P647_FAMILY_CLOCK_SHAPE"):
             family_clock_stride(replace(recipes[0],pair_id="E03"))
+
+
+    def test_p648_common_cadence_binds_verified_template_and_projection_grid(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template
+        from mfx_research.p647_sim_rolling_schedule_plan import compute_rolling_cadence
+        archive,cases,profile=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        cadence=compute_rolling_cadence(archive,template)
+        self.assertEqual(cadence.minimum_stride,timedelta(hours=1))
+        self.assertEqual(cadence.family_strides,(("E04",timedelta(hours=1)),("E05",timedelta(hours=1))))
+        self.assertEqual(cadence.anchor,cases[0].window.decision)
+        self.assertEqual(cadence.template_sha256,template.template_sha256)
+        with self.assertRaises(ValueError):
+            compute_rolling_cadence(archive,replace(template,policy_sha256="0"*64))
