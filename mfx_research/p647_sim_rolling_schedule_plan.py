@@ -236,3 +236,26 @@ def verify_planned_rolling_replay(receipt: object, archive: SimM5Source, templat
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P654_EXACT_PLANNED_REPLAY_REBUILD")
     return expected
+
+
+from mfx_research.p637_sim_rolling_recipe_schedule import append_rolling_replay
+
+
+def append_planned_rolling_replay(previous: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                  plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                  extended_archive: SimM5Source, extended_plan: SimRollingWindowPlan,
+                                  extended_inputs: tuple[SimRollingEventInputs, ...]) -> SimPlannedRollingReplay:
+    verified = verify_planned_rolling_replay(previous,archive,template,plan,inputs)
+    count = len(plan.windows)
+    compiled = compile_planned_rolling_schedule(extended_archive,template,extended_plan,extended_inputs)
+    if (len(extended_plan.windows) <= count or extended_plan.first_index != plan.first_index
+            or extended_plan.stride != plan.stride
+            or not _same_typed_receipt(extended_plan.windows[:count],plan.windows)):
+        raise ValueError("P655_PLAN_PREFIX_CHANGED")
+    if (not _same_typed_receipt(compiled.points[:count],verified.compiled.points)
+            or not _same_typed_receipt(compiled.cases[:count],verified.compiled.cases)
+            or not _same_typed_receipt(compiled.audit.windows[:count],verified.compiled.audit.windows)):
+        raise ValueError("P655_INPUT_OR_RAW_AUDIT_PREFIX_CHANGED")
+    replay = append_rolling_replay(verified.replay,archive,template,verified.compiled.points,
+                                    extended_archive,compiled.points[count:])
+    return _planned_receipt(compiled,replay)
