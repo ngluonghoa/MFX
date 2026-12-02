@@ -126,6 +126,7 @@
     "mfx_research/p627_sim_m5_archive_replay.py",
     "mfx_research/p637_sim_rolling_recipe_schedule.py",
     "mfx_research/p647_sim_rolling_schedule_plan.py",
+    "mfx_research/p657_sim_forward_observations.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",
