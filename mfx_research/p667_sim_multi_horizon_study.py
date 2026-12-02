@@ -247,3 +247,39 @@ def partition_fixed_horizons(receipt: object, archive: SimM5Source, template: Si
                              profile: SimFixedHorizonProfile, evaluation_asof: datetime,
                              split_at: datetime) -> tuple[SimJointHorizonFold, ...]:
     return _joint_horizon_fold(evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof),split_at)
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimHorizonAgreement:
+    label: str
+    partition: str
+    first_m5_count: int
+    second_m5_count: int
+    matched_count: int
+    same_sign: int
+    different_sign: int
+
+
+def _mid_sign(value: Decimal) -> int:
+    return (value>0)-(value<0)
+
+
+def _paired_horizon_agreement(rows: tuple[SimHorizonLabelSeries, ...],
+                              cohorts: tuple[SimJointHorizonCohort, ...],
+                              folds: tuple[SimJointHorizonFold, ...]
+                              ) -> tuple[SimHorizonAgreement, ...]:
+    result = []
+    for cohort in cohorts:
+        subset = tuple(r for r in rows if r.label==cohort.label)
+        horizons = subset[0].horizons
+        for partition in ("TRAIN","VALIDATION"):
+            ids = {f.event_id for f in folds if f.partition==partition}
+            matched = tuple(r for r in subset if r.event_id in ids and r.event_id in cohort.jointly_complete_ids)
+            for i,(first,second) in enumerate(zip(horizons,horizons[1:])):
+                pairs = tuple((r.signed_mid[i],r.signed_mid[i+1]) for r in matched)
+                if any(a is None or b is None for a,b in pairs):
+                    raise ValueError("P674_UNRESOLVED_MATCHED_PAIR")
+                same = sum(_mid_sign(a)==_mid_sign(b) for a,b in pairs if a is not None and b is not None)
+                result.append(SimHorizonAgreement(cohort.label,partition,first,second,len(pairs),same,len(pairs)-same))
+    return tuple(result)

@@ -138,3 +138,21 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         self.assertEqual(rows[0].individual_partitions,("TRAIN","PURGED_CROSS_BOUNDARY"))
         self.assertEqual(rows[0].partition,"PURGED_CROSS_BOUNDARY")
         self.assertEqual(rows[1].partition,"VALIDATION_UNRESOLVED")
+
+
+    def test_p674_agreement_counts_matched_signs_only_and_excludes_purged_events(self):
+        from decimal import Decimal
+        from test_mfx_p607_sim_m5_source import T
+        from mfx_research.p667_sim_multi_horizon_study import (
+            SimHorizonLabelSeries,SimJointHorizonFold,_joint_horizon_cohorts,_paired_horizon_agreement)
+        a=SimHorizonLabelSeries("SIM:A",T,"B4","ENTRY_LONG_CANDIDATE","OBSERVED",(3,6),
+                                 ("COMPLETE","COMPLETE"),(Decimal("0.1"),Decimal("-0.1")),"0"*64)
+        b=replace(a,event_id="SIM:B",decision=T+timedelta(hours=1),signed_mid=(Decimal("0"),Decimal("0")))
+        c=replace(a,event_id="SIM:C",decision=T+timedelta(hours=2),signed_mid=(Decimal("0.1"),Decimal("0.1")))
+        rows=(a,b,c)
+        folds=(SimJointHorizonFold("SIM:A","TRAIN",6,("TRAIN","TRAIN")),
+               SimJointHorizonFold("SIM:B","VALIDATION",6,("VALIDATION","VALIDATION")),
+               SimJointHorizonFold("SIM:C","PURGED_CROSS_BOUNDARY",6,("TRAIN","PURGED_CROSS_BOUNDARY")))
+        result=_paired_horizon_agreement(rows,_joint_horizon_cohorts(rows),folds)
+        self.assertEqual(tuple((r.partition,r.matched_count,r.same_sign,r.different_sign) for r in result),
+                         (("TRAIN",1,0,1),("VALIDATION",1,1,0)))
