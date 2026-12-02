@@ -84,3 +84,18 @@ class SimRollingRecipeScheduleTests(unittest.TestCase):
                 compile_rolling_schedule(archive,template,points)
         with self.assertRaises(TypeError):
             compile_rolling_schedule(archive,template,(object(),))
+
+
+    def test_p642_rolling_replay_matches_actual_archive_engine_and_binds_template(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import (
+            seal_rolling_recipe_template, point_from_archive_case, replay_rolling_schedule)
+        from mfx_research.p627_sim_m5_archive_replay import replay_sim_m5_archive
+        archive,cases,profile=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        points=(point_from_archive_case(cases[0]),)
+        receipt=replay_rolling_schedule(archive,template,points)
+        self.assertEqual(receipt.archive_replay,replay_sim_m5_archive(archive,(template.anchor,),profile))
+        self.assertEqual(receipt.template_sha256,template.template_sha256)
+        self.assertEqual(len(receipt.points_sha256),64)
+        self.assertEqual(receipt.action,"NO_SIGNAL")
+        self.assertFalse(receipt.market_oos_verified or receipt.release_ready)

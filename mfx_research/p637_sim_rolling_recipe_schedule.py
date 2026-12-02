@@ -156,3 +156,27 @@ def compile_rolling_schedule(archive: SimM5Source, template: SimRollingRecipeTem
         if derived_event_policy_identity(view) != verified.policy_sha256:
             raise ValueError("P641_ROLLING_POLICY_DRIFT")
     return cases
+
+
+@dataclass(frozen=True, slots=True)
+class SimRollingReplayReceipt:
+    template_sha256: str
+    points_sha256: str
+    archive_replay: object = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def replay_rolling_schedule(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                            points: tuple[SimRollingPoint, ...]) -> SimRollingReplayReceipt:
+    from mfx_research.p627_sim_m5_archive_replay import replay_sim_m5_archive
+    cases = compile_rolling_schedule(archive,template,points)
+    replay = replay_sim_m5_archive(archive,cases,template.profile)
+    if replay.policy_sha256 != template.policy_sha256:
+        raise ValueError("P642_EXACT_ROLLING_POLICY")
+    point_digest = _fingerprint(("MFX:SIM:ROLLING:POINTS:V1",points))
+    digest = _fingerprint(("MFX:SIM:ROLLING:REPLAY:V1",template.template_sha256,
+                           point_digest,replay.receipt_sha256))
+    return SimRollingReplayReceipt(template.template_sha256,point_digest,replay,digest)
