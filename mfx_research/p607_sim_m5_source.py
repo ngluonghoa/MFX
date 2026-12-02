@@ -159,3 +159,27 @@ def project_m5_to_m15(source: SimM5Source, plan: SimM5ProjectionPlan) -> SimEven
     features = seal_sim_m5_source(source)
     m15 = _project_reference_parents(features, plan, Timeframe.M15)
     return SimEventPacket(features.event_id, features.decision, m15, features.quote)
+
+
+@dataclass(frozen=True, slots=True)
+class SimM30Crosscheck:
+    direct: MarketBar = field(repr=False)
+    via_m15_sha256: str
+    matched: bool
+
+
+def _crosscheck_m30(direct: MarketBar, m15: tuple[MarketBar, ...]) -> SimM30Crosscheck:
+    witness = _fold_rows(m15, Timeframe.M30)
+    matched = (direct.open, direct.high, direct.low, direct.close, direct.first_known_utc,
+               direct.key.bar_start_utc, direct.key.bar_end_utc) == (
+                   witness.open, witness.high, witness.low, witness.close, witness.available_at,
+                   witness.start, witness.end)
+    return SimM30Crosscheck(direct, witness.child_sha256, matched)
+
+
+def compare_m5_m30_hierarchy(source: SimM5Source, start: datetime) -> SimM30Crosscheck:
+    features = seal_sim_m5_source(source)
+    m30 = _m5_parent(features, Timeframe.M30, start, features.decision)
+    m15 = tuple(_m5_parent(features, Timeframe.M15, start+i*_TARGET_SPANS[Timeframe.M15], features.decision)
+                for i in range(2))
+    return _crosscheck_m30(m30, m15)
