@@ -96,3 +96,50 @@ def plan_rolling_windows(archive: SimM5Source, template: SimRollingRecipeTemplat
     result = tuple(windows)
     digest = _fingerprint(("MFX:SIM:ROLLING:WINDOWS:V1",cadence,first_index,stride,result))
     return SimRollingWindowPlan(cadence,first_index,stride,result,digest)
+
+
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
+from mfx_research.p607_sim_m5_source import seal_sim_m5_source
+from mfx_research.p627_sim_m5_archive_replay import materialize_archive_schedule
+
+
+def _verify_window_plan(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                        plan: SimRollingWindowPlan) -> SimRollingWindowPlan:
+    if type(plan) is not SimRollingWindowPlan:
+        raise TypeError("P650_EXACT_WINDOW_PLAN")
+    expected = plan_rolling_windows(archive,template,plan.first_index,len(plan.windows),plan.stride)
+    if not _same_typed_receipt(plan,expected):
+        raise ValueError("P650_EXACT_PLAN_REBUILD")
+    return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimPlannedWindowEvidence:
+    event_id: str
+    decision: datetime
+    m5_count: int
+    known_at: datetime
+    source_sha256: str
+
+
+@dataclass(frozen=True, slots=True)
+class SimRollingWindowAudit:
+    plan_sha256: str
+    windows: tuple[SimPlannedWindowEvidence, ...]
+    receipt_sha256: str
+
+
+def audit_rolling_windows(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          plan: SimRollingWindowPlan) -> SimRollingWindowAudit:
+    verified = _verify_window_plan(archive,template,plan)
+    sources = materialize_archive_schedule(archive,verified.windows)
+    rows = []
+    for source in sources:
+        features = seal_sim_m5_source(source)
+        known = max(max(b.key.bar_end_utc,b.first_known_utc,b.observation.retrieved_at_utc)
+                    for b in features.bars)
+        rows.append(SimPlannedWindowEvidence(source.event_id,source.decision,len(features.bars),
+                                             known,features.source_sha256))
+    evidence = tuple(rows)
+    digest = _fingerprint(("MFX:SIM:ROLLING:WINDOW:AUDIT:V1",verified.receipt_sha256,evidence))
+    return SimRollingWindowAudit(verified.receipt_sha256,evidence,digest)

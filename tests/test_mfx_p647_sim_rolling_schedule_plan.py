@@ -52,3 +52,24 @@ class SimRollingSchedulePlanTests(unittest.TestCase):
             plan_rolling_windows(archive,template,0,1,timedelta(minutes=90))
         with self.assertRaisesRegex(ValueError,"P649_BOUNDED"):
             plan_rolling_windows(archive,template,True,1,timedelta(hours=4))
+
+
+    def test_p650_audit_rebuilds_plan_and_rejects_late_known_raw_m5(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,audit_rolling_windows
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,profile=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        audit=audit_rolling_windows(archive,template,plan)
+        self.assertEqual(tuple(w.m5_count for w in audit.windows),(300,348))
+        self.assertTrue(all(w.known_at<=w.decision for w in audit.windows))
+        with self.assertRaisesRegex(ValueError,"P650_EXACT"):
+            audit_rolling_windows(archive,template,replace(plan,receipt_sha256="0"*64))
+        last=archive.bars[-1]
+        late=replace(last,observation=replace(last.observation,
+                     retrieved_at_utc=archive.decision+timedelta(seconds=1)))
+        delayed=replace(archive,bars=archive.bars[:-1]+(late,),decision=archive.decision+timedelta(minutes=5))
+        with self.assertRaisesRegex(ValueError,"P608_REFERENCE_NOT_KNOWN"):
+            audit_rolling_windows(delayed,template,plan)
