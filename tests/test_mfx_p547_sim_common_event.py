@@ -11,7 +11,7 @@ from test_mfx_p527_sim_catalog_suite import _args_e01
 
 def fixture():
     args = _args_e01()
-    return SimEventPacket("SIM:EVENT-1", args[2], _market_bars(args)), args
+    return SimEventPacket("SIM:EVENT-1", args[2], _market_bars(args), args[6].quote), args
 
 
 class SimCommonEventTests(unittest.TestCase):
@@ -39,3 +39,19 @@ class SimCommonEventTests(unittest.TestCase):
                         replace(scenario, args=args[:2] + (args[2] + timedelta(seconds=1),) + args[3:])):
             with self.assertRaises(ValueError):
                 bind_sim_event_family(packet, invalid)
+
+
+    def test_p549_shared_quote_is_causal_and_exact_across_detector_cost_inputs(self):
+        from mfx_research.p527_sim_catalog_suite import SimFamilyScenario
+        from mfx_research.p547_sim_common_event import bind_sim_event_family
+        packet, args = fixture()
+        scenario = SimFamilyScenario("E01", "SIM:E01", args)
+        self.assertEqual(len(bind_sim_event_family(packet, scenario)), 64)
+        changed = replace(args[6], quote=replace(args[6].quote, ask=Decimal("1.231")))
+        with self.assertRaisesRegex(ValueError, "P549_FAMILY_QUOTE"):
+            bind_sim_event_family(packet, replace(scenario, args=args[:6] + (changed,) + args[7:]))
+        with self.assertRaisesRegex(ValueError, "P549_FAMILY_QUOTE"):
+            bind_sim_event_family(replace(packet, quote=None), scenario)
+        with self.assertRaisesRegex(ValueError, "P549_EXACT_CAUSAL"):
+            compute_sim_event_features(replace(packet, quote=replace(args[6].quote,
+                                       first_known_utc=packet.decision + timedelta(seconds=1))))

@@ -1,11 +1,12 @@
 """Common-event offline SIM feature custody; not market source admission."""
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields, is_dataclass
 from datetime import datetime, timedelta
 from re import fullmatch
 
 from forex_trading.market_data import MarketBar, MarketBarKey
+from forex_trading.quotes import Quote, QuoteQuality
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p527_sim_catalog_suite import (
@@ -18,6 +19,7 @@ class SimEventPacket:
     event_id: str
     decision: datetime
     bars: tuple[MarketBar, ...] = field(repr=False)
+    quote: Quote | None = field(default=None, repr=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -29,6 +31,7 @@ class SimEventFeatures:
     provider_id: str
     bars: tuple[MarketBar, ...] = field(repr=False)
     input_sha256: str
+    quote: Quote | None = field(default=None, repr=False)
 
 
 def _slot(bar: MarketBar) -> tuple[str, datetime]:
@@ -61,9 +64,10 @@ def compute_sim_event_features(packet: SimEventPacket) -> SimEventFeatures:
         identity = (bar.observation.stream_id, bar.key.aggregation_version)
         if lineage.setdefault(tf.value, identity) != identity:
             raise ValueError("P547_EVENT_STREAM_DRIFT")
+    _validate_event_quote(packet.quote, provider, packet.decision)
     ordered = tuple(sorted(packet.bars, key=_slot))
-    digest = _fingerprint(("MFX:SIM:EVENT:V1", packet.event_id, packet.decision, ordered))
-    return SimEventFeatures(packet.event_id, packet.decision, pair, calendar, provider, ordered, digest)
+    digest = _fingerprint(("MFX:SIM:EVENT:V1", packet.event_id, packet.decision, ordered, packet.quote))
+    return SimEventFeatures(packet.event_id, packet.decision, pair, calendar, provider, ordered, digest, packet.quote)
 
 
 def _bind_family(features: SimEventFeatures, scenario: SimFamilyScenario) -> None:
@@ -76,6 +80,7 @@ def _bind_family(features: SimEventFeatures, scenario: SimFamilyScenario) -> Non
     count, clock_index, _ = dispatch[scenario.pair_id]
     if _scenario_shape(scenario, count, clock_index) != features.decision:
         raise ValueError("P548_EVENT_CLOCK_MISMATCH")
+    _bind_quotes(features, scenario)
     index: dict[MarketBarKey, MarketBar] = {bar.key: bar for bar in features.bars}
     used = _market_bars(scenario.args)
     if not used:
@@ -89,3 +94,29 @@ def bind_sim_event_family(packet: SimEventPacket, scenario: SimFamilyScenario) -
     features = compute_sim_event_features(packet)
     _bind_family(features, scenario)
     return _fingerprint((features.input_sha256, scenario))
+
+
+def _validate_event_quote(quote: Quote | None, provider: str, decision: datetime) -> None:
+    if quote is None:
+        return
+    if (type(quote) is not Quote or quote.provider != provider
+            or not quote.source_revision.startswith("SIM:")
+            or quote.quality is not QuoteQuality.VERIFIED
+            or quote.first_known_utc > decision):
+        raise ValueError("P549_EXACT_CAUSAL_SIM_QUOTE")
+
+
+def _quotes(value: object) -> tuple[Quote, ...]:
+    if type(value) is Quote:
+        return (value,)
+    if type(value) is tuple:
+        return tuple(q for item in value for q in _quotes(item))
+    if is_dataclass(value) and not isinstance(value, type):
+        return tuple(q for f in fields(value) for q in _quotes(getattr(value, f.name)))
+    return ()
+
+
+def _bind_quotes(features: SimEventFeatures, scenario: SimFamilyScenario) -> None:
+    for quote in _quotes(scenario.args):
+        if not _same_typed_receipt(quote, features.quote):
+            raise ValueError("P549_FAMILY_QUOTE_NOT_EVENT_QUOTE")
