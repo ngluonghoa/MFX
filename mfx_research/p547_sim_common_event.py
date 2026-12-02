@@ -6,8 +6,11 @@ from datetime import datetime, timedelta
 from re import fullmatch
 
 from forex_trading.market_data import MarketBar, MarketBarKey
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
-from mfx_research.p527_sim_catalog_suite import _fingerprint, _source_identity
+from mfx_research.p527_sim_catalog_suite import (
+    SimFamilyScenario, _ENTRY, _NONENTRY, _fingerprint, _market_bars, _scenario_shape, _source_identity,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -61,3 +64,28 @@ def compute_sim_event_features(packet: SimEventPacket) -> SimEventFeatures:
     ordered = tuple(sorted(packet.bars, key=_slot))
     digest = _fingerprint(("MFX:SIM:EVENT:V1", packet.event_id, packet.decision, ordered))
     return SimEventFeatures(packet.event_id, packet.decision, pair, calendar, provider, ordered, digest)
+
+
+def _bind_family(features: SimEventFeatures, scenario: SimFamilyScenario) -> None:
+    """Every detector OHLC input must be the exact record in the shared inventory."""
+    if type(scenario) is not SimFamilyScenario or type(scenario.pair_id) is not str:
+        raise TypeError("P548_EXACT_FAMILY_SCENARIO")
+    dispatch = _ENTRY | _NONENTRY
+    if scenario.pair_id not in dispatch:
+        raise ValueError("P548_UNKNOWN_EVENT_FAMILY")
+    count, clock_index, _ = dispatch[scenario.pair_id]
+    if _scenario_shape(scenario, count, clock_index) != features.decision:
+        raise ValueError("P548_EVENT_CLOCK_MISMATCH")
+    index: dict[MarketBarKey, MarketBar] = {bar.key: bar for bar in features.bars}
+    used = _market_bars(scenario.args)
+    if not used:
+        raise ValueError("P548_EVENT_FAMILY_HAS_NO_BARS")
+    for bar in used:
+        if bar.key not in index or not _same_typed_receipt(index[bar.key], bar):
+            raise ValueError("P548_EVENT_BAR_NOT_EXACT")
+
+
+def bind_sim_event_family(packet: SimEventPacket, scenario: SimFamilyScenario) -> str:
+    features = compute_sim_event_features(packet)
+    _bind_family(features, scenario)
+    return _fingerprint((features.input_sha256, scenario))

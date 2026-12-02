@@ -26,3 +26,16 @@ class SimCommonEventTests(unittest.TestCase):
                     replace(packet, event_id="REAL:EVENT")):
             with self.assertRaises(ValueError):
                 compute_sim_event_features(bad)
+
+
+    def test_p548_family_must_bind_exact_event_bars_and_same_decision(self):
+        from mfx_research.p527_sim_catalog_suite import SimFamilyScenario
+        from mfx_research.p547_sim_common_event import bind_sim_event_family
+        packet, args = fixture()
+        scenario = SimFamilyScenario("E01", "SIM:E01", args)
+        self.assertEqual(len(bind_sim_event_family(packet, scenario)), 64)
+        amended = replace(args[0], m15=(replace(args[0].m15[0], high=Decimal("1.300")),) + args[0].m15[1:])
+        for invalid in (replace(scenario, args=(amended,) + args[1:]),
+                        replace(scenario, args=args[:2] + (args[2] + timedelta(seconds=1),) + args[3:])):
+            with self.assertRaises(ValueError):
+                bind_sim_event_family(packet, invalid)
