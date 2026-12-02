@@ -1,0 +1,45 @@
+"""Causal window extraction from one sealed offline SIM event."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta, timezone
+
+from forex_trading.market_data import MarketBar, Timeframe
+from mfx_research.causal_multitf_context import _validate_closed_synthetic
+from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
+
+_SPAN = {Timeframe.M15: timedelta(minutes=15), Timeframe.H1: timedelta(hours=1),
+         Timeframe.H4: timedelta(hours=4), Timeframe.D1: timedelta(days=1)}
+_EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
+
+
+def _grid(value: datetime, span: timedelta) -> None:
+    if type(value) is not datetime or value.utcoffset() != timedelta(0):
+        raise ValueError("P557_UTC_BOUNDARY")
+    if (value - _EPOCH) % span:
+        raise ValueError("P557_GRID_BOUNDARY")
+
+
+def select_event_window(packet: SimEventPacket, tf: Timeframe, start: datetime,
+                        end: datetime, asof: datetime) -> tuple[MarketBar, ...]:
+    """Select every exact contiguous closed slot, never silently skip gaps."""
+    features = compute_sim_event_features(packet)
+    if type(tf) is not Timeframe or tf not in _SPAN:
+        raise ValueError("P557_SUPPORTED_WINDOW_TIMEFRAME")
+    span = _SPAN[tf]
+    _grid(start, span)
+    _grid(end, span)
+    if type(asof) is not datetime or asof.utcoffset() != timedelta(0):
+        raise ValueError("P557_UTC_ASOF")
+    if not start <= end <= asof <= features.decision:
+        raise ValueError("P557_CAUSAL_WINDOW_BOUNDS")
+    count = (end - start) // span
+    if count > 4096:
+        raise ValueError("P557_WINDOW_TOO_LARGE")
+    rows = tuple(b for b in features.bars if b.key.timeframe is tf
+                 and start <= b.key.bar_start_utc < end)
+    if tuple(b.key.bar_start_utc for b in rows) != tuple(start + i*span for i in range(count)):
+        raise ValueError("P557_MISSING_WINDOW_SLOT")
+    if rows:
+        _validate_closed_synthetic(rows, tf, asof, features.instrument_version,
+                                   features.provider_id, features.calendar_version)
+    return rows
