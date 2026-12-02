@@ -149,3 +149,18 @@ class SimM5SourceTests(unittest.TestCase):
                     replace(a,projection=replace(a.projection,source_sha256="0"*64))):
             with self.assertRaisesRegex(ValueError,"P614_EXACT"):
                 verify_six_frame_event(bad,e)
+
+
+    def test_p615_six_frame_replay_rejects_hidden_m5_revision_even_if_parent_ohlc_unchanged(self):
+        from mfx_research.p607_sim_m5_source import replay_six_frame_events
+        e=six_frame_fixture()
+        later=replace(e,source=replace(e.source,event_id="SIM:M5-NEXT",decision=e.source.decision+timedelta(seconds=1)))
+        a=replay_six_frame_events((e,))
+        b=replay_six_frame_events((e,later))
+        self.assertEqual(b.receipts[:1],a.receipts)
+        self.assertEqual(b.prefix_sha256[:1],a.prefix_sha256)
+        row=later.source.bars[1]
+        changed=replace(row,close=D("1.115"))
+        bad=replace(later,source=replace(later.source,bars=(later.source.bars[0],changed,*later.source.bars[2:])))
+        with self.assertRaisesRegex(ValueError,"P615_M5_REFERENCE_REVISED"):
+            replay_six_frame_events((e,bad))
