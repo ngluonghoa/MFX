@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from datetime import datetime
 
+from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p527_sim_catalog_suite import _ENTRY, _NONENTRY, _fingerprint
 from mfx_research.p547_sim_common_event import SimEventPacket, SimEventReceipt, replay_sim_events
@@ -172,3 +173,35 @@ def replay_profiled_derived_events(events: tuple[DerivedRecipeEvent, ...],
     if any(derived_event_policy_identity(e) != digest for e in events[1:]):
         raise ValueError("P582_POLICY_DRIFT_DURING_REPLAY")
     return ProfiledDerivedReplay(profile, digest, replay_derived_events(events))
+
+
+@dataclass(frozen=True, slots=True)
+class DerivedLabelState:
+    label: str
+    role: str
+    state: str
+
+
+def _label_states(evidence: DerivedEventEvidence) -> tuple[DerivedLabelState, ...]:
+    manifest = read_22_zone_design_manifest()
+    rows = {r.label: r for r in evidence.candidate.projection.labels}
+    return tuple(DerivedLabelState(z.label, z.purpose,
+                 "UNEVALUATED" if z.label not in rows else "OBSERVED" if rows[z.label].observed else "NOT_OBSERVED")
+                 for z in sorted(manifest.zones, key=lambda z: z.label))
+
+
+@dataclass(frozen=True, slots=True)
+class DerivedLabelTransition:
+    label: str
+    role: str
+    before: str
+    after: str
+
+
+def derived_label_transitions(events: tuple[DerivedRecipeEvent, ...]
+                               ) -> tuple[tuple[DerivedLabelTransition, ...], ...]:
+    replay = replay_derived_events(events)
+    states = tuple(_label_states(e) for e in replay.events)
+    return tuple(tuple(DerivedLabelTransition(a.label, a.role, a.state, b.state)
+                       for a, b in zip(before, after))
+                 for before, after in zip(states, states[1:]))

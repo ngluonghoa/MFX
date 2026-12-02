@@ -29,6 +29,18 @@ def later_event(event):
                                           decision=event.packet.decision+timedelta(seconds=1)))
 
 
+def later_with_exhaustion(event):
+    from test_mfx_p527_sim_catalog_suite import _args_p03
+    later = later_event(event)
+    major = event.recipes[0]
+    cutoff = major.plan.cutoff
+    plan = replace(major.plan, confirm_d1_end=cutoff)
+    args = _args_p03()
+    recipe = SimEventRecipe("P03", "SIM:EXHAUSTION", plan, major.policy,
+                            (args[3], None, None, args[6]))
+    return replace(later, recipes=(*later.recipes, recipe))
+
+
 class DerivedEventHistoryTests(unittest.TestCase):
     def test_p577_exact_recipe_evidence_is_canonical_and_mode_independent(self):
         event = event_fixture()
@@ -108,3 +120,16 @@ class DerivedEventHistoryTests(unittest.TestCase):
         changed = replace(first, policy=replace(first.policy, max_trigger_bars=first.policy.max_trigger_bars-1))
         with self.assertRaisesRegex(ValueError, "P582_POLICY_DRIFT"):
             replay_profiled_derived_events((e, replace(later, recipes=(changed, later.recipes[1]))), profile)
+
+
+    def test_p583_role_transitions_distinguish_new_evaluation_from_negative_evidence(self):
+        from mfx_research.p577_derived_event_history import derived_label_transitions
+        event = event_fixture()
+        transitions, = derived_label_transitions((event, later_with_exhaustion(event)))
+        self.assertEqual(len(transitions), 22)
+        rows = {r.label:r for r in transitions}
+        for label in ("S8", "FX-B11"):
+            self.assertEqual(rows[label].before, "UNEVALUATED")
+            self.assertIn(rows[label].after, ("OBSERVED", "NOT_OBSERVED"))
+        self.assertEqual((rows["B2"].before, rows["B2"].after), ("UNEVALUATED",)*2)
+        self.assertNotEqual(rows["S8"].role, "ENTRY_SHORT_CANDIDATE")
