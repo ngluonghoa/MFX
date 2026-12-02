@@ -9,11 +9,11 @@ from forex_trading.market_data import MarketBar, Timeframe
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars, MajorReversalPolicy, validate_major_reversal_inputs, _major_continuing_stream
 
-from forex_trading.quotes import ensure_utc
+from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
 from mfx_research.p044_sim_range_rejection import _id, _multiple
 from mfx_research.shared_h1_features import mean_true_range
 from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
-from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition, SimProtectionRole
+from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition, SimProtectionRole, SimProtectionQuotePolicy
 
 VERSION = "MFX_P506_SIM_EXHAUSTION_PROTECTION_V1"
 
@@ -226,3 +226,42 @@ def observe_sim_exhaustion_confirmation(label: str, data: SimExhaustionBars,
     if one is None or four is None:
         return None
     return SimExhaustionConfirmation(a,one[0],four[0],max(one[1],four[1]))
+
+
+@dataclass(frozen=True, slots=True)
+class SimExhaustionQuote:
+    confirmation: SimExhaustionConfirmation
+    quote: Quote
+    exit_side: str
+    indicative_price: Decimal
+    actual_fill_verified: bool = False
+
+
+def _validate_exhaustion_quote(data: SimExhaustionBars, qp: SimProtectionQuotePolicy,
+                                quote: Quote, decision: datetime) -> None:
+    if type(qp) is not SimProtectionQuotePolicy or type(quote) is not Quote:
+        raise TypeError("P512_TYPED_QUOTE")
+    _id(quote.provider,"exhaustion_provider")
+    _id(quote.source_revision,"exhaustion_revision")
+    if quote.provider!=data.major.m15[0].observation.provider_id:
+        raise ValueError("P512_SIM_QUOTE_PROVIDER")
+    if quote.first_known_utc>decision:
+        raise ValueError("P512_FUTURE_QUOTE")
+
+
+def observe_sim_exhaustion_quote(label: str, data: SimExhaustionBars,
+                                  policy: MajorReversalPolicy, decision: datetime,
+                                  limits: SimExhaustionPolicy, position: SimOpenProtectionPosition | None,
+                                  qp: SimProtectionQuotePolicy, quote: Quote) -> SimExhaustionQuote | None:
+    c=observe_sim_exhaustion_confirmation(label,data,policy,decision,limits,position)
+    _validate_exhaustion_quote(data,qp,quote,decision)
+    if c is None or quote.quality is not QuoteQuality.VERIFIED:
+        return None
+    if not c.known_at<=quote.event_time_utc<=quote.first_known_utc<=decision:
+        return None
+    if decision-quote.event_time_utc>qp.max_age:
+        return None
+    if quote.ask-quote.bid>c.micro.reaction.regime.h1_mean_tr*qp.max_spread_tr:
+        return None
+    long=c.micro.reaction.regime.role.protects=="LONG"
+    return SimExhaustionQuote(c,quote,"BID" if long else "ASK",quote.bid if long else quote.ask)

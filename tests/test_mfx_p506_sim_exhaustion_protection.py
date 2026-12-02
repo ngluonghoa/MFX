@@ -127,3 +127,20 @@ class SimExhaustionProtectionTests(unittest.TestCase):
         b=replace(data.confirm_h1[0],high=D("1.220"))
         self.assertIsNone(observe_sim_exhaustion_confirmation("S8",replace(data,confirm_h1=(b,data.confirm_h1[1])),
                           p,decision,limits,None))
+
+    def test_p512_causal_exit_side_quote_never_claims_fill_and_rejects_bad_spread(self):
+        from forex_trading.quotes import Quote,QuoteQuality
+        from mfx_research.p495_sim_position_protection import SimProtectionQuotePolicy
+        from mfx_research.p506_sim_exhaustion_protection import observe_sim_exhaustion_quote
+        data,p,decision=fixture()
+        limits=SimExhaustionPolicy("SIM:LIMIT",D("2.5"),D("1.2"),D("0.5"),D("1"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=2),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.190"),D("1.1902"),QuoteQuality.VERIFIED)
+        a=observe_sim_exhaustion_quote("S8",data,p,decision,limits,None,qp,q)
+        self.assertEqual((a.exit_side,a.indicative_price,a.actual_fill_verified),("BID",D("1.190"),False))
+        for bad in (replace(q,ask=D("1.200")),replace(q,quality=QuoteQuality.UNVERIFIED),
+                    replace(q,event_time_utc=decision-timedelta(seconds=1))):
+            self.assertIsNone(observe_sim_exhaustion_quote("S8",data,p,decision,limits,None,qp,bad))
+        with self.assertRaisesRegex(ValueError,"FUTURE_QUOTE"):
+            observe_sim_exhaustion_quote("S8",data,p,decision,limits,None,qp,
+                                         replace(q,first_known_utc=decision+timedelta(seconds=1)))
