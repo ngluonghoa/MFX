@@ -1,9 +1,13 @@
 """Remaining detector adapters: derive offline SIM windows, never market authority."""
 from __future__ import annotations
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
+from datetime import datetime, timedelta
 
-from forex_trading.market_data import Timeframe
+from forex_trading.market_data import MarketBar, Timeframe
+from mfx_research.causal_multitf_context import SyntheticMultiTfBars
+from mfx_research.mfx_b2s2_confirmed_policy_v2 import read_mfx_confirmed_b2s2_v2
+from mfx_research.mfx_b2s2_independent_policy_draft import read_independent_mfx_policy_draft
 from mfx_research.p416_sim_break_retest_research import BreakRetestPolicy
 from mfx_research.p456_sim_false_break_research import FalseBreakBars, validate_false_break_inputs
 from mfx_research.p495_sim_position_protection import SimProtectionBars, validate_sim_protection_context
@@ -12,7 +16,7 @@ from mfx_research.p506_sim_exhaustion_protection import SimExhaustionBars, valid
 from mfx_research.p547_sim_common_event import SimEventPacket
 from mfx_research.p557_sim_event_windows import (
     EventPivotPlan, EventTriggerPlan, derive_break_retest_event_bars,
-    prior_event_window, select_event_window, _pivot_windows, derive_major_event_bars,
+    prior_event_window, select_event_window, _pivot_windows, derive_major_event_bars, _grid, _SPAN, _EPOCH,
 )
 
 
@@ -57,3 +61,44 @@ def derive_exhaustion_event_bars(packet: SimEventPacket, plan: EventTriggerPlan,
     result = SimExhaustionBars(major, h1)
     validate_sim_exhaustion_context(result, policy, packet.decision)
     return result
+
+
+@dataclass(frozen=True, slots=True)
+class EventPullbackPlan:
+    cutoff: datetime
+    d1_count: int
+    h4_count: int
+    micro_count: int
+
+    def __post_init__(self) -> None:
+        _grid(self.cutoff, _SPAN[Timeframe.M15])
+        if any(type(n) is not int or not 3 <= n <= 512
+               for n in (self.d1_count, self.h4_count, self.micro_count)):
+            raise ValueError("P570_EXACT_BOUNDED_PIVOT_COUNTS")
+
+
+def _latest_prior(packet: SimEventPacket, tf: Timeframe, cutoff: datetime,
+                  count: int) -> tuple[MarketBar, ...]:
+    span = _SPAN[tf]
+    end = cutoff-(cutoff-_EPOCH)%span
+    return select_event_window(packet, tf, end-count*span, end, cutoff)
+
+
+def derive_pullback_event_bars(packet: SimEventPacket, plan: EventPullbackPlan
+                                ) -> tuple[SyntheticMultiTfBars, tuple[MarketBar, ...]]:
+    """E02 uses pinned draft counts and exact pretrigger M15 history."""
+    if type(plan) is not EventPullbackPlan:
+        raise TypeError("P570_EXACT_PULLBACK_PLAN")
+    policy = read_mfx_confirmed_b2s2_v2()
+    if (min(plan.d1_count, plan.h4_count) < policy.htf_left+policy.htf_right+1
+            or plan.micro_count < policy.micro_left+policy.micro_right+1):
+        raise ValueError("P570_INSUFFICIENT_PIVOT_HISTORY")
+    numeric = read_independent_mfx_policy_draft()
+    cutoff = plan.cutoff
+    daily = _latest_prior(packet, Timeframe.D1, cutoff, plan.d1_count)
+    h4 = _latest_prior(packet, Timeframe.H4, cutoff, plan.h4_count)
+    h1 = _latest_prior(packet, Timeframe.H1, cutoff,
+                       max(numeric.h1_tr_mean_period+1, numeric.h1_zone_lookback))
+    history = prior_event_window(packet, Timeframe.M15, cutoff, plan.micro_count)
+    trigger = select_event_window(packet, Timeframe.M15, cutoff, cutoff+timedelta(minutes=30), packet.decision)
+    return SyntheticMultiTfBars(daily, h4, h1, history[-1:], (trigger[0], trigger[1])), history
