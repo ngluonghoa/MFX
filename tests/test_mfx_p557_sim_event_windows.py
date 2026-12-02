@@ -59,3 +59,15 @@ class SimEventWindowTests(unittest.TestCase):
         self.assertEqual(derive_major_event_bars(packet, plan, policy), data)
         with self.assertRaisesRegex(ValueError, "P560_UNUSED"):
             derive_major_event_bars(packet, replace(plan, confirm_h1_end=cutoff+timedelta(hours=1)), policy)
+
+
+    def test_p561_watch_adapter_cannot_consume_entry_confirmation_windows(self):
+        from mfx_research.p557_sim_event_windows import EventTriggerPlan, derive_watch_event_bars
+        from test_mfx_p547_sim_common_event import shared_fixture
+        packet, scenarios = shared_fixture()
+        data, policy = scenarios[1].args[:2]
+        cutoff = data.m15[0].key.bar_start_utc
+        plan = EventTriggerPlan(cutoff, data.m15[-1].key.bar_end_utc, cutoff, cutoff, cutoff)
+        self.assertEqual(derive_watch_event_bars(packet, plan, policy), data)
+        with self.assertRaisesRegex(ValueError, "P561_WATCH"):
+            derive_watch_event_bars(packet, replace(plan, confirm_h4_end=cutoff+timedelta(hours=4)), policy)
