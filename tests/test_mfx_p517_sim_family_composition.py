@@ -198,3 +198,29 @@ class SimFamilyCompositionTests(unittest.TestCase):
         self.assertEqual(verify_countertrend_family(a,*args),a)
         with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
             verify_countertrend_family(replace(a,long=replace(a.long,role="ENTRY")),*args)
+
+    def test_p525_protection_family_never_promotes_synthetic_warning_to_actual_exit(self):
+        from datetime import timedelta
+        from decimal import Decimal as D
+        from test_mfx_p495_sim_position_protection import fixture, position
+        from forex_trading.quotes import Quote, QuoteQuality
+        from mfx_research.confirmed_swings import SyntheticPivotParameters
+        from mfx_research.p495_sim_position_protection import SimProtectionLevelPolicy, SimProtectionQuotePolicy, compute_paired_sim_protection
+        from mfx_research.p517_sim_family_composition import compute_protection_family, verify_protection_family
+        data,decision=fixture()
+        pivot=SyntheticPivotParameters("SIM:PIVOT",1,1)
+        levels=SimProtectionLevelPolicy("SIM:LEVEL",3,D("0.5"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        p=replace(position(),planned_target=D("1.190"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.168"),D("1.1682"),QuoteQuality.VERIFIED)
+        args=(data,pivot,decision,levels,p,None,qp,q)
+        direct=compute_paired_sim_protection(*args)
+        a=compute_protection_family(*args)
+        self.assertEqual((a.long.label,a.short.label),("S3","FX-B10"))
+        self.assertEqual((a.long.observed,a.short.observed),(direct.long.warning.research_protective_warning,direct.short.warning.research_protective_warning))
+        self.assertEqual((a.long.original_anchors,a.short.original_anchors),((127,137),None))
+        self.assertEqual((a.long.role,a.short.role),("EXIT_WARNING_ONLY","EXIT_WARNING_ONLY"))
+        self.assertFalse(a.long.may_auto_exit or a.short.may_open_position or a.may_publish)
+        self.assertEqual(verify_protection_family(a,*args),a)
+        with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
+            verify_protection_family(replace(a,long=replace(a.long,may_auto_exit=True)),*args)

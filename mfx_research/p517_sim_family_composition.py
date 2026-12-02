@@ -24,6 +24,9 @@ from mfx_research.p471_sim_major_reversal_research import MajorReversalBars, Maj
 from forex_trading.quotes import Quote
 from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy, CountertrendLevelPolicy, CountertrendQuotePolicy, compute_paired_countertrend_watch
 
+from mfx_research.confirmed_swings import SyntheticPivotParameters
+from mfx_research.p495_sim_position_protection import SimProtectionBars, SimProtectionLevelPolicy, SimOpenProtectionPosition, SimProtectionQuotePolicy, compute_paired_sim_protection
+
 
 @dataclass(frozen=True, slots=True)
 class SimEntryPhaseEvidence:
@@ -192,4 +195,19 @@ def verify_countertrend_family(receipt: SimNonEntryFamilyEvidence, data: MajorRe
     expected=compute_countertrend_family(data,policy,decision,levels,quote_policy,quote)
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P524_COMPUTED_FAMILY_DRIFT")
+    return expected
+
+
+def compute_protection_family(data: SimProtectionBars, pivot: SyntheticPivotParameters, decision: datetime, levels: SimProtectionLevelPolicy, long: SimOpenProtectionPosition | None, short: SimOpenProtectionPosition | None, qp: SimProtectionQuotePolicy, quote: Quote) -> SimNonEntryFamilyEvidence:
+    pair=compute_paired_sim_protection(data,pivot,decision,levels,long,short,qp,quote)
+    a,b=pair.long,pair.short
+    return SimNonEntryFamilyEvidence(
+        SimNonEntryEvidence(a.label,a.input_sha256,"EXIT_WARNING_ONLY",a.warning.research_protective_warning,a.decision,a.original_anchors,a.design_blob,a.mirror_blob),
+        SimNonEntryEvidence(b.label,b.input_sha256,"EXIT_WARNING_ONLY",b.warning.research_protective_warning,b.decision,b.original_anchors,b.design_blob,b.mirror_blob))
+
+
+def verify_protection_family(receipt: SimNonEntryFamilyEvidence, data: SimProtectionBars, pivot: SyntheticPivotParameters, decision: datetime, levels: SimProtectionLevelPolicy, long: SimOpenProtectionPosition | None, short: SimOpenProtectionPosition | None, qp: SimProtectionQuotePolicy, quote: Quote) -> SimNonEntryFamilyEvidence:
+    expected=compute_protection_family(data,pivot,decision,levels,long,short,qp,quote)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P525_COMPUTED_FAMILY_DRIFT")
     return expected
