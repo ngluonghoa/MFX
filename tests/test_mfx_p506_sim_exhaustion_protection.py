@@ -182,3 +182,35 @@ class SimExhaustionProtectionTests(unittest.TestCase):
                     replace(a,source_numeric_approved=True),replace(a,warning=replace(a.warning,may_auto_exit=True))):
             with self.assertRaisesRegex(ValueError,"RECEIPT_DRIFT"):
                 verify_sim_exhaustion_receipt(bad,*args)
+
+    def test_p515_reflected_exhaustion_is_short_protection_not_long_entry_or_numeric_mirror(self):
+        from forex_trading.quotes import Quote,QuoteQuality
+        from mfx_research.p495_sim_position_protection import SimProtectionQuotePolicy
+        from mfx_research.p506_sim_exhaustion_protection import compute_paired_sim_exhaustion,verify_paired_sim_exhaustion
+        data,p,decision=fixture()
+        limits=SimExhaustionPolicy("SIM:LIMIT",D("2.5"),D("1.2"),D("0.5"),D("1"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=2),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.190"),D("1.1902"),QuoteQuality.VERIFIED)
+        pos=SimOpenProtectionPosition("SIM:LONG","SIM:EURUSD","LONG",T,T,D("1.100"),D("1.220"))
+        short=SimOpenProtectionPosition("SIM:SHORT","SIM:EURUSD","SHORT",T,T,D("1.300"),D("1.180"))
+        args=(data,p,decision,limits,pos,short,qp,q)
+        a=compute_paired_sim_exhaustion(*args)
+        self.assertTrue(a.long.warning.research_protective_warning)
+        self.assertFalse(a.short.warning.research_protective_warning or a.numeric_mirror_authorized)
+        def reflect(rows):
+            return tuple(replace(b,open=D("2.4")-b.open,high=D("2.4")-b.low,
+                                 low=D("2.4")-b.high,close=D("2.4")-b.close) for b in rows)
+        major=data.major
+        rd=SimExhaustionBars(replace(major,d1=reflect(major.d1),h4=reflect(major.h4),
+                           h1=reflect(major.h1),m15=reflect(major.m15),
+                           confirm_h4=reflect(major.confirm_h4)),reflect(data.confirm_h1))
+        rq=replace(q,bid=D("2.4")-q.ask,ask=D("2.4")-q.bid)
+        b=compute_paired_sim_exhaustion(rd,p,decision,limits,pos,short,qp,rq)
+        self.assertFalse(b.long.warning.research_protective_warning)
+        self.assertTrue(b.short.warning.research_protective_warning)
+        self.assertEqual(b.short.warning.observed_quote.exit_side,"ASK")
+        self.assertIsNone(b.short.original_anchors)
+        self.assertFalse(b.short.warning.may_open_position or b.short.warning.may_auto_exit)
+        self.assertEqual(verify_paired_sim_exhaustion(a,*args),a)
+        with self.assertRaisesRegex(ValueError,"PAIRED_EXHAUSTION_DRIFT"):
+            verify_paired_sim_exhaustion(replace(a,numeric_mirror_authorized=True),*args)

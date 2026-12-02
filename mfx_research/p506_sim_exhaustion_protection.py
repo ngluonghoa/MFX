@@ -342,3 +342,33 @@ def verify_sim_exhaustion_receipt(receipt: SimExhaustionReceipt, label: str, dat
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P514_EXHAUSTION_RECEIPT_DRIFT")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class PairedSimExhaustion:
+    long: SimExhaustionReceipt
+    short: SimExhaustionReceipt
+    numeric_mirror_authorized: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def compute_paired_sim_exhaustion(data: SimExhaustionBars, policy: MajorReversalPolicy,
+                                   decision: datetime, limits: SimExhaustionPolicy,
+                                   long: SimOpenProtectionPosition | None,
+                                   short: SimOpenProtectionPosition | None,
+                                   qp: SimProtectionQuotePolicy, quote: Quote) -> PairedSimExhaustion:
+    a=compute_sim_exhaustion_receipt("S8",data,policy,decision,limits,long,qp,quote)
+    b=compute_sim_exhaustion_receipt("FX-B11",data,policy,decision,limits,short,qp,quote)
+    return PairedSimExhaustion(a,b)
+
+
+def verify_paired_sim_exhaustion(receipt: PairedSimExhaustion,
+                                  data: SimExhaustionBars, policy: MajorReversalPolicy,
+                                  decision: datetime, limits: SimExhaustionPolicy,
+                                  long: SimOpenProtectionPosition | None,
+                                  short: SimOpenProtectionPosition | None,
+                                  qp: SimProtectionQuotePolicy, quote: Quote) -> PairedSimExhaustion:
+    checked=compute_paired_sim_exhaustion(data,policy,decision,limits,long,short,qp,quote)
+    if not _same_typed_receipt(receipt,checked):
+        raise ValueError("P515_PAIRED_EXHAUSTION_DRIFT")
+    return checked
