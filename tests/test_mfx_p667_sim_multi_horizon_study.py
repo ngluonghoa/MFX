@@ -318,3 +318,28 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P654_EXACT"):
             audit_fixed_horizon_maturation(old, replace(new, replay=replace(new.replay, release_ready=True)), template, profile)
 
+
+    def test_p681_label_maturation_separates_pending_existing_entries_new_entries_and_missing_roles(self):
+        from decimal import Decimal
+        from unittest.mock import patch
+        from test_mfx_p607_sim_m5_source import T
+        from mfx_research.p667_sim_multi_horizon_study import (
+            SimHorizonLabelSeries, SimMultiHorizonObservation, _label_maturation_totals)
+        p = SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (3, 12)))
+        old = SimMultiHorizonObservation(p, "a"*64, T, (), "b"*64)
+        new = replace(old, evaluation_asof=T+timedelta(hours=1))
+        entry = SimHorizonLabelSeries("SIM:A", T, "B4", "ENTRY_LONG_CANDIDATE", "OBSERVED", (3, 12),
+                                      ("COMPLETE", "PENDING_HORIZON"), (Decimal("0"), None), "0"*64)
+        matured = replace(entry, statuses=("COMPLETE", "COMPLETE"), signed_mid=(Decimal("0"), Decimal("0.1")))
+        fresh = replace(entry, event_id="SIM:B", decision=T+timedelta(hours=1))
+        watch = replace(fresh, label="B7", role="WATCH_ONLY", state="UNEVALUATED", signed_mid=(None, None))
+        with patch("mfx_research.p667_sim_multi_horizon_study._horizon_label_series", side_effect=((entry,), (matured, fresh, watch))):
+            rows = {(r.label, r.m5_count):r for r in _label_maturation_totals(old, new)}
+        self.assertEqual((rows["B4",3].already_complete, rows["B4",12].newly_complete), (1,1))
+        self.assertEqual((rows["B4",3].new_complete_entry, rows["B4",12].new_complete_entry), (1,0))
+        self.assertEqual(rows["B7",3].new_unevaluated, 1)
+        self.assertEqual(rows["B7",3].new_observed_entry, 0)
+        with patch("mfx_research.p667_sim_multi_horizon_study._horizon_label_series", side_effect=((entry,), (replace(matured, state="NOT_OBSERVED"),))):
+            with self.assertRaisesRegex(ValueError, "P681_PRIOR_LABEL_STATE"):
+                _label_maturation_totals(old, new)
+
