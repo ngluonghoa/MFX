@@ -387,3 +387,33 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"P683_HISTORICAL_COHORT"):
                 _cohort_maturation((old,),(forged,))
 
+    def test_p684_study_maturation_binds_both_full_studies_and_all_causal_evidence(self):
+        from mfx_research.p667_sim_multi_horizon_study import (
+            SimHorizonSnapshot, audit_study_maturation, compute_multi_horizon_study)
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        _, cases, coverage = archive_fixture()
+        source = m5_source(348)
+        template = seal_rolling_recipe_template(source,cases[0],coverage)
+        terms = point_from_archive_case(cases[0]).terms
+        profile = SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (6,54)))
+        def snapshot(archive,count):
+            plan = plan_rolling_windows(archive,template,0,count,timedelta(hours=4))
+            inputs = tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+            return SimHorizonSnapshot(archive,plan,inputs,replay_planned_rolling_schedule(archive,template,plan,inputs),archive.decision)
+        old,new = snapshot(source,2),snapshot(m5_source(420),3)
+        split = old.plan.windows[1].decision
+        def study(s):
+            return compute_multi_horizon_study(s.replay,s.archive,template,s.plan,s.inputs,profile,s.evaluation_asof,split)
+        before,after = study(old),study(new)
+        audit = audit_study_maturation(old,new,template,profile,split)
+        self.assertEqual((audit.previous_study_sha256,audit.current_study_sha256),(before.receipt_sha256,after.receipt_sha256))
+        self.assertEqual((audit.observation_audit.previous_sha256,audit.observation_audit.current_sha256),
+                         (before.observation.receipt_sha256,after.observation.receipt_sha256))
+        self.assertEqual(len(audit.label_totals),44)
+        self.assertEqual(len(audit.partitions),3)
+        self.assertEqual(len(audit.cohorts),16)
+        self.assertFalse(audit.market_oos_verified or audit.release_ready)
+
