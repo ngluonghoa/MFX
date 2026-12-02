@@ -10,7 +10,10 @@ from mfx_research.p527_sim_catalog_suite import _fingerprint, _market_bars
 from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 from mfx_research.p557_sim_event_windows import _SPAN, _grid, select_event_window
 from mfx_research.p567_sim_event_adapters import derive_event_scenario
-from mfx_research.p577_derived_event_history import DerivedRecipeEvent, _canonical_recipes
+from mfx_research.p577_derived_event_history import (
+    DerivedRecipeEvent, DerivedEventEvidence, _canonical_recipes, compute_derived_event_evidence,
+)
+from mfx_research.unified_modes import MfxMode, require_candidate_mode
 
 
 @dataclass(frozen=True, slots=True)
@@ -197,3 +200,32 @@ def audit_recipe_aggregation(event: DerivedRecipeEvent) -> SimRecipeAggregateCov
                     for tf, start in sorted(keys, key=lambda x: (x[0].value, x[1])))
     return SimRecipeAggregateCoverage(features.input_sha256, windows, len(windows),
                                       sum(w.status == "MATCH" for w in windows))
+
+
+@dataclass(frozen=True, slots=True)
+class AggregateCheckedDerivedEvent:
+    coverage: SimRecipeAggregateCoverage = field(repr=False)
+    evidence: DerivedEventEvidence = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _checked_evidence(coverage: SimRecipeAggregateCoverage,
+                      evidence: DerivedEventEvidence) -> AggregateCheckedDerivedEvent:
+    if coverage.required_count != coverage.matched_count:
+        raise ValueError("P594_RECIPE_AGGREGATE_COVERAGE_FAILED")
+    if coverage.event_sha256 != evidence.candidate.suite.features.input_sha256:
+        raise ValueError("P594_EVENT_AGGREGATE_IDENTITY")
+    digest = _fingerprint(("MFX:SIM:AGGREGATE:DERIVED:V1", coverage, evidence.evidence_sha256))
+    return AggregateCheckedDerivedEvent(coverage, evidence, digest)
+
+
+def compute_aggregate_checked_derived_event(mode: MfxMode,
+                                             event: DerivedRecipeEvent) -> AggregateCheckedDerivedEvent:
+    require_candidate_mode(mode)
+    coverage = audit_recipe_aggregation(event)
+    if coverage.required_count != coverage.matched_count:
+        raise ValueError("P594_RECIPE_AGGREGATE_COVERAGE_FAILED")
+    return _checked_evidence(coverage, compute_derived_event_evidence(mode, event))

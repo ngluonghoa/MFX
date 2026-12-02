@@ -133,3 +133,18 @@ class SimEventAggregationTests(unittest.TestCase):
         b=audit_recipe_aggregation(missing)
         self.assertEqual((b.required_count,b.matched_count),(10,9))
         self.assertIn("MISSING_CHILD_SLOT",tuple(w.status for w in b.windows))
+
+
+    def test_p594_strict_derived_engine_requires_complete_coherent_higher_frame_coverage(self):
+        from mfx_research.p587_sim_event_aggregation import compute_aggregate_checked_derived_event
+        from mfx_research.unified_modes import MfxMode
+        e=recipe_fixture()
+        a=compute_aggregate_checked_derived_event(MfxMode.RESEARCH,e)
+        self.assertEqual(a,compute_aggregate_checked_derived_event(MfxMode.VALIDATION,e))
+        self.assertFalse(a.market_oos_verified or a.release_ready)
+        rows=e.packet.bars
+        bad=replace(e,packet=replace(e.packet,bars=rows[:119]+(replace(rows[119],high=D("1.130")),)+rows[120:]))
+        with self.assertRaisesRegex(ValueError,"P594_RECIPE"):
+            compute_aggregate_checked_derived_event(MfxMode.RESEARCH,bad)
+        with self.assertRaises(ValueError):
+            compute_aggregate_checked_derived_event(MfxMode.PRODUCTION,e)
