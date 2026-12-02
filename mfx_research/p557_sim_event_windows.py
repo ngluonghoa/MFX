@@ -10,6 +10,9 @@ from mfx_research.p471_sim_major_reversal_research import (
     MajorReversalBars, MajorReversalPolicy, validate_major_reversal_inputs,
 )
 from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy
+from mfx_research.p392_sim_range_stage_research import (
+    RangeStageBars, RangeStagePolicy, validate_range_stage_inputs,
+)
 from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 
 _SPAN = {Timeframe.M15: timedelta(minutes=15), Timeframe.H1: timedelta(hours=1),
@@ -120,3 +123,20 @@ def derive_watch_event_bars(packet: SimEventPacket, plan: EventTriggerPlan,
     if (plan.confirm_h1_end, plan.confirm_h4_end, plan.confirm_d1_end) != (plan.cutoff,)*3:
         raise ValueError("P561_WATCH_CONFIRMATION_FORBIDDEN")
     return derive_major_event_bars(packet, plan, policy.structure)
+
+
+def derive_range_event_bars(packet: SimEventPacket, cutoff: datetime,
+                            policy: RangeStagePolicy) -> RangeStageBars:
+    """E03 freezes latest H4 and exact H1 context before three M15 slots."""
+    if type(policy) is not RangeStagePolicy:
+        raise TypeError("P562_EXACT_RANGE_PROFILE")
+    _grid(cutoff, _SPAN[Timeframe.H1])
+    h4_end = cutoff - (cutoff-_EPOCH)%_SPAN[Timeframe.H4]
+    h4 = select_event_window(packet, Timeframe.H4,
+                             h4_end-(policy.h4_lookback+1)*_SPAN[Timeframe.H4], h4_end, cutoff)
+    h1 = prior_event_window(packet, Timeframe.H1, cutoff, policy.h1.h1_lookback+1)
+    rows = select_event_window(packet, Timeframe.M15, cutoff,
+                               cutoff+3*_SPAN[Timeframe.M15], packet.decision)
+    result = RangeStageBars(h4, h1, (rows[0], rows[1], rows[2]))
+    validate_range_stage_inputs(result, policy, packet.decision)
+    return result
