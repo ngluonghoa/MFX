@@ -43,3 +43,14 @@ def select_event_window(packet: SimEventPacket, tf: Timeframe, start: datetime,
         _validate_closed_synthetic(rows, tf, asof, features.instrument_version,
                                    features.provider_id, features.calendar_version)
     return rows
+
+
+def prior_event_window(packet: SimEventPacket, tf: Timeframe, cutoff: datetime,
+                       count: int) -> tuple[MarketBar, ...]:
+    """Freeze an exact number of prior slots known at the causal cutoff."""
+    if type(tf) is not Timeframe or tf not in _SPAN:
+        raise ValueError("P558_SUPPORTED_PRIOR_TIMEFRAME")
+    if type(count) is not int or not 1 <= count <= 4096:
+        raise ValueError("P558_EXACT_PRIOR_COUNT")
+    _grid(cutoff, _SPAN[tf])
+    return select_event_window(packet, tf, cutoff-count*_SPAN[tf], cutoff, cutoff)
