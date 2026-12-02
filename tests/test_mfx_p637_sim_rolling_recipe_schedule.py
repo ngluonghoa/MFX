@@ -151,3 +151,24 @@ class SimRollingRecipeScheduleTests(unittest.TestCase):
         revised=replace(extended,bars=(replace(extended.bars[0],close=extended.bars[0].high),)+extended.bars[1:])
         with self.assertRaises(ValueError):
             append_rolling_replay(receipt,short,template,(first,),revised,(second,))
+
+
+    def test_p645_rolling_transitions_bind_adjacent_actual_events_and_preserve_unevaluated_roles(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import (
+            seal_rolling_recipe_template, point_from_archive_case, rolling_label_transitions)
+        from mfx_research.p627_sim_m5_archive_replay import SimArchiveWindow
+        from mfx_research.p607_sim_m5_source import SimM5ProjectionPlan
+        from test_mfx_p607_sim_m5_source import m5_source, T
+        _,cases,profile=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        first=point_from_archive_case(cases[0])
+        second=replace(first,window=SimArchiveWindow("SIM:SHIFTED",SimM5ProjectionPlan(T,archive.decision),archive.decision))
+        rows=rolling_label_transitions(archive,template,(first,second))
+        self.assertEqual(len(rows),22)
+        self.assertEqual(len({row.label for row in rows}),22)
+        self.assertEqual(sum(row.before==row.after=="UNEVALUATED" for row in rows),18)
+        self.assertTrue(all((r.from_event,r.to_event,r.from_decision,r.to_decision)==
+                            (first.window.event_id,second.window.event_id,first.window.decision,second.window.decision)
+                            for r in rows))
+        self.assertEqual(rolling_label_transitions(archive,template,(first,)),())
