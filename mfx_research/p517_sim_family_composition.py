@@ -9,6 +9,8 @@ from mfx_research.p392_sim_range_stage_research import (
     RangeStageBars, RangeStagePolicy, compute_paired_range_stage_research,
 )
 
+from mfx_research.p403_sim_first_pivot_research import FirstPivotBars, FirstPivotPolicy, compute_paired_first_pivot_research
+
 
 @dataclass(frozen=True, slots=True)
 class SimEntryPhaseEvidence:
@@ -16,6 +18,8 @@ class SimEntryPhaseEvidence:
     input_sha256: str
     phases: tuple[bool, bool, bool, bool]
     decision: datetime
+    source_blob: str
+    phase_anchors: tuple[int | None,...]
     action: str = "NO_SIGNAL"
     source_numeric_approved: bool = False
 
@@ -42,8 +46,8 @@ def compute_range_family(data: RangeStageBars, policy: RangeStagePolicy,
                           decision: datetime) -> SimEntryFamilyEvidence:
     pair=compute_paired_range_stage_research(data,policy,decision)
     a,b=pair.buy,pair.sell
-    return _entry_pair("E03",SimEntryPhaseEvidence(a.rule,a.input_sha256,a.phase_flags,a.decision_utc),
-                       SimEntryPhaseEvidence(b.rule,b.input_sha256,b.phase_flags,b.decision_utc))
+    return _entry_pair("E03",SimEntryPhaseEvidence(a.rule,a.input_sha256,a.phase_flags,a.decision_utc,a.source_blob,a.phase_anchors),
+                       SimEntryPhaseEvidence(b.rule,b.input_sha256,b.phase_flags,b.decision_utc,b.source_blob,b.phase_anchors))
 
 
 def verify_range_family(receipt: SimEntryFamilyEvidence, data: RangeStageBars,
@@ -51,4 +55,18 @@ def verify_range_family(receipt: SimEntryFamilyEvidence, data: RangeStageBars,
     expected=compute_range_family(data,policy,decision)
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P517_COMPUTED_RANGE_FAMILY_DRIFT")
+    return expected
+
+
+def compute_first_pivot_family(data: FirstPivotBars, policy: FirstPivotPolicy, decision: datetime) -> SimEntryFamilyEvidence:
+    pair=compute_paired_first_pivot_research(data,policy,decision)
+    a,b=pair.long,pair.short
+    return _entry_pair("E04",SimEntryPhaseEvidence(a.rule,a.input_sha256,a.phase_flags,a.decision_utc,a.source_blob,a.phase_anchors),
+                       SimEntryPhaseEvidence(b.rule,b.input_sha256,b.phase_flags,b.decision_utc,b.source_blob,b.phase_anchors))
+
+
+def verify_first_pivot_family(receipt: SimEntryFamilyEvidence, data: FirstPivotBars, policy: FirstPivotPolicy, decision: datetime) -> SimEntryFamilyEvidence:
+    expected=compute_first_pivot_family(data,policy,decision)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P518_COMPUTED_FAMILY_DRIFT")
     return expected
