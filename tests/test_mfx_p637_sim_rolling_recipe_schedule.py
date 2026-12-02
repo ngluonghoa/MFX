@@ -23,3 +23,16 @@ class SimRollingRecipeScheduleTests(unittest.TestCase):
             translate_recipe_clock(replace(cases[0].recipes[0].plan,trigger_end=anchor+timedelta(hours=1)),anchor,anchor)
         with self.assertRaises(TypeError):
             translate_recipe_clock(object(),anchor,anchor)
+
+
+    def test_p638_template_seals_canonical_family_policy_and_exact_anchor_clocks(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template
+        from mfx_research.p577_derived_event_history import DerivedCoverageProfile
+        archive,cases,profile=archive_fixture()
+        a=seal_rolling_recipe_template(archive,cases[0],profile)
+        b=seal_rolling_recipe_template(archive,replace(cases[0],recipes=cases[0].recipes[::-1]),profile)
+        self.assertEqual(a,b)
+        self.assertEqual(a.profile,profile)
+        self.assertEqual(len(a.policy_sha256),64)
+        with self.assertRaisesRegex(ValueError,"P638_EXACT_TEMPLATE_PROFILE"):
+            seal_rolling_recipe_template(archive,cases[0],DerivedCoverageProfile(("E01","E04")))

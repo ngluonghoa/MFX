@@ -7,6 +7,10 @@ from datetime import datetime, timedelta
 from forex_trading.market_data import Timeframe
 from mfx_research.p557_sim_event_windows import EventPivotPlan, EventTriggerPlan, _grid, _SPAN
 from mfx_research.p567_sim_event_adapters import EventPullbackPlan, EventFalseBreakPlan, SimEventRecipe
+from mfx_research.p577_derived_event_history import DerivedCoverageProfile, DerivedRecipeEvent, derived_event_policy_identity, _canonical_recipes
+from mfx_research.p607_sim_m5_source import SimM5Source, project_m5_to_m15
+from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase, slice_sim_m5_archive
+from mfx_research.p527_sim_catalog_suite import _fingerprint
 
 _M15 = timedelta(minutes=15)
 
@@ -51,3 +55,28 @@ def translate_recipe_clock(plan: object, anchor: datetime, decision: datetime) -
     if max(_plan_clocks(result)) > decision:
         raise ValueError("P637_TRANSLATED_FUTURE_CLOCK")
     return result
+
+
+@dataclass(frozen=True, slots=True)
+class SimRollingRecipeTemplate:
+    anchor: SimArchiveRecipeCase = field(repr=False)
+    profile: DerivedCoverageProfile
+    policy_sha256: str
+    template_sha256: str
+
+
+def seal_rolling_recipe_template(archive: SimM5Source, anchor: SimArchiveRecipeCase,
+                                 profile: DerivedCoverageProfile) -> SimRollingRecipeTemplate:
+    if type(anchor) is not SimArchiveRecipeCase or type(profile) is not DerivedCoverageProfile:
+        raise TypeError("P638_EXACT_TEMPLATE")
+    source = slice_sim_m5_archive(archive,anchor.window)
+    view = DerivedRecipeEvent(project_m5_to_m15(source,anchor.window.projection),anchor.recipes)
+    recipes = _canonical_recipes(view)
+    if tuple(r.pair_id for r in recipes) != profile.required_pairs:
+        raise ValueError("P638_EXACT_TEMPLATE_PROFILE")
+    for recipe in recipes:
+        translate_recipe_clock(recipe.plan,anchor.window.decision,anchor.window.decision)
+    canonical = replace(anchor,recipes=recipes)
+    policy = derived_event_policy_identity(view)
+    digest = _fingerprint(("MFX:SIM:ROLLING:TEMPLATE:V1",canonical,profile,policy))
+    return SimRollingRecipeTemplate(canonical,profile,policy,digest)
