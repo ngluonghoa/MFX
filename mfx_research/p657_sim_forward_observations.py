@@ -243,3 +243,37 @@ def summarize_planned_label_horizons(receipt: object, archive: SimM5Source, temp
                                       horizon: SimForwardHorizon, evaluation_asof: datetime
                                       ) -> tuple[SimLabelForwardTotal, ...]:
     return _summarize_label_rows(observe_planned_label_horizons(receipt,archive,template,plan,inputs,horizon,evaluation_asof))
+
+
+@dataclass(frozen=True, slots=True)
+class SimDisjointForwardCohort:
+    label: str
+    role: str
+    selected_event_ids: tuple[str, ...]
+    overlap_excluded_ids: tuple[str, ...]
+    scored_count: int
+    unresolved_count: int
+
+
+def _disjoint_forward_cohorts(rows: tuple[SimLabelForwardObservation, ...]) -> tuple[SimDisjointForwardCohort, ...]:
+    result = []
+    for label in sorted({r.label for r in rows if r.role in ("ENTRY_LONG_CANDIDATE","ENTRY_SHORT_CANDIDATE")}):
+        label_rows = tuple(r for r in rows if r.label==label)
+        observed = sorted((r for r in label_rows if r.state=="OBSERVED"),key=lambda r:(r.decision,r.event_id))
+        selected,excluded = [],[]
+        for row in observed:
+            if selected and row.decision < selected[-1].horizon_end:
+                excluded.append(row.event_id)
+            else:
+                selected.append(row)
+        scored = sum(r.signed_mid_displacement is not None for r in selected)
+        result.append(SimDisjointForwardCohort(label,label_rows[0].role,tuple(r.event_id for r in selected),
+                                              tuple(excluded),scored,len(selected)-scored))
+    return tuple(result)
+
+
+def select_planned_disjoint_horizons(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                     plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                     horizon: SimForwardHorizon, evaluation_asof: datetime
+                                     ) -> tuple[SimDisjointForwardCohort, ...]:
+    return _disjoint_forward_cohorts(observe_planned_label_horizons(receipt,archive,template,plan,inputs,horizon,evaluation_asof))
