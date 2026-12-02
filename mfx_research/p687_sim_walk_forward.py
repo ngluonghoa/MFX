@@ -5,7 +5,13 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from mfx_research.p527_sim_catalog_suite import _fingerprint
-from mfx_research.p667_sim_multi_horizon_study import SimFixedHorizonProfile
+from mfx_research.p667_sim_multi_horizon_study import (
+    SimFixedHorizonProfile, SimMultiHorizonObservation, evaluate_fixed_horizons,
+    _nested_horizon_evidence,
+)
+from mfx_research.p607_sim_m5_source import SimM5Source
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
+from mfx_research.p647_sim_rolling_schedule_plan import SimRollingWindowPlan, SimRollingEventInputs
 
 
 def _m5_clock(value: datetime) -> None:
@@ -98,3 +104,52 @@ def _causal_partition(window: SimWalkForwardWindow, decision: datetime,
         raise ValueError("P689_EXACT_OUTCOME_AVAILABILITY")
     cutoff = window.train_end if partition == "TRAIN" else window.validation_end
     return partition if available_at <= cutoff else "PURGED_" + partition + "_LATE_KNOWLEDGE"
+
+
+@dataclass(frozen=True, slots=True)
+class SimWalkForwardEvent:
+    fold_index: int
+    event_id: str
+    decision: datetime
+    partitions: tuple[str, ...]
+    joint_partition: str
+    evidence_sha256: str
+
+
+def _project_events(design: SimWalkForwardPlan, observation: SimMultiHorizonObservation
+                    ) -> tuple[SimWalkForwardEvent, ...]:
+    if observation.profile != design.profile:
+        raise ValueError("P690_PROFILE_MISMATCH")
+    nested = _nested_horizon_evidence(observation)
+    rows = []
+    for index, window in enumerate(design.windows):
+        for anchor, series in zip(nested, zip(*(s.events for s in observation.schedules),
+                                             strict=True), strict=True):
+            first = series[0]
+            partitions = []
+            for event in series:
+                path = event.mid.path
+                known = max(max(b.first_known_utc, b.observation.retrieved_at_utc)
+                            for b in path.future) if path.status == "COMPLETE" else None
+                partitions.append(_causal_partition(window, event.decision, path.horizon_end,
+                                                     path.status, known))
+            memberships = tuple(partitions)
+            clock_joint = memberships[-1]
+            if clock_joint in ("TRAIN", "VALIDATION") and any(p != clock_joint for p in memberships):
+                raise ValueError("P690_INCONSISTENT_NESTED_ELIGIBILITY")
+            identity = (index, first.event_id, first.decision, memberships, clock_joint)
+            digest = _fingerprint(("MFX:SIM:WALK:EVENT:V1", design.plan_sha256,
+                                   observation.receipt_sha256, anchor.receipt_sha256, identity))
+            rows.append(SimWalkForwardEvent(*identity, digest))
+    return tuple(rows)
+
+
+def project_walk_forward(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                         rolling_plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                         evaluation_asof: datetime, design: SimWalkForwardPlan
+                         ) -> tuple[SimWalkForwardEvent, ...]:
+    if type(design) is not SimWalkForwardPlan:
+        raise TypeError("P690_EXACT_WALK_FORWARD_PLAN")
+    observation = evaluate_fixed_horizons(receipt, archive, template, rolling_plan,
+                                          inputs, design.profile, evaluation_asof)
+    return _project_events(design, observation)
