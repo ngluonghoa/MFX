@@ -186,3 +186,28 @@ class SimForwardObservationTests(unittest.TestCase):
         for forged in (replace(result,market_oos_verified=True),replace(result,labels=result.labels[:-1])):
             with self.assertRaisesRegex(ValueError,"P665_EXACT"):
                 verify_forward_study(forged,*args)
+
+    def test_p666_partition_summary_excludes_purged_and_unresolved_outcomes_from_scored_subsets(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from mfx_research.p657_sim_forward_observations import compute_forward_study,summarize_forward_partitions
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        _,cases,profile=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        replay=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        args=(replay,archive,template,plan,inputs,SimForwardHorizon(54),archive.decision,plan.windows[1].decision)
+        study=compute_forward_study(*args)
+        result={row.partition:row for row in summarize_forward_partitions(study,*args)}
+        self.assertEqual(sum(row.event_count for row in result.values()),2)
+        self.assertEqual(result["PURGED_CROSS_BOUNDARY"].event_count,1)
+        self.assertEqual(result["VALIDATION_UNRESOLVED"].event_count,1)
+        self.assertEqual(result["TRAIN"].event_count,0)
+        for name in ("PURGED_CROSS_BOUNDARY","VALIDATION_UNRESOLVED"):
+            self.assertEqual(len(result[name].labels),22)
+            self.assertTrue(all(row.scored_entry==0 for row in result[name].labels))
+        with self.assertRaisesRegex(ValueError,"P665_EXACT"):
+            summarize_forward_partitions(replace(study,release_ready=True),*args)
