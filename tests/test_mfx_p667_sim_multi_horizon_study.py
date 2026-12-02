@@ -343,3 +343,32 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "P681_PRIOR_LABEL_STATE"):
                 _label_maturation_totals(old, new)
 
+    def test_p682_fixed_split_preserves_purge_and_allows_only_forward_validation_maturation(self):
+        from mfx_research.p667_sim_multi_horizon_study import (
+            SimHorizonSnapshot, audit_fixed_partition_maturation, _partition_maturation, SimJointHorizonFold)
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        from unittest.mock import patch
+        _, cases, coverage = archive_fixture()
+        archive = m5_source(348)
+        template = seal_rolling_recipe_template(archive, cases[0], coverage)
+        terms = point_from_archive_case(cases[0]).terms
+        profile = SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (6,54)))
+        def snapshot(source, count):
+            plan = plan_rolling_windows(source, template, 0, count, timedelta(hours=4))
+            inputs = tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+            return SimHorizonSnapshot(source,plan,inputs,replay_planned_rolling_schedule(source,template,plan,inputs),source.decision)
+        old,new = snapshot(archive,2),snapshot(m5_source(420),3)
+        split_at = old.plan.windows[1].decision
+        result = audit_fixed_partition_maturation(old,new,template,profile,split_at)
+        self.assertEqual(tuple((r.previous_partition,r.current_partition) for r in result),
+                         (("PURGED_CROSS_BOUNDARY","PURGED_CROSS_BOUNDARY"),
+                          ("VALIDATION_UNRESOLVED","VALIDATION"),(None,"VALIDATION_UNRESOLVED")))
+        a = SimJointHorizonFold("SIM:A","TRAIN_UNRESOLVED",54,("TRAIN","TRAIN_UNRESOLVED"))
+        with patch("mfx_research.p667_sim_multi_horizon_study._joint_horizon_fold",
+                   side_effect=((a,), (replace(a, partition="TRAIN"),))):
+            with self.assertRaisesRegex(ValueError,"P682_RETROACTIVE"):
+                _partition_maturation(old,new,split_at)
+
