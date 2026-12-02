@@ -12,6 +12,7 @@ from mfx_research.p627_sim_m5_archive_replay import _seal_archive, _require_arch
 from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
 from mfx_research.p647_sim_rolling_schedule_plan import (
     SimRollingWindowPlan, SimRollingEventInputs, verify_planned_rolling_replay,
+    append_planned_rolling_replay,
 )
 
 
@@ -408,6 +409,27 @@ def extend_fixed_horizon_archive(previous: object, receipt: object, archive: Sim
     _require_archive_extension(_seal_archive(archive), _seal_archive(extended_archive))
     current = evaluate_fixed_horizons(
         extended_receipt, extended_archive, template, plan, inputs, profile, current_asof)
+    _require_forward_maturation(old, current)
+    return current
+
+
+def extend_fixed_horizon_schedule(previous: object, receipt: object, archive: SimM5Source,
+                                  template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                  inputs: tuple[SimRollingEventInputs, ...], profile: SimFixedHorizonProfile,
+                                  previous_asof: datetime, extended_archive: SimM5Source,
+                                  extended_plan: SimRollingWindowPlan,
+                                  extended_inputs: tuple[SimRollingEventInputs, ...], current_asof: datetime
+                                  ) -> SimMultiHorizonObservation:
+    """Append actual causal detector decisions without replacing prior observations."""
+    old = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, previous_asof)
+    if not _same_typed_receipt(previous, old):
+        raise ValueError("P679_EXACT_PREVIOUS_OBSERVATION")
+    if any(w.decision <= previous_asof for w in extended_plan.windows[len(plan.windows):]):
+        raise ValueError("P679_RETROACTIVE_DETECTOR_DECISION")
+    new_receipt = append_planned_rolling_replay(
+        receipt, archive, template, plan, inputs, extended_archive, extended_plan, extended_inputs)
+    current = evaluate_fixed_horizons(
+        new_receipt, extended_archive, template, extended_plan, extended_inputs, profile, current_asof)
     _require_forward_maturation(old, current)
     return current
 

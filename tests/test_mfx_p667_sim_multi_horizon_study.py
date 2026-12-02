@@ -263,3 +263,34 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P636_ARCHIVE_PREFIX_CHANGED"):
             extend_fixed_horizon_archive(old, *args, revised, current_receipt, extended.decision)
 
+
+    def test_p679_schedule_extension_reuses_verified_detector_prefix_and_rejects_retroactive_decisions(self):
+        from mfx_research.p667_sim_multi_horizon_study import evaluate_fixed_horizons, extend_fixed_horizon_schedule
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        archive, cases, coverage = archive_fixture()
+        template = seal_rolling_recipe_template(archive, cases[0], coverage)
+        plan = plan_rolling_windows(archive, template, 0, 1, timedelta(hours=1))
+        terms = point_from_archive_case(cases[0]).terms
+        inputs = tuple(SimRollingEventInputs(w.event_id, w.decision, None, terms) for w in plan.windows)
+        receipt = replay_planned_rolling_schedule(archive, template, plan, inputs)
+        profile = SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (3, 12)))
+        old = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, archive.decision)
+        extended = m5_source(324)
+        new_plan = plan_rolling_windows(extended, template, 0, 2, timedelta(hours=1))
+        new_inputs = tuple(SimRollingEventInputs(w.event_id, w.decision, None, terms) for w in new_plan.windows)
+        new = extend_fixed_horizon_schedule(old, receipt, archive, template, plan, inputs, profile,
+                                            archive.decision, extended, new_plan, new_inputs, extended.decision)
+        self.assertEqual(new, evaluate_fixed_horizons(replay_planned_rolling_schedule(extended, template, new_plan, new_inputs),
+                                                    extended, template, new_plan, new_inputs, profile, extended.decision))
+        self.assertEqual(len(new.schedules[0].events), 2)
+        # A previously omitted decision at an already observed clock cannot be backfilled.
+        later_old = evaluate_fixed_horizons(replay_planned_rolling_schedule(extended, template, plan, inputs),
+                                            extended, template, plan, inputs, profile, extended.decision)
+        with self.assertRaisesRegex(ValueError, "P679_RETROACTIVE"):
+            extend_fixed_horizon_schedule(later_old, replay_planned_rolling_schedule(extended, template, plan, inputs),
+                                          extended, template, plan, inputs, profile, extended.decision,
+                                          extended, new_plan, new_inputs, extended.decision + timedelta(minutes=5))
+
