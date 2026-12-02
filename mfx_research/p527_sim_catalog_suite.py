@@ -159,3 +159,66 @@ def compute_nonentry_scenario(scenario: SimFamilyScenario) -> SimNonEntryFamilyE
     if (result.long.label, result.short.label) != _NONENTRY_LABELS[scenario.pair_id]:
         raise ValueError("P530_COMPUTED_NONENTRY_LABEL_DRIFT")
     return result
+
+
+FamilyEvidence = EntryEvidence | SimNonEntryFamilyEvidence
+
+
+def _market_bars(value: object) -> tuple[MarketBar, ...]:
+    if type(value) is MarketBar:
+        return (value,)
+    if type(value) is tuple:
+        return tuple(bar for item in value for bar in _market_bars(item))
+    if is_dataclass(value) and not isinstance(value, type):
+        return tuple(bar for f in fields(value) for bar in _market_bars(getattr(value, f.name)))
+    return ()
+
+
+def _source_identity(bars: tuple[MarketBar, ...]) -> tuple[str, str, str, tuple[str, ...]]:
+    if not bars:
+        raise ValueError("P531_CASE_HAS_NO_COMPUTED_MARKET_BARS")
+    first = bars[0]
+    key = (first.key.instrument_version, first.key.calendar_version, first.observation.provider_id)
+    seen: dict[object, MarketBar] = {}
+    streams: set[str] = set()
+    for bar in bars:
+        if (bar.key.instrument_version, bar.key.calendar_version, bar.observation.provider_id) != key:
+            raise ValueError("P531_MIXED_CASE_SOURCE_IDENTITY")
+        stream = bar.observation.stream_id
+        identity = (bar.key, stream)
+        if identity in seen and not _same_typed_receipt(bar, seen[identity]):
+            raise ValueError("P531_CONFLICTING_SAME_CASE_SOURCE_BAR")
+        seen[identity] = bar
+        streams.add(stream)
+    return (*key, tuple(sorted(streams)))
+
+
+@dataclass(frozen=True, slots=True)
+class SimCaseEvidence:
+    pair_id: str
+    case_id: str
+    decision: datetime
+    instrument_version: str
+    calendar_version: str
+    provider_id: str
+    stream_ids: tuple[str, ...]
+    input_sha256: str
+    computed: FamilyEvidence = field(repr=False)
+    action: str = "NO_SIGNAL"
+
+
+def compute_case_evidence(scenario: SimFamilyScenario) -> SimCaseEvidence:
+    if type(scenario) is not SimFamilyScenario or type(scenario.pair_id) is not str:
+        raise ValueError("P531_EXACT_CASE_REQUIRED")
+    if scenario.pair_id in _ENTRY:
+        result: FamilyEvidence = compute_entry_scenario(scenario)
+        count, clock_index, _ = _ENTRY[scenario.pair_id]
+    elif scenario.pair_id in _NONENTRY:
+        result = compute_nonentry_scenario(scenario)
+        count, clock_index, _ = _NONENTRY[scenario.pair_id]
+    else:
+        raise ValueError("P531_UNKNOWN_FAMILY")
+    clock = _scenario_shape(scenario, count, clock_index)
+    identity = _source_identity(_market_bars(scenario.args))
+    return SimCaseEvidence(scenario.pair_id, scenario.case_id, clock, *identity,
+                           _fingerprint(scenario.args), result)

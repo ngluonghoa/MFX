@@ -76,3 +76,22 @@ class SimCatalogSuiteTests(unittest.TestCase):
         self.assertFalse(r.long.may_open_position or r.short.may_auto_exit or r.may_publish)
         with self.assertRaisesRegex(ValueError, "P530_NONENTRY_FAMILY_REQUIRED"):
             compute_nonentry_scenario(replace(s, pair_id="E01"))
+
+
+    def test_p531_case_provenance_binds_full_input_and_rejects_conflicting_source_bar(self):
+        from mfx_research.p527_sim_catalog_suite import SimFamilyScenario, compute_case_evidence, _source_identity
+        bars, history, policy, decision = b2s2_fixture("B2")
+        scenario = SimFamilyScenario("E02", "SIM:CASE", (bars, history, policy, decision))
+        r = compute_case_evidence(scenario)
+        first = bars.trigger_m15[0]
+        self.assertEqual((r.instrument_version, r.calendar_version, r.provider_id),
+                         (first.key.instrument_version, first.key.calendar_version, first.observation.provider_id))
+        self.assertIn(first.observation.stream_id, r.stream_ids)
+        revised = (replace(history[0], open=history[0].close),) + history[1:]
+        s = replace(scenario, args=(bars, revised, policy, decision))
+        self.assertNotEqual(r.input_sha256, compute_case_evidence(s).input_sha256)
+        with self.assertRaisesRegex(ValueError, "P531_CONFLICTING_SAME_CASE_SOURCE_BAR"):
+            _source_identity((history[0], revised[0]))
+        mixed = replace(first, key=replace(first.key, instrument_version="SIM:OTHER"))
+        with self.assertRaisesRegex(ValueError, "P531_MIXED_CASE_SOURCE_IDENTITY"):
+            _source_identity((first, mixed))
