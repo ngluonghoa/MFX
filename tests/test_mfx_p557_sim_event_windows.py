@@ -104,3 +104,21 @@ class SimEventWindowTests(unittest.TestCase):
         next_midnight = cutoff.replace(hour=0, minute=0, second=0, microsecond=0)+timedelta(days=1)
         with self.assertRaisesRegex(ValueError, "P563_UNUSED"):
             derive_compression_event_bars(packet, replace(plan, confirm_d1_end=next_midnight), policy)
+
+
+    def test_p564_momentum_adapter_seals_daily_context_and_later_confirmations(self):
+        from mfx_research.p557_sim_event_windows import EventTriggerPlan, derive_momentum_event_bars
+        from mfx_research.p547_sim_common_event import SimEventPacket
+        from mfx_research.p527_sim_catalog_suite import _market_bars
+        from test_mfx_p527_sim_catalog_suite import _args_e07
+        args = _args_e07()
+        data, policy, decision = args[:3]
+        packet = SimEventPacket("SIM:MOMENTUM", decision, _market_bars(data), args[5].quote)
+        cutoff = data.m15[0].key.bar_start_utc
+        plan = EventTriggerPlan(cutoff, data.m15[-1].key.bar_end_utc,
+                               data.confirm_h1[-1].key.bar_end_utc if data.confirm_h1 else cutoff,
+                               data.confirm_h4[-1].key.bar_end_utc if data.confirm_h4 else cutoff, cutoff)
+        self.assertEqual(derive_momentum_event_bars(packet, plan, policy), data)
+        missing = replace(packet, bars=tuple(b for b in packet.bars if b != data.d1[0]))
+        with self.assertRaises(ValueError):
+            derive_momentum_event_bars(missing, plan, policy)
