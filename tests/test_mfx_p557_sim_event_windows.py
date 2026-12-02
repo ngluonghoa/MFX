@@ -34,3 +34,16 @@ class SimEventWindowTests(unittest.TestCase):
             prior_event_window(changed, Timeframe.H1, cutoff, len(rows))
         with self.assertRaisesRegex(ValueError, "P558_EXACT"):
             prior_event_window(packet, Timeframe.H1, cutoff, True)
+
+
+    def test_p559_explicit_trigger_plan_bounds_and_policy_limit(self):
+        from mfx_research.p557_sim_event_windows import EventTriggerPlan, event_trigger_window
+        packet, args = fixture()
+        rows = args[0].m15
+        start, end = rows[0].key.bar_start_utc, rows[-1].key.bar_end_utc
+        plan = EventTriggerPlan(start, end, start, start, start)
+        self.assertEqual(event_trigger_window(packet, plan, 2), rows)
+        with self.assertRaisesRegex(ValueError, "P559_TRIGGER_EXCEEDS"):
+            event_trigger_window(packet, plan, 1)
+        with self.assertRaises(ValueError):
+            replace(plan, trigger_end=start)
