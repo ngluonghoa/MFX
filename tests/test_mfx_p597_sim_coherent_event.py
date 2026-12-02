@@ -137,3 +137,20 @@ class SimCoherentEventTests(unittest.TestCase):
             compute_source_derived_event(MfxMode.PRODUCTION, e)
         with self.assertRaises(ValueError):
             compute_source_derived_event(MfxMode.RESEARCH, replace(e, plan=SimParentBuildPlan(e.plan.windows[:1])))
+
+
+    def test_p604_source_derived_verifier_binds_construction_detector_and_coverage(self):
+        from mfx_research.p597_sim_coherent_event import compute_source_derived_event, verify_source_derived_event
+        from mfx_research.unified_modes import MfxMode
+        e = source_recipe_fixture()
+        a = compute_source_derived_event(MfxMode.RESEARCH, e)
+        self.assertEqual(verify_source_derived_event(a, e), a)
+        for bad in (replace(a, built=replace(a.built, event_sha256="0"*64)),
+                    replace(a, derived=replace(a.derived, receipt_sha256="1"*64)),
+                    replace(a, market_oos_verified=True)):
+            with self.assertRaisesRegex(ValueError, "P604_EXACT"):
+                verify_source_derived_event(bad, e)
+        changed = replace(e, source=replace(e.source, bars=(replace(e.source.bars[0], high=Decimal("1.130")),
+                                                           *e.source.bars[1:])))
+        with self.assertRaisesRegex(ValueError, "P604_EXACT"):
+            verify_source_derived_event(a, changed)

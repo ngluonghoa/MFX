@@ -179,3 +179,10 @@ def compute_source_derived_event(mode: MfxMode, event: SimSourceRecipeEvent) -> 
     built, derived_event = _source_recipe_event(event)
     derived = compute_aggregate_checked_derived_event(mode, derived_event)
     return _source_derived_receipt(built, derived)
+
+
+def verify_source_derived_event(receipt: object, event: SimSourceRecipeEvent) -> SimSourceDerivedReceipt:
+    expected = compute_source_derived_event(MfxMode.VALIDATION, event)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P604_EXACT_SOURCE_DERIVED_REBUILD")
+    return expected
