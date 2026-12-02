@@ -75,3 +75,27 @@ class SimRemainingEventAdapterTests(unittest.TestCase):
                              compute_b2s2_family(data, history, policy, decision))
             with self.assertRaises(ValueError):
                 derive_pullback_event_bars(packet, replace(plan, micro_count=len(history)+1))
+
+
+    def test_p571_plain_entry_recipes_compute_from_event_not_caller_bars(self):
+        from mfx_research.p567_sim_event_adapters import SimEventRecipe, derive_event_scenario
+        from mfx_research.p527_sim_catalog_suite import compute_case_evidence, SimFamilyScenario
+        from test_mfx_p527_sim_catalog_suite import _args_e04, _args_e05
+        from test_mfx_p392_sim_range_stage_research import fixture
+        for pair, args in (("E03", fixture("B3")), ("E04", _args_e04()), ("E05", _args_e05())):
+            data, policy, decision = args[:3]
+            packet = SimEventPacket("SIM:"+pair, decision, _market_bars(data))
+            if pair == "E03":
+                plan = data.trigger_m15[0].key.bar_start_utc
+            elif pair == "E04":
+                plan = EventPivotPlan(data.pullback_m15[0].key.bar_start_utc,
+                                      data.pullback_m15[-1].key.bar_end_utc, len(data.four_hour), len(data.hourly))
+            else:
+                plan = EventPivotPlan(data.retest[0].key.bar_start_utc, data.retest[-1].key.bar_end_utc,
+                                      len(data.h4), len(data.h1))
+            recipe = SimEventRecipe(pair, "SIM:CASE", plan, policy, args[3:])
+            expected = SimFamilyScenario(pair, "SIM:CASE", args)
+            self.assertEqual(compute_case_evidence(derive_event_scenario(packet, recipe)),
+                             compute_case_evidence(expected))
+            with self.assertRaisesRegex(ValueError, "P571_NO_CALLER"):
+                derive_event_scenario(packet, replace(recipe, terms=(data,)))
