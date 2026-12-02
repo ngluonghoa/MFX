@@ -91,7 +91,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p032_synthetic_ohlc_bridge | mfx_research | 234 | 41 | 108 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p033_asof_sim_replay | mfx_research | 392 | 118 | 124 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p034_sim_adversarial_review | mfx_research | 492 | 34 | 149 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 19 | KEEP | HIGH_FAN_IN |
+| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 20 | KEEP | HIGH_FAN_IN |
 | mfx_research.p043_remaining_entry_source_gaps | mfx_research | 298 | 63 | 138 | 9 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p044_sim_range_rejection | mfx_research | 296 | 58 | 143 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.p152_sim_signal_risk_vertical_slice | mfx_research | 205 | 39 | 89 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
@@ -149,7 +149,8 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p495_sim_position_protection | mfx_research | 436 | 12 | 24 | 2 | KEEP | none |
 | mfx_research.p506_sim_exhaustion_protection | mfx_research | 419 | 11 | 22 | 1 | KEEP | none |
 | mfx_research.p517_sim_family_composition | mfx_research | 230 | 3 | 6 | 1 | KEEP | none |
-| mfx_research.p527_sim_catalog_suite | mfx_research | 426 | 10 | 28 | 0 | KEEP | none |
+| mfx_research.p527_sim_catalog_suite | mfx_research | 426 | 10 | 28 | 1 | KEEP | none |
+| mfx_research.p537_sim_catalog_history | mfx_research | 179 | 21 | 57 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
