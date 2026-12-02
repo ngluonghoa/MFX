@@ -21,6 +21,9 @@ from mfx_research.p456_sim_false_break_research import FalseBreakBars, FalseBrea
 
 from mfx_research.p471_sim_major_reversal_research import MajorReversalBars, MajorReversalPolicy, MajorLevelPolicy, MajorWatchPolicy, MajorExecutionPolicy, MajorCostInputs, compute_paired_major_research
 
+from forex_trading.quotes import Quote
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy, CountertrendLevelPolicy, CountertrendQuotePolicy, compute_paired_countertrend_watch
+
 
 @dataclass(frozen=True, slots=True)
 class SimEntryPhaseEvidence:
@@ -149,4 +152,44 @@ def verify_major_family(receipt: SimEntryFamilyEvidence, data: MajorReversalBars
     expected=compute_major_family(data,policy,decision,levels,watch,execution,long_inputs,short_inputs)
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P523_COMPUTED_FAMILY_DRIFT")
+    return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimNonEntryEvidence:
+    label: str
+    input_sha256: str
+    role: str
+    observed: bool
+    decision: datetime
+    original_anchors: tuple[int, int] | None
+    design_blob: str
+    mirror_blob: str
+    may_open_position: bool = False
+    may_auto_exit: bool = False
+    source_numeric_approved: bool = False
+    action: str = "NO_SIGNAL"
+
+
+@dataclass(frozen=True, slots=True)
+class SimNonEntryFamilyEvidence:
+    long: SimNonEntryEvidence
+    short: SimNonEntryEvidence
+    may_publish: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def compute_countertrend_family(data: MajorReversalBars, policy: CountertrendWatchPolicy, decision: datetime, levels: CountertrendLevelPolicy, quote_policy: CountertrendQuotePolicy, quote: Quote) -> SimNonEntryFamilyEvidence:
+    pair=compute_paired_countertrend_watch(data,policy,decision,levels,quote_policy,quote)
+    a,b=pair.long_watch,pair.short_watch
+    return SimNonEntryFamilyEvidence(
+        SimNonEntryEvidence(a.label,a.input_sha256,"WATCH_ONLY",a.quality is not None,a.decision,a.original_anchors,a.design_contract_blob,a.mirror_audit_blob),
+        SimNonEntryEvidence(b.label,b.input_sha256,"WATCH_ONLY",b.quality is not None,b.decision,b.original_anchors,b.design_contract_blob,b.mirror_audit_blob))
+
+
+def verify_countertrend_family(receipt: SimNonEntryFamilyEvidence, data: MajorReversalBars, policy: CountertrendWatchPolicy, decision: datetime, levels: CountertrendLevelPolicy, quote_policy: CountertrendQuotePolicy, quote: Quote) -> SimNonEntryFamilyEvidence:
+    expected=compute_countertrend_family(data,policy,decision,levels,quote_policy,quote)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P524_COMPUTED_FAMILY_DRIFT")
     return expected

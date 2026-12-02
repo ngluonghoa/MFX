@@ -174,3 +174,27 @@ class SimFamilyCompositionTests(unittest.TestCase):
         self.assertEqual(verify_major_family(a,*args),a)
         with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
             verify_major_family(replace(a,long=replace(a.long,phase_anchors=(18,19,20,22))),*args)
+
+    def test_p524_countertrend_family_remains_watch_only_with_distinct_source_anchors(self):
+        from datetime import timedelta
+        from decimal import Decimal as D
+        from test_mfx_p485_sim_countertrend_watch import fixture
+        from forex_trading.quotes import Quote, QuoteQuality
+        from mfx_research.p485_sim_countertrend_watch import CountertrendLevelPolicy, CountertrendQuotePolicy, compute_paired_countertrend_watch
+        from mfx_research.p517_sim_family_composition import compute_countertrend_family, verify_countertrend_family
+        data,p,decision=fixture()
+        levels=CountertrendLevelPolicy("SIM:LEVEL",D("0.5"),D("0.5"))
+        qp=CountertrendQuotePolicy("SIM:QUOTE",timedelta(minutes=1),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.184"),D("1.1842"),QuoteQuality.VERIFIED)
+        args=(data,p,decision,levels,qp,q)
+        direct=compute_paired_countertrend_watch(*args)
+        a=compute_countertrend_family(*args)
+        self.assertEqual((a.long.label,a.short.label),("B7","FX-S11"))
+        self.assertEqual((a.long.role,a.short.role),("WATCH_ONLY","WATCH_ONLY"))
+        self.assertEqual((a.long.observed,a.short.observed),(direct.long_watch.quality is not None,direct.short_watch.quality is not None))
+        self.assertEqual((a.long.original_anchors,a.short.original_anchors),((83,93),None))
+        self.assertEqual(a.long.input_sha256,direct.long_watch.input_sha256)
+        self.assertFalse(a.long.may_open_position or a.short.may_auto_exit or a.may_publish)
+        self.assertEqual(verify_countertrend_family(a,*args),a)
+        with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
+            verify_countertrend_family(replace(a,long=replace(a.long,role="ENTRY")),*args)
