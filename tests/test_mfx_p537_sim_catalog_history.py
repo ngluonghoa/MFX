@@ -33,3 +33,16 @@ class SimCatalogHistoryTests(unittest.TestCase):
         self.assertEqual(len(set(repeated.prefix_sha256)), 2)
         self.assertTrue(all(len(h) == 64 for h in repeated.prefix_sha256))
         self.assertEqual(repeated, replay_sim_catalog_history((tuple(reversed(initial)), initial)))
+
+    def test_p539_transition_distinguishes_replacement_from_idempotent_snapshot(self):
+        before = _all_scenarios()
+        s = before[1]
+        later = replace(s, case_id="SIM:SECOND-E02",
+                        args=s.args[:-1]+(s.args[-1]+timedelta(seconds=1),))
+        after = before[:1]+(later,)+before[2:]
+        r = replay_sim_catalog_history((before, after, after))
+        self.assertEqual([x.new_case_count for x in r.transitions], [11, 1, 0])
+        self.assertEqual(r.transitions[1].replacement_pairs, ("E02",))
+        self.assertEqual(len(r.transitions[1].retained_pairs), 10)
+        self.assertTrue(r.transitions[2].idempotent_snapshot)
+        self.assertEqual(sum(x.new_case_count for x in r.transitions), r.unique_case_count)
