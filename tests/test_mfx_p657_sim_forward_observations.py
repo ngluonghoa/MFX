@@ -127,3 +127,20 @@ class SimForwardObservationTests(unittest.TestCase):
         self.assertEqual((b.observed,b.not_observed,b.unevaluated,b.scored_entry,b.unresolved_entry),(2,1,1,1,1))
         self.assertEqual((b.positive_mid,b.negative_mid,b.flat_mid),(1,0,0))
         self.assertEqual((totals["B7"].observed,totals["B7"].scored_entry,totals["B7"].unresolved_entry),(1,0,0))
+
+
+    def test_p663_disjoint_cohort_is_selected_by_clock_not_outcome_value_or_availability(self):
+        from mfx_research.p657_sim_forward_observations import SimLabelForwardObservation,_disjoint_forward_cohorts
+        t=T+timedelta(hours=1)
+        a=SimLabelForwardObservation("SIM:A",t,t+timedelta(hours=1),"B4","ENTRY_LONG_CANDIDATE",
+                                     "OBSERVED","PENDING_HORIZON",None,"0"*64)
+        b=replace(a,event_id="SIM:B",decision=t+timedelta(minutes=30),horizon_end=t+timedelta(minutes=90),
+                  path_status="COMPLETE",signed_mid_displacement=D("0.99"))
+        c=replace(a,event_id="SIM:C",decision=t+timedelta(hours=1),horizon_end=t+timedelta(hours=2),
+                  path_status="COMPLETE",signed_mid_displacement=D("-0.01"))
+        result=_disjoint_forward_cohorts((c,b,a))[0]
+        self.assertEqual(result.selected_event_ids,("SIM:A","SIM:C"))
+        self.assertEqual(result.overlap_excluded_ids,("SIM:B",))
+        self.assertEqual((result.scored_count,result.unresolved_count),(1,1))
+        changed=_disjoint_forward_cohorts((replace(c,signed_mid_displacement=D("1")),b,a))[0]
+        self.assertEqual(changed.selected_event_ids,result.selected_event_ids)
