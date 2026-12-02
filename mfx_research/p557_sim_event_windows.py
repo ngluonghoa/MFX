@@ -16,6 +16,9 @@ from mfx_research.p392_sim_range_stage_research import (
 from mfx_research.p429_sim_compression_research import (
     CompressionBars, CompressionPolicy, validate_compression_windows,
 )
+from mfx_research.p443_sim_momentum_research import (
+    MomentumBars, MomentumPolicy, validate_momentum_windows,
+)
 from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 
 _SPAN = {Timeframe.M15: timedelta(minutes=15), Timeframe.H1: timedelta(hours=1),
@@ -161,4 +164,23 @@ def derive_compression_event_bars(packet: SimEventPacket, plan: EventTriggerPlan
         select_event_window(packet, Timeframe.H4, cutoff, plan.confirm_h4_end, packet.decision),
     )
     validate_compression_windows(result, policy, packet.decision)
+    return result
+
+
+def derive_momentum_event_bars(packet: SimEventPacket, plan: EventTriggerPlan,
+                               policy: MomentumPolicy) -> MomentumBars:
+    if type(plan) is not EventTriggerPlan or type(policy) is not MomentumPolicy:
+        raise TypeError("P564_EXACT_MOMENTUM_PROFILE")
+    cutoff = plan.cutoff
+    if plan.confirm_d1_end != cutoff:
+        raise ValueError("P564_UNUSED_D1_CONFIRM")
+    result = MomentumBars(
+        prior_event_window(packet, Timeframe.D1, cutoff, policy.daily_count),
+        prior_event_window(packet, Timeframe.H4, cutoff, policy.context_count),
+        prior_event_window(packet, Timeframe.H1, cutoff, policy.context_count),
+        event_trigger_window(packet, plan, policy.max_m15_bars),
+        select_event_window(packet, Timeframe.H1, cutoff, plan.confirm_h1_end, packet.decision),
+        select_event_window(packet, Timeframe.H4, cutoff, plan.confirm_h4_end, packet.decision),
+    )
+    validate_momentum_windows(result, policy, packet.decision)
     return result
