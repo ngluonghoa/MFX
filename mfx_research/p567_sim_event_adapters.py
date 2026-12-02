@@ -6,6 +6,7 @@ from datetime import datetime, timedelta
 
 from forex_trading.market_data import MarketBar, Timeframe
 from mfx_research.causal_multitf_context import SyntheticMultiTfBars
+from mfx_research.confirmed_swings import SyntheticPivotParameters
 from mfx_research.mfx_b2s2_confirmed_policy_v2 import read_mfx_confirmed_b2s2_v2
 from mfx_research.mfx_b2s2_independent_policy_draft import read_independent_mfx_policy_draft
 from forex_trading.quotes import Quote
@@ -154,7 +155,9 @@ def _plain_entry_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[o
 
 def derive_event_scenario(packet: SimEventPacket, recipe: SimEventRecipe) -> SimFamilyScenario:
     _recipe_header(recipe)
-    if recipe.pair_id == "P01":
+    if recipe.pair_id in ("P02", "P03"):
+        args = _protection_args(packet, recipe)
+    elif recipe.pair_id == "P01":
         args = _watch_args(packet, recipe)
     elif recipe.pair_id in _COST_ENTRY:
         args = _cost_entry_args(packet, recipe)
@@ -220,4 +223,17 @@ def _watch_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[object,
         raise TypeError("P573_EXACT_WATCH_RECIPE")
     _term_count(recipe, 2)
     data = derive_watch_event_bars(packet, recipe.plan, recipe.policy)
+    return (data, recipe.policy, packet.decision, *recipe.terms, _event_quote(packet))
+
+
+def _protection_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[object, ...]:
+    _term_count(recipe, 4)
+    if (recipe.pair_id == "P02" and type(recipe.plan) is EventPivotPlan
+            and type(recipe.policy) is SyntheticPivotParameters):
+        data = derive_protection_event_bars(packet, recipe.plan)
+    elif (recipe.pair_id == "P03" and type(recipe.plan) is EventTriggerPlan
+          and type(recipe.policy) is MajorReversalPolicy):
+        data = derive_exhaustion_event_bars(packet, recipe.plan, recipe.policy)
+    else:
+        raise ValueError("P574_EXACT_PROTECTION_RECIPE")
     return (data, recipe.policy, packet.decision, *recipe.terms, _event_quote(packet))
