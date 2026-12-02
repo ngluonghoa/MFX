@@ -71,3 +71,15 @@ class DerivedEventHistoryTests(unittest.TestCase):
         revised = replace(later, packet=replace(later.packet, bars=(replace(rows[0], high=Decimal("1.400")),)+rows[1:]))
         with self.assertRaisesRegex(ValueError, "P556_EVENT_HISTORY_REVISED"):
             replay_derived_events((event, revised))
+
+
+    def test_p580_explicit_coverage_profile_cannot_silently_skip_required_family(self):
+        from mfx_research.p577_derived_event_history import DerivedCoverageProfile, compute_profiled_derived_event
+        event = event_fixture()
+        profile = DerivedCoverageProfile(("E01", "P01"))
+        result = compute_profiled_derived_event(MfxMode.RESEARCH, event, profile)
+        self.assertEqual(result.candidate.projection.evaluated_pairs, profile.required_pairs)
+        with self.assertRaisesRegex(ValueError, "P580_MISSING"):
+            compute_profiled_derived_event(MfxMode.VALIDATION, event, DerivedCoverageProfile(("E01", "E02", "P01")))
+        with self.assertRaisesRegex(ValueError, "P580_EXACT"):
+            DerivedCoverageProfile(("P01", "E01"))

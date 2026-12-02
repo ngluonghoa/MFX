@@ -85,3 +85,28 @@ def replay_derived_events(events: tuple[DerivedRecipeEvent, ...]) -> DerivedEven
         prefix.append(_fingerprint(("MFX:SIM:DERIVED:REPLAY:V1", previous,
                                     common, evidence.evidence_sha256)))
     return DerivedEventReplay(receipts, tuple(prefix))
+
+
+@dataclass(frozen=True, slots=True)
+class DerivedCoverageProfile:
+    required_pairs: tuple[str, ...]
+
+    def __post_init__(self) -> None:
+        pairs = self.required_pairs
+        if (type(pairs) is not tuple or not 2 <= len(pairs) <= 11
+                or any(type(p) is not str or p not in (_ENTRY | _NONENTRY) for p in pairs)
+                or tuple(sorted(set(pairs))) != pairs):
+            raise ValueError("P580_EXACT_CANONICAL_COVERAGE")
+
+
+def require_derived_coverage(event: DerivedRecipeEvent, profile: DerivedCoverageProfile) -> None:
+    if type(profile) is not DerivedCoverageProfile:
+        raise TypeError("P580_EXACT_COVERAGE_PROFILE")
+    if tuple(r.pair_id for r in _canonical_recipes(event)) != profile.required_pairs:
+        raise ValueError("P580_MISSING_OR_UNEXPECTED_FAMILY")
+
+
+def compute_profiled_derived_event(mode: MfxMode, event: DerivedRecipeEvent,
+                                    profile: DerivedCoverageProfile) -> DerivedEventEvidence:
+    require_derived_coverage(event, profile)
+    return compute_derived_event_evidence(mode, event)
