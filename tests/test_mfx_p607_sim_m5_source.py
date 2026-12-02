@@ -164,3 +164,14 @@ class SimM5SourceTests(unittest.TestCase):
         bad=replace(later,source=replace(later.source,bars=(later.source.bars[0],changed,*later.source.bars[2:])))
         with self.assertRaisesRegex(ValueError,"P615_M5_REFERENCE_REVISED"):
             replay_six_frame_events((e,bad))
+
+
+    def test_p616_six_frame_append_verifies_exact_previous_source_and_candidate_prefix(self):
+        from mfx_research.p607_sim_m5_source import replay_six_frame_events, append_six_frame_replay
+        e=six_frame_fixture()
+        later=replace(e,source=replace(e.source,event_id="SIM:M5-NEXT",decision=e.source.decision+timedelta(seconds=1)))
+        a=replay_six_frame_events((e,))
+        self.assertEqual(append_six_frame_replay(a,(e,),later),replay_six_frame_events((e,later)))
+        for bad in (replace(a,prefix_sha256=("0"*64,)),replace(a,release_ready=True)):
+            with self.assertRaisesRegex(ValueError,"P616_EXACT"):
+                append_six_frame_replay(bad,(e,),later)

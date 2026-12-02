@@ -894,13 +894,13 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "4f5adcbff5f44c738ca89443402559c5c646506c",
+      "expected_current_sha": "1eb4223a5fdd480b8c5595779472ac0ac2bc4756",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "a47048b00dda42bf19bb68405325628969c715b4",
+      "expected_current_sha": "2b763e5460c35151ed787b19f84b64c54454629f",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
@@ -4832,6 +4832,18 @@
       "change": "added",
       "expected_current_sha": "6c1d732d94e7fc1c6c2ef57178335443c80d21e2",
       "reason": "P597–P606 exact coherent M15-driven synthetic parent construction, source-derived evaluation and verified replay; no native source admission or release"
+    },
+    {
+      "path": "mfx_research/p607_sim_m5_source.py",
+      "change": "added",
+      "expected_current_sha": "ee8f579d683005f3570a15f335420e2cd77734cb",
+      "reason": "P607–P616 exact M5 reference-only source, M15/M30 hierarchical projection, coherent six-frame research engine and immutable raw M5 replay; no early entry, real source, OOS or release"
+    },
+    {
+      "path": "tests/test_mfx_p607_sim_m5_source.py",
+      "change": "added",
+      "expected_current_sha": "95f306519e6ceabaa6a716b2766a0094d945ee59",
+      "reason": "P607–P616 exact M5 reference-only source, M15/M30 hierarchical projection, coherent six-frame research engine and immutable raw M5 replay; no early entry, real source, OOS or release"
     }
   ]
 }
