@@ -206,3 +206,40 @@ def observe_planned_label_horizons(receipt: object, archive: SimM5Source, templa
                                     horizon: SimForwardHorizon, evaluation_asof: datetime
                                     ) -> tuple[SimLabelForwardObservation, ...]:
     return _forward_label_rows(evaluate_planned_forward_schedule(receipt,archive,template,plan,inputs,horizon,evaluation_asof))
+
+
+@dataclass(frozen=True, slots=True)
+class SimLabelForwardTotal:
+    label: str
+    role: str
+    observed: int
+    not_observed: int
+    unevaluated: int
+    scored_entry: int
+    unresolved_entry: int
+    positive_mid: int
+    negative_mid: int
+    flat_mid: int
+
+
+def _summarize_label_rows(rows: tuple[SimLabelForwardObservation, ...]) -> tuple[SimLabelForwardTotal, ...]:
+    totals = []
+    for label in sorted({r.label for r in rows}):
+        selected = tuple(r for r in rows if r.label==label)
+        role = selected[0].role
+        if any(r.role!=role for r in selected):
+            raise ValueError("P662_LABEL_ROLE_DRIFT")
+        values = tuple(r.signed_mid_displacement for r in selected if r.signed_mid_displacement is not None)
+        unresolved = sum(r.state=="OBSERVED" and r.signed_mid_displacement is None for r in selected) if role in (
+            "ENTRY_LONG_CANDIDATE","ENTRY_SHORT_CANDIDATE") else 0
+        totals.append(SimLabelForwardTotal(label,role,sum(r.state=="OBSERVED" for r in selected),
+                      sum(r.state=="NOT_OBSERVED" for r in selected),sum(r.state=="UNEVALUATED" for r in selected),
+                      len(values),unresolved,sum(v>0 for v in values),sum(v<0 for v in values),sum(v==0 for v in values)))
+    return tuple(totals)
+
+
+def summarize_planned_label_horizons(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                      plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                      horizon: SimForwardHorizon, evaluation_asof: datetime
+                                      ) -> tuple[SimLabelForwardTotal, ...]:
+    return _summarize_label_rows(observe_planned_label_horizons(receipt,archive,template,plan,inputs,horizon,evaluation_asof))
