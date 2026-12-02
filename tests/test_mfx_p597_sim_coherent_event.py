@@ -154,3 +154,20 @@ class SimCoherentEventTests(unittest.TestCase):
                                                            *e.source.bars[1:])))
         with self.assertRaisesRegex(ValueError, "P604_EXACT"):
             verify_source_derived_event(a, changed)
+
+
+    def test_p605_source_replay_preserves_exact_prefix_and_rejects_retroactive_price_revision(self):
+        from mfx_research.p597_sim_coherent_event import replay_source_derived_events
+        e = source_recipe_fixture()
+        later = replace(e, source=replace(e.source, event_id="SIM:NEXT", decision=e.source.decision+timedelta(seconds=1)))
+        a = replay_source_derived_events((e,))
+        b = replay_source_derived_events((e,later))
+        self.assertEqual(b.receipts[:1],a.receipts)
+        self.assertEqual(b.prefix_sha256[:1],a.prefix_sha256)
+        self.assertFalse(b.market_oos_verified or b.release_ready)
+        changed = replace(later, source=replace(later.source, bars=(replace(later.source.bars[0], high=Decimal("1.130")),
+                                                                  *later.source.bars[1:])))
+        with self.assertRaisesRegex(ValueError,"P556_EVENT_HISTORY_REVISED"):
+            replay_source_derived_events((e,changed))
+        with self.assertRaises(ValueError):
+            replay_source_derived_events((e,e))

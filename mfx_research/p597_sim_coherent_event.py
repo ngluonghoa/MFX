@@ -14,6 +14,7 @@ from mfx_research.p547_sim_common_event import SimEventPacket, SimEventFeatures,
 from mfx_research.p557_sim_event_windows import _SPAN, _grid
 from mfx_research.p587_sim_event_aggregation import (
     _fold_rows, AggregateCheckedDerivedEvent, compute_aggregate_checked_derived_event,
+    replay_aggregate_checked_events,
 )
 from mfx_research.p567_sim_event_adapters import SimEventRecipe
 from mfx_research.p577_derived_event_history import DerivedRecipeEvent
@@ -186,3 +187,26 @@ def verify_source_derived_event(receipt: object, event: SimSourceRecipeEvent) ->
     if not _same_typed_receipt(receipt, expected):
         raise ValueError("P604_EXACT_SOURCE_DERIVED_REBUILD")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimSourceDerivedReplay:
+    receipts: tuple[SimSourceDerivedReceipt, ...] = field(repr=False)
+    prefix_sha256: tuple[str, ...]
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def replay_source_derived_events(events: tuple[SimSourceRecipeEvent, ...]) -> SimSourceDerivedReplay:
+    if type(events) is not tuple or not 1 <= len(events) <= 64:
+        raise ValueError("P605_BOUNDED_SOURCE_REPLAY")
+    pairs = tuple(_source_recipe_event(e) for e in events)
+    causal = replay_aggregate_checked_events(tuple(derived for _, derived in pairs))
+    receipts = tuple(_source_derived_receipt(built, checked)
+                     for (built, _), checked in zip(pairs, causal.receipts))
+    prefix: list[str] = []
+    for receipt, common in zip(receipts, causal.prefix_sha256):
+        prior = prefix[-1] if prefix else "GENESIS"
+        prefix.append(_fingerprint(("MFX:SIM:SOURCE:REPLAY:V1", prior, common, receipt.receipt_sha256)))
+    return SimSourceDerivedReplay(receipts, tuple(prefix))
