@@ -194,3 +194,35 @@ def _project_event(suite: SimEventFamilySuite) -> SimEventProjection:
 def project_sim_event(packet: SimEventPacket,
                       scenarios: tuple[SimFamilyScenario, ...]) -> SimEventProjection:
     return _project_event(compute_sim_event_suite(packet, scenarios))
+
+
+@dataclass(frozen=True, slots=True)
+class SimEventRoleReview:
+    entry_long: tuple[str, ...]
+    entry_short: tuple[str, ...]
+    watch_only: tuple[str, ...]
+    exit_long_warning: tuple[str, ...]
+    exit_short_warning: tuple[str, ...]
+    opposing_entry_pairs: tuple[tuple[str, str], ...]
+    action: str = "NO_SIGNAL"
+    may_auto_exit: bool = False
+    may_open_position: bool = False
+
+
+def _role_review(projection: SimEventProjection) -> SimEventRoleReview:
+    def observed(role: str) -> tuple[str, ...]:
+        return tuple(sorted(row.label for row in projection.labels
+                            if row.design_role == role and row.observed))
+
+    long = observed("ENTRY_LONG_CANDIDATE")
+    short = observed("ENTRY_SHORT_CANDIDATE")
+    return SimEventRoleReview(long, short, observed("WATCH_ONLY"),
+                              observed("EXIT_LONG_WARNING_ONLY"),
+                              observed("EXIT_SHORT_WARNING_ONLY"),
+                              tuple((a, b) for a in long for b in short))
+
+
+def review_sim_event_roles(packet: SimEventPacket,
+                           scenarios: tuple[SimFamilyScenario, ...]) -> SimEventRoleReview:
+    """Observe opposing entry candidates only; no ranking, netting or orders."""
+    return _role_review(project_sim_event(packet, scenarios))

@@ -99,6 +99,20 @@ class SimCommonEventTests(unittest.TestCase):
         self.assertFalse(result.may_publish)
 
 
+    def test_p553_common_event_role_review_never_counts_watch_as_entry(self):
+        from mfx_research.p547_sim_common_event import project_sim_event, review_sim_event_roles
+        packet, scenarios = shared_fixture()
+        projection = project_sim_event(packet, scenarios)
+        review = review_sim_event_roles(packet, scenarios)
+        expected = tuple(sorted(r.label for r in projection.labels
+                                if r.design_role == "WATCH_ONLY" and r.observed))
+        self.assertEqual(review.watch_only, expected)
+        self.assertEqual(review.opposing_entry_pairs,
+                         tuple((a, b) for a in review.entry_long for b in review.entry_short))
+        self.assertFalse(set(review.entry_long + review.entry_short) & {"B7", "FX-S11"})
+        self.assertFalse(review.may_open_position or review.may_auto_exit)
+
+
 def shared_fixture():
     from mfx_research.p527_sim_catalog_suite import SimFamilyScenario
     from test_mfx_p527_sim_catalog_suite import _args_p01
