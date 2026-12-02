@@ -48,3 +48,22 @@ def _slice_archive(features: SimM5Features, window: SimArchiveWindow) -> SimM5So
 def slice_sim_m5_archive(archive: SimM5Source, window: SimArchiveWindow) -> SimM5Source:
     """Do not pass final archive rows or final quote to an earlier detector event."""
     return _slice_archive(_seal_archive(archive),window)
+
+
+def _validate_schedule(windows: tuple[SimArchiveWindow, ...]) -> None:
+    if type(windows) is not tuple or not 1 <= len(windows) <= 64:
+        raise ValueError("P628_BOUNDED_ARCHIVE_SCHEDULE")
+    if any(type(w) is not SimArchiveWindow for w in windows):
+        raise TypeError("P628_EXACT_ARCHIVE_WINDOWS")
+    if len({w.event_id for w in windows}) != len(windows):
+        raise ValueError("P628_UNIQUE_EVENT_IDS")
+    for previous,current in zip(windows,windows[1:]):
+        if current.decision <= previous.decision or current.projection.end < previous.projection.end:
+            raise ValueError("P628_CHRONOLOGICAL_ARCHIVE_SCHEDULE")
+
+
+def materialize_archive_schedule(archive: SimM5Source,
+                                  windows: tuple[SimArchiveWindow, ...]) -> tuple[SimM5Source, ...]:
+    _validate_schedule(windows)
+    features = _seal_archive(archive)
+    return tuple(_slice_archive(features,w) for w in windows)

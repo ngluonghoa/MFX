@@ -25,3 +25,18 @@ class SimM5ArchiveReplayTests(unittest.TestCase):
             slice_sim_m5_archive(replace(p,bars=p.bars[:11]+(late,)+p.bars[12:]),w)
         with self.assertRaises(ValueError):
             replace(w,decision=end-timedelta(seconds=1))
+
+
+    def test_p628_archive_schedule_seals_once_and_requires_ordered_distinct_events(self):
+        from unittest.mock import patch
+        from mfx_research.p627_sim_m5_archive_replay import materialize_archive_schedule, _seal_archive
+        p=m5_source(24)
+        a=SimArchiveWindow("SIM:A",SimM5ProjectionPlan(T,T+timedelta(hours=1)),T+timedelta(hours=1))
+        b=SimArchiveWindow("SIM:B",SimM5ProjectionPlan(T+timedelta(minutes=30),p.decision),p.decision)
+        with patch("mfx_research.p627_sim_m5_archive_replay._seal_archive",wraps=_seal_archive) as seal:
+            rows=materialize_archive_schedule(p,(a,b))
+            self.assertEqual(seal.call_count,1)
+        self.assertEqual((rows[0].bars,rows[1].bars),(p.bars[:12],p.bars[6:]))
+        for windows in ((b,a),(a,replace(b,event_id=a.event_id)),(a,replace(b,decision=a.decision)),()):
+            with self.assertRaises(ValueError):
+                materialize_archive_schedule(p,windows)
