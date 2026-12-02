@@ -122,6 +122,7 @@
     "mfx_research/p587_sim_event_aggregation.py",
     "mfx_research/p597_sim_coherent_event.py",
     "mfx_research/p607_sim_m5_source.py",
+    "mfx_research/p617_sim_auto_parent_plan.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",
