@@ -171,3 +171,29 @@ class SimRemainingEventAdapterTests(unittest.TestCase):
         self.assertEqual(compute_case_evidence(scenario), compute_case_evidence(SimFamilyScenario("E02", "SIM:CASE", args)))
         with self.assertRaisesRegex(ValueError, "P575_PULLBACK"):
             derive_event_scenario(packet, replace(recipe, policy=policy))
+
+
+    def test_p576_derived_multi_family_engine_matches_same_event_receipt_across_modes(self):
+        from mfx_research.p567_sim_event_adapters import SimEventRecipe, EventCostTerms, compute_derived_event_receipt
+        from mfx_research.p547_sim_common_event import compute_sim_event_receipt
+        from mfx_research.unified_modes import MfxMode
+        from test_mfx_p547_sim_common_event import shared_fixture
+        packet, scenarios = shared_fixture()
+        major, watch = (s.args for s in scenarios)
+        data, policy = major[:2]
+        cutoff, end = data.m15[0].key.bar_start_utc, data.m15[-1].key.bar_end_utc
+        major_plan = EventTriggerPlan(cutoff, end, cutoff, data.confirm_h4[-1].key.bar_end_utc,
+                                      data.confirm_d1[-1].key.bar_end_utc)
+        recipes = (SimEventRecipe("E01", scenarios[0].case_id, major_plan, policy,
+                                  (*major[3:-2], *(EventCostTerms(c.exits, c.costs) for c in major[-2:]))),
+                   SimEventRecipe("P01", scenarios[1].case_id, EventTriggerPlan(cutoff, end, cutoff, cutoff, cutoff),
+                                  watch[1], watch[3:-1]))
+        a = compute_derived_event_receipt(MfxMode.RESEARCH, packet, recipes)
+        b = compute_derived_event_receipt(MfxMode.VALIDATION, packet, tuple(reversed(recipes)))
+        self.assertEqual(a.candidate, compute_sim_event_receipt(packet, scenarios))
+        self.assertEqual(a.candidate, b.candidate)
+        self.assertFalse(a.release_ready or b.market_oos_verified)
+        with self.assertRaises(ValueError):
+            compute_derived_event_receipt(MfxMode.PRODUCTION, packet, recipes)
+        with self.assertRaisesRegex(ValueError, "P576_DUPLICATE"):
+            compute_derived_event_receipt(MfxMode.RESEARCH, packet, (recipes[0], recipes[0]))

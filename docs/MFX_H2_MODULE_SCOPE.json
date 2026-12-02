@@ -117,6 +117,7 @@
     "mfx_research/p537_sim_catalog_history.py",
     "mfx_research/p547_sim_common_event.py",
     "mfx_research/p557_sim_event_windows.py",
+    "mfx_research/p567_sim_event_adapters.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",
