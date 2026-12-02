@@ -1,7 +1,9 @@
 """S8/FX-B11 exhaustion protection on explicit offline synthetic evidence only."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
+from hashlib import sha256
+import json
 from datetime import datetime
 from decimal import Decimal
 
@@ -12,8 +14,11 @@ from mfx_research.p471_sim_major_reversal_research import MajorReversalBars, Maj
 from forex_trading.quotes import Quote, QuoteQuality, ensure_utc
 from mfx_research.p044_sim_range_rejection import _id, _multiple
 from mfx_research.shared_h1_features import mean_true_range
-from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
+from mfx_research.p030_approved_nonentry_design import CONTRACT_SHA, P029_AUDIT_SHA, read_22_zone_design_manifest
 from mfx_research.p495_sim_position_protection import SimOpenProtectionPosition, SimProtectionRole, SimProtectionQuotePolicy
+
+from mfx_research.p027_signal_source_audit import read_source_evidence_matrix
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 
 VERSION = "MFX_P506_SIM_EXHAUSTION_PROTECTION_V1"
 
@@ -291,3 +296,49 @@ def observe_sim_exhaustion_warning(label: str, data: SimExhaustionBars,
     return SimExhaustionWarning(role,confirmation,observed,
                                  role.research_position_present and observed is not None,
                                  not role.research_position_present)
+
+
+@dataclass(frozen=True, slots=True)
+class SimExhaustionReceipt:
+    label: str
+    version: str
+    original_anchors: tuple[int,int] | None
+    design_blob: str
+    mirror_blob: str
+    input_sha256: str
+    decision: datetime
+    warning: SimExhaustionWarning
+    source_numeric_approved: bool = False
+    actual_position_verified: bool = False
+    release_ready: bool = False
+    action: str = "NO_SIGNAL"
+
+
+def _exhaustion_anchors(label: str) -> tuple[int,int] | None:
+    row=next(x for x in read_source_evidence_matrix().entries if x.label=="S8")
+    anchors=(row.source_heading_paragraph_index,row.source_status_paragraph_index)
+    if anchors!=(182,192) or row.source_numeric_approved or row.may_publish:
+        raise ValueError("P514_SEALED_S8_SOURCE")
+    return anchors if label=="S8" else None
+
+
+def compute_sim_exhaustion_receipt(label: str, data: SimExhaustionBars,
+                                    policy: MajorReversalPolicy, decision: datetime,
+                                    limits: SimExhaustionPolicy, position: SimOpenProtectionPosition | None,
+                                    qp: SimProtectionQuotePolicy, quote: Quote) -> SimExhaustionReceipt:
+    warning=observe_sim_exhaustion_warning(label,data,policy,decision,limits,position,qp,quote)
+    values=[asdict(x) for x in (data,policy,limits,qp,quote)]
+    values.append(None if position is None else asdict(position))
+    raw=json.dumps(values,sort_keys=True,separators=(",",":"),default=str)
+    return SimExhaustionReceipt(label,VERSION,_exhaustion_anchors(label),CONTRACT_SHA,P029_AUDIT_SHA,
+                               sha256(raw.encode("utf-8")).hexdigest(),decision,warning)
+
+
+def verify_sim_exhaustion_receipt(receipt: SimExhaustionReceipt, label: str, data: SimExhaustionBars,
+                                   policy: MajorReversalPolicy, decision: datetime,
+                                   limits: SimExhaustionPolicy, position: SimOpenProtectionPosition | None,
+                                   qp: SimProtectionQuotePolicy, quote: Quote) -> SimExhaustionReceipt:
+    expected=compute_sim_exhaustion_receipt(label,data,policy,decision,limits,position,qp,quote)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P514_EXHAUSTION_RECEIPT_DRIFT")
+    return expected

@@ -163,3 +163,22 @@ class SimExhaustionProtectionTests(unittest.TestCase):
         self.assertFalse(b.research_protective_warning)
         self.assertFalse(observe_sim_exhaustion_warning("S8",data,p,decision,limits,pos,qp,
                          replace(q,quality=QuoteQuality.UNVERIFIED)).research_protective_warning)
+
+    def test_p514_sealed_original_and_overlay_receipts_reject_forged_release_authority(self):
+        from forex_trading.quotes import Quote,QuoteQuality
+        from mfx_research.p495_sim_position_protection import SimProtectionQuotePolicy
+        from mfx_research.p506_sim_exhaustion_protection import compute_sim_exhaustion_receipt,verify_sim_exhaustion_receipt
+        data,p,decision=fixture()
+        limits=SimExhaustionPolicy("SIM:LIMIT",D("2.5"),D("1.2"),D("0.5"),D("1"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=2),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.190"),D("1.1902"),QuoteQuality.VERIFIED)
+        args=("S8",data,p,decision,limits,None,qp,q)
+        a=compute_sim_exhaustion_receipt(*args)
+        self.assertEqual(a.original_anchors,(182,192))
+        self.assertEqual(len(a.input_sha256),64)
+        self.assertEqual(verify_sim_exhaustion_receipt(a,*args),a)
+        self.assertIsNone(compute_sim_exhaustion_receipt("FX-B11",*args[1:]).original_anchors)
+        for bad in (replace(a,release_ready=True),replace(a,actual_position_verified=True),
+                    replace(a,source_numeric_approved=True),replace(a,warning=replace(a.warning,may_auto_exit=True))):
+            with self.assertRaisesRegex(ValueError,"RECEIPT_DRIFT"):
+                verify_sim_exhaustion_receipt(bad,*args)
