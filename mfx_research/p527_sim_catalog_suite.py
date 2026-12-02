@@ -222,3 +222,26 @@ def compute_case_evidence(scenario: SimFamilyScenario) -> SimCaseEvidence:
     identity = _source_identity(_market_bars(scenario.args))
     return SimCaseEvidence(scenario.pair_id, scenario.case_id, clock, *identity,
                            _fingerprint(scenario.args), result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimCatalogSuite:
+    cases: tuple[SimCaseEvidence, ...]
+    scope: str = "INDEPENDENT_SIM_CASES_NOT_ONE_MARKET_EVENT"
+    action: str = "NO_SIGNAL"
+    may_trade: bool = False
+    may_publish: bool = False
+    release_ready: bool = False
+
+
+def compute_sim_catalog(scenarios: tuple[SimFamilyScenario, ...]) -> SimCatalogSuite:
+    expected = set(_ENTRY) | set(_NONENTRY)
+    if type(scenarios) is not tuple or len(scenarios) != len(expected):
+        raise ValueError("P532_EXACT_ELEVEN_FAMILY_SUITE_REQUIRED")
+    if any(type(s) is not SimFamilyScenario or type(s.pair_id) is not str or type(s.case_id) is not str for s in scenarios):
+        raise ValueError("P532_EXACT_TYPED_CASE_SUITE_REQUIRED")
+    if {s.pair_id for s in scenarios} != expected:
+        raise ValueError("P532_MISSING_OR_DUPLICATE_FAMILY")
+    if len({s.case_id for s in scenarios}) != len(scenarios):
+        raise ValueError("P532_INDEPENDENT_CASE_IDENTITIES_REQUIRED")
+    return SimCatalogSuite(tuple(compute_case_evidence(s) for s in sorted(scenarios, key=lambda s: s.pair_id)))
