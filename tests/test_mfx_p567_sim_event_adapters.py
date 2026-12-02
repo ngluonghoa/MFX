@@ -43,3 +43,17 @@ class SimRemainingEventAdapterTests(unittest.TestCase):
         self.assertEqual(derive_protection_event_bars(packet, plan), data)
         with self.assertRaises(ValueError):
             derive_protection_event_bars(packet, replace(plan, h1_count=6))
+
+
+    def test_p569_exhaustion_adapter_derives_h1_h4_not_d1_confirmation(self):
+        from mfx_research.p567_sim_event_adapters import derive_exhaustion_event_bars
+        from test_mfx_p527_sim_catalog_suite import _args_p03
+        data, policy, decision = _args_p03()[:3]
+        packet = SimEventPacket("SIM:EXHAUST", decision, _market_bars(data))
+        cutoff = data.major.m15[0].key.bar_start_utc
+        plan = EventTriggerPlan(cutoff, data.major.m15[-1].key.bar_end_utc,
+                               data.confirm_h1[-1].key.bar_end_utc,
+                               data.major.confirm_h4[-1].key.bar_end_utc, cutoff)
+        self.assertEqual(derive_exhaustion_event_bars(packet, plan, policy), data)
+        with self.assertRaisesRegex(ValueError, "P569_D1"):
+            derive_exhaustion_event_bars(packet, replace(plan, confirm_d1_end=cutoff+timedelta(days=1)), policy)
