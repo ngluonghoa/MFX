@@ -54,3 +54,20 @@ class DerivedEventHistoryTests(unittest.TestCase):
                 verify_derived_event_evidence(bad, event)
         with self.assertRaisesRegex(ValueError, "P578_EXACT"):
             verify_derived_event_evidence(a, later_event(event))
+
+
+    def test_p579_replay_derives_windows_and_retains_common_event_causal_history(self):
+        from decimal import Decimal
+        from mfx_research.p577_derived_event_history import replay_derived_events
+        event = event_fixture()
+        later = later_event(event)
+        prefix = replay_derived_events((event,))
+        both = replay_derived_events((event, later))
+        self.assertEqual(both.prefix_sha256[:1], prefix.prefix_sha256)
+        self.assertEqual(both.events[1], compute_derived_event_evidence(MfxMode.VALIDATION, later))
+        with self.assertRaisesRegex(ValueError, "P556_EVENT_ID_REUSED"):
+            replay_derived_events((event, replace(later, packet=replace(later.packet, event_id=event.packet.event_id))))
+        rows = later.packet.bars
+        revised = replace(later, packet=replace(later.packet, bars=(replace(rows[0], high=Decimal("1.400")),)+rows[1:]))
+        with self.assertRaisesRegex(ValueError, "P556_EVENT_HISTORY_REVISED"):
+            replay_derived_events((event, revised))
