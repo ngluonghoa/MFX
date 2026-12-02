@@ -6,9 +6,11 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
-from mfx_research.p527_sim_catalog_suite import _fingerprint
+from mfx_research.p527_sim_catalog_suite import _fingerprint, _market_bars
 from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 from mfx_research.p557_sim_event_windows import _SPAN, _grid, select_event_window
+from mfx_research.p567_sim_event_adapters import derive_event_scenario
+from mfx_research.p577_derived_event_history import DerivedRecipeEvent, _canonical_recipes
 
 
 @dataclass(frozen=True, slots=True)
@@ -170,3 +172,28 @@ def require_aggregation_plan(packet: SimEventPacket, plan: SimAggregationPlan,
     if any(r.status != "MATCH" for r in results):
         raise ValueError("P592_AGGREGATION_PLAN_NOT_COMPLETE")
     return results
+
+
+@dataclass(frozen=True, slots=True)
+class SimRecipeAggregateCoverage:
+    event_sha256: str
+    windows: tuple[SimAggregateWindowAudit, ...] = field(repr=False)
+    required_count: int
+    matched_count: int
+    native_source_verified: bool = False
+
+
+def audit_recipe_aggregation(event: DerivedRecipeEvent) -> SimRecipeAggregateCoverage:
+    """Cover exactly the higher-timeframe candles actually consumed by derived recipes."""
+    recipes = _canonical_recipes(event)
+    features = compute_sim_event_features(event.packet)
+    scenarios = tuple(derive_event_scenario(event.packet, r) for r in recipes)
+    keys = {(b.key.timeframe, b.key.bar_start_utc)
+            for scenario in scenarios for b in _market_bars(scenario.args)
+            if b.key.timeframe in (Timeframe.H1, Timeframe.H4, Timeframe.D1)}
+    if not keys:
+        raise ValueError("P593_NO_HIGHER_FRAME_RECIPE_INPUT")
+    windows = tuple(audit_m15_parent_window(event.packet, tf, start, event.packet.decision)
+                    for tf, start in sorted(keys, key=lambda x: (x[0].value, x[1])))
+    return SimRecipeAggregateCoverage(features.input_sha256, windows, len(windows),
+                                      sum(w.status == "MATCH" for w in windows))

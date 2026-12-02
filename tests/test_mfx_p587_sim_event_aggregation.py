@@ -23,6 +23,17 @@ def packet_fixture():
     return SimEventPacket("SIM:COHERENT", T+timedelta(hours=1), bars+trigger), start
 
 
+def recipe_fixture():
+    from mfx_research.p557_sim_event_windows import EventPivotPlan
+    from mfx_research.p567_sim_event_adapters import SimEventRecipe
+    from mfx_research.p577_derived_event_history import DerivedRecipeEvent
+    from test_mfx_p527_sim_catalog_suite import _args_e04, _args_e05
+    packet, _ = packet_fixture()
+    plan = EventPivotPlan(T,T+timedelta(hours=1),5,5)
+    return DerivedRecipeEvent(packet,(SimEventRecipe("E04","SIM:PIVOT",plan,_args_e04()[1]),
+                                    SimEventRecipe("E05","SIM:RETEST",plan,_args_e05()[1],(_args_e05()[3],))))
+
+
 class SimEventAggregationTests(unittest.TestCase):
     def test_p587_exact_m15_ohlc_fold_requires_all_closed_slots(self):
         packet, start = packet_fixture()
@@ -110,3 +121,15 @@ class SimEventAggregationTests(unittest.TestCase):
             require_aggregation_plan(changed,plan,p.decision)
         with self.assertRaisesRegex(ValueError,"P592_EXACT"):
             replace(plan,targets=(Timeframe.H4,Timeframe.H1))
+
+
+    def test_p593_recipe_coverage_witnesses_exactly_consumed_distinct_parent_bars(self):
+        from mfx_research.p587_sim_event_aggregation import audit_recipe_aggregation
+        e=recipe_fixture()
+        a=audit_recipe_aggregation(e)
+        self.assertEqual((a.required_count,a.matched_count),(10,10))
+        self.assertEqual(len({(w.target,w.start) for w in a.windows}),10)
+        missing=replace(e,packet=replace(e.packet,bars=e.packet.bars[:16]+e.packet.bars[17:]))
+        b=audit_recipe_aggregation(missing)
+        self.assertEqual((b.required_count,b.matched_count),(10,9))
+        self.assertIn("MISSING_CHILD_SLOT",tuple(w.status for w in b.windows))
