@@ -145,3 +145,18 @@ class DerivedEventHistoryTests(unittest.TestCase):
         for row in totals.values():
             self.assertEqual(row.observed+row.not_observed, row.evaluated)
             self.assertEqual(row.evaluated+row.unevaluated, 2)
+
+
+    def test_p585_verified_profiled_replay_rejects_prefix_policy_and_nested_receipt_tamper(self):
+        from mfx_research.p577_derived_event_history import DerivedCoverageProfile, replay_profiled_derived_events, verify_profiled_derived_replay
+        e = event_fixture()
+        inputs = (e, later_event(e))
+        profile = DerivedCoverageProfile(("E01", "P01"))
+        a = replay_profiled_derived_events(inputs, profile)
+        self.assertEqual(verify_profiled_derived_replay(a, inputs, profile), a)
+        altered = replace(a.replay.events[0], release_ready=True)
+        for bad in (replace(a, policy_sha256="0"*64),
+                    replace(a, replay=replace(a.replay, prefix_sha256=("0"*64,)*2)),
+                    replace(a, replay=replace(a.replay, events=(altered, a.replay.events[1])))):
+            with self.assertRaisesRegex(ValueError, "P585_EXACT"):
+                verify_profiled_derived_replay(bad, inputs, profile)

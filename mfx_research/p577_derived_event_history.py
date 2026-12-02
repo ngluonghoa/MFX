@@ -230,3 +230,11 @@ def summarize_derived_observations(events: tuple[DerivedRecipeEvent, ...]
         result.append(DerivedLabelObservationTotal(initial.label, initial.role,
                       observed+absent, observed, absent, values.count("UNEVALUATED")))
     return tuple(result)
+
+
+def verify_profiled_derived_replay(receipt: object, events: tuple[DerivedRecipeEvent, ...],
+                                    profile: DerivedCoverageProfile) -> ProfiledDerivedReplay:
+    expected = replay_profiled_derived_events(events, profile)
+    if not _same_typed_receipt(receipt, expected):
+        raise ValueError("P585_EXACT_PROFILED_REPLAY_REBUILD")
+    return expected
