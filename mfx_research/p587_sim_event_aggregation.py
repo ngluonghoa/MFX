@@ -7,7 +7,7 @@ from decimal import Decimal
 
 from forex_trading.market_data import MarketBar, Timeframe
 from mfx_research.p527_sim_catalog_suite import _fingerprint
-from mfx_research.p547_sim_common_event import SimEventPacket
+from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 from mfx_research.p557_sim_event_windows import _SPAN, _grid, select_event_window
 
 
@@ -45,3 +45,35 @@ def aggregate_m15_event_window(packet: SimEventPacket, target: Timeframe, start:
     _grid(start, _SPAN[target])
     rows = select_event_window(packet, Timeframe.M15, start, start+_SPAN[target], asof)
     return _fold_rows(rows, target)
+
+
+@dataclass(frozen=True, slots=True)
+class SimParentComparison:
+    witness: SimAggregateWitness = field(repr=False)
+    parent_sha256: str | None
+    status: str
+    action: str = "NO_SIGNAL"
+    native_source_verified: bool = False
+
+
+def _compare_parent(packet: SimEventPacket, witness: SimAggregateWitness,
+                     asof: datetime) -> SimParentComparison:
+    features = compute_sim_event_features(packet)
+    parent = next((b for b in features.bars if b.key.timeframe is witness.target
+                   and b.key.bar_start_utc == witness.start), None)
+    if parent is None:
+        return SimParentComparison(witness, None, "MISSING_PARENT")
+    digest = _fingerprint(parent)
+    if max(parent.first_known_utc, parent.observation.retrieved_at_utc) > asof:
+        return SimParentComparison(witness, digest, "PARENT_NOT_KNOWN_AT_ASOF")
+    if (parent.open, parent.high, parent.low, parent.close) != (
+            witness.open, witness.high, witness.low, witness.close):
+        return SimParentComparison(witness, digest, "PRICE_MISMATCH")
+    if parent.first_known_utc < witness.available_at:
+        return SimParentComparison(witness, digest, "PARENT_PRECEDES_CHILD_AVAILABILITY")
+    return SimParentComparison(witness, digest, "MATCH")
+
+
+def compare_m15_event_parent(packet: SimEventPacket, target: Timeframe, start: datetime,
+                             asof: datetime) -> SimParentComparison:
+    return _compare_parent(packet, aggregate_m15_event_window(packet, target, start, asof), asof)

@@ -38,3 +38,18 @@ class SimEventAggregationTests(unittest.TestCase):
             aggregate_m15_event_window(replace(packet,bars=rows[1:]),Timeframe.H1,start,packet.decision)
         with self.assertRaisesRegex(ValueError, "P557_GRID"):
             aggregate_m15_event_window(packet,Timeframe.H1,start+timedelta(minutes=15),packet.decision)
+
+
+    def test_p588_parent_comparison_distinguishes_price_gap_and_causal_availability(self):
+        from mfx_research.p587_sim_event_aggregation import compare_m15_event_parent
+        packet, start = packet_fixture()
+        def compare(p):
+            return compare_m15_event_parent(p,Timeframe.H1,start,p.decision)
+        self.assertEqual(compare(packet).status,"MATCH")
+        parent = packet.bars[96]
+        self.assertEqual(compare(replace(packet,bars=tuple(b for b in packet.bars if b!=parent))).status,"MISSING_PARENT")
+        self.assertEqual(compare(replace(packet,bars=tuple(replace(b,high=D("1.130")) if b==parent else b for b in packet.bars))).status,"PRICE_MISMATCH")
+        child = packet.bars[3]
+        late = replace(child,observation=replace(child.observation,retrieved_at_utc=child.key.bar_end_utc+timedelta(seconds=1)))
+        self.assertEqual(compare(replace(packet,bars=tuple(late if b==child else b for b in packet.bars))).status,"PARENT_PRECEDES_CHILD_AVAILABILITY")
+        self.assertFalse(compare(packet).native_source_verified)
