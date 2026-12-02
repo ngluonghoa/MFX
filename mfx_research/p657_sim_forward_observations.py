@@ -13,6 +13,7 @@ from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTempla
 from mfx_research.p647_sim_rolling_schedule_plan import (
     SimPlannedRollingReplay, SimRollingWindowPlan, SimRollingEventInputs, verify_planned_rolling_replay,
 )
+from mfx_research.p577_derived_event_history import _label_states
 
 _M5 = timedelta(minutes=5)
 
@@ -161,3 +162,47 @@ def evaluate_planned_forward_schedule(receipt: object, archive: SimM5Source, tem
     digest = _fingerprint(("MFX:SIM:FORWARD:SCHEDULE:V1",verified.receipt_sha256,horizon,evaluation_asof,
                            tuple(e.receipt_sha256 for e in events)))
     return SimForwardSchedule(verified,horizon,evaluation_asof,events,digest)
+
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimLabelForwardObservation:
+    event_id: str
+    decision: datetime
+    horizon_end: datetime
+    label: str
+    role: str
+    state: str
+    path_status: str
+    signed_mid_displacement: Decimal | None
+    event_receipt_sha256: str
+
+
+def _signed_mid(role: str, state: str, mid: SimMidForwardObservation) -> Decimal | None:
+    if state != "OBSERVED" or mid.displacement is None:
+        return None
+    if role == "ENTRY_LONG_CANDIDATE":
+        return mid.displacement
+    if role == "ENTRY_SHORT_CANDIDATE":
+        return -mid.displacement
+    return None
+
+
+def _forward_label_rows(schedule: SimForwardSchedule) -> tuple[SimLabelForwardObservation, ...]:
+    rows = []
+    for observation,event in zip(schedule.events,schedule.planned.replay.archive_replay.events):
+        states = _label_states(event.computed.computed.derived.evidence)
+        for state in states:
+            rows.append(SimLabelForwardObservation(observation.event_id,observation.decision,
+                        observation.mid.path.horizon_end,state.label,state.role,state.state,
+                        observation.mid.path.status,_signed_mid(state.role,state.state,observation.mid),
+                        observation.receipt_sha256))
+    return tuple(rows)
+
+
+def observe_planned_label_horizons(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                    plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                    horizon: SimForwardHorizon, evaluation_asof: datetime
+                                    ) -> tuple[SimLabelForwardObservation, ...]:
+    return _forward_label_rows(evaluate_planned_forward_schedule(receipt,archive,template,plan,inputs,horizon,evaluation_asof))
