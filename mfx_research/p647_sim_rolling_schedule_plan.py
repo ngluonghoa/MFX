@@ -200,3 +200,30 @@ def compile_planned_rolling_schedule(archive: SimM5Source, template: SimRollingR
     cases = compile_rolling_schedule(archive,template,points)
     digest = _fingerprint(("MFX:SIM:ROLLING:COMPILE:V1",plan.receipt_sha256,audit.receipt_sha256,points,cases))
     return SimCompiledRollingPlan(plan.receipt_sha256,audit,points,cases,digest)
+
+
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingReplayReceipt, replay_rolling_schedule
+
+
+@dataclass(frozen=True, slots=True)
+class SimPlannedRollingReplay:
+    compiled: SimCompiledRollingPlan = field(repr=False)
+    replay: SimRollingReplayReceipt = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _planned_receipt(compiled: SimCompiledRollingPlan, replay: SimRollingReplayReceipt) -> SimPlannedRollingReplay:
+    if replay.points_sha256 != _fingerprint(("MFX:SIM:ROLLING:POINTS:V1",compiled.points)):
+        raise ValueError("P653_REPLAY_POINT_BINDING")
+    digest = _fingerprint(("MFX:SIM:ROLLING:PLANNED:REPLAY:V1",compiled.receipt_sha256,replay.receipt_sha256))
+    return SimPlannedRollingReplay(compiled,replay,digest)
+
+
+def replay_planned_rolling_schedule(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                     plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...]
+                                     ) -> SimPlannedRollingReplay:
+    compiled = compile_planned_rolling_schedule(archive,template,plan,inputs)
+    return _planned_receipt(compiled,replay_rolling_schedule(archive,template,compiled.points))
