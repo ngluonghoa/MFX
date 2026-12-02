@@ -91,3 +91,25 @@ def aggregate_event_window(packet: SimEventPacket, child: Timeframe, target: Tim
     _grid(start, _SPAN[target])
     rows = select_event_window(packet, child, start, start+_SPAN[target], asof)
     return _fold_rows(rows, target)
+
+
+@dataclass(frozen=True, slots=True)
+class SimHierarchyWitness:
+    direct: SimParentComparison = field(repr=False)
+    intermediate: tuple[SimParentComparison, ...] = field(repr=False)
+    hierarchical: SimParentComparison = field(repr=False)
+    consistent: bool
+    native_source_verified: bool = False
+
+
+def compare_event_hierarchy(packet: SimEventPacket, target: Timeframe, start: datetime,
+                            asof: datetime) -> SimHierarchyWitness:
+    if type(target) is not Timeframe or target not in (Timeframe.H4, Timeframe.D1):
+        raise ValueError("P590_HIERARCHICAL_TARGET")
+    middle = Timeframe.H1 if target is Timeframe.H4 else Timeframe.H4
+    direct = compare_m15_event_parent(packet, target, start, asof)
+    checks = tuple(compare_m15_event_parent(packet, middle, start+i*_SPAN[middle], asof)
+                   for i in range(_SPAN[target]//_SPAN[middle]))
+    hierarchy = _compare_parent(packet, aggregate_event_window(packet, middle, target, start, asof), asof)
+    return SimHierarchyWitness(direct, checks, hierarchy,
+                               all(c.status == "MATCH" for c in (direct, *checks, hierarchy)))

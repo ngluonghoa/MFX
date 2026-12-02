@@ -66,3 +66,18 @@ class SimEventAggregationTests(unittest.TestCase):
             aggregate_event_window(packet,Timeframe.H4,Timeframe.H1,start,packet.decision)
         with self.assertRaisesRegex(ValueError,"P557_MISSING"):
             aggregate_event_window(replace(packet,bars=packet.bars[:96]+packet.bars[97:]),Timeframe.H1,Timeframe.H4,start,packet.decision)
+
+
+    def test_p590_hierarchical_parity_cannot_hide_intermediate_price_mismatch(self):
+        from mfx_research.p587_sim_event_aggregation import compare_event_hierarchy
+        packet,start=packet_fixture()
+        for tf,count in ((Timeframe.H4,4),(Timeframe.D1,6)):
+            result=compare_event_hierarchy(packet,tf,start,packet.decision)
+            self.assertTrue(result.consistent)
+            self.assertEqual(len(result.intermediate),count)
+        h1=packet.bars[96]
+        changed=replace(packet,bars=tuple(replace(b,close=D("1.115")) if b==h1 else b for b in packet.bars))
+        result=compare_event_hierarchy(changed,Timeframe.H4,start,packet.decision)
+        self.assertEqual(result.direct.status,"MATCH")
+        self.assertFalse(result.consistent)
+        self.assertEqual(result.intermediate[0].status,"PRICE_MISMATCH")
