@@ -94,3 +94,22 @@ class SimRollingSchedulePlanTests(unittest.TestCase):
             bind_rolling_inputs(archive,template,plan,inputs[::-1])
         with self.assertRaisesRegex(ValueError,"P651_EVENT_INPUT_IDENTITY"):
             bind_rolling_inputs(archive,template,plan,(inputs[0],replace(inputs[1],decision=inputs[0].decision)))
+
+
+    def test_p652_compiled_plan_shifts_actual_recipe_clocks_and_rejects_missing_family_terms(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,compile_planned_rolling_schedule
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,profile=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        result=compile_planned_rolling_schedule(archive,template,plan,inputs)
+        self.assertEqual(result.cases[0],template.anchor)
+        for a,b in zip(result.cases[0].recipes,result.cases[1].recipes):
+            self.assertEqual(b.plan.cutoff-a.plan.cutoff,timedelta(hours=4))
+        self.assertEqual(result.audit.plan_sha256,plan.receipt_sha256)
+        with self.assertRaisesRegex(ValueError,"P640_POINT_TERMS"):
+            compile_planned_rolling_schedule(archive,template,plan,(inputs[0],replace(inputs[1],terms=terms[:1])))

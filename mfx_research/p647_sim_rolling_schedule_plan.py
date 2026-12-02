@@ -177,3 +177,26 @@ def bind_rolling_inputs(archive: SimM5Source, template: SimRollingRecipeTemplate
                          ) -> tuple[SimRollingPoint, ...]:
     verified = _verify_window_plan(archive,template,plan)
     return _bind_rolling_inputs(verified,inputs)
+
+
+from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase
+from mfx_research.p637_sim_rolling_recipe_schedule import compile_rolling_schedule
+
+
+@dataclass(frozen=True, slots=True)
+class SimCompiledRollingPlan:
+    plan_sha256: str
+    audit: SimRollingWindowAudit
+    points: tuple[SimRollingPoint, ...] = field(repr=False)
+    cases: tuple[SimArchiveRecipeCase, ...] = field(repr=False)
+    receipt_sha256: str
+
+
+def compile_planned_rolling_schedule(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                     plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...]
+                                     ) -> SimCompiledRollingPlan:
+    audit = audit_rolling_windows(archive,template,plan)
+    points = _bind_rolling_inputs(plan,inputs)
+    cases = compile_rolling_schedule(archive,template,points)
+    digest = _fingerprint(("MFX:SIM:ROLLING:COMPILE:V1",plan.receipt_sha256,audit.receipt_sha256,points,cases))
+    return SimCompiledRollingPlan(plan.receipt_sha256,audit,points,cases,digest)
