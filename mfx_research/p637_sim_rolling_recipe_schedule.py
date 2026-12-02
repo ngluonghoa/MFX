@@ -188,3 +188,23 @@ def verify_rolling_replay(receipt: object, archive: SimM5Source, template: SimRo
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P643_EXACT_ROLLING_REPLAY_REBUILD")
     return expected
+
+
+def append_rolling_replay(previous: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          known: tuple[SimRollingPoint, ...], extended_archive: SimM5Source,
+                          extension: tuple[SimRollingPoint, ...]) -> SimRollingReplayReceipt:
+    from mfx_research.p627_sim_m5_archive_replay import append_sim_m5_archive_replay
+    verified = verify_rolling_replay(previous,archive,template,known)
+    if type(extension) is not tuple or not extension or len(known)+len(extension)>64:
+        raise ValueError("P644_BOUNDED_NONEMPTY_EXTENSION")
+    old_cases = compile_rolling_schedule(archive,template,known)
+    all_points = known+extension
+    new_cases = compile_rolling_schedule(extended_archive,template,all_points)
+    if not _same_typed_receipt(new_cases[:len(known)],old_cases):
+        raise ValueError("P644_COMPILED_CASE_PREFIX")
+    replay = append_sim_m5_archive_replay(verified.archive_replay,archive,old_cases,
+                                           extended_archive,new_cases[len(known):],template.profile)
+    point_digest = _fingerprint(("MFX:SIM:ROLLING:POINTS:V1",all_points))
+    digest = _fingerprint(("MFX:SIM:ROLLING:REPLAY:V1",template.template_sha256,
+                           point_digest,replay.receipt_sha256))
+    return SimRollingReplayReceipt(template.template_sha256,point_digest,replay,digest)
