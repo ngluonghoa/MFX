@@ -140,3 +140,19 @@ class SimM5ArchiveReplayTests(unittest.TestCase):
                        replace(original,release_ready=True),replace(original,market_oos_verified=True)):
             with self.assertRaisesRegex(ValueError,"P635_EXACT"):
                 verify_sim_m5_archive_replay(forged,archive,cases[:1],profile)
+
+
+    def test_p636_archive_append_verifies_immutable_raw_rows_and_preserves_event_prefix(self):
+        from mfx_research.p627_sim_m5_archive_replay import replay_sim_m5_archive,append_sim_m5_archive_replay
+        archive,cases,profile=archive_fixture()
+        short=replace(archive,bars=archive.bars[:300],decision=cases[0].window.decision)
+        prior=replay_sim_m5_archive(short,cases[:1],profile)
+        result=append_sim_m5_archive_replay(prior,short,cases[:1],archive,cases[1:],profile)
+        self.assertEqual(result,replay_sim_m5_archive(archive,cases,profile))
+        self.assertEqual(result.prefix_sha256[:1],prior.prefix_sha256)
+        self.assertEqual(result.events[:1],prior.events)
+        revised=replace(archive,bars=(replace(archive.bars[0],close=archive.bars[0].high),)+archive.bars[1:])
+        with self.assertRaisesRegex(ValueError,"P636_ARCHIVE_PREFIX"):
+            append_sim_m5_archive_replay(prior,short,cases[:1],revised,cases[1:],profile)
+        with self.assertRaisesRegex(ValueError,"P636_BOUNDED"):
+            append_sim_m5_archive_replay(prior,short,cases[:1],archive,(),profile)
