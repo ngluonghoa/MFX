@@ -389,3 +389,38 @@ def verify_sim_catalog_receipt(receipt: object,
     if not _same_typed_receipt(receipt, expected):
         raise ValueError("P535_CATALOG_RECEIPT_EXACT_REBUILD_MISMATCH")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimCatalogProgress:
+    previous_receipt_sha256: str
+    current_receipt_sha256: str
+    retained_pairs: tuple[str, ...]
+    new_case_pairs: tuple[str, ...]
+    action: str = "NO_SIGNAL"
+    scope: str = "INDEPENDENT_CASE_HISTORY_ONLY"
+    source_numeric_approved: bool = False
+    release_ready: bool = False
+
+
+def compare_sim_catalog_progress(
+    previous: tuple[SimFamilyScenario, ...], current: tuple[SimFamilyScenario, ...],
+) -> SimCatalogProgress:
+    """Reject retroactive edits to a named case; new cases have later clocks."""
+    before = compute_sim_catalog_receipt(previous)
+    after = compute_sim_catalog_receipt(current)
+    prior_ids = {case.case_id: case.pair_id for case in before.suite.cases}
+    retained, new = [], []
+    for old, now in zip(before.suite.cases, after.suite.cases, strict=True):
+        if now.case_id in prior_ids and prior_ids[now.case_id] != now.pair_id:
+            raise ValueError("P536_CASE_ID_REUSED_FOR_DIFFERENT_FAMILY")
+        if old.case_id == now.case_id:
+            if not _same_typed_receipt(old, now) or old.input_sha256 != now.input_sha256:
+                raise ValueError("P536_IMMUTABLE_CASE_REVISED")
+            retained.append(now.pair_id)
+        else:
+            if now.decision <= old.decision:
+                raise ValueError("P536_NEW_CASE_MUST_ADVANCE_DECISION_CLOCK")
+            new.append(now.pair_id)
+    return SimCatalogProgress(before.receipt_sha256, after.receipt_sha256,
+                              tuple(retained), tuple(new))

@@ -311,3 +311,26 @@ class SimCatalogSuiteTests(unittest.TestCase):
                      replace(r, may_publish=True)):
             with self.assertRaisesRegex(ValueError, "P535_CATALOG_RECEIPT_EXACT_REBUILD_MISMATCH"):
                 verify_sim_catalog_receipt(fake, scenarios)
+
+
+    def test_p536_catalog_history_preserves_named_case_and_accepts_only_new_later_case(self):
+        from datetime import timedelta
+        from mfx_research.p527_sim_catalog_suite import compare_sim_catalog_progress
+        before = _all_scenarios()
+        same = compare_sim_catalog_progress(before, tuple(reversed(before)))
+        self.assertEqual(len(same.retained_pairs), 11)
+        self.assertEqual(same.new_case_pairs, ())
+        self.assertEqual(same.previous_receipt_sha256, same.current_receipt_sha256)
+        e02 = before[1]
+        args = e02.args[:-1]+(e02.args[-1]+timedelta(seconds=1),)
+        later = replace(e02, case_id="SIM:CASE-E02-LATER", args=args)
+        after = before[:1]+(later,)+before[2:]
+        diff = compare_sim_catalog_progress(before, after)
+        self.assertEqual(diff.new_case_pairs, ("E02",))
+        self.assertEqual(len(diff.retained_pairs), 10)
+        self.assertNotEqual(diff.previous_receipt_sha256, diff.current_receipt_sha256)
+        self.assertFalse(diff.source_numeric_approved or diff.release_ready)
+        for invalid, error in ((replace(e02, args=args), "P536_IMMUTABLE_CASE_REVISED"),
+                               (replace(e02, case_id="SIM:NEW"), "P536_NEW_CASE_MUST_ADVANCE_DECISION_CLOCK")):
+            with self.assertRaisesRegex(ValueError, error):
+                compare_sim_catalog_progress(before, before[:1]+(invalid,)+before[2:])
