@@ -894,13 +894,13 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "8063a6fac48f5d2f3e9314e9f06f0a7a8ad25304",
+      "expected_current_sha": "e92186937630826b027fc348324a93f3cd5a4bf6",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "800b747b309948a92823b8684411bb59ac9f9ce6",
+      "expected_current_sha": "c4c87b7101cbbc4e2b415797485bb5739a518229",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
@@ -4808,6 +4808,18 @@
       "change": "added",
       "expected_current_sha": "743154604b13dca5d574eddcd4e566842fdcf653",
       "reason": "P577–P586 derived recipe evidence and fixed-profile causal event replay, label evaluation transitions, coverage totals and verified append; SIM only, no source admission or release."
+    },
+    {
+      "path": "mfx_research/p587_sim_event_aggregation.py",
+      "change": "added",
+      "expected_current_sha": "8584985c747e22f48c3afd8da56533ea2b69539e",
+      "reason": "P587–P596 exact SIM aggregate witnesses and aggregate-checked derived replay regression"
+    },
+    {
+      "path": "tests/test_mfx_p587_sim_event_aggregation.py",
+      "change": "added",
+      "expected_current_sha": "a8a0df3b48dd88b529d75f327e6d533f80400142",
+      "reason": "P587–P596 exact SIM aggregate witnesses and aggregate-checked derived replay regression"
     }
   ]
 }
