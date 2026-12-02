@@ -3,10 +3,26 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-
 from forex_trading.market_data import Timeframe
 from mfx_research.p557_sim_event_windows import EventPivotPlan, EventTriggerPlan, _grid, _SPAN
 from mfx_research.p567_sim_event_adapters import EventPullbackPlan, EventFalseBreakPlan, SimEventRecipe
+from mfx_research.p607_sim_m5_source import SimM5Source, SimM5ProjectionPlan
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate, _verify_template
+from mfx_research.p527_sim_catalog_suite import _fingerprint
+from mfx_research.p627_sim_m5_archive_replay import SimArchiveWindow
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
+from mfx_research.p607_sim_m5_source import seal_sim_m5_source
+from mfx_research.p627_sim_m5_archive_replay import materialize_archive_schedule
+from forex_trading.quotes import Quote
+from dataclasses import replace
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingPoint
+from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase
+from mfx_research.p637_sim_rolling_recipe_schedule import compile_rolling_schedule
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingReplayReceipt, replay_rolling_schedule
+from mfx_research.p637_sim_rolling_recipe_schedule import append_rolling_replay
+from mfx_research.p527_sim_catalog_suite import _ENTRY, _NONENTRY
+from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
+
 
 _FAMILY_CLOCKS = {
     "E01": (EventTriggerPlan, Timeframe.D1), "E02": (EventPullbackPlan, Timeframe.M15),
@@ -36,9 +52,6 @@ def family_clock_stride(recipe: SimEventRecipe) -> timedelta:
     return _SPAN[frame]
 
 
-from mfx_research.p607_sim_m5_source import SimM5Source, SimM5ProjectionPlan
-from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate, _verify_template
-from mfx_research.p527_sim_catalog_suite import _fingerprint
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,7 +75,6 @@ def compute_rolling_cadence(archive: SimM5Source, template: SimRollingRecipeTemp
     return SimRollingCadence(verified.template_sha256,anchor,strides,minimum,digest)
 
 
-from mfx_research.p627_sim_m5_archive_replay import SimArchiveWindow
 
 
 @dataclass(frozen=True, slots=True)
@@ -98,9 +110,6 @@ def plan_rolling_windows(archive: SimM5Source, template: SimRollingRecipeTemplat
     return SimRollingWindowPlan(cadence,first_index,stride,result,digest)
 
 
-from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
-from mfx_research.p607_sim_m5_source import seal_sim_m5_source
-from mfx_research.p627_sim_m5_archive_replay import materialize_archive_schedule
 
 
 def _verify_window_plan(archive: SimM5Source, template: SimRollingRecipeTemplate,
@@ -145,9 +154,6 @@ def audit_rolling_windows(archive: SimM5Source, template: SimRollingRecipeTempla
     return SimRollingWindowAudit(verified.receipt_sha256,evidence,digest)
 
 
-from forex_trading.quotes import Quote
-from dataclasses import replace
-from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingPoint
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,8 +185,6 @@ def bind_rolling_inputs(archive: SimM5Source, template: SimRollingRecipeTemplate
     return _bind_rolling_inputs(verified,inputs)
 
 
-from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase
-from mfx_research.p637_sim_rolling_recipe_schedule import compile_rolling_schedule
 
 
 @dataclass(frozen=True, slots=True)
@@ -202,7 +206,6 @@ def compile_planned_rolling_schedule(archive: SimM5Source, template: SimRollingR
     return SimCompiledRollingPlan(plan.receipt_sha256,audit,points,cases,digest)
 
 
-from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingReplayReceipt, replay_rolling_schedule
 
 
 @dataclass(frozen=True, slots=True)
@@ -238,7 +241,6 @@ def verify_planned_rolling_replay(receipt: object, archive: SimM5Source, templat
     return expected
 
 
-from mfx_research.p637_sim_rolling_recipe_schedule import append_rolling_replay
 
 
 def append_planned_rolling_replay(previous: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
@@ -259,3 +261,21 @@ def append_planned_rolling_replay(previous: object, archive: SimM5Source, templa
     replay = append_rolling_replay(verified.replay,archive,template,verified.compiled.points,
                                     extended_archive,compiled.points[count:])
     return _planned_receipt(compiled,replay)
+
+
+
+def replay_full_catalog_plan(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...]
+                             ) -> SimPlannedRollingReplay:
+    """Require all eleven actual detector families at every planned offline decision."""
+    pairs = tuple(sorted(set(_ENTRY)|set(_NONENTRY)))
+    if type(template) is not SimRollingRecipeTemplate or template.profile.required_pairs != pairs:
+        raise ValueError("P656_FULL_CATALOG_PROFILE_REQUIRED")
+    result = replay_planned_rolling_schedule(archive,template,plan,inputs)
+    labels = {z.label for z in read_22_zone_design_manifest().zones}
+    for event in result.replay.archive_replay.events:
+        projection = event.computed.computed.derived.evidence.candidate.projection
+        if (projection.evaluated_pairs != pairs or projection.unevaluated_pairs
+                or len(projection.labels) != len(labels) or {row.label for row in projection.labels} != labels):
+            raise ValueError("P656_FULL_CATALOG_COVERAGE_REQUIRED")
+    return result
