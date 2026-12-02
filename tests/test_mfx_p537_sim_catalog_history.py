@@ -89,3 +89,14 @@ class SimCatalogHistoryTests(unittest.TestCase):
             self.assertEqual(total.observed_count, sum(row.observed for case in repeated.case_observations
                              for row in case.labels if row.design_role == total.role))
         self.assertEqual(sum(x.label_case_count for x in repeated.role_totals), 22)
+
+    def test_p543_history_conflicts_are_deduplicated_actual_within_case_evidence(self):
+        initial = _all_scenarios()
+        repeated = replay_sim_catalog_history((initial, initial, initial))
+        expected = tuple(sorted({pair for snap in repeated.snapshots
+                                 for pair in snap.summary.within_case_conflicts}))
+        self.assertEqual(repeated.within_case_conflicts, expected)
+        self.assertEqual(len(expected), len(set(expected)))
+        self.assertTrue(all(any((o.pair_id, o.case_id) == item
+                                for o in repeated.case_observations) for item in expected))
+        self.assertEqual(repeated.action, "NO_SIGNAL")

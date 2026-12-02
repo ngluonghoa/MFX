@@ -52,6 +52,7 @@ class SimCatalogReplay:
     case_lifetimes: tuple[SimCaseLifetime, ...]
     case_observations: tuple[SimCaseObservation, ...]
     role_totals: tuple[SimRoleObservationTotal, ...]
+    within_case_conflicts: tuple[tuple[str, str], ...]
     action: str = "NO_SIGNAL"
     may_publish: bool = False
     release_ready: bool = False
@@ -78,6 +79,7 @@ def replay_sim_catalog_history(
     transitions: list[SimCatalogTransition] = []
     lifetimes: dict[str, SimCaseLifetime] = {}
     observations: dict[str, SimCaseObservation] = {}
+    conflicts: set[tuple[str, str]] = set()
     for scenarios in history:
         receipt = compute_sim_catalog_receipt(scenarios)
         for case in receipt.suite.cases:
@@ -111,6 +113,7 @@ def replay_sim_catalog_history(
             if case.case_id in observations and not _same_typed_receipt(observations[case.case_id], observation):
                 raise ValueError("P541_IMMUTABLE_CASE_LABELS_REVISED")
             observations[case.case_id] = observation
+        conflicts.update(receipt.summary.within_case_conflicts)
         receipts.append(receipt)
         prior = chain[-1] if chain else "GENESIS"
         chain.append(_fingerprint(("MFX:SIM:CATALOG:HISTORY:V1", len(receipts), prior, receipt.receipt_sha256)))
@@ -118,4 +121,4 @@ def replay_sim_catalog_history(
     unique_observations = tuple(observations[k] for k in sorted(observations))
     return SimCatalogReplay(tuple(receipts), len(seen), tuple(chain), tuple(transitions),
                             tuple(lifetimes[k] for k in sorted(lifetimes)),
-                            unique_observations, _role_totals(unique_observations))
+                            unique_observations, _role_totals(unique_observations), tuple(sorted(conflicts)))
