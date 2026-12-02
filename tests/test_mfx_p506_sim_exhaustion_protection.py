@@ -100,3 +100,17 @@ class SimExhaustionProtectionTests(unittest.TestCase):
                           replace(limits,min_wick_fraction=D("0.9")),None))
         self.assertIsNone(observe_sim_exhaustion_reaction("S8",data,p,decision,
                           replace(limits,max_extension_tr=D("0.1")),None))
+
+    def test_p510_first_causal_micro_reversal_requires_closed_cross_and_no_new_extreme(self):
+        from mfx_research.p506_sim_exhaustion_protection import observe_sim_exhaustion_micro
+        data,p,decision=fixture()
+        limits=SimExhaustionPolicy("SIM:LIMIT",D("2.5"),D("1.2"),D("0.5"),D("1"))
+        a=observe_sim_exhaustion_micro("S8",data,p,decision,limits,None)
+        self.assertEqual((a.index,a.close,a.known_at),(1,D("1.190"),T+timedelta(minutes=30)))
+        broken=replace(data.major.m15[1],high=D("1.216"))
+        self.assertIsNone(observe_sim_exhaustion_micro("S8",replace(data,major=replace(data.major,
+                          m15=(data.major.m15[0],broken))),p,decision,limits,None))
+        late=replace(data.major.m15[0],observation=replace(data.major.m15[0].observation,
+                     retrieved_at_utc=T+timedelta(minutes=16)))
+        self.assertIsNone(observe_sim_exhaustion_micro("S8",replace(data,major=replace(data.major,
+                          m15=(late,data.major.m15[1]))),p,decision,limits,None))

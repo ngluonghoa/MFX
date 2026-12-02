@@ -163,3 +163,31 @@ def observe_sim_exhaustion_reaction(label: str, data: SimExhaustionBars,
             return SimExhaustionReaction(regime,i,extreme,micro,wick,
                      max(b.first_known_utc,b.observation.retrieved_at_utc))
     return None
+
+
+@dataclass(frozen=True, slots=True)
+class SimExhaustionMicro:
+    reaction: SimExhaustionReaction
+    index: int
+    close: Decimal
+    known_at: datetime
+
+
+def observe_sim_exhaustion_micro(label: str, data: SimExhaustionBars,
+                                  policy: MajorReversalPolicy, decision: datetime,
+                                  limits: SimExhaustionPolicy,
+                                  position: SimOpenProtectionPosition | None) -> SimExhaustionMicro | None:
+    a=observe_sim_exhaustion_reaction(label,data,policy,decision,limits,position)
+    if a is None:
+        return None
+    for i in range(a.index+1,len(data.major.m15)):
+        b,prior=data.major.m15[i],data.major.m15[i-1]
+        long=a.regime.role.protects=="LONG"
+        if (b.high>a.extreme if long else b.low<a.extreme):
+            return None
+        crossed=prior.close>=a.micro>b.close if long else prior.close<=a.micro<b.close
+        if crossed:
+            if a.known_at>b.key.bar_start_utc:
+                return None
+            return SimExhaustionMicro(a,i,b.close,max(b.first_known_utc,b.observation.retrieved_at_utc))
+    return None
