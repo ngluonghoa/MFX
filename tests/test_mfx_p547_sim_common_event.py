@@ -85,3 +85,27 @@ class SimCommonEventTests(unittest.TestCase):
         self.assertTrue(all(f.event_sha256 == result.features.input_sha256 for f in result.families))
         with self.assertRaisesRegex(ValueError, "P551_DUPLICATE_EVENT_FAMILY"):
             compute_sim_event_suite(packet, (scenarios[0], scenarios[0]))
+
+
+    def test_p552_event_projection_reports_only_computed_labels_and_missing_families(self):
+        from mfx_research.p547_sim_common_event import project_sim_event
+        packet, scenarios = shared_fixture()
+        result = project_sim_event(packet, scenarios)
+        self.assertEqual(result.evaluated_pairs, ("E01", "P01"))
+        self.assertEqual(len(result.unevaluated_pairs), 9)
+        self.assertEqual({r.label for r in result.labels}, {"B1", "S1", "B7", "FX-S11"})
+        self.assertEqual({r.design_role for r in result.labels},
+                         {"ENTRY_LONG_CANDIDATE", "ENTRY_SHORT_CANDIDATE", "WATCH_ONLY"})
+        self.assertFalse(result.may_publish)
+
+
+def shared_fixture():
+    from mfx_research.p527_sim_catalog_suite import SimFamilyScenario
+    from test_mfx_p527_sim_catalog_suite import _args_p01
+    packet, args = fixture()
+    other = _args_p01()
+    watch_data = replace(args[0], confirm_h4=(), confirm_d1=())
+    watch_args = (watch_data, replace(other[1], structure=args[1]), args[2],
+                  other[3], other[4], packet.quote)
+    return packet, (SimFamilyScenario("E01", "SIM:E01", args),
+                    SimFamilyScenario("P01", "SIM:P01", watch_args))

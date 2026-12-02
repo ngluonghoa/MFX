@@ -7,10 +7,12 @@ from re import fullmatch
 
 from forex_trading.market_data import MarketBar, MarketBarKey
 from forex_trading.quotes import Quote, QuoteQuality
+from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.causal_multitf_context import _validate_closed_synthetic
 from mfx_research.p527_sim_catalog_suite import (
-    SimCaseEvidence, SimFamilyScenario, compute_case_evidence, _ENTRY, _NONENTRY, _fingerprint, _market_bars, _scenario_shape, _source_identity,
+    SimCaseEvidence, SimCatalogLabel, SimFamilyScenario, compute_case_evidence,
+    _ENTRY, _NONENTRY, _fingerprint, _market_bars, _project_pair, _scenario_shape, _source_identity,
 )
 
 
@@ -167,3 +169,28 @@ def compute_sim_event_suite(packet: SimEventPacket,
     features = compute_sim_event_features(packet)
     families = tuple(_compute_bound_family(features, s) for s in sorted(scenarios, key=lambda s: s.pair_id))
     return SimEventFamilySuite(features, families)
+
+
+@dataclass(frozen=True, slots=True)
+class SimEventProjection:
+    event_sha256: str
+    labels: tuple[SimCatalogLabel, ...]
+    evaluated_pairs: tuple[str, ...]
+    unevaluated_pairs: tuple[str, ...]
+    action: str = "NO_SIGNAL"
+    may_publish: bool = False
+
+
+def _project_event(suite: SimEventFamilySuite) -> SimEventProjection:
+    manifest = read_22_zone_design_manifest()
+    zones = {z.label: z for z in manifest.zones}
+    labels = tuple(row for family in suite.families
+                   for row in _project_pair(family.case, zones, manifest.original_labels))
+    pairs = tuple(f.case.pair_id for f in suite.families)
+    missing = tuple(sorted((set(_ENTRY) | set(_NONENTRY)) - set(pairs)))
+    return SimEventProjection(suite.features.input_sha256, labels, pairs, missing)
+
+
+def project_sim_event(packet: SimEventPacket,
+                      scenarios: tuple[SimFamilyScenario, ...]) -> SimEventProjection:
+    return _project_event(compute_sim_event_suite(packet, scenarios))
