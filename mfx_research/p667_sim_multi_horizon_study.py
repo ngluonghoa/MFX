@@ -589,3 +589,42 @@ def audit_fixed_partition_maturation(previous: SimHorizonSnapshot, current: SimH
     old, new = _verified_maturation(previous, current, template, profile)
     return _partition_maturation(old, new, split_at)
 
+
+@dataclass(frozen=True, slots=True)
+class SimJointCohortMaturation:
+    label: str
+    retained_selected_ids: tuple[str, ...]
+    retained_excluded_ids: tuple[str, ...]
+    newly_complete_ids: tuple[str, ...]
+    new_selected_ids: tuple[str, ...]
+    new_excluded_ids: tuple[str, ...]
+
+
+def _cohort_maturation(previous: tuple[SimJointHorizonCohort, ...],
+                        current: tuple[SimJointHorizonCohort, ...]) -> tuple[SimJointCohortMaturation, ...]:
+    prior = {c.label:c for c in previous}
+    if tuple(c.label for c in previous) != tuple(c.label for c in current):
+        raise ValueError("P683_FIXED_ENTRY_CATALOG")
+    result = []
+    for cohort in current:
+        old = prior[cohort.label]
+        n, m = len(old.selected_ids), len(old.overlap_excluded_ids)
+        if ((old.role,old.longest_m5_count) != (cohort.role,cohort.longest_m5_count)
+                or cohort.selected_ids[:n] != old.selected_ids
+                or cohort.overlap_excluded_ids[:m] != old.overlap_excluded_ids
+                or not set(old.jointly_complete_ids).issubset(cohort.jointly_complete_ids)):
+            raise ValueError("P683_HISTORICAL_COHORT_CHANGED")
+        result.append(SimJointCohortMaturation(
+            cohort.label, old.selected_ids, old.overlap_excluded_ids,
+            tuple(i for i in old.unresolved_ids if i in cohort.jointly_complete_ids),
+            cohort.selected_ids[n:],cohort.overlap_excluded_ids[m:]))
+    return tuple(result)
+
+
+def audit_joint_cohort_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                                  template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile
+                                  ) -> tuple[SimJointCohortMaturation, ...]:
+    old,new = _verified_maturation(previous,current,template,profile)
+    return _cohort_maturation(_joint_horizon_cohorts(_horizon_label_series(old)),
+                              _joint_horizon_cohorts(_horizon_label_series(new)))
+
