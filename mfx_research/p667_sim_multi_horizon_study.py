@@ -8,10 +8,11 @@ from mfx_research.p527_sim_catalog_suite import _fingerprint
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p657_sim_forward_observations import SimForwardHorizon, SimForwardSchedule, _bind_event_forward, _forward_label_rows, _split_forward_schedule
 from mfx_research.p607_sim_m5_source import SimM5Source
-from mfx_research.p627_sim_m5_archive_replay import _seal_archive
+from mfx_research.p627_sim_m5_archive_replay import _seal_archive, _require_archive_extension
 from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
 from mfx_research.p647_sim_rolling_schedule_plan import (
     SimRollingWindowPlan, SimRollingEventInputs, verify_planned_rolling_replay,
+    append_planned_rolling_replay, SimPlannedRollingReplay,
 )
 
 
@@ -306,6 +307,11 @@ def compute_multi_horizon_study(receipt: object, archive: SimM5Source, template:
                                  profile: SimFixedHorizonProfile, evaluation_asof: datetime,
                                  split_at: datetime) -> SimMultiHorizonStudy:
     observation = evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof)
+    return _study_from_observation(observation,split_at)
+
+
+def _study_from_observation(observation: SimMultiHorizonObservation,
+                            split_at: datetime) -> SimMultiHorizonStudy:
     labels = _horizon_label_series(observation)
     coverage = _matched_horizon_coverage(labels)
     cohorts = _joint_horizon_cohorts(labels)
@@ -354,3 +360,357 @@ def summarize_multi_horizon_partitions(study: object, receipt: object, archive: 
     if sum(r.event_count for r in result)!=len(verified.folds):
         raise ValueError("P676_EXACT_PARTITION_COVERAGE")
     return tuple(result)
+
+def _require_forward_maturation(previous: SimMultiHorizonObservation,
+                                current: SimMultiHorizonObservation) -> None:
+    if (not _same_typed_receipt(previous.profile, current.profile)
+            or current.evaluation_asof <= previous.evaluation_asof):
+        raise ValueError("P677_FIXED_PROFILE_FORWARD_CLOCK")
+    for old_schedule, new_schedule in zip(previous.schedules, current.schedules, strict=True):
+        for old, new in zip(old_schedule.events, new_schedule.events[:len(old_schedule.events)], strict=True):
+            old_path, new_path = old.mid.path, new.mid.path
+            if not _same_typed_receipt(
+                (old.event_id, old.decision, old.detector_sha256, old.detector_prefix_sha256,
+                 old_path.horizon_end, old_path.baseline),
+                (new.event_id, new.decision, new.detector_sha256, new.detector_prefix_sha256,
+                 new_path.horizon_end, new_path.baseline),
+            ):
+                raise ValueError("P677_CAUSAL_EVENT_PREFIX_CHANGED")
+            if old_path.status == "COMPLETE" and (
+                new_path.status != "COMPLETE"
+                or not _same_typed_receipt(
+                    (old_path.future, old.mid.reference_close, old.mid.final_close,
+                     old.mid.high, old.mid.low, old.mid.displacement),
+                    (new_path.future, new.mid.reference_close, new.mid.final_close,
+                     new.mid.high, new.mid.low, new.mid.displacement),
+                )
+            ):
+                raise ValueError("P677_COMPLETED_OBSERVATION_CHANGED")
+
+
+def advance_fixed_horizon_clock(previous: object, receipt: object, archive: SimM5Source,
+                                template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                inputs: tuple[SimRollingEventInputs, ...], profile: SimFixedHorizonProfile,
+                                previous_asof: datetime, current_asof: datetime
+                                ) -> SimMultiHorizonObservation:
+    """Advance observation availability on a fixed verified synthetic archive."""
+    old = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, previous_asof)
+    if not _same_typed_receipt(previous, old):
+        raise ValueError("P677_EXACT_PREVIOUS_OBSERVATION")
+    current = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, current_asof)
+    _require_forward_maturation(old, current)
+    return current
+
+def extend_fixed_horizon_archive(previous: object, receipt: object, archive: SimM5Source,
+                                 template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                 inputs: tuple[SimRollingEventInputs, ...], profile: SimFixedHorizonProfile,
+                                 previous_asof: datetime, extended_archive: SimM5Source,
+                                 extended_receipt: object, current_asof: datetime
+                                 ) -> SimMultiHorizonObservation:
+    """Mature outcomes using strictly appended raw references, not revised decisions."""
+    old = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, previous_asof)
+    if not _same_typed_receipt(previous, old):
+        raise ValueError("P678_EXACT_PREVIOUS_OBSERVATION")
+    _require_archive_extension(_seal_archive(archive), _seal_archive(extended_archive))
+    current = evaluate_fixed_horizons(
+        extended_receipt, extended_archive, template, plan, inputs, profile, current_asof)
+    _require_forward_maturation(old, current)
+    return current
+
+
+def extend_fixed_horizon_schedule(previous: object, receipt: object, archive: SimM5Source,
+                                  template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                  inputs: tuple[SimRollingEventInputs, ...], profile: SimFixedHorizonProfile,
+                                  previous_asof: datetime, extended_archive: SimM5Source,
+                                  extended_plan: SimRollingWindowPlan,
+                                  extended_inputs: tuple[SimRollingEventInputs, ...], current_asof: datetime
+                                  ) -> SimMultiHorizonObservation:
+    """Append actual causal detector decisions without replacing prior observations."""
+    old = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, previous_asof)
+    if not _same_typed_receipt(previous, old):
+        raise ValueError("P679_EXACT_PREVIOUS_OBSERVATION")
+    if any(w.decision <= previous_asof for w in extended_plan.windows[len(plan.windows):]):
+        raise ValueError("P679_RETROACTIVE_DETECTOR_DECISION")
+    new_receipt = append_planned_rolling_replay(
+        receipt, archive, template, plan, inputs, extended_archive, extended_plan, extended_inputs)
+    current = evaluate_fixed_horizons(
+        new_receipt, extended_archive, template, extended_plan, extended_inputs, profile, current_asof)
+    _require_forward_maturation(old, current)
+    return current
+
+@dataclass(frozen=True, slots=True)
+class SimHorizonSnapshot:
+    archive: SimM5Source = field(repr=False)
+    plan: SimRollingWindowPlan = field(repr=False)
+    inputs: tuple[SimRollingEventInputs, ...] = field(repr=False)
+    replay: SimPlannedRollingReplay = field(repr=False)
+    evaluation_asof: datetime
+
+
+def _verified_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                         template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile
+                         ) -> tuple[SimMultiHorizonObservation, SimMultiHorizonObservation]:
+    if type(previous) is not SimHorizonSnapshot or type(current) is not SimHorizonSnapshot:
+        raise TypeError("P680_EXACT_SNAPSHOT")
+    old = evaluate_fixed_horizons(previous.replay, previous.archive, template, previous.plan,
+                                  previous.inputs, profile, previous.evaluation_asof)
+    new = evaluate_fixed_horizons(current.replay, current.archive, template, current.plan,
+                                  current.inputs, profile, current.evaluation_asof)
+    _require_archive_extension(_seal_archive(previous.archive), _seal_archive(current.archive))
+    count = len(previous.plan.windows)
+    if (current.plan.first_index != previous.plan.first_index
+            or current.plan.stride != previous.plan.stride
+            or not _same_typed_receipt(current.plan.windows[:count], previous.plan.windows)
+            or not _same_typed_receipt(current.inputs[:count], previous.inputs)
+            or not _same_typed_receipt(current.replay.compiled.audit.windows[:count],
+                                       previous.replay.compiled.audit.windows)):
+        raise ValueError("P680_SNAPSHOT_PREFIX_CHANGED")
+    if any(w.decision <= previous.evaluation_asof for w in current.plan.windows[count:]):
+        raise ValueError("P680_RETROACTIVE_DECISION")
+    _require_forward_maturation(old, new)
+    return old, new
+
+
+@dataclass(frozen=True, slots=True)
+class SimHorizonMaturationRow:
+    event_id: str
+    m5_count: int
+    previous_status: str | None
+    current_status: str
+    previous_receipt: str | None
+    current_receipt: str
+
+
+@dataclass(frozen=True, slots=True)
+class SimHorizonMaturationAudit:
+    previous_sha256: str
+    current_sha256: str
+    rows: tuple[SimHorizonMaturationRow, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _maturation_audit(old: SimMultiHorizonObservation,
+                      new: SimMultiHorizonObservation) -> SimHorizonMaturationAudit:
+    rows = []
+    for horizon, before, after in zip(new.profile.horizons, old.schedules, new.schedules, strict=True):
+        for index, event in enumerate(after.events):
+            prior = before.events[index] if index < len(before.events) else None
+            rows.append(SimHorizonMaturationRow(
+                event.event_id, horizon.m5_count, prior.mid.path.status if prior else None,
+                event.mid.path.status, prior.receipt_sha256 if prior else None, event.receipt_sha256))
+    result = tuple(rows)
+    digest = _fingerprint(("MFX:SIM:HORIZON:MATURATION:V1", old.receipt_sha256, new.receipt_sha256, result))
+    return SimHorizonMaturationAudit(old.receipt_sha256, new.receipt_sha256, result, digest)
+
+
+def audit_fixed_horizon_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                                   template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile
+                                   ) -> SimHorizonMaturationAudit:
+    return _maturation_audit(*_verified_maturation(previous, current, template, profile))
+
+
+@dataclass(frozen=True, slots=True)
+class SimLabelMaturationTotal:
+    label: str
+    role: str
+    m5_count: int
+    already_complete: int
+    newly_complete: int
+    still_unresolved: int
+    new_observed_entry: int
+    new_complete_entry: int
+    new_unevaluated: int
+
+
+def _label_maturation_totals(old: SimMultiHorizonObservation,
+                             new: SimMultiHorizonObservation) -> tuple[SimLabelMaturationTotal, ...]:
+    before = {(r.event_id, r.label): r for r in _horizon_label_series(old)}
+    after = _horizon_label_series(new)
+    result = []
+    for label in sorted({r.label for r in after}):
+        rows = tuple(r for r in after if r.label == label)
+        for row in rows:
+            prior = before.get((row.event_id, row.label))
+            if prior is not None and (prior.decision, prior.role, prior.state) != (
+                    row.decision, row.role, row.state):
+                raise ValueError("P681_PRIOR_LABEL_STATE_CHANGED")
+        for index, horizon in enumerate(new.profile.horizons):
+            existing = tuple((before[(r.event_id, r.label)], r) for r in rows
+                             if (r.event_id, r.label) in before and r.state == "OBSERVED"
+                             and r.role in ("ENTRY_LONG_CANDIDATE", "ENTRY_SHORT_CANDIDATE"))
+            fresh = tuple(r for r in rows if (r.event_id, r.label) not in before)
+            new_entries = tuple(r for r in fresh if r.state == "OBSERVED" and r.role in (
+                                "ENTRY_LONG_CANDIDATE", "ENTRY_SHORT_CANDIDATE"))
+            result.append(SimLabelMaturationTotal(
+                label, rows[0].role, horizon.m5_count,
+                sum(a.signed_mid[index] is not None for a, _ in existing),
+                sum(a.signed_mid[index] is None and b.signed_mid[index] is not None for a, b in existing),
+                sum(b.signed_mid[index] is None for _, b in existing), len(new_entries),
+                sum(r.signed_mid[index] is not None for r in new_entries),
+                sum(r.state == "UNEVALUATED" for r in fresh)))
+    return tuple(result)
+
+
+def summarize_label_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                               template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile
+                               ) -> tuple[SimLabelMaturationTotal, ...]:
+    """Separate newly available observed entry labels from unevaluated labels."""
+    return _label_maturation_totals(*_verified_maturation(previous, current, template, profile))
+
+@dataclass(frozen=True, slots=True)
+class SimHorizonPartitionMaturation:
+    event_id: str
+    previous_partition: str | None
+    current_partition: str
+
+
+def _partition_maturation(old: SimMultiHorizonObservation, new: SimMultiHorizonObservation,
+                           split_at: datetime) -> tuple[SimHorizonPartitionMaturation, ...]:
+    prior = {r.event_id:r.partition for r in _joint_horizon_fold(old, split_at)}
+    allowed = {
+        "TRAIN": ("TRAIN",),
+        "TRAIN_UNRESOLVED": ("TRAIN_UNRESOLVED", "PURGED_LATE_KNOWLEDGE"),
+        "VALIDATION": ("VALIDATION",),
+        "VALIDATION_UNRESOLVED": ("VALIDATION_UNRESOLVED", "VALIDATION"),
+        "PURGED_CROSS_BOUNDARY": ("PURGED_CROSS_BOUNDARY",),
+        "PURGED_LATE_KNOWLEDGE": ("PURGED_LATE_KNOWLEDGE",),
+    }
+    rows = []
+    for row in _joint_horizon_fold(new, split_at):
+        before = prior.get(row.event_id)
+        if row.partition not in (allowed[before] if before is not None else (
+                "VALIDATION", "VALIDATION_UNRESOLVED")):
+            raise ValueError("P682_RETROACTIVE_PARTITION_CHANGE")
+        rows.append(SimHorizonPartitionMaturation(row.event_id, before, row.partition))
+    return tuple(rows)
+
+
+def audit_fixed_partition_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                                     template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
+                                     split_at: datetime) -> tuple[SimHorizonPartitionMaturation, ...]:
+    old, new = _verified_maturation(previous, current, template, profile)
+    return _partition_maturation(old, new, split_at)
+
+
+@dataclass(frozen=True, slots=True)
+class SimJointCohortMaturation:
+    label: str
+    retained_selected_ids: tuple[str, ...]
+    retained_excluded_ids: tuple[str, ...]
+    newly_complete_ids: tuple[str, ...]
+    new_selected_ids: tuple[str, ...]
+    new_excluded_ids: tuple[str, ...]
+
+
+def _cohort_maturation(previous: tuple[SimJointHorizonCohort, ...],
+                        current: tuple[SimJointHorizonCohort, ...]) -> tuple[SimJointCohortMaturation, ...]:
+    prior = {c.label:c for c in previous}
+    if tuple(c.label for c in previous) != tuple(c.label for c in current):
+        raise ValueError("P683_FIXED_ENTRY_CATALOG")
+    result = []
+    for cohort in current:
+        old = prior[cohort.label]
+        n, m = len(old.selected_ids), len(old.overlap_excluded_ids)
+        if ((old.role,old.longest_m5_count) != (cohort.role,cohort.longest_m5_count)
+                or cohort.selected_ids[:n] != old.selected_ids
+                or cohort.overlap_excluded_ids[:m] != old.overlap_excluded_ids
+                or not set(old.jointly_complete_ids).issubset(cohort.jointly_complete_ids)):
+            raise ValueError("P683_HISTORICAL_COHORT_CHANGED")
+        result.append(SimJointCohortMaturation(
+            cohort.label, old.selected_ids, old.overlap_excluded_ids,
+            tuple(i for i in old.unresolved_ids if i in cohort.jointly_complete_ids),
+            cohort.selected_ids[n:],cohort.overlap_excluded_ids[m:]))
+    return tuple(result)
+
+
+def audit_joint_cohort_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                                  template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile
+                                  ) -> tuple[SimJointCohortMaturation, ...]:
+    old,new = _verified_maturation(previous,current,template,profile)
+    return _cohort_maturation(_joint_horizon_cohorts(_horizon_label_series(old)),
+                              _joint_horizon_cohorts(_horizon_label_series(new)))
+
+@dataclass(frozen=True, slots=True)
+class SimStudyMaturation:
+    profile_sha256: str
+    split_at: datetime
+    previous_study_sha256: str
+    current_study_sha256: str
+    observation_audit: SimHorizonMaturationAudit
+    label_totals: tuple[SimLabelMaturationTotal, ...]
+    partitions: tuple[SimHorizonPartitionMaturation, ...]
+    cohorts: tuple[SimJointCohortMaturation, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def audit_study_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                           template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
+                           split_at: datetime) -> SimStudyMaturation:
+    old,new = _verified_maturation(previous,current,template,profile)
+    before,after = _study_from_observation(old,split_at),_study_from_observation(new,split_at)
+    audit = _maturation_audit(old,new)
+    labels = _label_maturation_totals(old,new)
+    partitions = _partition_maturation(old,new,split_at)
+    cohorts = _cohort_maturation(before.cohorts,after.cohorts)
+    identity = (profile.profile_sha256,split_at,before.receipt_sha256,after.receipt_sha256,
+                audit,labels,partitions,cohorts)
+    digest = _fingerprint(("MFX:SIM:STUDY:MATURATION:V1",identity))
+    return SimStudyMaturation(*identity,digest)
+
+
+@dataclass(frozen=True, slots=True)
+class SimStudyMaturationHistory:
+    profile_sha256: str
+    split_at: datetime
+    transitions: tuple[SimStudyMaturation, ...] = field(repr=False)
+    prefix_sha256: tuple[str, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def replay_study_maturation(snapshots: tuple[SimHorizonSnapshot, ...],
+                            template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
+                            split_at: datetime) -> SimStudyMaturationHistory:
+    """Rebuild a bounded, append-only sequence of synthetic availability observations."""
+    if type(snapshots) is not tuple or not 2 <= len(snapshots) <= 16:
+        raise ValueError("P685_BOUNDED_SNAPSHOT_HISTORY")
+    transitions = tuple(audit_study_maturation(a,b,template,profile,split_at)
+                        for a,b in zip(snapshots,snapshots[1:]))
+    prefix: list[str] = []
+    for index,transition in enumerate(transitions):
+        if index and transitions[index-1].current_study_sha256 != transition.previous_study_sha256:
+            raise ValueError("P685_STUDY_LINK_CHANGED")
+        previous = prefix[-1] if prefix else "GENESIS"
+        prefix.append(_fingerprint(("MFX:SIM:STUDY:MATURATION:LINK:V1",previous,transition.receipt_sha256)))
+    links = tuple(prefix)
+    digest = _fingerprint(("MFX:SIM:STUDY:MATURATION:HISTORY:V1",profile.profile_sha256,split_at,links))
+    return SimStudyMaturationHistory(profile.profile_sha256,split_at,transitions,links,digest)
+
+def verify_study_maturation_history(history: object, snapshots: tuple[SimHorizonSnapshot, ...],
+                                     template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
+                                     split_at: datetime) -> SimStudyMaturationHistory:
+    expected = replay_study_maturation(snapshots,template,profile,split_at)
+    if not _same_typed_receipt(history,expected):
+        raise ValueError("P686_EXACT_MATURATION_HISTORY")
+    return expected
+
+
+def append_study_maturation_history(history: object, snapshots: tuple[SimHorizonSnapshot, ...],
+                                     appended: SimHorizonSnapshot, template: SimRollingRecipeTemplate,
+                                     profile: SimFixedHorizonProfile, split_at: datetime
+                                     ) -> SimStudyMaturationHistory:
+    prior = verify_study_maturation_history(history,snapshots,template,profile,split_at)
+    current = replay_study_maturation((*snapshots,appended),template,profile,split_at)
+    size = len(prior.transitions)
+    if (not _same_typed_receipt(current.transitions[:size],prior.transitions)
+            or current.prefix_sha256[:size] != prior.prefix_sha256):
+        raise ValueError("P686_MATURATION_PREFIX_CHANGED")
+    return current
