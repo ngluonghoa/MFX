@@ -155,3 +155,19 @@ class SimRemainingEventAdapterTests(unittest.TestCase):
             self.assertFalse(result.computed.long.may_auto_exit or result.computed.short.may_open_position)
             with self.assertRaisesRegex(ValueError, "P571_EXACT_RECIPE_TERMS"):
                 derive_event_scenario(packet, replace(recipe, terms=recipe.terms[:-1]))
+
+
+    def test_p575_pullback_recipe_reads_only_pinned_policy_and_computes_both_sides(self):
+        from mfx_research.p567_sim_event_adapters import SimEventRecipe, EventPullbackPlan, derive_event_scenario
+        from mfx_research.p527_sim_catalog_suite import compute_case_evidence, SimFamilyScenario
+        from test_mfx_p189_b2s2_closed_ohlc_mirror import fixture
+        args = fixture("B2")
+        data, history, policy, decision = args
+        packet = SimEventPacket("SIM:PULLBACK", decision, tuple(dict.fromkeys(_market_bars((data, history)))))
+        plan = EventPullbackPlan(data.trigger_m15[0].key.bar_start_utc,
+                                 len(data.daily), len(data.four_hour), len(history))
+        recipe = SimEventRecipe("E02", "SIM:CASE", plan, None)
+        scenario = derive_event_scenario(packet, recipe)
+        self.assertEqual(compute_case_evidence(scenario), compute_case_evidence(SimFamilyScenario("E02", "SIM:CASE", args)))
+        with self.assertRaisesRegex(ValueError, "P575_PULLBACK"):
+            derive_event_scenario(packet, replace(recipe, policy=policy))
