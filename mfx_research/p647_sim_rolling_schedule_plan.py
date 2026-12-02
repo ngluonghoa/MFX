@@ -259,3 +259,23 @@ def append_planned_rolling_replay(previous: object, archive: SimM5Source, templa
     replay = append_rolling_replay(verified.replay,archive,template,verified.compiled.points,
                                     extended_archive,compiled.points[count:])
     return _planned_receipt(compiled,replay)
+
+from mfx_research.p527_sim_catalog_suite import _ENTRY, _NONENTRY
+from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
+
+
+def replay_full_catalog_plan(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...]
+                             ) -> SimPlannedRollingReplay:
+    """Require all eleven actual detector families at every planned offline decision."""
+    pairs = tuple(sorted(set(_ENTRY)|set(_NONENTRY)))
+    if type(template) is not SimRollingRecipeTemplate or template.profile.required_pairs != pairs:
+        raise ValueError("P656_FULL_CATALOG_PROFILE_REQUIRED")
+    result = replay_planned_rolling_schedule(archive,template,plan,inputs)
+    labels = {z.label for z in read_22_zone_design_manifest().zones}
+    for event in result.replay.archive_replay.events:
+        projection = event.computed.computed.derived.evidence.candidate.projection
+        if (projection.evaluated_pairs != pairs or projection.unevaluated_pairs
+                or len(projection.labels) != len(labels) or {row.label for row in projection.labels} != labels):
+            raise ValueError("P656_FULL_CATALOG_COVERAGE_REQUIRED")
+    return result

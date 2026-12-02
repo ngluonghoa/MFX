@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "e17ee28a7f59a7261575aaa486a50d7f1fd376bc",
-      "reason": "P637–P646 corrected rolling SIM recipe clocks, exact full causal inventory witness and minimal detector parity, verified extension and transitions; no source admission or release"
+      "expected_current_sha": "bd71cf0609638a89de225bf97a90c9e91ca6ec57",
+      "reason": "P647–P656 actual family clock cadence, causal generated windows, explicit quote/economic bindings, verified rolling plan/replay/append and full 22-label SIM coverage; no source admission or release"
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "fe2c44e241c2439b40ca240534c3ec398ede4fb0",
-      "reason": "P637–P646 corrected rolling SIM recipe clocks, exact full causal inventory witness and minimal detector parity, verified extension and transitions; no source admission or release"
+      "expected_current_sha": "2821333450be21a9c9678b64328ee914959d4bd7",
+      "reason": "P647–P656 actual family clock cadence, causal generated windows, explicit quote/economic bindings, verified rolling plan/replay/append and full 22-label SIM coverage; no source admission or release"
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4880,6 +4880,18 @@
       "change": "added",
       "expected_current_sha": "4e63fc194ad8a9b0ec4b241b337040dd422e6069",
       "reason": "P637–P646 corrected rolling SIM recipe clocks, exact full causal inventory witness and minimal detector parity, verified extension and transitions; no source admission or release"
+    },
+    {
+      "path": "mfx_research/p647_sim_rolling_schedule_plan.py",
+      "change": "added",
+      "expected_current_sha": "0dbc78080d93dc8096633e8ab80600d0434684de",
+      "reason": "P647–P656 actual family clock cadence, causal generated windows, explicit quote/economic bindings, verified rolling plan/replay/append and full 22-label SIM coverage; no source admission or release"
+    },
+    {
+      "path": "tests/test_mfx_p647_sim_rolling_schedule_plan.py",
+      "change": "added",
+      "expected_current_sha": "e154f4b55bdf568f6a6cdea2b4be7089041a3825",
+      "reason": "P647–P656 actual family clock cadence, causal generated windows, explicit quote/economic bindings, verified rolling plan/replay/append and full 22-label SIM coverage; no source admission or release"
     }
   ]
 }
