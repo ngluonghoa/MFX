@@ -19,3 +19,18 @@ class SimEventWindowTests(unittest.TestCase):
             select_event_window(missing, Timeframe.M15, start, end, packet.decision)
         with self.assertRaisesRegex(ValueError, "P557_CAUSAL"):
             select_event_window(packet, Timeframe.M15, start, end, start)
+
+
+    def test_p558_prior_window_is_exact_and_known_before_cutoff(self):
+        from mfx_research.p557_sim_event_windows import prior_event_window
+        packet, args = fixture()
+        rows = args[0].h1
+        cutoff = rows[-1].key.bar_end_utc
+        self.assertEqual(prior_event_window(packet, Timeframe.H1, cutoff, len(rows)), rows)
+        late = replace(rows[-1], observation=replace(rows[-1].observation,
+                       retrieved_at_utc=cutoff+timedelta(seconds=1)))
+        changed = replace(packet, bars=tuple(late if b == rows[-1] else b for b in packet.bars))
+        with self.assertRaises(ValueError):
+            prior_event_window(changed, Timeframe.H1, cutoff, len(rows))
+        with self.assertRaisesRegex(ValueError, "P558_EXACT"):
+            prior_event_window(packet, Timeframe.H1, cutoff, True)
