@@ -1,0 +1,33 @@
+"""Hermetic common-event adapter regressions."""
+from dataclasses import replace
+from datetime import timedelta
+import unittest
+
+from forex_trading.market_data import Timeframe
+from mfx_research.p527_sim_catalog_suite import _market_bars
+from mfx_research.p547_sim_common_event import SimEventPacket
+from mfx_research.p557_sim_event_windows import EventPivotPlan, EventTriggerPlan
+from mfx_research.p567_sim_event_adapters import derive_false_break_event_bars
+from test_mfx_p527_sim_catalog_suite import _args_e08
+from test_mfx_p456_sim_false_break_research import bar
+
+
+class SimRemainingEventAdapterTests(unittest.TestCase):
+    def test_p567_false_break_adapter_derives_separate_prebreak_seed_and_confirmations(self):
+        data, policy, decision = _args_e08()[:3]
+        first = data.breakout.h1[0].key.bar_start_utc
+        seed = tuple(bar(Timeframe.H1, first-timedelta(hours=i), "1.220", "1.200", "1.210")
+                     for i in (3, 2, 1, 0))
+        data = replace(data, range_seed=seed)
+        packet = SimEventPacket("SIM:FALSE", decision, _market_bars(data))
+        cutoff = data.breakout.retest[0].key.bar_start_utc
+        end = data.breakout.retest[-1].key.bar_end_utc
+        pivot = EventPivotPlan(cutoff, end, len(data.breakout.h4), len(data.breakout.h1))
+        trigger = EventTriggerPlan(cutoff, end, data.confirm_h1[-1].key.bar_end_utc,
+                                   data.confirm_h4[-1].key.bar_end_utc, cutoff)
+        self.assertEqual(derive_false_break_event_bars(packet, pivot, trigger, policy, 4), data)
+        with self.assertRaisesRegex(ValueError, "P557_MISSING"):
+            derive_false_break_event_bars(packet, pivot, trigger, policy, 5)
+        with self.assertRaisesRegex(ValueError, "P567_TRIGGER"):
+            derive_false_break_event_bars(packet, replace(pivot, trigger_end=end+timedelta(minutes=15)),
+                                          trigger, policy, 4)
