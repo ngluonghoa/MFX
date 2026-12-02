@@ -1,0 +1,40 @@
+"""Exact SIM-only cross-timeframe OHLC and recipe coverage tests."""
+from dataclasses import replace
+from datetime import timedelta
+from decimal import Decimal as D
+import unittest
+
+from forex_trading.market_data import Timeframe
+from mfx_research.p547_sim_common_event import SimEventPacket
+from mfx_research.p587_sim_event_aggregation import aggregate_m15_event_window
+from test_mfx_p506_sim_exhaustion_protection import bar, T
+
+
+def packet_fixture():
+    start = T-timedelta(days=1)
+    bars = tuple(bar(tf, start+span*i, "1.120", "1.100", "1.110")
+                 for tf, span, count in ((Timeframe.M15, timedelta(minutes=15), 96),
+                                         (Timeframe.H1, timedelta(hours=1), 24),
+                                         (Timeframe.H4, timedelta(hours=4), 6),
+                                         (Timeframe.D1, timedelta(days=1), 1))
+                 for i in range(1, count+1))
+    trigger = tuple(bar(Timeframe.M15, T+timedelta(minutes=15*i), "1.120", "1.100", "1.110")
+                    for i in range(1, 5))
+    return SimEventPacket("SIM:COHERENT", T+timedelta(hours=1), bars+trigger), start
+
+
+class SimEventAggregationTests(unittest.TestCase):
+    def test_p587_exact_m15_ohlc_fold_requires_all_closed_slots(self):
+        packet, start = packet_fixture()
+        rows = packet.bars
+        changed = (replace(rows[0], open=D("1.105"), low=D("1.090")),
+                   rows[1], replace(rows[2], high=D("1.130")), replace(rows[3], close=D("1.115")))
+        altered = replace(packet, bars=changed+rows[4:])
+        a = aggregate_m15_event_window(altered, Timeframe.H1, start, packet.decision)
+        self.assertEqual((a.open,a.high,a.low,a.close,a.child_count),
+                         (D("1.105"),D("1.130"),D("1.090"),D("1.115"),4))
+        self.assertEqual(a.available_at, start+timedelta(hours=1))
+        with self.assertRaisesRegex(ValueError, "P557_MISSING"):
+            aggregate_m15_event_window(replace(packet,bars=rows[1:]),Timeframe.H1,start,packet.decision)
+        with self.assertRaisesRegex(ValueError, "P557_GRID"):
+            aggregate_m15_event_window(packet,Timeframe.H1,start+timedelta(minutes=15),packet.decision)
