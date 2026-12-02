@@ -894,13 +894,13 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "06ab0f41f6e0e5290a1eda84491a9b68cf963738",
+      "expected_current_sha": "4a7b7adc8baf1e1c106d4cb1424cd513ca8bb1d9",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "2632ad395faefb66fb563f954289d67dec298eb8",
+      "expected_current_sha": "ebef0d942f64636944687fb0890636d5aa749463",
       "reason": "P547–P556 shared synthetic event inventory and detector binding, distinct role evidence, mode parity and causal replay; no source admission or release."
     },
     {
@@ -4856,6 +4856,18 @@
       "change": "added",
       "expected_current_sha": "41e82fe83330c84a310f15fd6d605f240c0c0859",
       "reason": "P617–P626 exact recipe-driven automatic parent demand planning, strict full 22-label coherent SIM evaluation, six-frame reference-only coverage and verified profiled replay; no real approval or release"
+    },
+    {
+      "path": "mfx_research/p627_sim_m5_archive_replay.py",
+      "change": "added",
+      "expected_current_sha": "224d5fc498422be4672be5c593703cc346d04271",
+      "reason": "P627–P636 exact causal SIM M5 archive schedule, six-frame replay, label coverage and immutable prefix verification; no real source, OOS or release"
+    },
+    {
+      "path": "tests/test_mfx_p627_sim_m5_archive_replay.py",
+      "change": "added",
+      "expected_current_sha": "95b40b9900a8aa954372de450f2113c2a2cd7144",
+      "reason": "P627–P636 exact causal SIM M5 archive schedule, six-frame replay, label coverage and immutable prefix verification; no real source, OOS or release"
     }
   ]
 }

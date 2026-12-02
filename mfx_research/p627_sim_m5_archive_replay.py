@@ -209,3 +209,30 @@ def verify_sim_m5_archive_replay(receipt: object, archive: SimM5Source,
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P635_EXACT_ARCHIVE_REPLAY_REBUILD")
     return expected
+
+
+def _require_archive_extension(old: SimM5Features, new: SimM5Features) -> None:
+    if ((old.event_id,old.instrument,old.provider) != (new.event_id,new.instrument,new.provider)
+            or new.decision < old.decision or len(new.bars) < len(old.bars)
+            or not _same_typed_receipt(new.bars[:len(old.bars)],old.bars)):
+        raise ValueError("P636_ARCHIVE_PREFIX_CHANGED")
+    if any(max(b.first_known_utc,b.observation.retrieved_at_utc) <= old.decision
+           for b in new.bars[len(old.bars):]):
+        raise ValueError("P636_RETROACTIVE_ARCHIVE_EXTENSION")
+
+
+def append_sim_m5_archive_replay(previous: object, archive: SimM5Source,
+                                 known: tuple[SimArchiveRecipeCase, ...], extended_archive: SimM5Source,
+                                 extension: tuple[SimArchiveRecipeCase, ...],
+                                 profile: DerivedCoverageProfile) -> SimArchiveReplayReceipt:
+    verified = verify_sim_m5_archive_replay(previous,archive,known,profile)
+    if type(extension) is not tuple or not extension or len(known)+len(extension) > 64:
+        raise ValueError("P636_BOUNDED_NONEMPTY_EXTENSION")
+    _require_archive_extension(_seal_archive(archive),_seal_archive(extended_archive))
+    result = replay_sim_m5_archive(extended_archive,known+extension,profile)
+    count = len(known)
+    if (result.policy_sha256 != verified.policy_sha256
+            or not _same_typed_receipt(result.events[:count],verified.events)
+            or result.prefix_sha256[:count] != verified.prefix_sha256):
+        raise ValueError("P636_VERIFIED_EVENT_PREFIX_CHANGED")
+    return result
