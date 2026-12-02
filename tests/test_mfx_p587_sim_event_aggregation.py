@@ -81,3 +81,18 @@ class SimEventAggregationTests(unittest.TestCase):
         self.assertEqual(result.direct.status,"MATCH")
         self.assertFalse(result.consistent)
         self.assertEqual(result.intermediate[0].status,"PRICE_MISMATCH")
+
+
+    def test_p591_window_audit_preserves_missing_child_and_parent_as_distinct_states(self):
+        from mfx_research.p587_sim_event_aggregation import audit_m15_parent_window
+        p,start=packet_fixture()
+        self.assertEqual(audit_m15_parent_window(p,Timeframe.H1,start,p.decision).status,"MATCH")
+        self.assertEqual(audit_m15_parent_window(replace(p,bars=p.bars[1:]),Timeframe.H1,start,p.decision).status,"MISSING_CHILD_SLOT")
+        parent=p.bars[96]
+        self.assertEqual(audit_m15_parent_window(replace(p,bars=tuple(b for b in p.bars if b!=parent)),Timeframe.H1,start,p.decision).status,"MISSING_PARENT")
+        child=p.bars[3]
+        late=replace(child,observation=replace(child.observation,retrieved_at_utc=child.key.bar_end_utc+timedelta(seconds=1)))
+        changed=replace(p,bars=tuple(late if b==child else b for b in p.bars))
+        self.assertEqual(audit_m15_parent_window(changed,Timeframe.H1,start,start+timedelta(hours=1)).status,"CHILD_NOT_KNOWN_AT_ASOF")
+        with self.assertRaisesRegex(ValueError,"P557_GRID"):
+            audit_m15_parent_window(p,Timeframe.H1,start+timedelta(minutes=15),p.decision)
