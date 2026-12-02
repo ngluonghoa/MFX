@@ -9,7 +9,7 @@ from forex_trading.market_data import (
 )
 from forex_trading.quotes import Quote
 from mfx_research.p527_sim_catalog_suite import _fingerprint, _source_identity
-from mfx_research.p547_sim_common_event import _validate_event_quote
+from mfx_research.p547_sim_common_event import SimEventPacket, _validate_event_quote
 from mfx_research.p557_sim_event_windows import _grid
 from mfx_research.p587_sim_event_aggregation import _fold_rows
 from re import fullmatch
@@ -130,3 +130,32 @@ def _m5_parent(features: SimM5Features, target: Timeframe, start: datetime,
 def derive_m5_reference_parent(source: SimM5Source, target: Timeframe, start: datetime,
                                asof: datetime) -> MarketBar:
     return _m5_parent(seal_sim_m5_source(source), target, start, asof)
+
+
+@dataclass(frozen=True, slots=True)
+class SimM5ProjectionPlan:
+    start: datetime
+    end: datetime
+
+    def __post_init__(self) -> None:
+        _grid(self.start, _TARGET_SPANS[Timeframe.M30])
+        _grid(self.end, _TARGET_SPANS[Timeframe.M30])
+        if not self.start < self.end or (self.end-self.start)//_TARGET_SPANS[Timeframe.M15] > 4096:
+            raise ValueError("P610_BOUNDED_PROJECTION")
+
+
+def _project_reference_parents(features: SimM5Features, plan: SimM5ProjectionPlan,
+                                target: Timeframe) -> tuple[MarketBar, ...]:
+    if type(plan) is not SimM5ProjectionPlan:
+        raise TypeError("P610_EXACT_PROJECTION_PLAN")
+    if (plan.start, plan.end) != (features.bars[0].key.bar_start_utc, features.bars[-1].key.bar_end_utc):
+        raise ValueError("P610_EXACT_SOURCE_COVERAGE")
+    span = _TARGET_SPANS[target]
+    return tuple(_m5_parent(features, target, plan.start+i*span, features.decision)
+                 for i in range((plan.end-plan.start)//span))
+
+
+def project_m5_to_m15(source: SimM5Source, plan: SimM5ProjectionPlan) -> SimEventPacket:
+    features = seal_sim_m5_source(source)
+    m15 = _project_reference_parents(features, plan, Timeframe.M15)
+    return SimEventPacket(features.event_id, features.decision, m15, features.quote)
