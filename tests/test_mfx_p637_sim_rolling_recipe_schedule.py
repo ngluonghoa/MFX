@@ -99,3 +99,18 @@ class SimRollingRecipeScheduleTests(unittest.TestCase):
         self.assertEqual(len(receipt.points_sha256),64)
         self.assertEqual(receipt.action,"NO_SIGNAL")
         self.assertFalse(receipt.market_oos_verified or receipt.release_ready)
+
+
+    def test_p643_verify_rolling_replay_rejects_forged_nested_evidence_and_authority(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import (
+            seal_rolling_recipe_template, point_from_archive_case, replay_rolling_schedule, verify_rolling_replay)
+        archive,cases,profile=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        points=(point_from_archive_case(cases[0]),)
+        receipt=replay_rolling_schedule(archive,template,points)
+        self.assertEqual(verify_rolling_replay(receipt,archive,template,points),receipt)
+        forged=(replace(receipt,points_sha256="0"*64),replace(receipt,release_ready=True),
+                replace(receipt,archive_replay=replace(receipt.archive_replay,policy_sha256="0"*64)))
+        for item in forged:
+            with self.assertRaisesRegex(ValueError,"P643_EXACT"):
+                verify_rolling_replay(item,archive,template,points)

@@ -9,7 +9,7 @@ from mfx_research.p557_sim_event_windows import EventPivotPlan, EventTriggerPlan
 from mfx_research.p567_sim_event_adapters import EventPullbackPlan, EventFalseBreakPlan, SimEventRecipe
 from mfx_research.p577_derived_event_history import DerivedCoverageProfile, DerivedRecipeEvent, derived_event_policy_identity, _canonical_recipes
 from mfx_research.p607_sim_m5_source import SimM5Source, project_m5_to_m15
-from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase, SimArchiveWindow, slice_sim_m5_archive
+from mfx_research.p627_sim_m5_archive_replay import SimArchiveRecipeCase, SimArchiveWindow, SimArchiveReplayReceipt, slice_sim_m5_archive
 from mfx_research.p527_sim_catalog_suite import _fingerprint
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 
@@ -162,7 +162,7 @@ def compile_rolling_schedule(archive: SimM5Source, template: SimRollingRecipeTem
 class SimRollingReplayReceipt:
     template_sha256: str
     points_sha256: str
-    archive_replay: object = field(repr=False)
+    archive_replay: SimArchiveReplayReceipt = field(repr=False)
     receipt_sha256: str
     action: str = "NO_SIGNAL"
     market_oos_verified: bool = False
@@ -180,3 +180,11 @@ def replay_rolling_schedule(archive: SimM5Source, template: SimRollingRecipeTemp
     digest = _fingerprint(("MFX:SIM:ROLLING:REPLAY:V1",template.template_sha256,
                            point_digest,replay.receipt_sha256))
     return SimRollingReplayReceipt(template.template_sha256,point_digest,replay,digest)
+
+
+def verify_rolling_replay(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          points: tuple[SimRollingPoint, ...]) -> SimRollingReplayReceipt:
+    expected = replay_rolling_schedule(archive,template,points)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P643_EXACT_ROLLING_REPLAY_REBUILD")
+    return expected
