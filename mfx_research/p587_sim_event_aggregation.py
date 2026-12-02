@@ -12,7 +12,7 @@ from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event
 from mfx_research.p557_sim_event_windows import _SPAN, _grid, select_event_window
 from mfx_research.p567_sim_event_adapters import derive_event_scenario
 from mfx_research.p577_derived_event_history import (
-    DerivedRecipeEvent, DerivedEventEvidence, _canonical_recipes, compute_derived_event_evidence,
+    DerivedRecipeEvent, DerivedEventEvidence, _canonical_recipes, compute_derived_event_evidence, replay_derived_events,
 )
 from mfx_research.unified_modes import MfxMode, require_candidate_mode
 
@@ -238,3 +238,23 @@ def verify_aggregate_checked_derived_event(receipt: object,
     if not _same_typed_receipt(receipt, expected):
         raise ValueError("P595_EXACT_AGGREGATE_RECEIPT_REBUILD")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class AggregateCheckedReplay:
+    receipts: tuple[AggregateCheckedDerivedEvent, ...] = field(repr=False)
+    prefix_sha256: tuple[str, ...]
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def replay_aggregate_checked_events(events: tuple[DerivedRecipeEvent, ...]) -> AggregateCheckedReplay:
+    causal = replay_derived_events(events)
+    receipts = tuple(_checked_evidence(audit_recipe_aggregation(event), evidence)
+                     for event, evidence in zip(events, causal.events))
+    prefix: list[str] = []
+    for receipt, common in zip(receipts, causal.prefix_sha256):
+        previous = prefix[-1] if prefix else "GENESIS"
+        prefix.append(_fingerprint(("MFX:SIM:AGGREGATE:REPLAY:V1", previous, common, receipt.receipt_sha256)))
+    return AggregateCheckedReplay(receipts, tuple(prefix))

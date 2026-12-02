@@ -161,3 +161,19 @@ class SimEventAggregationTests(unittest.TestCase):
                     replace(a,coverage=replace(a.coverage,matched_count=0))):
             with self.assertRaisesRegex(ValueError,"P595_EXACT"):
                 verify_aggregate_checked_derived_event(bad,e)
+
+
+    def test_p596_aggregate_checked_replay_binds_complete_parent_witnesses_to_causal_prefix(self):
+        from mfx_research.p587_sim_event_aggregation import replay_aggregate_checked_events
+        e=recipe_fixture()
+        later=replace(e,packet=replace(e.packet,event_id="SIM:COHERENT-2",decision=e.packet.decision+timedelta(seconds=1)))
+        a=replay_aggregate_checked_events((e,))
+        b=replay_aggregate_checked_events((e,later))
+        self.assertEqual(b.receipts[:1],a.receipts)
+        self.assertEqual(b.prefix_sha256[:1],a.prefix_sha256)
+        self.assertFalse(b.market_oos_verified or b.release_ready)
+        with self.assertRaisesRegex(ValueError,"P556_EVENT_ID_REUSED"):
+            replay_aggregate_checked_events((e,replace(later,packet=replace(later.packet,event_id=e.packet.event_id))))
+        missing=replace(later,packet=replace(later.packet,bars=later.packet.bars[:16]+later.packet.bars[17:]))
+        with self.assertRaisesRegex(ValueError,"P594_RECIPE"):
+            replay_aggregate_checked_events((e,missing))
