@@ -19,7 +19,7 @@ these require separate consumer, migration and rollback evidence.
 | forex_trading.model | forex_trading | 72 | 6 | 10 | 25 | KEEP | HIGH_FAN_IN |
 | forex_trading.pipeline | forex_trading | 38 | 3 | 5 | 0 | KEEP | none |
 | forex_trading.provider_delta_contract | forex_trading | 288 | 24 | 72 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
-| forex_trading.quotes | forex_trading | 88 | 11 | 20 | 46 | KEEP | HIGH_FAN_IN |
+| forex_trading.quotes | forex_trading | 88 | 11 | 20 | 47 | KEEP | HIGH_FAN_IN |
 | forex_trading.release_readiness | forex_trading | 181 | 12 | 25 | 0 | KEEP | none |
 | forex_trading.scan_contract | forex_trading | 77 | 17 | 49 | 3 | KEEP | none |
 | forex_trading.scan_selection | forex_trading | 78 | 9 | 50 | 0 | KEEP | none |
@@ -71,7 +71,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.b2_s2_source_computation_crosswalk | mfx_research | 247 | 45 | 57 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.bidask_cost_aware_sim_risk | mfx_research | 200 | 19 | 79 | 10 | KEEP | HIGH_FAN_IN |
 | mfx_research.causal_multitf_context | mfx_research | 251 | 42 | 100 | 22 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
-| mfx_research.confirmed_swings | mfx_research | 325 | 57 | 153 | 14 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
+| mfx_research.confirmed_swings | mfx_research | 325 | 57 | 153 | 15 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.hourly_source_freshness | mfx_research | 142 | 30 | 123 | 0 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.mfx_b2s2_confirmed_policy_v2 | mfx_research | 312 | 37 | 105 | 15 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.mfx_b2s2_independent_policy_draft | mfx_research | 271 | 27 | 61 | 6 | IMPROVE | HIGH_BRANCH_SCORE |
@@ -91,7 +91,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p032_synthetic_ohlc_bridge | mfx_research | 234 | 41 | 108 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p033_asof_sim_replay | mfx_research | 392 | 118 | 124 | 1 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p034_sim_adversarial_review | mfx_research | 492 | 34 | 149 | 3 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
-| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 17 | KEEP | HIGH_FAN_IN |
+| mfx_research.p035_owner_proposal_intake | mfx_research | 307 | 16 | 79 | 18 | KEEP | HIGH_FAN_IN |
 | mfx_research.p043_remaining_entry_source_gaps | mfx_research | 298 | 63 | 138 | 9 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p044_sim_range_rejection | mfx_research | 296 | 58 | 143 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.p152_sim_signal_risk_vertical_slice | mfx_research | 205 | 39 | 89 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
@@ -138,16 +138,17 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p277_civil_day_research | mfx_research | 114 | 29 | 65 | 1 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p278_d1_vintage_research | mfx_research | 196 | 18 | 71 | 1 | KEEP | none |
 | mfx_research.p381_remaining_entry_owner_review | mfx_research | 262 | 6 | 17 | 0 | KEEP | none |
-| mfx_research.p392_sim_range_stage_research | mfx_research | 332 | 11 | 26 | 0 | KEEP | none |
-| mfx_research.p403_sim_first_pivot_research | mfx_research | 377 | 11 | 24 | 0 | KEEP | none |
-| mfx_research.p416_sim_break_retest_research | mfx_research | 451 | 11 | 25 | 1 | KEEP | none |
-| mfx_research.p429_sim_compression_research | mfx_research | 618 | 9 | 21 | 0 | IMPROVE | FILE_500_PLUS |
-| mfx_research.p443_sim_momentum_research | mfx_research | 642 | 11 | 20 | 0 | IMPROVE | FILE_500_PLUS |
-| mfx_research.p456_sim_false_break_research | mfx_research | 609 | 13 | 25 | 0 | IMPROVE | FILE_500_PLUS |
-| mfx_research.p471_sim_major_reversal_research | mfx_research | 714 | 9 | 19 | 3 | IMPROVE | FILE_500_PLUS |
-| mfx_research.p485_sim_countertrend_watch | mfx_research | 342 | 8 | 22 | 0 | KEEP | none |
-| mfx_research.p495_sim_position_protection | mfx_research | 436 | 12 | 24 | 1 | KEEP | none |
-| mfx_research.p506_sim_exhaustion_protection | mfx_research | 419 | 11 | 22 | 0 | KEEP | none |
+| mfx_research.p392_sim_range_stage_research | mfx_research | 332 | 11 | 26 | 1 | KEEP | none |
+| mfx_research.p403_sim_first_pivot_research | mfx_research | 377 | 11 | 24 | 1 | KEEP | none |
+| mfx_research.p416_sim_break_retest_research | mfx_research | 451 | 11 | 25 | 2 | KEEP | none |
+| mfx_research.p429_sim_compression_research | mfx_research | 618 | 9 | 21 | 1 | IMPROVE | FILE_500_PLUS |
+| mfx_research.p443_sim_momentum_research | mfx_research | 642 | 11 | 20 | 1 | IMPROVE | FILE_500_PLUS |
+| mfx_research.p456_sim_false_break_research | mfx_research | 609 | 13 | 25 | 1 | IMPROVE | FILE_500_PLUS |
+| mfx_research.p471_sim_major_reversal_research | mfx_research | 714 | 9 | 19 | 4 | IMPROVE | FILE_500_PLUS |
+| mfx_research.p485_sim_countertrend_watch | mfx_research | 342 | 8 | 22 | 1 | KEEP | none |
+| mfx_research.p495_sim_position_protection | mfx_research | 436 | 12 | 24 | 2 | KEEP | none |
+| mfx_research.p506_sim_exhaustion_protection | mfx_research | 419 | 11 | 22 | 1 | KEEP | none |
+| mfx_research.p517_sim_family_composition | mfx_research | 230 | 3 | 6 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
