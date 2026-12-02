@@ -13,6 +13,9 @@ from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy
 from mfx_research.p392_sim_range_stage_research import (
     RangeStageBars, RangeStagePolicy, validate_range_stage_inputs,
 )
+from mfx_research.p429_sim_compression_research import (
+    CompressionBars, CompressionPolicy, validate_compression_windows,
+)
 from mfx_research.p547_sim_common_event import SimEventPacket, compute_sim_event_features
 
 _SPAN = {Timeframe.M15: timedelta(minutes=15), Timeframe.H1: timedelta(hours=1),
@@ -139,4 +142,23 @@ def derive_range_event_bars(packet: SimEventPacket, cutoff: datetime,
                                cutoff+3*_SPAN[Timeframe.M15], packet.decision)
     result = RangeStageBars(h4, h1, (rows[0], rows[1], rows[2]))
     validate_range_stage_inputs(result, policy, packet.decision)
+    return result
+
+
+def derive_compression_event_bars(packet: SimEventPacket, plan: EventTriggerPlan,
+                                  policy: CompressionPolicy) -> CompressionBars:
+    if type(plan) is not EventTriggerPlan or type(policy) is not CompressionPolicy:
+        raise TypeError("P563_EXACT_COMPRESSION_PROFILE")
+    cutoff = plan.cutoff
+    if plan.confirm_d1_end != cutoff:
+        raise ValueError("P563_UNUSED_D1_CONFIRM")
+    count = policy.trend_count + policy.compression_count
+    result = CompressionBars(
+        prior_event_window(packet, Timeframe.H4, cutoff, count),
+        prior_event_window(packet, Timeframe.H1, cutoff, count),
+        event_trigger_window(packet, plan, policy.max_trigger_bars),
+        select_event_window(packet, Timeframe.H1, cutoff, plan.confirm_h1_end, packet.decision),
+        select_event_window(packet, Timeframe.H4, cutoff, plan.confirm_h4_end, packet.decision),
+    )
+    validate_compression_windows(result, policy, packet.decision)
     return result
