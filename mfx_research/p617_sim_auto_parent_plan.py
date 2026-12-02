@@ -5,10 +5,13 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from forex_trading.market_data import Timeframe
-from mfx_research.p527_sim_catalog_suite import _fingerprint, _market_bars
+from mfx_research.p030_approved_nonentry_design import read_22_zone_design_manifest
+from mfx_research.p527_sim_catalog_suite import _fingerprint, _market_bars, _ENTRY, _NONENTRY
 from mfx_research.p547_sim_common_event import SimEventPacket
 from mfx_research.p567_sim_event_adapters import SimEventRecipe, derive_event_scenario
-from mfx_research.p577_derived_event_history import DerivedRecipeEvent, _canonical_recipes
+from mfx_research.p577_derived_event_history import (
+    DerivedRecipeEvent, _canonical_recipes, DerivedCoverageProfile, require_derived_coverage,
+)
 from mfx_research.p607_sim_m5_source import (
     SimM5Source, SimM5ProjectionPlan, SimSixFrameRecipeEvent, SimSixFrameReceipt,
     project_m5_to_m15, compute_six_frame_event,
@@ -158,3 +161,18 @@ def compute_automatic_six_frame_event(mode: MfxMode, source: SimM5Source,
     computed = compute_six_frame_event(mode,SimSixFrameRecipeEvent(source,projection,plan,event.recipes))
     digest = _fingerprint(("MFX:SIM:AUTO:SIX:V1",audit.receipt_sha256,reference_only,computed.receipt_sha256))
     return SimAutomaticSixFrameReceipt(audit,reference_only,computed,digest)
+
+
+def compute_full_catalog_automatic_event(mode: MfxMode, source: SimEventPacket,
+                                         recipes: tuple[SimEventRecipe, ...]) -> SimAutomaticSourceReceipt:
+    """All eleven families must execute on one event; observation is not approval."""
+    require_candidate_mode(mode)
+    profile = DerivedCoverageProfile(tuple(sorted(set(_ENTRY)|set(_NONENTRY))))
+    require_derived_coverage(DerivedRecipeEvent(source,recipes),profile)
+    result = compute_automatic_source_event(mode,source,recipes)
+    projection = result.computed.derived.evidence.candidate.projection
+    expected = {z.label for z in read_22_zone_design_manifest().zones}
+    if (projection.unevaluated_pairs or projection.evaluated_pairs != profile.required_pairs
+            or len(projection.labels) != len(expected) or {r.label for r in projection.labels} != expected):
+        raise ValueError("P623_FULL_CATALOG_PROJECTION_MISMATCH")
+    return result
