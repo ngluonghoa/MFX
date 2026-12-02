@@ -301,3 +301,16 @@ def replay_six_frame_events(events: tuple[SimSixFrameRecipeEvent, ...]) -> SimSi
         prior = chain[-1] if chain else "GENESIS"
         chain.append(_fingerprint(("MFX:SIM:SIX:REPLAY:V1",prior,common,receipt.receipt_sha256)))
     return SimSixFrameReplay(receipts,tuple(chain))
+
+
+def append_six_frame_replay(previous: object, history: tuple[SimSixFrameRecipeEvent, ...],
+                            appended: SimSixFrameRecipeEvent) -> SimSixFrameReplay:
+    expected = replay_six_frame_events(history)
+    if not _same_typed_receipt(previous, expected):
+        raise ValueError("P616_EXACT_PRIOR_SIX_FRAME_REPLAY")
+    extended = replay_six_frame_events((*history, appended))
+    size = len(history)
+    if (not _same_typed_receipt(extended.receipts[:size],expected.receipts)
+            or extended.prefix_sha256[:size] != expected.prefix_sha256):
+        raise ValueError("P616_SIX_FRAME_PREFIX_DRIFT")
+    return extended
