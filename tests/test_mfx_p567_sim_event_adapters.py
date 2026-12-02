@@ -99,3 +99,20 @@ class SimRemainingEventAdapterTests(unittest.TestCase):
                              compute_case_evidence(expected))
             with self.assertRaisesRegex(ValueError, "P571_NO_CALLER"):
                 derive_event_scenario(packet, replace(recipe, terms=(data,)))
+
+
+    def test_p572_cost_entry_recipes_inject_one_event_quote_for_both_directions(self):
+        from mfx_research.p567_sim_event_adapters import SimEventRecipe, EventCostTerms, derive_event_scenario
+        from test_mfx_p547_sim_common_event import fixture
+        packet, args = fixture()
+        data, policy = args[:2]
+        cutoff = data.m15[0].key.bar_start_utc
+        plan = EventTriggerPlan(cutoff, data.m15[-1].key.bar_end_utc, cutoff,
+                                data.confirm_h4[-1].key.bar_end_utc, data.confirm_d1[-1].key.bar_end_utc)
+        terms = (*args[3:-2], *(EventCostTerms(c.exits, c.costs) for c in args[-2:]))
+        recipe = SimEventRecipe("E01", "SIM:MAJOR", plan, policy, terms)
+        self.assertEqual(derive_event_scenario(packet, recipe).args, args)
+        with self.assertRaisesRegex(ValueError, "P572_EXACT_EVENT_QUOTE"):
+            derive_event_scenario(replace(packet, quote=None), recipe)
+        with self.assertRaisesRegex(TypeError, "P572_BAR_FREE"):
+            derive_event_scenario(packet, replace(recipe, terms=args[3:]))
