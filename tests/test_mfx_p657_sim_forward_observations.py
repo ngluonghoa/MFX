@@ -86,3 +86,28 @@ class SimForwardObservationTests(unittest.TestCase):
         self.assertEqual(tuple(e.detector_prefix_sha256 for e in result.events),replay.replay.archive_replay.prefix_sha256)
         self.assertEqual(result.planned,replay)
         self.assertFalse(result.market_oos_verified or result.release_ready)
+
+
+    def test_p661_directional_mid_displacement_never_scores_watch_absent_or_unevaluated_labels(self):
+        from mfx_research.p657_sim_forward_observations import _signed_mid,observe_sim_forward_mid,observe_planned_label_horizons
+        archive=m5_source(24)
+        archive=replace(archive,bars=archive.bars[:17]+(replace(archive.bars[17],close=D("1.115")),)+archive.bars[18:])
+        mid=observe_sim_forward_mid(archive,T+timedelta(hours=1),SimForwardHorizon(6),T+timedelta(hours=2))
+        self.assertEqual(_signed_mid("ENTRY_LONG_CANDIDATE","OBSERVED",mid),D("0.005"))
+        self.assertEqual(_signed_mid("ENTRY_SHORT_CANDIDATE","OBSERVED",mid),D("-0.005"))
+        for role,state in (("WATCH_ONLY","OBSERVED"),("EXIT_LONG_WARNING_ONLY","OBSERVED"),
+                           ("ENTRY_LONG_CANDIDATE","UNEVALUATED"),("ENTRY_SHORT_CANDIDATE","NOT_OBSERVED")):
+            self.assertIsNone(_signed_mid(role,state,mid))
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        archive,cases,profile=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        plan=plan_rolling_windows(archive,template,0,1,timedelta(hours=1))
+        point=point_from_archive_case(cases[0])
+        inputs=(SimRollingEventInputs(point.window.event_id,point.window.decision,None,point.terms),)
+        replay=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        rows=observe_planned_label_horizons(replay,archive,template,plan,inputs,SimForwardHorizon(6),archive.decision)
+        self.assertEqual(len(rows),22)
+        self.assertEqual(sum(r.state=="UNEVALUATED" for r in rows),18)
+        self.assertTrue(all(r.signed_mid_displacement is None for r in rows if r.state!="OBSERVED"))
