@@ -131,3 +131,24 @@ class SimCatalogHistoryTests(unittest.TestCase):
             append_sim_catalog_history(prior, (before,), (after, after))
         with self.assertRaisesRegex(ValueError, "P544_EXACT_HISTORY_REBUILD_MISMATCH"):
             append_sim_catalog_history(replace(prior, may_publish=True), (before,), (before, after))
+
+    def test_p546_redacted_history_summary_rebuilds_before_disclosing_counts(self):
+        from dataclasses import asdict
+        from mfx_research.p537_sim_catalog_history import summarize_verified_sim_catalog_history
+        cases = _all_scenarios()
+        raw = (cases, cases)
+        r = replay_sim_catalog_history(raw)
+        summary = summarize_verified_sim_catalog_history(r, raw)
+        self.assertEqual((summary.snapshot_count, summary.unique_case_count,
+                          summary.idempotent_snapshot_count), (2, 11, 1))
+        self.assertEqual(summary.history_sha256, r.prefix_sha256[-1])
+        self.assertEqual(summary.role_totals, r.role_totals)
+        self.assertFalse(summary.may_publish or summary.may_trade or summary.source_numeric_approved
+                         or summary.release_ready)
+        self.assertEqual(set(asdict(summary)), {"snapshot_count", "unique_case_count",
+                         "idempotent_snapshot_count", "history_sha256", "role_totals",
+                         "distinct_within_case_conflict_count", "scope", "action",
+                         "may_publish", "may_trade", "source_numeric_approved", "release_ready"})
+        self.assertNotIn(cases[0].case_id, repr(summary))
+        with self.assertRaisesRegex(ValueError, "P544_EXACT_HISTORY_REBUILD_MISMATCH"):
+            summarize_verified_sim_catalog_history(replace(r, unique_case_count=1), raw)

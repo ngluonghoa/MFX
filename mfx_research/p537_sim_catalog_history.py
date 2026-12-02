@@ -149,3 +149,31 @@ def append_sim_catalog_history(
             or not _same_typed_receipt(updated.snapshots[:n], previous.snapshots)):
         raise ValueError("P545_HISTORY_PREFIX_CHANGED")
     return updated
+
+
+@dataclass(frozen=True, slots=True)
+class SimCatalogHistorySummary:
+    snapshot_count: int
+    unique_case_count: int
+    idempotent_snapshot_count: int
+    history_sha256: str
+    role_totals: tuple[SimRoleObservationTotal, ...]
+    distinct_within_case_conflict_count: int
+    scope: str = "INDEPENDENT_OFFLINE_SIM_HISTORY_NOT_MARKET_EVENTS"
+    action: str = "NO_SIGNAL"
+    may_publish: bool = False
+    may_trade: bool = False
+    source_numeric_approved: bool = False
+    release_ready: bool = False
+
+
+def summarize_verified_sim_catalog_history(
+    receipt: object, history: tuple[tuple[SimFamilyScenario, ...], ...],
+) -> SimCatalogHistorySummary:
+    """Redacted review only: no raw OHLC, quotes, case IDs or source packets."""
+    rebuilt = verify_sim_catalog_history(receipt, history)
+    return SimCatalogHistorySummary(
+        len(rebuilt.snapshots), rebuilt.unique_case_count,
+        sum(item.idempotent_snapshot for item in rebuilt.transitions),
+        rebuilt.prefix_sha256[-1], rebuilt.role_totals, len(rebuilt.within_case_conflicts),
+    )
