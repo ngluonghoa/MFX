@@ -10,7 +10,7 @@ from mfx_research.p547_sim_common_event import SimEventPacket
 from mfx_research.p567_sim_event_adapters import SimEventRecipe, derive_event_scenario
 from mfx_research.p577_derived_event_history import DerivedRecipeEvent, _canonical_recipes
 from mfx_research.p557_sim_event_windows import _EPOCH, _SPAN
-from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow, seal_m15_event
+from mfx_research.p597_sim_coherent_event import SimParentBuildPlan, SimParentWindow, seal_m15_event, build_coherent_sim_event
 
 _PARENT_FRAMES = (Timeframe.D1, Timeframe.H1, Timeframe.H4)
 
@@ -50,3 +50,37 @@ def inspect_family_parent_demands(event: DerivedRecipeEvent) -> tuple[SimFamilyP
         result.append(SimFamilyParentDemand(recipe.pair_id,recipe.case_id,
                       tuple(sorted(slots,key=lambda x:(x[0].value,x[1]))),_fingerprint(scenario)))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimParentPlanAudit:
+    source_sha256: str
+    full: SimParentBuildPlan
+    minimal: SimParentBuildPlan
+    demands: tuple[SimFamilyParentDemand, ...]
+    required_count: int
+    materialized_count: int
+    unconsumed_count: int
+    receipt_sha256: str
+
+
+def _minimal_parent_plan(demands: tuple[SimFamilyParentDemand, ...]) -> tuple[SimParentBuildPlan,int]:
+    slots = {slot for demand in demands for slot in demand.slots}
+    windows: list[SimParentWindow] = []
+    for tf in _PARENT_FRAMES:
+        starts = sorted(start for frame,start in slots if frame is tf)
+        if starts:
+            windows.append(SimParentWindow(tf,starts[0],starts[-1]+_SPAN[tf]))
+    return SimParentBuildPlan(tuple(windows)),len(slots)
+
+
+def audit_automatic_parent_plan(source: SimEventPacket,
+                                recipes: tuple[SimEventRecipe, ...]) -> SimParentPlanAudit:
+    full = plan_all_complete_parents(source)
+    built = build_coherent_sim_event(source,full)
+    demands = inspect_family_parent_demands(DerivedRecipeEvent(built.packet,recipes))
+    minimal,required = _minimal_parent_plan(demands)
+    materialized = sum(w.count for w in minimal.windows)
+    digest = _fingerprint(("MFX:SIM:AUTO:PARENT:V1",built.source_sha256,full,minimal,demands))
+    return SimParentPlanAudit(built.source_sha256,full,minimal,demands,required,materialized,
+                              materialized-required,digest)

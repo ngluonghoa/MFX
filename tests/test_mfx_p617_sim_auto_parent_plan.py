@@ -37,3 +37,19 @@ class SimAutoParentPlanTests(unittest.TestCase):
         self.assertEqual(demands[0].slots,demands[1].slots)
         self.assertNotEqual(demands[0].scenario_sha256,demands[1].scenario_sha256)
         self.assertEqual(demands,inspect_family_parent_demands(replace(event,recipes=event.recipes[::-1])))
+
+
+    def test_p619_minimal_parent_plan_binds_actual_demands_and_accounts_for_unused_gap_slots(self):
+        from mfx_research.p617_sim_auto_parent_plan import audit_automatic_parent_plan
+        e=source_recipe_fixture()
+        a=audit_automatic_parent_plan(e.source,e.recipes)
+        self.assertEqual(a.minimal,e.plan)
+        self.assertEqual((a.required_count,a.materialized_count,a.unconsumed_count),(10,10,0))
+        self.assertEqual(a,audit_automatic_parent_plan(e.source,e.recipes[::-1]))
+        # Separate historical lookbacks require an explicit contiguous envelope.
+        shifted=replace(e.recipes[0],plan=replace(e.recipes[0].plan,
+                        cutoff=e.recipes[0].plan.cutoff-timedelta(hours=4),
+                        trigger_end=e.recipes[0].plan.trigger_end-timedelta(hours=4)))
+        b=audit_automatic_parent_plan(e.source,(shifted,e.recipes[1]))
+        self.assertGreater(b.required_count,a.required_count)
+        self.assertEqual(b.materialized_count,b.required_count+b.unconsumed_count)
