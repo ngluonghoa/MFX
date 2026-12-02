@@ -37,3 +37,22 @@ class SimFamilyCompositionTests(unittest.TestCase):
         self.assertEqual(verify_first_pivot_family(a,*args),a)
         with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
             verify_first_pivot_family(replace(a,short=replace(a.short,source_numeric_approved=True)),*args)
+
+    def test_p519_break_retest_family_preserves_computed_phases_and_source_binding(self):
+        from decimal import Decimal
+        from test_mfx_p416_sim_break_retest_research import fixture
+        from mfx_research.p416_sim_break_retest_research import RetestRiskPolicy
+        data,policy,decision=fixture()
+        risk=RetestRiskPolicy("SIM:TEST",Decimal("0.001"),Decimal("0.1"),True)
+        args=(data,policy,decision,risk)
+        from mfx_research.p416_sim_break_retest_research import compute_paired_break_retest_research
+        from mfx_research.p517_sim_family_composition import compute_break_retest_family,verify_break_retest_family
+        direct=compute_paired_break_retest_research(*args)
+        a=compute_break_retest_family(*args)
+        self.assertEqual((a.pair_id,a.long.label,a.short.label),("E05","B5","S7"))
+        self.assertEqual((a.long.phases,a.short.phases),(direct.long.phase_flags,direct.short.phase_flags))
+        self.assertEqual((a.long.source_blob,a.long.phase_anchors),(direct.long.source_blob,direct.long.phase_anchors))
+        self.assertEqual(a.conflict,direct.dual_confirm_conflict)
+        self.assertEqual(verify_break_retest_family(a,*args),a)
+        with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
+            verify_break_retest_family(replace(a,short=replace(a.short,source_numeric_approved=True)),*args)
