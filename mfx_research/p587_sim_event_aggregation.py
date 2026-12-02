@@ -113,3 +113,25 @@ def compare_event_hierarchy(packet: SimEventPacket, target: Timeframe, start: da
     hierarchy = _compare_parent(packet, aggregate_event_window(packet, middle, target, start, asof), asof)
     return SimHierarchyWitness(direct, checks, hierarchy,
                                all(c.status == "MATCH" for c in (direct, *checks, hierarchy)))
+
+
+@dataclass(frozen=True, slots=True)
+class SimAggregateWindowAudit:
+    target: Timeframe
+    start: datetime
+    status: str
+    comparison: SimParentComparison | None = field(default=None, repr=False)
+
+
+def audit_m15_parent_window(packet: SimEventPacket, target: Timeframe, start: datetime,
+                            asof: datetime) -> SimAggregateWindowAudit:
+    try:
+        comparison = compare_m15_event_parent(packet, target, start, asof)
+    except ValueError as exc:
+        reason = str(exc)
+        if reason == "P557_MISSING_WINDOW_SLOT":
+            return SimAggregateWindowAudit(target, start, "MISSING_CHILD_SLOT")
+        if reason.startswith("P019_FUTURE_KNOWN_OR_RETRIEVED_PRICE_DATA"):
+            return SimAggregateWindowAudit(target, start, "CHILD_NOT_KNOWN_AT_ASOF")
+        raise
+    return SimAggregateWindowAudit(target, start, comparison.status, comparison)
