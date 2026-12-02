@@ -15,6 +15,8 @@ from mfx_research.p416_sim_break_retest_research import BreakRetestBars, BreakRe
 
 from mfx_research.p429_sim_compression_research import CompressionBars, CompressionPolicy, CompressionCostPolicy, CompressionCostInputs, compute_paired_compression_research
 
+from mfx_research.p443_sim_momentum_research import MomentumBars, MomentumPolicy, MomentumQualityPolicy, MomentumExecutionPolicy, MomentumCostInputs, compute_paired_momentum_research
+
 
 @dataclass(frozen=True, slots=True)
 class SimEntryPhaseEvidence:
@@ -101,4 +103,18 @@ def verify_compression_family(receipt: SimEntryFamilyEvidence, data: Compression
     expected=compute_compression_family(data,policy,decision,costs,long_inputs,short_inputs)
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P520_COMPUTED_FAMILY_DRIFT")
+    return expected
+
+
+def compute_momentum_family(data: MomentumBars, policy: MomentumPolicy, decision: datetime, quality: MomentumQualityPolicy, execution: MomentumExecutionPolicy, long_inputs: MomentumCostInputs, short_inputs: MomentumCostInputs) -> SimEntryFamilyEvidence:
+    pair=compute_paired_momentum_research(data,policy,decision,quality,execution,long_inputs,short_inputs)
+    a,b=pair.long,pair.short
+    return _entry_pair("E07",SimEntryPhaseEvidence(a.rule,a.input_sha256,a.phase_flags,a.decision_utc,a.source_blob,a.phase_anchors),
+                       SimEntryPhaseEvidence(b.rule,b.input_sha256,b.phase_flags,b.decision_utc,b.source_blob,b.phase_anchors))
+
+
+def verify_momentum_family(receipt: SimEntryFamilyEvidence, data: MomentumBars, policy: MomentumPolicy, decision: datetime, quality: MomentumQualityPolicy, execution: MomentumExecutionPolicy, long_inputs: MomentumCostInputs, short_inputs: MomentumCostInputs) -> SimEntryFamilyEvidence:
+    expected=compute_momentum_family(data,policy,decision,quality,execution,long_inputs,short_inputs)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P521_COMPUTED_FAMILY_DRIFT")
     return expected

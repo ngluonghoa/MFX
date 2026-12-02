@@ -84,3 +84,32 @@ class SimFamilyCompositionTests(unittest.TestCase):
             verify_compression_family(replace(a,may_publish=True),*args)
         with self.assertRaisesRegex(ValueError,"SHARED_QUOTE"):
             compute_compression_family(data,p,decision,costs,long,replace(short,quote=replace(q,source_revision="SIM:OTHER")))
+
+    def test_p521_momentum_family_preserves_computed_source_phases_and_cost_lineage(self):
+        from datetime import timedelta
+        from decimal import Decimal as D
+        from test_mfx_p443_sim_momentum_research import fixture
+        from forex_trading.quotes import Quote, QuoteQuality, PriceSide
+        from mfx_research.bidask_cost_aware_sim_risk import SimExitLevels, SimPerUnitCosts
+        from mfx_research.p443_sim_momentum_research import (
+            MomentumQualityPolicy, MomentumExecutionPolicy, MomentumCostInputs, compute_paired_momentum_research,
+        )
+        data,p,decision=fixture()
+        q=MomentumQualityPolicy("SIM:BODY",D("0.6"))
+        e=MomentumExecutionPolicy("SIM:EXEC",timedelta(minutes=2),D("0.5"),D("0.2"),D("0.01"),D("1"))
+        quote=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.138"),D("1.1382"),QuoteQuality.VERIFIED)
+        fees=SimPerUnitCosts("SIM:FEES",D("0.0001"),D("0.0001"),D("0.00005"),D("0.00005"))
+        long=MomentumCostInputs(quote,SimExitLevels("SIM:LONG",D("1.110"),D("1.210"),PriceSide.BID),fees)
+        short=MomentumCostInputs(quote,SimExitLevels("SIM:SHORT",D("1.210"),D("1.110"),PriceSide.ASK),fees)
+        from mfx_research.p517_sim_family_composition import compute_momentum_family, verify_momentum_family
+        args=(data,p,decision,q,e,long,short)
+        direct=compute_paired_momentum_research(*args)
+        a=compute_momentum_family(*args)
+        self.assertEqual((a.pair_id,a.long.label,a.short.label),("E07","B8","FX-S10"))
+        self.assertEqual((a.long.phases,a.short.phases),(direct.long.phase_flags,direct.short.phase_flags))
+        self.assertEqual((a.long.input_sha256,a.short.input_sha256),(direct.long.input_sha256,direct.short.input_sha256))
+        self.assertEqual((a.long.source_blob,a.short.phase_anchors),(direct.long.source_blob,direct.short.phase_anchors))
+        self.assertEqual(a.conflict,direct.dual_confirm_conflict)
+        self.assertEqual(verify_momentum_family(a,*args),a)
+        with self.assertRaisesRegex(ValueError,"FAMILY_DRIFT"):
+            verify_momentum_family(replace(a,short=replace(a.short,source_numeric_approved=True)),*args)
