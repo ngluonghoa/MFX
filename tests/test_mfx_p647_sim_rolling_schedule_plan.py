@@ -30,3 +30,25 @@ class SimRollingSchedulePlanTests(unittest.TestCase):
         self.assertEqual(cadence.template_sha256,template.template_sha256)
         with self.assertRaises(ValueError):
             compute_rolling_cadence(archive,replace(template,policy_sha256="0"*64))
+
+
+    def test_p649_generated_windows_keep_origin_phase_and_never_invent_economic_terms(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,profile=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],profile)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        first,second=plan.windows
+        self.assertEqual(first.event_id,cases[0].window.event_id)
+        self.assertEqual(second.decision-first.decision,timedelta(hours=4))
+        self.assertEqual(first.projection.start,second.projection.start)
+        self.assertTrue(all(w.quote is None for w in plan.windows))
+        self.assertEqual(plan,plan_rolling_windows(archive,template,0,2,timedelta(hours=4)))
+        with self.assertRaisesRegex(ValueError,"P649_SCHEDULE_BEYOND"):
+            plan_rolling_windows(archive,template,0,3,timedelta(hours=4))
+        with self.assertRaisesRegex(ValueError,"P649_ALIGNED"):
+            plan_rolling_windows(archive,template,0,1,timedelta(minutes=90))
+        with self.assertRaisesRegex(ValueError,"P649_BOUNDED"):
+            plan_rolling_windows(archive,template,True,1,timedelta(hours=4))

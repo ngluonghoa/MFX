@@ -60,3 +60,39 @@ def compute_rolling_cadence(archive: SimM5Source, template: SimRollingRecipeTemp
     anchor = verified.anchor.window.decision
     digest = _fingerprint(("MFX:SIM:ROLLING:CADENCE:V1",verified.template_sha256,anchor,strides,minimum))
     return SimRollingCadence(verified.template_sha256,anchor,strides,minimum,digest)
+
+
+from mfx_research.p627_sim_m5_archive_replay import SimArchiveWindow
+
+
+@dataclass(frozen=True, slots=True)
+class SimRollingWindowPlan:
+    cadence: SimRollingCadence
+    first_index: int
+    stride: timedelta
+    windows: tuple[SimArchiveWindow, ...]
+    receipt_sha256: str
+
+
+def plan_rolling_windows(archive: SimM5Source, template: SimRollingRecipeTemplate,
+                         first_index: int, count: int, stride: timedelta) -> SimRollingWindowPlan:
+    cadence = compute_rolling_cadence(archive,template)
+    if type(first_index) is not int or first_index < 0 or type(count) is not int or not 1 <= count <= 64:
+        raise ValueError("P649_BOUNDED_SCHEDULE_INDEX")
+    if type(stride) is not timedelta or stride < cadence.minimum_stride or stride % cadence.minimum_stride:
+        raise ValueError("P649_ALIGNED_SCHEDULE_STRIDE")
+    anchor = template.anchor.window
+    if first_index+count-1 > (archive.decision-anchor.decision)//stride:
+        raise ValueError("P649_SCHEDULE_BEYOND_ARCHIVE")
+    windows = []
+    for index in range(first_index,first_index+count):
+        delta = index*stride
+        event_id = anchor.event_id if not index else (
+            f"SIM:ROLL:{template.template_sha256[:16]}:{stride//timedelta(seconds=1)}:{index}")
+        projection = SimM5ProjectionPlan(anchor.projection.start,anchor.projection.end+delta)
+        windows.append(SimArchiveWindow(event_id,projection,anchor.decision+delta))
+    if len({w.event_id for w in windows}) != len(windows):
+        raise ValueError("P649_GENERATED_EVENT_ID_COLLISION")
+    result = tuple(windows)
+    digest = _fingerprint(("MFX:SIM:ROLLING:WINDOWS:V1",cadence,first_index,stride,result))
+    return SimRollingWindowPlan(cadence,first_index,stride,result,digest)
