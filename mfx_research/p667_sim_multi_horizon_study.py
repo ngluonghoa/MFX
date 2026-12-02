@@ -324,3 +324,33 @@ def verify_multi_horizon_study(study: object, receipt: object, archive: SimM5Sou
     if not _same_typed_receipt(study,expected):
         raise ValueError("P675_EXACT_MULTI_HORIZON_STUDY_REBUILD")
     return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimJointPartitionCoverage:
+    partition: str
+    event_count: int
+    selected_label_events: int
+    jointly_complete_label_events: int
+    unresolved_label_events: int
+
+
+def summarize_multi_horizon_partitions(study: object, receipt: object, archive: SimM5Source,
+                                       template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                       inputs: tuple[SimRollingEventInputs, ...], profile: SimFixedHorizonProfile,
+                                       evaluation_asof: datetime, split_at: datetime
+                                       ) -> tuple[SimJointPartitionCoverage, ...]:
+    """Report matched sample availability, never select a preferred horizon."""
+    verified = verify_multi_horizon_study(study,receipt,archive,template,plan,inputs,profile,evaluation_asof,split_at)
+    result = []
+    for partition in ("TRAIN","VALIDATION","TRAIN_UNRESOLVED","VALIDATION_UNRESOLVED",
+                      "PURGED_CROSS_BOUNDARY","PURGED_LATE_KNOWLEDGE"):
+        ids = {f.event_id for f in verified.folds if f.partition==partition}
+        selected = sum(len(ids.intersection(c.selected_ids)) for c in verified.cohorts)
+        complete = sum(len(ids.intersection(c.jointly_complete_ids)) for c in verified.cohorts)
+        if partition not in ("TRAIN","VALIDATION"):
+            complete = 0
+        result.append(SimJointPartitionCoverage(partition,len(ids),selected,complete,selected-complete))
+    if sum(r.event_count for r in result)!=len(verified.folds):
+        raise ValueError("P676_EXACT_PARTITION_COVERAGE")
+    return tuple(result)
