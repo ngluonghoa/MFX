@@ -54,3 +54,25 @@ class SimCatalogSuiteTests(unittest.TestCase):
                      replace(s, args=s.args[:-1]), replace(s, args=(s.args[0], s.args[1], s.args[2].replace(tzinfo=None)))):
             with self.assertRaises(ValueError):
                 compute_entry_scenario(fake)
+
+
+    def test_p530_nonentry_scenario_dispatch_never_converts_watch_to_entry(self):
+        from datetime import timedelta
+        from decimal import Decimal as D
+        from forex_trading.quotes import Quote, QuoteQuality
+        from test_mfx_p485_sim_countertrend_watch import fixture
+        from mfx_research.p485_sim_countertrend_watch import CountertrendLevelPolicy, CountertrendQuotePolicy
+        from mfx_research.p517_sim_family_composition import compute_countertrend_family
+        from mfx_research.p527_sim_catalog_suite import SimFamilyScenario, compute_nonentry_scenario
+        data, p, decision = fixture()
+        levels = CountertrendLevelPolicy("SIM:LEVEL", D("0.5"), D("0.5"))
+        qp = CountertrendQuotePolicy("SIM:QUOTE", timedelta(minutes=1), D("0.1"))
+        q = Quote("SIM:OFFLINE", "SIM:REV1", decision, decision, D("1.184"), D("1.1842"), QuoteQuality.VERIFIED)
+        args = (data, p, decision, levels, qp, q)
+        s = SimFamilyScenario("P01", "SIM:WATCH", args)
+        r = compute_nonentry_scenario(s)
+        self.assertEqual(r, compute_countertrend_family(*args))
+        self.assertEqual((r.long.role, r.short.role), ("WATCH_ONLY", "WATCH_ONLY"))
+        self.assertFalse(r.long.may_open_position or r.short.may_auto_exit or r.may_publish)
+        with self.assertRaisesRegex(ValueError, "P530_NONENTRY_FAMILY_REQUIRED"):
+            compute_nonentry_scenario(replace(s, pair_id="E01"))

@@ -22,6 +22,8 @@ from mfx_research.p517_sim_family_composition import (
     SimEntryFamilyEvidence, compute_major_family, compute_range_family,
     compute_first_pivot_family, compute_break_retest_family, compute_compression_family,
     compute_momentum_family, compute_false_break_family,
+    SimNonEntryFamilyEvidence, compute_countertrend_family, compute_protection_family,
+    compute_exhaustion_family,
 )
 
 
@@ -135,4 +137,25 @@ def compute_entry_scenario(scenario: SimFamilyScenario) -> EntryEvidence:
     result = compute(*scenario.args)
     if result.pair_id != scenario.pair_id:
         raise ValueError("P529_COMPUTED_PAIR_ID_DRIFT")
+    return result
+
+
+_NONENTRY: dict[str, tuple[int, int, Callable[..., SimNonEntryFamilyEvidence]]] = {
+    "P01": (6, 2, compute_countertrend_family),
+    "P02": (8, 2, compute_protection_family),
+    "P03": (8, 2, compute_exhaustion_family),
+}
+_NONENTRY_LABELS = {
+    "P01": ("B7", "FX-S11"), "P02": ("S3", "FX-B10"), "P03": ("S8", "FX-B11"),
+}
+
+
+def compute_nonentry_scenario(scenario: SimFamilyScenario) -> SimNonEntryFamilyEvidence:
+    if type(scenario) is not SimFamilyScenario or type(scenario.pair_id) is not str or scenario.pair_id not in _NONENTRY:
+        raise ValueError("P530_NONENTRY_FAMILY_REQUIRED")
+    count, clock_index, compute = _NONENTRY[scenario.pair_id]
+    _scenario_shape(scenario, count, clock_index)
+    result = compute(*scenario.args)
+    if (result.long.label, result.short.label) != _NONENTRY_LABELS[scenario.pair_id]:
+        raise ValueError("P530_COMPUTED_NONENTRY_LABEL_DRIFT")
     return result
