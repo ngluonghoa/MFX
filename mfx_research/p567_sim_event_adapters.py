@@ -18,13 +18,14 @@ from mfx_research.p495_sim_position_protection import SimProtectionBars, validat
 from mfx_research.p471_sim_major_reversal_research import MajorReversalPolicy, MajorCostInputs
 from mfx_research.p506_sim_exhaustion_protection import SimExhaustionBars, validate_sim_exhaustion_context
 from mfx_research.p547_sim_common_event import SimEventPacket, bind_sim_event_family
+from mfx_research.p485_sim_countertrend_watch import CountertrendWatchPolicy
 from mfx_research.p527_sim_catalog_suite import SimFamilyScenario, _market_bars
 from mfx_research.p392_sim_range_stage_research import RangeStagePolicy
 from mfx_research.p403_sim_first_pivot_research import FirstPivotPolicy
 from mfx_research.p557_sim_event_windows import (
     EventPivotPlan, EventTriggerPlan, derive_break_retest_event_bars,
     derive_range_event_bars, derive_first_pivot_event_bars,
-    derive_compression_event_bars, derive_momentum_event_bars,
+    derive_compression_event_bars, derive_momentum_event_bars, derive_watch_event_bars,
     prior_event_window, select_event_window, _pivot_windows, derive_major_event_bars, _grid, _SPAN, _EPOCH,
 )
 
@@ -153,8 +154,12 @@ def _plain_entry_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[o
 
 def derive_event_scenario(packet: SimEventPacket, recipe: SimEventRecipe) -> SimFamilyScenario:
     _recipe_header(recipe)
-    args = (_cost_entry_args(packet, recipe) if recipe.pair_id in _COST_ENTRY
-            else _plain_entry_args(packet, recipe))
+    if recipe.pair_id == "P01":
+        args = _watch_args(packet, recipe)
+    elif recipe.pair_id in _COST_ENTRY:
+        args = _cost_entry_args(packet, recipe)
+    else:
+        args = _plain_entry_args(packet, recipe)
     scenario = SimFamilyScenario(recipe.pair_id, recipe.case_id, args)
     bind_sim_event_family(packet, scenario)
     return scenario
@@ -208,3 +213,11 @@ def _cost_entry_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[ob
     leading = recipe.terms[:-2]
     long, short = (_make_cost_inputs(packet, terms, constructor) for terms in recipe.terms[-2:])
     return (data, policy, packet.decision, *leading, long, short)
+
+
+def _watch_args(packet: SimEventPacket, recipe: SimEventRecipe) -> tuple[object, ...]:
+    if type(recipe.plan) is not EventTriggerPlan or type(recipe.policy) is not CountertrendWatchPolicy:
+        raise TypeError("P573_EXACT_WATCH_RECIPE")
+    _term_count(recipe, 2)
+    data = derive_watch_event_bars(packet, recipe.plan, recipe.policy)
+    return (data, recipe.policy, packet.decision, *recipe.terms, _event_quote(packet))
