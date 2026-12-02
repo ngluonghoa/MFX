@@ -17,6 +17,8 @@ from mfx_research.p429_sim_compression_research import CompressionBars, Compress
 
 from mfx_research.p443_sim_momentum_research import MomentumBars, MomentumPolicy, MomentumQualityPolicy, MomentumExecutionPolicy, MomentumCostInputs, compute_paired_momentum_research
 
+from mfx_research.p456_sim_false_break_research import FalseBreakBars, FalseBreakScopePolicy, FalseBreakExecutionPolicy, FalseBreakCostInputs, compute_paired_false_break_research
+
 
 @dataclass(frozen=True, slots=True)
 class SimEntryPhaseEvidence:
@@ -117,4 +119,18 @@ def verify_momentum_family(receipt: SimEntryFamilyEvidence, data: MomentumBars, 
     expected=compute_momentum_family(data,policy,decision,quality,execution,long_inputs,short_inputs)
     if not _same_typed_receipt(receipt,expected):
         raise ValueError("P521_COMPUTED_FAMILY_DRIFT")
+    return expected
+
+
+def compute_false_break_family(data: FalseBreakBars, policy: BreakRetestPolicy, decision: datetime, scope: FalseBreakScopePolicy, execution: FalseBreakExecutionPolicy, long_inputs: FalseBreakCostInputs, short_inputs: FalseBreakCostInputs) -> SimEntryFamilyEvidence:
+    pair=compute_paired_false_break_research(data,policy,decision,scope,execution,long_inputs,short_inputs)
+    a,b=pair.long,pair.short
+    return _entry_pair("E08",SimEntryPhaseEvidence(a.rule,a.input_sha256,a.phase_flags,a.decision_utc,a.source_blob,a.phase_anchors),
+                       SimEntryPhaseEvidence(b.rule,b.input_sha256,b.phase_flags,b.decision_utc,b.source_blob,b.phase_anchors))
+
+
+def verify_false_break_family(receipt: SimEntryFamilyEvidence, data: FalseBreakBars, policy: BreakRetestPolicy, decision: datetime, scope: FalseBreakScopePolicy, execution: FalseBreakExecutionPolicy, long_inputs: FalseBreakCostInputs, short_inputs: FalseBreakCostInputs) -> SimEntryFamilyEvidence:
+    expected=compute_false_break_family(data,policy,decision,scope,execution,long_inputs,short_inputs)
+    if not _same_typed_receipt(receipt,expected):
+        raise ValueError("P522_COMPUTED_FAMILY_DRIFT")
     return expected
