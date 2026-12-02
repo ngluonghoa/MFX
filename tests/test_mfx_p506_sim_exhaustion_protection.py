@@ -214,3 +214,31 @@ class SimExhaustionProtectionTests(unittest.TestCase):
         self.assertEqual(verify_paired_sim_exhaustion(a,*args),a)
         with self.assertRaisesRegex(ValueError,"PAIRED_EXHAUSTION_DRIFT"):
             verify_paired_sim_exhaustion(replace(a,numeric_mirror_authorized=True),*args)
+
+    def test_p516_exhaustion_replay_requires_immutable_and_causally_expanding_closed_evidence(self):
+        from forex_trading.quotes import Quote,QuoteQuality
+        from mfx_research.p495_sim_position_protection import SimProtectionQuotePolicy
+        from mfx_research.p506_sim_exhaustion_protection import ExhaustionReplayWindow,replay_sim_exhaustion
+        data,p,decision=fixture()
+        limits=SimExhaustionPolicy("SIM:LIMIT",D("2.5"),D("1.2"),D("0.5"),D("1"))
+        qp=SimProtectionQuotePolicy("SIM:QUOTE",timedelta(minutes=2),D("0.1"))
+        q=Quote("SIM:OFFLINE","SIM:REV1",decision,decision,D("1.190"),D("1.1902"),QuoteQuality.VERIFIED)
+        pos=SimOpenProtectionPosition("SIM:LONG","SIM:EURUSD","LONG",T,T,D("1.100"),D("1.220"))
+        early=T+timedelta(minutes=15)
+        first=ExhaustionReplayWindow(SimExhaustionBars(replace(data.major,m15=data.major.m15[:1],
+                            confirm_h4=()),()),early,replace(q,event_time_utc=early,first_known_utc=early))
+        last=ExhaustionReplayWindow(data,decision,q)
+        a=replay_sim_exhaustion((first,last),p,limits,pos,None,qp)
+        self.assertFalse(a[0].long.warning.research_protective_warning)
+        self.assertTrue(a[1].long.warning.research_protective_warning)
+        self.assertFalse(a[1].long.warning.may_auto_exit)
+        with self.assertRaisesRegex(ValueError,"DECISION_ORDER"):
+            replay_sim_exhaustion((last,first),p,limits,pos,None,qp)
+        changed=replace(data.major.m15[0],close=D("1.201"))
+        bad=replace(last,data=replace(data,major=replace(data.major,m15=(changed,data.major.m15[1]))))
+        with self.assertRaisesRegex(ValueError,"PREFIX_REWRITE"):
+            replay_sim_exhaustion((first,bad),p,limits,pos,None,qp)
+        later=T+timedelta(minutes=30)
+        stale=replace(first,decision=later,quote=replace(q,event_time_utc=later,first_known_utc=later))
+        with self.assertRaisesRegex(ValueError,"RETROACTIVE"):
+            replay_sim_exhaustion((stale,last),p,limits,pos,None,qp)
