@@ -12,6 +12,11 @@ from mfx_research.p527_sim_catalog_suite import _fingerprint, _source_identity
 from mfx_research.p547_sim_common_event import SimEventPacket, _validate_event_quote
 from mfx_research.p557_sim_event_windows import _grid
 from mfx_research.p587_sim_event_aggregation import _fold_rows
+from mfx_research.p567_sim_event_adapters import SimEventRecipe
+from mfx_research.p597_sim_coherent_event import (
+    SimParentBuildPlan, SimSourceRecipeEvent, SimSourceDerivedReceipt, compute_source_derived_event,
+)
+from mfx_research.unified_modes import MfxMode, require_candidate_mode
 from re import fullmatch
 
 _M5 = timedelta(minutes=5)
@@ -206,3 +211,42 @@ def project_m5_reference(source: SimM5Source, plan: SimM5ProjectionPlan) -> SimM
     packet = SimEventPacket(features.event_id, features.decision, m15, features.quote)
     digest = _fingerprint(("MFX:SIM:M5:PROJECTION:V1", features.source_sha256, plan, packet, checks))
     return SimM5Projection(features.source_sha256, plan, packet, checks, digest)
+
+
+@dataclass(frozen=True, slots=True)
+class SimSixFrameRecipeEvent:
+    source: SimM5Source = field(repr=False)
+    projection: SimM5ProjectionPlan
+    parents: SimParentBuildPlan
+    recipes: tuple[SimEventRecipe, ...] = field(repr=False)
+
+
+@dataclass(frozen=True, slots=True)
+class SimSixFrameReceipt:
+    projection: SimM5Projection = field(repr=False)
+    computed: SimSourceDerivedReceipt = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    early_entry_authorized: bool = False
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _six_frame_event(event: SimSixFrameRecipeEvent) -> tuple[SimM5Projection, SimSourceRecipeEvent]:
+    if type(event) is not SimSixFrameRecipeEvent or type(event.parents) is not SimParentBuildPlan:
+        raise TypeError("P613_EXACT_SIX_FRAME_EVENT")
+    if tuple(w.target for w in event.parents.windows) != (Timeframe.D1, Timeframe.H1, Timeframe.H4):
+        raise ValueError("P613_ALL_HIGHER_FRAME_REFERENCES_REQUIRED")
+    projected = project_m5_reference(event.source, event.projection)
+    return projected, SimSourceRecipeEvent(projected.m15, event.parents, event.recipes)
+
+
+def _six_frame_receipt(projection: SimM5Projection, computed: SimSourceDerivedReceipt) -> SimSixFrameReceipt:
+    digest = _fingerprint(("MFX:SIM:SIX:FRAME:V1", projection.receipt_sha256, computed.receipt_sha256))
+    return SimSixFrameReceipt(projection, computed, digest)
+
+
+def compute_six_frame_event(mode: MfxMode, event: SimSixFrameRecipeEvent) -> SimSixFrameReceipt:
+    require_candidate_mode(mode)
+    projection, derived = _six_frame_event(event)
+    return _six_frame_receipt(projection, compute_source_derived_event(mode, derived))
