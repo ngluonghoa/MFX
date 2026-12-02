@@ -71,3 +71,16 @@ class SimEventWindowTests(unittest.TestCase):
         self.assertEqual(derive_watch_event_bars(packet, plan, policy), data)
         with self.assertRaisesRegex(ValueError, "P561_WATCH"):
             derive_watch_event_bars(packet, replace(plan, confirm_h4_end=cutoff+timedelta(hours=4)), policy)
+
+
+    def test_p562_range_adapter_uses_pretrigger_context_and_three_closed_slots(self):
+        from mfx_research.p557_sim_event_windows import derive_range_event_bars
+        from mfx_research.p547_sim_common_event import SimEventPacket
+        from mfx_research.p527_sim_catalog_suite import _market_bars
+        from test_mfx_p392_sim_range_stage_research import fixture as range_fixture
+        data, policy, decision = range_fixture("B3")
+        packet = SimEventPacket("SIM:RANGE", decision, _market_bars(data))
+        cutoff = data.trigger_m15[0].key.bar_start_utc
+        self.assertEqual(derive_range_event_bars(packet, cutoff, policy), data)
+        with self.assertRaises(ValueError):
+            derive_range_event_bars(replace(packet, bars=packet.bars[:-1]), cutoff, policy)
