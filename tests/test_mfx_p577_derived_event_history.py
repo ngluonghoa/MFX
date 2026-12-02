@@ -94,3 +94,17 @@ class DerivedEventHistoryTests(unittest.TestCase):
         self.assertEqual(digest, derived_event_policy_identity(replace(event, recipes=(replace(first, case_id="SIM:OTHER"), watch))))
         changed = replace(first, policy=replace(first.policy, max_trigger_bars=first.policy.max_trigger_bars-1))
         self.assertNotEqual(digest, derived_event_policy_identity(replace(event, recipes=(changed, watch))))
+
+
+    def test_p582_profiled_history_rejects_mid_replay_policy_drift(self):
+        from mfx_research.p577_derived_event_history import DerivedCoverageProfile, replay_profiled_derived_events
+        e = event_fixture()
+        later = later_event(e)
+        profile = DerivedCoverageProfile(("E01", "P01"))
+        a = replay_profiled_derived_events((e, later), profile)
+        self.assertEqual(a.coverage, profile)
+        self.assertEqual(len(a.replay.events), 2)
+        first = later.recipes[0]
+        changed = replace(first, policy=replace(first.policy, max_trigger_bars=first.policy.max_trigger_bars-1))
+        with self.assertRaisesRegex(ValueError, "P582_POLICY_DRIFT"):
+            replay_profiled_derived_events((e, replace(later, recipes=(changed, later.recipes[1]))), profile)

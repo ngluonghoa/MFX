@@ -150,3 +150,25 @@ def derived_event_policy_identity(event: DerivedRecipeEvent) -> str:
     policies = tuple((r.pair_id, _plan_shape(r.plan), r.policy, _policy_terms(r))
                      for r in _canonical_recipes(event))
     return _fingerprint(("MFX:SIM:DERIVED:POLICY:V1", policies))
+
+
+@dataclass(frozen=True, slots=True)
+class ProfiledDerivedReplay:
+    coverage: DerivedCoverageProfile
+    policy_sha256: str
+    replay: DerivedEventReplay = field(repr=False)
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def replay_profiled_derived_events(events: tuple[DerivedRecipeEvent, ...],
+                                    profile: DerivedCoverageProfile) -> ProfiledDerivedReplay:
+    if type(events) is not tuple or not 1 <= len(events) <= 64:
+        raise ValueError("P582_BOUNDED_PROFILED_REPLAY")
+    for event in events:
+        require_derived_coverage(event, profile)
+    digest = derived_event_policy_identity(events[0])
+    if any(derived_event_policy_identity(e) != digest for e in events[1:]):
+        raise ValueError("P582_POLICY_DRIFT_DURING_REPLAY")
+    return ProfiledDerivedReplay(profile, digest, replay_derived_events(events))
