@@ -278,3 +278,19 @@ class SimCatalogSuiteTests(unittest.TestCase):
         self.assertTrue(all(r.anchor_scope == "INDEPENDENT_P161_DRAFT_36_PENDING" for r in e02))
         self.assertTrue(all(r.phase_flags is None for r in rows if r.pair_id.startswith("P")))
         self.assertTrue(all(r.action == "NO_SIGNAL" and not r.source_numeric_approved for r in rows))
+
+
+    def test_p534_role_observations_remain_independent_not_combined_market_signals(self):
+        from mfx_research.p527_sim_catalog_suite import summarize_sim_catalog, project_sim_catalog_labels, compute_sim_catalog
+        scenarios = _all_scenarios()
+        report = summarize_sim_catalog(scenarios)
+        rows = project_sim_catalog_labels(scenarios)
+        suite = compute_sim_catalog(scenarios)
+        self.assertEqual([count for _, count, _ in report.role_counts], [8, 8, 2, 2, 2])
+        for role, count, observed in report.role_counts:
+            self.assertEqual(count, sum(r.design_role == role for r in rows))
+            self.assertEqual(observed, sum(r.observed for r in rows if r.design_role == role))
+        expected = tuple((c.pair_id, c.case_id) for c in suite.cases if getattr(c.computed, "conflict", False))
+        self.assertEqual(report.within_case_conflicts, expected)
+        self.assertEqual(report.scope, "INDEPENDENT_CASE_OBSERVATIONS_NOT_COMBINED_SIGNALS")
+        self.assertFalse(report.may_trade or report.may_auto_exit or report.may_publish)

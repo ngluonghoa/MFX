@@ -322,3 +322,43 @@ def _project_catalog(suite: SimCatalogSuite) -> tuple[SimCatalogLabel, ...]:
 
 def project_sim_catalog_labels(scenarios: tuple[SimFamilyScenario, ...]) -> tuple[SimCatalogLabel, ...]:
     return _project_catalog(compute_sim_catalog(scenarios))
+
+
+_ROLE_COUNTS = (
+    ("ENTRY_LONG_CANDIDATE", 8), ("ENTRY_SHORT_CANDIDATE", 8),
+    ("WATCH_ONLY", 2), ("EXIT_LONG_WARNING_ONLY", 2), ("EXIT_SHORT_WARNING_ONLY", 2),
+)
+
+
+@dataclass(frozen=True, slots=True)
+class SimCatalogSummary:
+    role_counts: tuple[tuple[str, int, int], ...]
+    within_case_conflicts: tuple[tuple[str, str], ...]
+    case_count: int = 11
+    design_label_count: int = 22
+    scope: str = "INDEPENDENT_CASE_OBSERVATIONS_NOT_COMBINED_SIGNALS"
+    action: str = "NO_SIGNAL"
+    may_publish: bool = False
+    may_trade: bool = False
+    may_auto_exit: bool = False
+    source_numeric_approved: bool = False
+
+
+def _summarize_catalog(suite: SimCatalogSuite, rows: tuple[SimCatalogLabel, ...]) -> SimCatalogSummary:
+    counts = []
+    for role, expected in _ROLE_COUNTS:
+        members = tuple(r for r in rows if r.design_role == role)
+        if len(members) != expected:
+            raise ValueError("P534_SEALED_ROLE_COUNTS_DRIFT")
+        counts.append((role, len(members), sum(r.observed for r in members)))
+    conflicts = []
+    for case in suite.cases:
+        result = case.computed
+        if isinstance(result, (SimB2S2FamilyEvidence, SimEntryFamilyEvidence)) and result.conflict:
+            conflicts.append((case.pair_id, case.case_id))
+    return SimCatalogSummary(tuple(counts), tuple(conflicts))
+
+
+def summarize_sim_catalog(scenarios: tuple[SimFamilyScenario, ...]) -> SimCatalogSummary:
+    suite = compute_sim_catalog(scenarios)
+    return _summarize_catalog(suite, _project_catalog(suite))
