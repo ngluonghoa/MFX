@@ -130,3 +130,24 @@ def _pair_overlap(labels: tuple[SimOverlapLabel, ...], members: tuple[SimOverlap
         result.append(SimPairOverlap(a, b, len(x & y), len(x | y), len(p & q), len(p | q),
                                     _jaccard(x, y), _jaccard(p, q)))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimRoleCollision:
+    event_id: str
+    selected_role: str
+    complete_role: str
+
+
+def _role_state(labels: tuple[SimOverlapLabel, ...]) -> str:
+    roles = {r.role for r in labels}
+    if not roles:
+        return "NONE"
+    if len(roles) > 1:
+        return "OPPOSING"
+    return "LONG_ONLY" if "ENTRY_LONG_CANDIDATE" in roles else "SHORT_ONLY"
+
+
+def _role_collisions(rows: tuple[SimUniqueOpportunity, ...]) -> tuple[SimRoleCollision, ...]:
+    return tuple(SimRoleCollision(r.event_id, _role_state(r.selected_labels),
+                                  _role_state(r.complete_labels)) for r in rows)
