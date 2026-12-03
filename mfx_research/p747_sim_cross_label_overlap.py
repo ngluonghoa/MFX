@@ -203,3 +203,38 @@ def _concentration(events: tuple[SimUniqueOpportunity, ...],
         sum(len(r.selected_labels) > 1 for r in events),
         sum(_role_state(r.selected_labels) == "OPPOSING" for r in events),
         len(components), max((len(c.event_ids) for c in components), default=0))
+
+
+def _reconcile_period(members: tuple[SimOverlapMember, ...],
+                      support: tuple[SimComparisonCohortSupport, ...], holdout: bool) -> None:
+    labels = _label_inventory(support)
+    if not {m.label for m in members} <= set(labels):
+        raise ValueError("P754_UNKNOWN_LABEL")
+    for row in support:
+        label = SimOverlapLabel(row.label, row.role)
+        selected = tuple(m for m in members if m.label == label)
+        matched = sum(m.complete for m in selected)
+        actual = (len(selected), matched, len(selected)-matched)
+        expected = row.holdout_counts if holdout else row.development_counts
+        if actual != (expected if expected is not None else (0, 0, 0)):
+            raise ValueError("P754_COHORT_COUNT_DRIFT")
+
+
+@dataclass(frozen=True, slots=True)
+class SimPeriodOverlap:
+    members: tuple[SimOverlapMember, ...]
+    opportunities: tuple[SimUniqueOpportunity, ...]
+    pairs: tuple[SimPairOverlap, ...]
+    collisions: tuple[SimRoleCollision, ...]
+    components: tuple[SimOverlapComponent, ...]
+    concentration: SimOpportunityConcentration
+
+
+def _period_overlap(report: SimValidationReport, support: tuple[SimComparisonCohortSupport, ...],
+                    horizon: int, holdout: bool) -> SimPeriodOverlap:
+    members = _members(report.events, report.cohorts)
+    _reconcile_period(members, support, holdout)
+    events = _opportunities(members)
+    components = _components(events, horizon)
+    return SimPeriodOverlap(members, events, _pair_overlap(_label_inventory(support), members),
+                            _role_collisions(events), components, _concentration(events, components))
