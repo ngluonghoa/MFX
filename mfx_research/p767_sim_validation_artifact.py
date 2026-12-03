@@ -1,6 +1,9 @@
 """Read-only Validation-mode exchange of verified synthetic evidence, never a signal."""
 from __future__ import annotations
 
+from re import fullmatch
+
+from mfx_research.p757_sim_integrated_validation import SimIntegratedValidation
 from mfx_research.unified_modes import MfxMode, require_candidate_mode
 
 
@@ -9,3 +12,15 @@ def require_validation_artifact_mode(mode: MfxMode) -> None:
     require_candidate_mode(mode)
     if mode is not MfxMode.VALIDATION:
         raise ValueError("P767_VALIDATION_MODE_REQUIRED")
+
+
+def _identities(report: SimIntegratedValidation) -> dict[str, str]:
+    """Bind every report, not just the outer seal."""
+    values = {"evidence": report.evidence_sha256, "integrated": report.receipt_sha256,
+              "comparison": report.comparison.receipt_sha256,
+              "sensitivity": report.sensitivity.receipt_sha256,
+              "magnitude": report.magnitude.receipt_sha256,
+              "overlap": report.overlap.receipt_sha256}
+    if any(type(v) is not str or not fullmatch(r"[0-9a-f]{64}", v) for v in values.values()):
+        raise ValueError("P768_EXACT_EVIDENCE_DIGESTS")
+    return values
