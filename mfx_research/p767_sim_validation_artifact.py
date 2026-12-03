@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from collections import Counter
+import json
 from re import fullmatch
 
 from mfx_research.p757_sim_integrated_validation import SimIntegratedValidation
@@ -89,3 +90,14 @@ def _manifest(report: SimIntegratedValidation) -> dict[str, object]:
         "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
         "parameter_selection_authorized": False,
     }
+
+
+_MAX_ARTIFACT_BYTES = 16_384
+
+
+def _encode_artifact(manifest: dict[str, object]) -> bytes:
+    encoded = json.dumps(manifest, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=True, allow_nan=False).encode("ascii")
+    if len(encoded) > _MAX_ARTIFACT_BYTES:
+        raise ValueError("P773_ARTIFACT_TOO_LARGE")
+    return encoded
