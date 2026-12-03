@@ -307,6 +307,11 @@ def compute_multi_horizon_study(receipt: object, archive: SimM5Source, template:
                                  profile: SimFixedHorizonProfile, evaluation_asof: datetime,
                                  split_at: datetime) -> SimMultiHorizonStudy:
     observation = evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof)
+    return _study_from_observation(observation,split_at)
+
+
+def _study_from_observation(observation: SimMultiHorizonObservation,
+                            split_at: datetime) -> SimMultiHorizonStudy:
     labels = _horizon_label_series(observation)
     coverage = _matched_horizon_coverage(labels)
     cohorts = _joint_horizon_cohorts(labels)
@@ -627,4 +632,34 @@ def audit_joint_cohort_maturation(previous: SimHorizonSnapshot, current: SimHori
     old,new = _verified_maturation(previous,current,template,profile)
     return _cohort_maturation(_joint_horizon_cohorts(_horizon_label_series(old)),
                               _joint_horizon_cohorts(_horizon_label_series(new)))
+
+@dataclass(frozen=True, slots=True)
+class SimStudyMaturation:
+    profile_sha256: str
+    split_at: datetime
+    previous_study_sha256: str
+    current_study_sha256: str
+    observation_audit: SimHorizonMaturationAudit
+    label_totals: tuple[SimLabelMaturationTotal, ...]
+    partitions: tuple[SimHorizonPartitionMaturation, ...]
+    cohorts: tuple[SimJointCohortMaturation, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def audit_study_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                           template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
+                           split_at: datetime) -> SimStudyMaturation:
+    old,new = _verified_maturation(previous,current,template,profile)
+    before,after = _study_from_observation(old,split_at),_study_from_observation(new,split_at)
+    audit = _maturation_audit(old,new)
+    labels = _label_maturation_totals(old,new)
+    partitions = _partition_maturation(old,new,split_at)
+    cohorts = _cohort_maturation(before.cohorts,after.cohorts)
+    identity = (profile.profile_sha256,split_at,before.receipt_sha256,after.receipt_sha256,
+                audit,labels,partitions,cohorts)
+    digest = _fingerprint(("MFX:SIM:STUDY:MATURATION:V1",identity))
+    return SimStudyMaturation(*identity,digest)
 
