@@ -36,3 +36,9 @@ def _support_changes(previous: dict, current: dict) -> dict[str, dict]:
     return {period: _count_changes(previous[period + "_support"],
                                    current[period + "_support"])
             for period in ("development", "holdout")}
+
+
+def _opportunity_changes(previous: dict, current: dict) -> dict[str, dict]:
+    return {period: _count_changes(previous[period + "_opportunities"],
+                                   current[period + "_opportunities"])
+            for period in ("development", "holdout")}

@@ -37,3 +37,13 @@ class TestValidationTransition(unittest.TestCase):
         self.assertEqual(set(result["development"]), set(a))
         with self.assertRaises(ValueError):
             transition._count_changes(a, {"MATCHED": 3})
+
+    def test_p780_opportunity_changes_distinguish_unique_from_label_members(self):
+        a = {"selected_members": 6, "unique_selected": 3}
+        b = {"selected_members": 7, "unique_selected": 3}
+        result = transition._opportunity_changes(
+            {"development_opportunities": a, "holdout_opportunities": a},
+            {"development_opportunities": b, "holdout_opportunities": a})
+        self.assertEqual(result["development"]["selected_members"]["delta"], 1)
+        self.assertEqual(result["development"]["unique_selected"]["delta"], 0)
+        self.assertEqual(result["holdout"]["selected_members"]["delta"], 0)
