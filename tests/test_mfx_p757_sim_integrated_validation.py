@@ -25,3 +25,16 @@ class TestIntegratedValidation(unittest.TestCase):
                 integrated._aligned_keys(comparison, sensitivity, bad, overlap)
         with self.assertRaises(ValueError):
             integrated._require_inventory((KEY, KEY), ())
+
+    def test_p758_cross_report_complete_samples_match_all_horizons_and_member_ids(self):
+        from test_mfx_p737_sim_mid_magnitude import COHORT, LABELS
+        from mfx_research.p737_sim_mid_magnitude import _samples
+        from mfx_research.p747_sim_cross_label_overlap import SimOverlapLabel, SimOverlapMember
+        rows = _samples((COHORT,), LABELS, (1,))
+        members = tuple(SimOverlapMember(SimOverlapLabel("B4", LONG), 0, i, LABELS[0].decision,
+                                         i in COHORT.complete) for i in COHORT.selected)
+        period = SimpleNamespace(members=members)
+        integrated._match_members(rows, period, (1,))
+        for bad in (rows[:1], rows + rows[:1], (replace(rows[0], event_id="x"), rows[1])):
+            with self.assertRaises(ValueError):
+                integrated._match_members(bad, period, (1,))
