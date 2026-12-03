@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 from mfx_research.p527_sim_catalog_suite import _fingerprint
-from mfx_research.p657_sim_forward_observations import SimForwardHorizon, SimForwardSchedule, _bind_event_forward, _forward_label_rows
+from mfx_research.p657_sim_forward_observations import SimForwardHorizon, SimForwardSchedule, _bind_event_forward, _forward_label_rows, _split_forward_schedule
 from mfx_research.p607_sim_m5_source import SimM5Source
 from mfx_research.p627_sim_m5_archive_replay import _seal_archive
 from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
@@ -217,3 +217,33 @@ def select_joint_horizon_cohorts(receipt: object, archive: SimM5Source, template
                                  profile: SimFixedHorizonProfile, evaluation_asof: datetime
                                  ) -> tuple[SimJointHorizonCohort, ...]:
     return _joint_horizon_cohorts(observe_horizon_labels(receipt,archive,template,plan,inputs,profile,evaluation_asof))
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimJointHorizonFold:
+    event_id: str
+    partition: str
+    longest_m5_count: int
+    individual_partitions: tuple[str, ...]
+
+
+def _joint_horizon_fold(observation: SimMultiHorizonObservation, split_at: datetime
+                        ) -> tuple[SimJointHorizonFold, ...]:
+    _nested_horizon_evidence(observation)
+    folds = tuple(_split_forward_schedule(s,split_at) for s in observation.schedules)
+    result = []
+    for series in zip(*folds,strict=True):
+        last = series[-1]
+        if any((r.event_id,r.decision)!=(last.event_id,last.decision) for r in series):
+            raise ValueError("P673_FOLD_IDENTITY_DRIFT")
+        result.append(SimJointHorizonFold(last.event_id,last.partition,
+                      observation.profile.horizons[-1].m5_count,tuple(r.partition for r in series)))
+    return tuple(result)
+
+
+def partition_fixed_horizons(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                             profile: SimFixedHorizonProfile, evaluation_asof: datetime,
+                             split_at: datetime) -> tuple[SimJointHorizonFold, ...]:
+    return _joint_horizon_fold(evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof),split_at)

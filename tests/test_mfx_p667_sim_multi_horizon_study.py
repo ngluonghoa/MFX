@@ -118,3 +118,23 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         self.assertEqual(row.overlap_excluded_ids,("SIM:B",))
         self.assertEqual(row.jointly_complete_ids,("SIM:C",))
         self.assertEqual(row.unresolved_ids,("SIM:A",))
+
+
+    def test_p673_joint_split_purges_short_complete_observation_when_longest_crosses_boundary(self):
+        from mfx_research.p667_sim_multi_horizon_study import partition_fixed_horizons
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,coverage=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        receipt=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile((SimForwardHorizon(6),SimForwardHorizon(54)))
+        rows=partition_fixed_horizons(receipt,archive,template,plan,inputs,profile,archive.decision,plan.windows[1].decision)
+        self.assertEqual(rows[0].individual_partitions,("TRAIN","PURGED_CROSS_BOUNDARY"))
+        self.assertEqual(rows[0].partition,"PURGED_CROSS_BOUNDARY")
+        self.assertEqual(rows[1].partition,"VALIDATION_UNRESOLVED")
