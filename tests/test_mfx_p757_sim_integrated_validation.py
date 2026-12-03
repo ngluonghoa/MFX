@@ -123,3 +123,13 @@ class TestIntegratedValidation(unittest.TestCase):
         self.assertEqual(len(report.label_rows), 16)
         self.assertEqual(report.action, "NO_SIGNAL")
         self.assertFalse(report.market_oos_verified or report.parameter_selection_authorized)
+
+    def test_p766_integrated_rebuild_rejects_filtered_evidence_and_forged_release(self):
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        args = TestHoldoutComparison()._actual()
+        report = integrated.compute_integrated_validation(*args)
+        self.assertEqual(integrated.verify_integrated_validation(report, *args), report)
+        for candidate in (replace(report, key_rows=report.key_rows[:-1]),
+                          replace(report, release_ready=True)):
+            with self.assertRaisesRegex(ValueError, "P766_EXACT"):
+                integrated.verify_integrated_validation(candidate, *args)
