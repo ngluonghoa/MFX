@@ -43,3 +43,13 @@ def _check_views(aggregate: dict, keys: dict, cohorts: dict) -> None:
         identity = aggregate["identities"]["integrated"][side]
         if keys[side+"_integrated"] != identity or cohorts[side+"_integrated"] != identity:
             raise ValueError("P811_VIEW_IDENTITY_DRIFT")
+
+
+def _check_support(aggregate: dict, keys: dict) -> None:
+    from collections import Counter
+    for period, inventory in aggregate["support_changes"].items():
+        for side in ("previous", "current"):
+            counts = Counter(row["support"][period][side] for row in keys["rows"])
+            counts.pop("NOT_IN_RUN", None)
+            if set(counts)-set(inventory) or any(counts[k] != v[side] for k, v in inventory.items()):
+                raise ValueError("P812_SUPPORT_CENSUS_DRIFT")
