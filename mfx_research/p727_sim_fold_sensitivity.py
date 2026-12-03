@@ -53,3 +53,34 @@ def _checked_fold_index(support: tuple[SimComparisonSupport, ...],
     if not _same_typed_receipt(_pool_counts(rows), expected):
         raise ValueError("P728_POOLED_RECONCILIATION")
     return index
+
+
+
+def _remaining(key: SimComparisonKey, omitted: int,
+               index: dict[tuple[SimComparisonKey, int], SimValidationFoldCount]
+               ) -> SimValidationPooledCount | None:
+    retained = tuple(row for (k, i), row in sorted(index.items())
+                     if k == key and i != omitted)
+    pooled = _pool_counts(retained)
+    return pooled[0] if pooled else None
+
+
+@dataclass(frozen=True, slots=True)
+class SimFoldDeletionSupport:
+    key: SimComparisonKey
+    omitted_fold: int
+    omitted_present: bool
+    comparison: SimComparisonSupport
+
+
+def _deletion_support(support: tuple[SimComparisonSupport, ...],
+                      rows: tuple[SimValidationFoldCount, ...], fold_count: int
+                      ) -> tuple[SimFoldDeletionSupport, ...]:
+    index = _checked_fold_index(support, rows, fold_count)
+    by_key = {s.key: s for s in support}
+    result = []
+    for key, omitted in _inventory(tuple(by_key), fold_count):
+        old, new = _remaining(key, omitted, index), by_key[key].holdout
+        comparison = SimComparisonSupport(key, old, new, _support_status(old), _support_status(new))
+        result.append(SimFoldDeletionSupport(key, omitted, (key, omitted) in index, comparison))
+    return tuple(result)
