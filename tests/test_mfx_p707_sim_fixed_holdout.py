@@ -22,3 +22,14 @@ class TestFixedHoldout(unittest.TestCase):
                 holdout._check_design(invalid, _plan())
         with self.assertRaises(ValueError):
             replace(w, start=w.frozen_at)
+
+    def test_p708_development_archive_is_bound_to_freeze_and_cannot_include_future_rows(self):
+        from test_mfx_p607_sim_m5_source import m5_source
+        raw = m5_source(12)
+        w = holdout.SimHoldoutWindow(raw.decision, raw.decision+timedelta(minutes=5),
+                                     raw.decision+timedelta(hours=1))
+        self.assertEqual(len(holdout._development_archive(w, raw, raw.decision)), 64)
+        with self.assertRaisesRegex(ValueError, "P708_EXACT"):
+            holdout._development_archive(w, m5_source(13), raw.decision)
+        with self.assertRaisesRegex(ValueError, "P708_EXACT"):
+            holdout._development_archive(w, raw, raw.decision-timedelta(minutes=5))
