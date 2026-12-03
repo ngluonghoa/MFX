@@ -64,3 +64,13 @@ class TestIntegratedValidation(unittest.TestCase):
                                     (zero, positive, "ZERO_VERSUS_NONZERO"),
                                     (None, negative, "UNSUPPORTED")):
             self.assertEqual(integrated._metric_relation(left, right), status)
+
+    def test_p762_missing_support_and_unresolved_and_deletion_caveats_remain_visible(self):
+        from mfx_research.p717_sim_holdout_comparison import SimComparisonSupport
+        from mfx_research.p727_sim_fold_sensitivity import SimFoldDeletionStability
+        from test_mfx_p737_sim_mid_magnitude import COUNT
+        support = SimComparisonSupport(KEY, COUNT, None, "MATCHED", "ABSENT")
+        stability = SimFoldDeletionStability(KEY, None, (0,), (), "INCOMPLETE_SUPPORT")
+        self.assertEqual(integrated._support_caveats(support, stability),
+                         ("DEVELOPMENT_HAS_UNRESOLVED", "HOLDOUT_ABSENT",
+                          "DELETION_INCOMPLETE_SUPPORT"))

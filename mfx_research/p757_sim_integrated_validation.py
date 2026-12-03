@@ -111,3 +111,17 @@ def _metric_relation(delta: SimSignedFraction | None, magnitude: SimSignedFracti
     if not delta.numerator or not magnitude.numerator:
         return "ZERO_VERSUS_NONZERO"
     return "OPPOSITE_SIGNS"
+
+
+def _support_caveats(support: SimComparisonSupport, stability: SimFoldDeletionStability
+                     ) -> tuple[str, ...]:
+    flags = []
+    for period, counts, status in (("DEVELOPMENT", support.development, support.development_status),
+                                   ("HOLDOUT", support.holdout, support.holdout_status)):
+        if status != "MATCHED":
+            flags.append(period + "_" + status)
+        if counts is not None and counts.unresolved:
+            flags.append(period + "_HAS_UNRESOLVED")
+    if stability.status != "SIGN_INVARIANT":
+        flags.append("DELETION_" + stability.status)
+    return tuple(flags)
