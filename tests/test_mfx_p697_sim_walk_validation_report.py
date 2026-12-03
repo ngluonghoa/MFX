@@ -58,3 +58,15 @@ class TestValidationReport(unittest.TestCase):
         self.assertEqual(rows[0].unresolved, ("A",))
         with self.assertRaises(ValueError):
             report._validation_cohorts(_plan(), (a, b, c), (replace(cohort, selected_ids=("B",)),))
+
+    def test_p700_pooled_counts_preserve_fold_denominators_and_reject_nonconservation(self):
+        a = report.SimValidationFoldCount(0, "B4", "ENTRY_LONG_CANDIDATE", 3, 3, 2, 1, 1, 0, 1)
+        b = replace(a, fold_index=1, selected=4, matched=3, positive=0, negative=3, flat=0)
+        row, = report._pool_counts((b, a))
+        self.assertEqual((row.selected, row.matched, row.unresolved,
+                          row.positive, row.negative, row.flat, row.supported_folds),
+                         (7, 5, 2, 1, 3, 1, 2))
+        with self.assertRaises(ValueError):
+            report._pool_counts((a, replace(b, positive=1)))
+        with self.assertRaises(ValueError):
+            report._pool_counts((a, a))

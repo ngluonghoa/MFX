@@ -149,3 +149,86 @@ def _validation_cohorts(design: SimWalkForwardPlan, labels: tuple[SimValidationL
     if not set(groups).issubset(seen):
         raise ValueError("P699_MISSING_VALIDATION_COHORT")
     return tuple(sorted(result, key=lambda r: (r.fold_index, r.label, r.role)))
+
+
+@dataclass(frozen=True, slots=True)
+class SimValidationFoldCount:
+    fold_index: int
+    label: str
+    role: str
+    horizon: int
+    selected: int
+    matched: int
+    unresolved: int
+    positive: int
+    negative: int
+    flat: int
+
+
+def _fold_counts(design: SimWalkForwardPlan, labels: tuple[SimValidationLabel, ...],
+                 cohorts: tuple[SimValidationCohort, ...], totals: tuple
+                 ) -> tuple[SimValidationFoldCount, ...]:
+    by_key = {(r.fold_index, r.label, r.event_id): r for r in labels}
+    if len(by_key) != len(labels):
+        raise ValueError("P700_DUPLICATE_LABEL_EVENT")
+    expected = {}
+    for cohort in cohorts:
+        for i, horizon in enumerate(design.profile.horizons):
+            values = tuple(by_key[(cohort.fold_index, cohort.label, identity)].signed_mid[i]
+                           for identity in cohort.complete)
+            if any(v is None for v in values):
+                raise ValueError("P700_INCOMPLETE_MATCHED")
+            known = tuple(v for v in values if v is not None)
+            row = SimValidationFoldCount(
+                cohort.fold_index, cohort.label, cohort.role, horizon.m5_count,
+                len(cohort.selected), len(known), len(cohort.unresolved),
+                sum(v > 0 for v in known), sum(v < 0 for v in known), sum(v == 0 for v in known))
+            key = (row.fold_index, row.label, row.horizon)
+            if key in expected:
+                raise ValueError("P700_DUPLICATE_FOLD_TOTAL")
+            expected[key] = row
+    actual = {}
+    for row in totals:
+        if row.partition == "VALIDATION":
+            key = (row.fold_index, row.label, row.m5_count)
+            if key in actual:
+                raise ValueError("P700_DUPLICATE_REPORTED_TOTAL")
+            actual[key] = (row.selected, row.matched, row.unresolved,
+                           row.positive, row.negative, row.flat)
+    if actual != {key: (r.selected, r.matched, r.unresolved, r.positive, r.negative, r.flat)
+                  for key, r in expected.items()}:
+        raise ValueError("P700_FOLD_TOTAL_MISMATCH")
+    return tuple(expected[key] for key in sorted(expected))
+
+
+@dataclass(frozen=True, slots=True)
+class SimValidationPooledCount:
+    label: str
+    role: str
+    horizon: int
+    selected: int
+    matched: int
+    unresolved: int
+    positive: int
+    negative: int
+    flat: int
+    supported_folds: int
+
+
+def _pool_counts(rows: tuple[SimValidationFoldCount, ...]) -> tuple[SimValidationPooledCount, ...]:
+    grouped: dict[tuple[str, str, int], list[SimValidationFoldCount]] = {}
+    seen = set()
+    for row in rows:
+        key = (row.fold_index, row.label, row.horizon)
+        if (key in seen or row.selected != row.matched + row.unresolved
+                or row.matched != row.positive + row.negative + row.flat
+                or min(row.selected, row.matched, row.unresolved, row.positive,
+                       row.negative, row.flat) < 0):
+            raise ValueError("P700_COUNT_CONSERVATION")
+        seen.add(key)
+        grouped.setdefault((row.label, row.role, row.horizon), []).append(row)
+    return tuple(SimValidationPooledCount(*key, sum(r.selected for r in items),
+                 sum(r.matched for r in items), sum(r.unresolved for r in items),
+                 sum(r.positive for r in items), sum(r.negative for r in items),
+                 sum(r.flat for r in items), sum(r.matched > 0 for r in items))
+                 for key, items in sorted(grouped.items()))
