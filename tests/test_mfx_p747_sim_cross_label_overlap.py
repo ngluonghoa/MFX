@@ -99,3 +99,17 @@ class TestCrossLabelOverlap(unittest.TestCase):
         for bad in (support[:1], (replace(support[0], development_counts=(2, 2, 0)), *support[1:])):
             with self.assertRaises(ValueError):
                 overlap._reconcile_period(rows, bad, False)
+
+    def test_p755_full_comparison_keeps_all_label_pairs_and_periods_separate(self):
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        from mfx_research.p717_sim_holdout_comparison import _compare_verified
+        args = TestHoldoutComparison()._actual()
+        comparison = _compare_verified(args[0], (1, 3))
+        result = overlap.compute_cross_label_overlap(comparison, *args)
+        self.assertEqual(result.comparison_sha256, comparison.receipt_sha256)
+        self.assertEqual(result.longest_horizon, 3)
+        self.assertEqual(len(result.development.pairs), len(result.holdout.pairs))
+        self.assertFalse({r.event_id for r in result.development.opportunities} &
+                         {r.event_id for r in result.holdout.opportunities})
+        self.assertEqual(result.action, "NO_SIGNAL")
+        self.assertFalse(result.market_oos_verified or result.parameter_selection_authorized)
