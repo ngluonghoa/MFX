@@ -233,3 +233,20 @@ def compute_fold_sensitivity(candidate: SimHoldoutComparison, evidence: SimHoldo
                                          receipt, archive, template, plan, inputs, evaluation_asof,
                                          design, later, holdout_inputs)
     return _sensitivity_verified(verified, evidence.development_report, len(design.windows))
+
+
+
+def verify_fold_sensitivity(candidate: SimFoldSensitivity, comparison: SimHoldoutComparison,
+                            evidence: SimHoldoutEvidence, freeze: SimHoldoutFreeze,
+                            window: SimHoldoutWindow, report: SimValidationReport,
+                            study: SimWalkForwardStudy, receipt: object, archive: SimM5Source,
+                            template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                            inputs: tuple[SimRollingEventInputs, ...], evaluation_asof: datetime,
+                            design: SimWalkForwardPlan, later: SimM5Source,
+                            holdout_inputs: tuple[SimRollingEventInputs, ...]) -> SimFoldSensitivity:
+    expected = compute_fold_sensitivity(comparison, evidence, freeze, window, report, study,
+                                        receipt, archive, template, plan, inputs, evaluation_asof,
+                                        design, later, holdout_inputs)
+    if not _same_typed_receipt(candidate, expected):
+        raise ValueError("P736_EXACT_SENSITIVITY_MISMATCH")
+    return expected
