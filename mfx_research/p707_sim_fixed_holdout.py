@@ -103,3 +103,15 @@ def seal_holdout_freeze(window: SimHoldoutWindow, report: SimValidationReport,
     payload = (window, archive_sha, verified.receipt_sha256, design.plan_sha256,
                plan.receipt_sha256, template.template_sha256, first, count)
     return SimHoldoutFreeze(*payload, _fingerprint(("MFX:SIM:HOLDOUT:FREEZE:V1", payload)))
+
+
+def verify_holdout_freeze(freeze: SimHoldoutFreeze, window: SimHoldoutWindow,
+                          report: SimValidationReport, study: SimWalkForwardStudy,
+                          receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                          evaluation_asof: datetime, design: SimWalkForwardPlan) -> SimHoldoutFreeze:
+    expected = seal_holdout_freeze(window, report, study, receipt, archive, template, plan,
+                                   inputs, evaluation_asof, design)
+    if not _same_typed_receipt(freeze, expected):
+        raise ValueError("P711_EXACT_FREEZE_MISMATCH")
+    return expected

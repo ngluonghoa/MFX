@@ -71,3 +71,11 @@ class TestFixedHoldout(unittest.TestCase):
         self.assertFalse(freeze.human_nonexposure_verified or freeze.market_oos_verified)
         with self.assertRaises(ValueError):
             holdout.seal_holdout_freeze(w, replace(report, release_ready=True), study, *args, design)
+
+    def test_p711_freeze_rebuild_rejects_changed_inventory_and_nonexposure_claim(self):
+        w, report, study, args, design = self._development()
+        freeze = holdout.seal_holdout_freeze(w, report, study, *args, design)
+        for forged in (replace(freeze, first_index=2),
+                       replace(freeze, human_nonexposure_verified=True)):
+            with self.assertRaisesRegex(ValueError, "P711_EXACT"):
+                holdout.verify_holdout_freeze(forged, w, report, study, *args, design)
