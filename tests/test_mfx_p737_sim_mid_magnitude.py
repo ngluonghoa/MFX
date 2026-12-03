@@ -58,3 +58,11 @@ class TestMidMagnitude(unittest.TestCase):
                          SimSignedFraction(2, 1))
         self.assertEqual(magnitude._median((Fraction(2), Fraction(-1))), SimSignedFraction(1, 2))
         self.assertIsNone(magnitude._median(()))
+
+    def test_p742_empirical_lower_tail_keeps_exact_range_and_declared_count(self):
+        tail = magnitude._empirical_tail(tuple(Fraction(v) for v in (5, 1, -7, -3, 8)))
+        self.assertEqual((tail.minimum, tail.maximum, tail.lower_quartile_count,
+                          tail.lower_quartile_mean),
+                         (SimSignedFraction(-7, 1), SimSignedFraction(8, 1), 2,
+                          SimSignedFraction(-5, 1)))
+        self.assertIsNone(magnitude._empirical_tail(()))

@@ -108,3 +108,20 @@ def _median(values: tuple[Fraction, ...]) -> SimSignedFraction | None:
     ordered = sorted(values)
     i = len(ordered) // 2
     return _signed(ordered[i] if len(ordered) % 2 else (ordered[i-1] + ordered[i]) / 2)
+
+
+@dataclass(frozen=True, slots=True)
+class SimEmpiricalTail:
+    minimum: SimSignedFraction
+    maximum: SimSignedFraction
+    lower_quartile_count: int
+    lower_quartile_mean: SimSignedFraction
+
+
+def _empirical_tail(values: tuple[Fraction, ...]) -> SimEmpiricalTail | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    k = (len(ordered) + 3) // 4
+    return SimEmpiricalTail(_signed(ordered[0]), _signed(ordered[-1]), k,
+                            _signed(sum(ordered[:k], Fraction(0)) / k))
