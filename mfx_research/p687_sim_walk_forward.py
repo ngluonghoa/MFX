@@ -241,3 +241,39 @@ def _select_fold_cohorts(design: SimWalkForwardPlan, labels: tuple[SimWalkForwar
             result.append(SimWalkForwardCohort(index, label, role, partition, ids,
                           tuple(excluded), complete, tuple(i for i in ids if i not in complete)))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimWalkForwardDirectionalTotal:
+    fold_index: int
+    label: str
+    partition: str
+    m5_count: int
+    selected: int
+    matched: int
+    unresolved: int
+    positive: int
+    negative: int
+    flat: int
+
+
+def _directional_totals(design: SimWalkForwardPlan, labels: tuple[SimWalkForwardLabel, ...],
+                        cohorts: tuple[SimWalkForwardCohort, ...]
+                        ) -> tuple[SimWalkForwardDirectionalTotal, ...]:
+    keyed = {(r.fold_index, r.label, r.event_id): r for r in labels}
+    if len(keyed) != len(labels):
+        raise ValueError("P693_DUPLICATE_LABEL_EVENT")
+    result = []
+    for cohort in cohorts:
+        rows = tuple(keyed[(cohort.fold_index, cohort.label, i)]
+                     for i in cohort.jointly_complete_ids)
+        for index, horizon in enumerate(design.profile.horizons):
+            values = tuple(r.signed_mid[index] for r in rows)
+            if any(v is None for v in values):
+                raise ValueError("P693_INCOMPLETE_MATCHED_COHORT")
+            known = tuple(v for v in values if v is not None)
+            result.append(SimWalkForwardDirectionalTotal(
+                cohort.fold_index, cohort.label, cohort.partition, horizon.m5_count,
+                len(cohort.selected_ids), len(known), len(cohort.unresolved_ids),
+                sum(v > 0 for v in known), sum(v < 0 for v in known), sum(v == 0 for v in known)))
+    return tuple(result)
