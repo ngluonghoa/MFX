@@ -123,3 +123,21 @@ class TestHoldoutExtension(unittest.TestCase):
                 {"before":"PURGED_VALIDATION_BOUNDARY","after":"VALIDATION","count":1},
                 {"before":"VALIDATION","after":"VALIDATION","count":1}),
             "appended_partitions":{"VALIDATION_UNRESOLVED":1}})
+
+
+    def test_p844_independent_rebuild_precedes_all_adjacent_continuity_checks(self):
+        mode=MfxMode.VALIDATION
+        args=(("a",),("b",),("c",))
+        artifacts=(b"a",b"b",b"c")
+        with patch.object(extension.series,"_rebuild_series",return_value=("verified",)) as rebuild, patch.object(
+                extension.series,"_nodes",return_value=("nodes",)) as nodes, patch.object(
+                extension,"_link",side_effect=({"a":1},{"b":2})) as link:
+            self.assertEqual(extension._verified_links(mode,artifacts,args),
+                             (("nodes",),({"a":1},{"b":2})))
+        rebuild.assert_called_once_with(mode,artifacts,args)
+        nodes.assert_called_once_with(artifacts,args,("verified",))
+        self.assertEqual([c.args for c in link.call_args_list],[(args[0],args[1]),(args[1],args[2])])
+        with patch.object(extension.series,"_rebuild_series",side_effect=ValueError("bad evidence")), patch.object(
+                extension,"_link") as link, self.assertRaisesRegex(ValueError,"bad evidence"):
+            extension._verified_links(mode,artifacts,args)
+        link.assert_not_called()

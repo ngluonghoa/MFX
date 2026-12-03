@@ -104,3 +104,24 @@ def _partition_summary(pairs: tuple, added: tuple) -> dict:
             "partition_transitions": tuple({"before": a, "after": b, "count": n}
                                            for (a,b), n in sorted(changes.items())),
             "appended_partitions": dict(sorted(appended.items()))}
+
+
+def _link(left: tuple, right: tuple) -> dict:
+    _fixed_scope(left, right)
+    _archive_link(left, right)
+    _input_link(left, right)
+    old, new = left[0].holdout_report, right[0].holdout_report
+    pairs = _event_link(old, new, left[2].end)
+    _label_link(old, new)
+    cohorts = _cohort_link(old, new)
+    return {"events": _partition_summary(pairs, new.events[len(old.events):]),
+            "cohorts": cohorts,
+            "previous_end_utc": left[2].end.isoformat(),
+            "current_end_utc": right[2].end.isoformat()}
+
+
+def _verified_links(mode, artifacts: tuple, arguments: tuple) -> tuple:
+    rebuilt = series._rebuild_series(mode, artifacts, arguments)
+    nodes = series._nodes(artifacts, arguments, rebuilt)
+    links = tuple(_link(left, right) for left, right in zip(arguments, arguments[1:]))
+    return nodes, links
