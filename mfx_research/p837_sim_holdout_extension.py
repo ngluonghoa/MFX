@@ -29,3 +29,12 @@ def _archive_link(left: tuple, right: tuple) -> None:
     if (old.decision != left[2].end or new.decision != right[2].end
             or len(new.bars) <= len(old.bars)):
         raise ValueError("P838_EXACT_GROWING_ARCHIVE")
+
+
+def _input_link(left: tuple, right: tuple) -> None:
+    old, new = left[13], right[13]
+    if (len(old) != left[1].event_count or len(new) != right[1].event_count
+            or not _same_typed_receipt(new[:len(old)], old)):
+        raise ValueError("P839_EXACT_HOLDOUT_INPUT_PREFIX")
+    if any(item.decision < left[2].end for item in new[len(old):]):
+        raise ValueError("P839_RETROACTIVE_HOLDOUT_INPUT")

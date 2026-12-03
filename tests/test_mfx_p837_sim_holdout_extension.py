@@ -47,3 +47,17 @@ class TestHoldoutExtension(unittest.TestCase):
                 extension, "_require_archive_extension", side_effect=ValueError("P636_ARCHIVE_PREFIX_CHANGED")):
             with self.assertRaisesRegex(ValueError, "P636"):
                 extension._archive_link(a, b)
+
+
+    def test_p839_rejects_changed_or_backdated_event_inputs(self):
+        end = CLOCK+timedelta(hours=1)
+        first = ns(decision=CLOCK+timedelta(minutes=30), terms="original")
+        second = ns(decision=end, terms="new")
+        a = _args(end, inputs=(first,))
+        b = _args(end+timedelta(hours=1), 2, inputs=(first, second))
+        extension._input_link(a, b)
+        for bad in (_args(b[2].end, 2, inputs=(second, first)),
+                    _args(b[2].end, 2, inputs=(first,)),
+                    _args(b[2].end, 2, inputs=(first, ns(decision=first.decision)))):
+            with self.assertRaisesRegex(ValueError, "P839"):
+                extension._input_link(a, bad)
