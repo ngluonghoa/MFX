@@ -201,3 +201,43 @@ def project_walk_forward_labels(receipt: object, archive: SimM5Source, template:
     observation = evaluate_fixed_horizons(receipt, archive, template, rolling_plan,
                                           inputs, design.profile, evaluation_asof)
     return _project_labels(observation, _project_events(design, observation))
+
+
+@dataclass(frozen=True, slots=True)
+class SimWalkForwardCohort:
+    fold_index: int
+    label: str
+    role: str
+    partition: str
+    selected_ids: tuple[str, ...]
+    overlap_excluded_ids: tuple[str, ...]
+    jointly_complete_ids: tuple[str, ...]
+    unresolved_ids: tuple[str, ...]
+
+
+def _select_fold_cohorts(design: SimWalkForwardPlan, labels: tuple[SimWalkForwardLabel, ...]
+                         ) -> tuple[SimWalkForwardCohort, ...]:
+    horizon = timedelta(minutes=5*design.profile.horizons[-1].m5_count)
+    groups: dict[tuple[int, str, str], list[SimWalkForwardLabel]] = {}
+    for row in labels:
+        if row.role in ("ENTRY_LONG_CANDIDATE", "ENTRY_SHORT_CANDIDATE"):
+            groups.setdefault((row.fold_index, row.label, row.role), []).append(row)
+    result = []
+    for (index, label, role), rows in sorted(groups.items()):
+        for partition in ("TRAIN", "VALIDATION"):
+            states = (partition, partition+"_UNRESOLVED", "PURGED_"+partition+"_LATE_KNOWLEDGE")
+            eligible = sorted((r for r in rows if r.state == "OBSERVED"
+                               and r.joint_partition in states), key=lambda r: (r.decision, r.event_id))
+            selected: list[SimWalkForwardLabel] = []
+            excluded: list[str] = []
+            for row in eligible:
+                if selected and row.decision < selected[-1].decision+horizon:
+                    excluded.append(row.event_id)
+                else:
+                    selected.append(row)
+            ids = tuple(r.event_id for r in selected)
+            complete = tuple(r.event_id for r in selected if r.joint_partition == partition
+                             and all(v is not None for v in r.signed_mid))
+            result.append(SimWalkForwardCohort(index, label, role, partition, ids,
+                          tuple(excluded), complete, tuple(i for i in ids if i not in complete)))
+    return tuple(result)
