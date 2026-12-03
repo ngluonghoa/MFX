@@ -122,3 +122,34 @@ def _delta_bounds(row: SimComparisonSupport) -> SimComparisonBounds | None:
     lower = Fraction(new.positive, new.selected) - Fraction(old.positive + old.unresolved, old.selected)
     upper = Fraction(new.positive + new.unresolved, new.selected) - Fraction(old.positive, old.selected)
     return SimComparisonBounds(_signed(lower), _signed(upper))
+
+
+def _direction(row: SimValidationPooledCount | None) -> str:
+    if row is None or not row.matched:
+        return "UNSUPPORTED"
+    if row.positive > row.negative:
+        return "POSITIVE_DOMINANT"
+    if row.negative > row.positive:
+        return "NEGATIVE_DOMINANT"
+    return "TIED"
+
+
+@dataclass(frozen=True, slots=True)
+class SimComparisonDirection:
+    key: SimComparisonKey
+    development: str
+    holdout: str
+    transition: str
+
+
+def _direction_transition(row: SimComparisonSupport) -> SimComparisonDirection:
+    old, new = _direction(row.development), _direction(row.holdout)
+    if "UNSUPPORTED" in (old, new):
+        transition = "NOT_COMPARABLE"
+    elif old == new:
+        transition = "UNCHANGED"
+    elif "TIED" in (old, new):
+        transition = "TIE_TRANSITION"
+    else:
+        transition = "REVERSED"
+    return SimComparisonDirection(row.key, old, new, transition)
