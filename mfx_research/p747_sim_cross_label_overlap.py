@@ -151,3 +151,29 @@ def _role_state(labels: tuple[SimOverlapLabel, ...]) -> str:
 def _role_collisions(rows: tuple[SimUniqueOpportunity, ...]) -> tuple[SimRoleCollision, ...]:
     return tuple(SimRoleCollision(r.event_id, _role_state(r.selected_labels),
                                   _role_state(r.complete_labels)) for r in rows)
+
+
+@dataclass(frozen=True, slots=True)
+class SimOverlapComponent:
+    start: datetime
+    end: datetime
+    event_ids: tuple[str, ...]
+
+
+def _components(events: tuple[SimUniqueOpportunity, ...], horizon: int
+                ) -> tuple[SimOverlapComponent, ...]:
+    if type(horizon) is not int or horizon <= 0:
+        raise ValueError("P752_POSITIVE_HORIZON")
+    if len({r.event_id for r in events}) != len(events):
+        raise ValueError("P752_DUPLICATE_OPPORTUNITY")
+    span = timedelta(minutes=5 * horizon)
+    result: list[SimOverlapComponent] = []
+    for row in sorted(events, key=lambda r: (r.decision, r.event_id)):
+        end = row.decision + span
+        if result and row.decision < result[-1].end:
+            old = result[-1]
+            result[-1] = SimOverlapComponent(old.start, max(old.end, end),
+                                             (*old.event_ids, row.event_id))
+        else:
+            result.append(SimOverlapComponent(row.decision, end, (row.event_id,)))
+    return tuple(result)

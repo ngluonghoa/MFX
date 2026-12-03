@@ -68,3 +68,12 @@ class TestCrossLabelOverlap(unittest.TestCase):
         self.assertEqual((a.selected_role, a.complete_role), ("OPPOSING", "LONG_ONLY"))
         self.assertEqual((b.selected_role, b.complete_role), ("SHORT_ONLY", "SHORT_ONLY"))
         self.assertEqual((c.selected_role, c.complete_role), ("LONG_ONLY", "NONE"))
+
+    def test_p752_half_open_longest_horizon_components_join_transitive_overlap(self):
+        rows = overlap._opportunities(_fixture())
+        parts = overlap._components(rows, 2)
+        self.assertEqual(tuple(c.event_ids for c in parts), (("a", "b"), ("c",)))
+        self.assertEqual(parts[0].end, CLOCK + timedelta(minutes=15))
+        self.assertEqual(len(overlap._components(rows, 1)), 3)
+        with self.assertRaises(ValueError):
+            overlap._components(rows, True)
