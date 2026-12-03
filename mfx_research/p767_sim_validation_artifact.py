@@ -124,3 +124,13 @@ def run_validation_artifact(mode: MfxMode, *args: Any) -> bytes:
     """Compute from the exact upstream evidence arguments; no imported report trust."""
     require_validation_artifact_mode(mode)
     return _encode_artifact(_manifest(compute_integrated_validation(*args)))
+
+
+def verify_validation_artifact(candidate: bytes, mode: MfxMode, *args: Any) -> bytes:
+    """Recompute from evidence; syntax and claimed digests alone confer no trust."""
+    require_validation_artifact_mode(mode)
+    _decode_artifact(candidate)
+    expected = run_validation_artifact(mode, *args)
+    if candidate != expected:
+        raise ValueError("P776_EXACT_ARTIFACT_REBUILD_MISMATCH")
+    return expected

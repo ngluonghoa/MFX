@@ -85,3 +85,15 @@ class TestValidationArtifact(unittest.TestCase):
         for forbidden in (b"event_id", b"decision", b"displacement", b"price"):
             self.assertNotIn(forbidden, payload)
         self.assertEqual(sum(manifest["development_support"].values()), 32)
+
+    def test_p776_independent_rebuild_rejects_canonical_forged_manifest(self):
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        args = TestHoldoutComparison()._actual()
+        payload = artifact.run_validation_artifact(MfxMode.VALIDATION, *args)
+        self.assertEqual(artifact.verify_validation_artifact(payload, MfxMode.VALIDATION, *args),
+                         payload)
+        manifest = artifact._decode_artifact(payload)
+        manifest["release_ready"] = True
+        forged = artifact._encode_artifact(manifest)
+        with self.assertRaisesRegex(ValueError, "P776_EXACT"):
+            artifact.verify_validation_artifact(forged, MfxMode.VALIDATION, *args)
