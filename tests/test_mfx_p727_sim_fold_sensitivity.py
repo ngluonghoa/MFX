@@ -66,3 +66,14 @@ class TestFoldSensitivity(unittest.TestCase):
         self.assertEqual(tuple(r.direction.development for r in result),
                          ("NEGATIVE_DOMINANT", "POSITIVE_DOMINANT", "TIED"))
         self.assertTrue(all(r.direction.holdout == "TIED" for r in result))
+
+    def test_p733_envelope_requires_complete_census_and_retains_undefined(self):
+        support, rows = _fixture()
+        values = sensitivity._deletion_deltas(sensitivity._deletion_support(support, rows, 3))
+        changed = values[:2] + (replace(values[2], matched_delta=None),)
+        result, = sensitivity._envelopes(changed, (KEY,), 3)
+        self.assertEqual((result.defined, result.undefined), (2, 1))
+        self.assertEqual((result.minimum, result.maximum),
+                         (SimSignedFraction(-1, 2), SimSignedFraction(1, 2)))
+        with self.assertRaises(ValueError):
+            sensitivity._envelopes(changed[:2], (KEY,), 3)
