@@ -125,3 +125,25 @@ def _empirical_tail(values: tuple[Fraction, ...]) -> SimEmpiricalTail | None:
     k = (len(ordered) + 3) // 4
     return SimEmpiricalTail(_signed(ordered[0]), _signed(ordered[-1]), k,
                             _signed(sum(ordered[:k], Fraction(0)) / k))
+
+
+@dataclass(frozen=True, slots=True)
+class SimFoldMagnitude:
+    fold_index: int
+    matched: int
+    mean: SimSignedFraction
+
+
+def _fold_magnitude(key: SimComparisonKey, rows: tuple[SimMagnitudeSample, ...]
+                    ) -> tuple[SimFoldMagnitude, ...]:
+    grouped: dict[int, list[Fraction]] = {}
+    for row in rows:
+        if row.key == key:
+            grouped.setdefault(row.fold_index, []).append(_value(row))
+    return tuple(SimFoldMagnitude(i, len(v), _signed(sum(v, Fraction(0)) / len(v)))
+                 for i, v in sorted(grouped.items()))
+
+
+def _equal_fold_mean(rows: tuple[SimFoldMagnitude, ...]) -> SimSignedFraction | None:
+    values = tuple(Fraction(r.mean.numerator, r.mean.denominator) for r in rows)
+    return _mean(values)
