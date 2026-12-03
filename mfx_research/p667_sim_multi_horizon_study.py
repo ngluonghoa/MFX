@@ -62,3 +62,43 @@ def evaluate_fixed_horizons(receipt: object, archive: SimM5Source, template: Sim
     digest = _fingerprint(("MFX:SIM:MULTI:HORIZON:V1",profile.profile_sha256,verified.receipt_sha256,
                            evaluation_asof,tuple(s.receipt_sha256 for s in result)))
     return SimMultiHorizonObservation(profile,verified.receipt_sha256,evaluation_asof,result,digest)
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimNestedHorizonEvidence:
+    event_id: str
+    completed_horizons: tuple[int, ...]
+    unresolved_horizons: tuple[int, ...]
+    receipt_sha256: str
+
+
+def _nested_horizon_evidence(observation: SimMultiHorizonObservation) -> tuple[SimNestedHorizonEvidence, ...]:
+    rows = []
+    for series in zip(*(s.events for s in observation.schedules),strict=True):
+        anchor = series[0]
+        complete, unresolved = [], []
+        previous = ()
+        for h,event in zip(observation.profile.horizons,series,strict=True):
+            path = event.mid.path
+            if (event.event_id,event.decision,event.detector_sha256,event.detector_prefix_sha256,path.baseline) != (
+                    anchor.event_id,anchor.decision,anchor.detector_sha256,anchor.detector_prefix_sha256,anchor.mid.path.baseline):
+                raise ValueError("P669_NESTED_EVENT_IDENTITY")
+            if path.status == "COMPLETE":
+                if unresolved or len(path.future)!=h.m5_count or path.future[:len(previous)]!=previous:
+                    raise ValueError("P669_NESTED_PREFIX_DRIFT")
+                complete.append(h.m5_count)
+                previous = path.future
+            else:
+                unresolved.append(h.m5_count)
+        digest = _fingerprint(("MFX:SIM:NESTED:HORIZON:V1",anchor.event_id,
+                               tuple(e.receipt_sha256 for e in series),tuple(complete),tuple(unresolved)))
+        rows.append(SimNestedHorizonEvidence(anchor.event_id,tuple(complete),tuple(unresolved),digest))
+    return tuple(rows)
+
+
+def audit_nested_horizons(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                          profile: SimFixedHorizonProfile, evaluation_asof: datetime
+                          ) -> tuple[SimNestedHorizonEvidence, ...]:
+    return _nested_horizon_evidence(evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof))

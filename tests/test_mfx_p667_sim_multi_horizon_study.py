@@ -41,3 +41,29 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         self.assertEqual(result.schedules,expected)
         self.assertEqual(tuple(s.events[0].mid.path.status for s in result.schedules),("COMPLETE","PENDING_HORIZON"))
         self.assertFalse(result.market_oos_verified or result.release_ready)
+
+
+    def test_p669_nested_paths_prove_shared_exact_prefix_and_censoring(self):
+        from mfx_research.p667_sim_multi_horizon_study import evaluate_fixed_horizons,_nested_horizon_evidence
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        archive,cases,coverage=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,1,timedelta(hours=1))
+        point=point_from_archive_case(cases[0])
+        inputs=(SimRollingEventInputs(point.window.event_id,point.window.decision,point.window.quote,point.terms),)
+        receipt=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (1,3,12)))
+        observation=evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,archive.decision)
+        row=_nested_horizon_evidence(observation)[0]
+        self.assertEqual((row.completed_horizons,row.unresolved_horizons),((1,3),(12,)))
+        second=observation.schedules[1]
+        event=second.events[0]
+        bad=replace(second,events=(replace(event,detector_sha256="0"*64),))
+        with self.assertRaisesRegex(ValueError,"P669_NESTED_EVENT_IDENTITY"):
+            _nested_horizon_evidence(replace(observation,schedules=(observation.schedules[0],bad,observation.schedules[2])))
+        path=replace(event.mid.path,future=event.mid.path.future[::-1])
+        bad=replace(second,events=(replace(event,mid=replace(event.mid,path=path)),))
+        with self.assertRaisesRegex(ValueError,"P669_NESTED_PREFIX_DRIFT"):
+            _nested_horizon_evidence(replace(observation,schedules=(observation.schedules[0],bad,observation.schedules[2])))
