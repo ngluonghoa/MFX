@@ -17,3 +17,23 @@ def _verified_run(mode, candidate: bytes, args: tuple):
     if candidate != _encode_artifact(_manifest(report)):
         raise ValueError("P787_EXACT_ARTIFACT_BINDING")
     return report
+
+
+def _run_scope(args: tuple) -> dict:
+    evidence, freeze = args[:2]
+    return {
+        "freeze": freeze.receipt_sha256,
+        "development_archive": freeze.development_archive_sha256,
+        "development_design": freeze.development_design_sha256,
+        "development_schedule": freeze.development_plan_sha256,
+        "template": freeze.template_sha256,
+        "holdout_window": freeze.window.window_sha256,
+        "holdout_archive": evidence.later_archive_sha256,
+        "holdout_schedule": evidence.holdout_plan_sha256,
+    }
+
+
+def _scope_changes(previous: tuple, current: tuple) -> dict:
+    left, right = _run_scope(previous), _run_scope(current)
+    return {name: {"previous": value, "current": right[name], "same": value == right[name]}
+            for name, value in sorted(left.items())}
