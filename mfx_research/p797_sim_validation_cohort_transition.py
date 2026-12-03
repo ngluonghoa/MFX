@@ -50,3 +50,20 @@ def _member_index(period, events: dict) -> dict:
             raise ValueError("P800_MEMBER_EVENT_BINDING")
         rows[key] = row
     return rows
+
+
+def _member_state(old, new, event_state: str) -> str:
+    if old is None:
+        return "ADDED_SELECTED_MEMBER"
+    if new is None:
+        return "REMOVED_SELECTED_MEMBER"
+    if event_state != "RETAINED_ID_SAME_PARTITION":
+        return "MEMBER_CONTEXT_CHANGED"
+    if old.complete != new.complete:
+        return "NOW_COMPLETE" if new.complete else "NOW_UNRESOLVED"
+    return "STILL_COMPLETE" if old.complete else "STILL_UNRESOLVED"
+
+
+def _member_changes(previous: dict, current: dict, event_changes: dict) -> tuple:
+    return tuple((key, _member_state(previous.get(key), current.get(key), event_changes[key[0]]))
+                 for key in sorted(previous.keys() | current.keys()))

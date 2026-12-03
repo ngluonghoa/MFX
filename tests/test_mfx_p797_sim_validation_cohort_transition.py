@@ -56,3 +56,12 @@ class TestCohortTransition(unittest.TestCase):
         for rows in ((row, row), (replace(row, event_id="SIM:B"),), (replace(row, fold_index=1),)):
             with self.assertRaisesRegex(ValueError, "P800_MEMBER"):
                 cohort._member_index(SimpleNamespace(members=rows), events)
+
+    def test_p801_membership_change_does_not_confuse_context_drift_with_completion(self):
+        a, b = SimpleNamespace(complete=True), SimpleNamespace(complete=False)
+        same = "RETAINED_ID_SAME_PARTITION"
+        self.assertEqual(cohort._member_state(b, a, same), "NOW_COMPLETE")
+        self.assertEqual(cohort._member_state(a, b, same), "NOW_UNRESOLVED")
+        self.assertEqual(cohort._member_state(a, b, "FOLD_DRIFT"), "MEMBER_CONTEXT_CHANGED")
+        self.assertEqual(cohort._member_state(None, b, same), "ADDED_SELECTED_MEMBER")
+        self.assertEqual(cohort._member_state(a, None, same), "REMOVED_SELECTED_MEMBER")
