@@ -64,3 +64,28 @@ def _opportunity_inventory(report: SimIntegratedValidation, period: str) -> dict
 def _caveat_inventory(report: SimIntegratedValidation) -> dict[str, int]:
     counts = Counter(flag for row in report.key_rows for flag in row.support_caveats)
     return dict(sorted(counts.items()))
+
+
+_SCHEMA = "mfx.sim.validation-artifact.v1"
+
+
+def _manifest(report: SimIntegratedValidation) -> dict[str, object]:
+    if (type(report) is not SimIntegratedValidation or report.action != "NO_SIGNAL"
+            or report.parameter_selection_authorized is not False
+            or report.market_oos_verified is not False or report.release_ready is not False):
+        raise ValueError("P772_NO_VALIDATION_RELEASE_AUTHORITY")
+    return {
+        "schema": _SCHEMA, "mode": "VALIDATION",
+        "scope": "SYNTHETIC_DESCRIPTIVE_ONLY_NO_RANKING",
+        "digests": _identities(report),
+        "key_count": len(report.key_rows), "label_count": len(report.label_rows),
+        "development_support": _support_inventory(report, "development"),
+        "holdout_support": _support_inventory(report, "holdout"),
+        "development_opportunities": _opportunity_inventory(report, "development"),
+        "holdout_opportunities": _opportunity_inventory(report, "holdout"),
+        "support_caveats": _caveat_inventory(report),
+        "overlap_interpretation": "NOT_INDEPENDENT_SAMPLE_SIZE",
+        "magnitude_interpretation": "MID_DISPLACEMENT_NOT_PNL",
+        "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
+        "parameter_selection_authorized": False,
+    }
