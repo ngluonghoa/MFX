@@ -894,13 +894,13 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "607d836733f2cdb10716ea22e61b87bd4e66d4fd",
+      "expected_current_sha": "675a40670cd9b9bb2dc26aa5244df48b57b9d8b1",
       "reason": "P717–P726 exact descriptive synthetic holdout comparison and provisional static module review; no release authority"
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "54ef4dff2c2a04e0fb70f1f22c5b3e83d116fb42",
+      "expected_current_sha": "a21c4dc665118d8bd1bd1660d9fccbaf6c888c9a",
       "reason": "P717–P726 exact descriptive synthetic holdout comparison and provisional static module review; no release authority"
     },
     {
@@ -4964,6 +4964,18 @@
       "change": "added",
       "expected_current_sha": "6006466aab66726a7030bae8cdd471bfe7302301",
       "reason": "P717–P726 descriptive fixed holdout vs development comparisons, exact missing-aware fractions and bounds, label coverage, joint cohort denominator reconciliation and independently rebuilt sealed evidence. SIM only; no parameter selection, market OOS or release authority."
+    },
+    {
+      "path": "mfx_research/p727_sim_fold_sensitivity.py",
+      "change": "added",
+      "expected_current_sha": "3a5d9fb8918004e31740eff1111d04808713fcc0",
+      "reason": "P727–P736 exhaustive development-fold deletion sensitivity against fixed holdout, exact census, matched deltas, unresolved bounds, missing-aware envelopes, sign stability and independent rebuild; SIM only, no parameter selection or release authority."
+    },
+    {
+      "path": "tests/test_mfx_p727_sim_fold_sensitivity.py",
+      "change": "added",
+      "expected_current_sha": "1fb3307be5b9cd3b2573b444c1b30bf40a64a60d",
+      "reason": "P727–P736 exhaustive development-fold deletion sensitivity against fixed holdout, exact census, matched deltas, unresolved bounds, missing-aware envelopes, sign stability and independent rebuild; SIM only, no parameter selection or release authority."
     }
   ]
 }
