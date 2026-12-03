@@ -92,3 +92,10 @@ class TestValidationReport(unittest.TestCase):
                                                    positive=0, negative=0, flat=0),))
         self.assertIsNone(empty.minimum_positive)
         self.assertIsNone(empty.maximum_positive)
+
+    def test_p703_fold_direction_keeps_unsupported_and_tied_distinct(self):
+        a = report.SimValidationFoldCount(0, "B4", "ENTRY_LONG_CANDIDATE", 3, 2, 2, 0, 1, 1, 0)
+        b = replace(a, fold_index=1, matched=0, unresolved=2, positive=0, negative=0)
+        row, = report._fold_direction(_plan(), (a, b), report._pool_counts((a, b)))
+        self.assertEqual((row.favorable, row.unfavorable, row.tied, row.unsupported),
+                         ((), (), (0,), (1,)))

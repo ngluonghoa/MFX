@@ -302,3 +302,38 @@ def _unresolved_bounds(pooled: tuple[SimValidationPooledCount, ...]
         r.label, r.role, r.horizon, r.selected, r.unresolved,
         _fraction(r.positive, r.selected), _fraction(r.positive + r.unresolved, r.selected))
         for r in pooled)
+
+
+@dataclass(frozen=True, slots=True)
+class SimValidationFoldDirection:
+    label: str
+    role: str
+    horizon: int
+    favorable: tuple[int, ...]
+    unfavorable: tuple[int, ...]
+    tied: tuple[int, ...]
+    unsupported: tuple[int, ...]
+
+
+def _fold_direction(design: SimWalkForwardPlan, rows: tuple[SimValidationFoldCount, ...],
+                    pooled: tuple[SimValidationPooledCount, ...]
+                    ) -> tuple[SimValidationFoldDirection, ...]:
+    result = []
+    for item in pooled:
+        eligible = {r.fold_index: r for r in rows if (r.label, r.role, r.horizon)
+                    == (item.label, item.role, item.horizon) and r.matched}
+        if any(not 0 <= i < len(design.windows) for i in eligible):
+            raise ValueError("P703_FOLD_INDEX")
+        favorable, unfavorable, tied, unsupported = [], [], [], []
+        for i in range(len(design.windows)):
+            if i not in eligible:
+                unsupported.append(i)
+            elif eligible[i].positive > eligible[i].negative:
+                favorable.append(i)
+            elif eligible[i].positive < eligible[i].negative:
+                unfavorable.append(i)
+            else:
+                tied.append(i)
+        result.append(SimValidationFoldDirection(item.label, item.role, item.horizon,
+                       tuple(favorable), tuple(unfavorable), tuple(tied), tuple(unsupported)))
+    return tuple(result)
