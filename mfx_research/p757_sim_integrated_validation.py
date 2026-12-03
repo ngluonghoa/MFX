@@ -46,3 +46,14 @@ def _aligned_keys(comparison: SimHoldoutComparison, sensitivity: SimFoldSensitiv
                               tuple(r.key for r in sensitivity.stability),
                               tuple(r.key for r in magnitude.comparisons)))
     return keys
+
+
+def _match_members(samples: tuple[SimMagnitudeSample, ...], period: SimPeriodOverlap,
+                   horizons: tuple[int, ...]) -> None:
+    if not horizons or tuple(sorted(set(horizons))) != horizons:
+        raise ValueError("P758_HORIZON_INVENTORY")
+    expected = {(SimComparisonKey(r.label.label, r.label.role, h), r.fold_index, r.event_id)
+                for r in period.members if r.complete for h in horizons}
+    actual = {(r.key, r.fold_index, r.event_id) for r in samples}
+    if actual != expected or len(actual) != len(samples):
+        raise ValueError("P758_COMPLETE_MEMBER_MISMATCH")
