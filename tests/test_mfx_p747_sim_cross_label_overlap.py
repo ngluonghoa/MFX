@@ -1,0 +1,34 @@
+"""Exact synthetic cohort overlap tests."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+import unittest
+
+from mfx_research import p747_sim_cross_label_overlap as overlap
+from mfx_research.p697_sim_walk_validation_report import SimValidationCohort, SimValidationEvent
+from mfx_research.p717_sim_holdout_comparison import SimComparisonCohortSupport, SimSignedFraction
+
+LONG = "ENTRY_LONG_CANDIDATE"
+SHORT = "ENTRY_SHORT_CANDIDATE"
+A, B, C = (overlap.SimOverlapLabel("B4", LONG), overlap.SimOverlapLabel("S4", SHORT),
+           overlap.SimOverlapLabel("B6", LONG))
+CLOCK = datetime(2026, 1, 1, tzinfo=timezone.utc)
+EVENTS = tuple(SimValidationEvent(0, identity, CLOCK + timedelta(minutes=minute), "VALIDATION")
+               for identity, minute in (("a", 0), ("b", 5), ("c", 20)))
+COHORTS = (SimValidationCohort(0, A.label, A.role, ("a", "c"), (), ("a",), ("c",)),
+           SimValidationCohort(0, B.label, B.role, ("a", "b"), (), ("b",), ("a",)))
+
+
+def _fixture():
+    return overlap._members(EVENTS, COHORTS)
+
+
+class TestCrossLabelOverlap(unittest.TestCase):
+    def test_p747_membership_preserves_complete_and_unresolved_labels_per_event(self):
+        rows = _fixture()
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(sum(r.complete for r in rows), 2)
+        for events in (EVENTS[:1], EVENTS + EVENTS[:1]):
+            with self.assertRaises(ValueError):
+                overlap._members(events, COHORTS)
+        with self.assertRaises(ValueError):
+            overlap._members(EVENTS, (replace(COHORTS[0], role="WATCH_ONLY"),))
