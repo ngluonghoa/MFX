@@ -67,3 +67,22 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         bad=replace(second,events=(replace(event,mid=replace(event.mid,path=path)),))
         with self.assertRaisesRegex(ValueError,"P669_NESTED_PREFIX_DRIFT"):
             _nested_horizon_evidence(replace(observation,schedules=(observation.schedules[0],bad,observation.schedules[2])))
+
+
+    def test_p670_every_label_retains_same_state_and_explicit_unresolved_horizon(self):
+        from mfx_research.p667_sim_multi_horizon_study import observe_horizon_labels
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        archive,cases,coverage=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,1,timedelta(hours=1))
+        point=point_from_archive_case(cases[0])
+        inputs=(SimRollingEventInputs(point.window.event_id,point.window.decision,point.window.quote,point.terms),)
+        receipt=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile((SimForwardHorizon(3),SimForwardHorizon(12)))
+        rows=observe_horizon_labels(receipt,archive,template,plan,inputs,profile,archive.decision)
+        self.assertEqual(len(rows),22)
+        self.assertEqual(len({r.label for r in rows}),22)
+        self.assertTrue(all(r.statuses==("COMPLETE","PENDING_HORIZON") and r.signed_mid[-1] is None for r in rows))
+        self.assertTrue(all(r.signed_mid==(None,None) for r in rows if r.state!="OBSERVED"))
