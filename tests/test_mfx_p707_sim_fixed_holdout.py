@@ -131,3 +131,16 @@ class TestFixedHoldout(unittest.TestCase):
         self.assertEqual(result.holdout_report.events[0].fold_index, len(design.windows))
         self.assertEqual(result.action, "NO_SIGNAL")
         self.assertFalse(result.human_nonexposure_verified or result.release_ready)
+
+    def test_p716_exact_holdout_rebuild_rejects_forged_report_and_market_authority(self):
+        w, report, study, args, design = self._development()
+        freeze = holdout.seal_holdout_freeze(w, report, study, *args, design)
+        later, inputs = self._later_inputs(freeze, args)
+        evidence = holdout.compute_holdout_evidence(freeze, w, report, study, *args,
+                                                   design, later, inputs)
+        self.assertEqual(holdout.verify_holdout_evidence(evidence, freeze, w, report, study,
+                         *args, design, later, inputs), evidence)
+        forged = replace(evidence, market_oos_verified=True)
+        with self.assertRaisesRegex(ValueError, "P716_EXACT"):
+            holdout.verify_holdout_evidence(forged, freeze, w, report, study, *args,
+                                           design, later, inputs)

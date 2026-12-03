@@ -192,3 +192,18 @@ def compute_holdout_evidence(freeze: SimHoldoutFreeze, window: SimHoldoutWindow,
         raise ValueError("P715_EXACT_DISJOINT_HOLDOUT_CENSUS")
     payload = (verified.receipt_sha256, archive_sha, holdout_plan.receipt_sha256, report, final_report)
     return SimHoldoutEvidence(*payload, _fingerprint(("MFX:SIM:HOLDOUT:EVIDENCE:V1", payload)))
+
+
+def verify_holdout_evidence(evidence: SimHoldoutEvidence, freeze: SimHoldoutFreeze,
+                            window: SimHoldoutWindow, report: SimValidationReport,
+                            study: SimWalkForwardStudy, receipt: object, archive: SimM5Source,
+                            template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                            inputs: tuple[SimRollingEventInputs, ...], evaluation_asof: datetime,
+                            design: SimWalkForwardPlan, later: SimM5Source,
+                            holdout_inputs: tuple[SimRollingEventInputs, ...]) -> SimHoldoutEvidence:
+    expected = compute_holdout_evidence(freeze, window, report, study, receipt, archive,
+                                        template, plan, inputs, evaluation_asof, design,
+                                        later, holdout_inputs)
+    if not _same_typed_receipt(evidence, expected):
+        raise ValueError("P716_EXACT_HOLDOUT_EVIDENCE_MISMATCH")
+    return expected
