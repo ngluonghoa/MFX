@@ -18,3 +18,10 @@ class TestValidationTransition(unittest.TestCase):
                 transition._verified_pair(MfxMode.VALIDATION, first, second, args, args)
         with self.assertRaises(ValueError):
             transition._verified_pair(MfxMode.VALIDATION, payload, payload, list(args), args)
+
+    def test_p778_component_identity_changes_even_when_counts_equal(self):
+        a = {"digests": {"evidence": "a", "comparison": "b"}, "key_count": 32}
+        b = {"digests": {"evidence": "c", "comparison": "b"}, "key_count": 32}
+        changes = transition._identity_changes(a, b)
+        self.assertEqual(changes["evidence"], {"previous": "a", "current": "c", "changed": True})
+        self.assertFalse(changes["comparison"]["changed"])
