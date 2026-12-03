@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "ce7961879c40575213827862dd7d9b46ec6c6236",
-      "reason": "P687–P696 predeclared synthetic chronological walk-forward folds, causal purging, matched cohorts, directional MID totals and exact sealed replay/extension; no market OOS or release authority."
+      "expected_current_sha": "2ea34acacff25a141f739a66ffd4447c60cbb80f",
+      "reason": "P697–P706 exact synthetic cross-fold validation report inventory and provisional static module review; no release authority"
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "98c78603ae93a5c75735b8c48dda9b3ad5ecc06d",
-      "reason": "P687–P696 predeclared synthetic chronological walk-forward folds, causal purging, matched cohorts, directional MID totals and exact sealed replay/extension; no market OOS or release authority."
+      "expected_current_sha": "6a35cc4e5d6a62784d11caa41e5d29bf9025dc83",
+      "reason": "P697–P706 exact synthetic cross-fold validation report inventory and provisional static module review; no release authority"
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4928,6 +4928,18 @@
       "change": "added",
       "expected_current_sha": "56661c2bb408fe6a173a8319be73ab22f6a45eba",
       "reason": "P687–P696 predeclared synthetic chronological walk-forward folds, causal purging, matched cohorts, directional MID totals and exact sealed replay/extension; no market OOS or release authority."
+    },
+    {
+      "path": "mfx_research/p697_sim_walk_validation_report.py",
+      "change": "added",
+      "expected_current_sha": "798cfbe8d3d31f6b8bdbd655878a13a4c5dfe862",
+      "reason": "P697–P706 synthetic validation census, exact matched counts, rational fractions, unresolved bounds, fold consistency, label coverage, sealed report and append verification; no market OOS or release authority"
+    },
+    {
+      "path": "tests/test_mfx_p697_sim_walk_validation_report.py",
+      "change": "added",
+      "expected_current_sha": "2bb2ad89faa4f62dc76eddd484131500a7e552c4",
+      "reason": "P697–P706 synthetic validation census, exact matched counts, rational fractions, unresolved bounds, fold consistency, label coverage, sealed report and append verification; no market OOS or release authority"
     }
   ]
 }
