@@ -147,3 +147,20 @@ class TestP687WalkForwardPlan(unittest.TestCase):
         self.assertEqual(test.selected_ids, ("D",))
         late = replace(a, joint_partition="PURGED_TRAIN_LATE_KNOWLEDGE")
         self.assertEqual(_select_fold_cohorts(_plan(), (late, b, c, validation)), result)
+
+
+    def test_p693_counts_are_matched_and_not_trade_returns(self):
+        from decimal import Decimal
+        from mfx_research.p687_sim_walk_forward import (
+            SimWalkForwardLabel, _select_fold_cohorts, _directional_totals)
+        a = SimWalkForwardLabel(0, "A", _clock(0), "B4", "ENTRY_LONG_CANDIDATE",
+                                "OBSERVED", "TRAIN_UNRESOLVED", (None, None), "a"*64)
+        b = replace(a, event_id="B", decision=_clock(15), joint_partition="TRAIN",
+                    signed_mid=(Decimal("1"), Decimal("0")))
+        c = replace(b, event_id="C", decision=_clock(30), signed_mid=(Decimal("-1"), Decimal("2")))
+        rows = (a, b, c)
+        totals = _directional_totals(_plan(), rows, _select_fold_cohorts(_plan(), rows))
+        train = [r for r in totals if r.partition == "TRAIN"]
+        self.assertEqual([(r.selected, r.matched, r.unresolved) for r in train], [(3, 2, 1)]*2)
+        self.assertEqual([(r.positive, r.negative, r.flat) for r in train], [(1, 1, 0), (1, 0, 1)])
+        self.assertTrue(all(r.matched == 0 for r in totals if r.partition == "VALIDATION"))
