@@ -107,3 +107,16 @@ def _magnitude_pair(previous, current) -> dict:
     return {metric: _fraction_pair(None if old is None else getattr(old, metric),
                                    None if new is None else getattr(new, metric))
             for metric in ("mean_delta", "median_delta")}
+
+
+def _caveat_pair(previous, current) -> dict:
+    old = None if previous is None else tuple(sorted(previous.support_caveats))
+    new = None if current is None else tuple(sorted(current.support_caveats))
+    change = None
+    if old is not None and new is not None:
+        change = {"added": tuple(sorted(set(new) - set(old))),
+                  "absent_now": tuple(sorted(set(old) - set(new))),
+                  "persistent": tuple(sorted(set(old) & set(new)))}
+    return {"previous": old, "current": new, "change": change,
+            "previous_deletion": None if previous is None else previous.deletion_stability.status,
+            "current_deletion": None if current is None else current.deletion_stability.status}

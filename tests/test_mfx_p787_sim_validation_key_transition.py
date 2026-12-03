@@ -81,3 +81,11 @@ class TestKeyTransition(unittest.TestCase):
         self.assertEqual(result["mean_delta"]["delta"], (1, 5))
         self.assertIsNone(result["median_delta"]["delta"])
         self.assertEqual(result["median_delta"]["current"], (0, 1))
+
+    def test_p794_caveat_changes_do_not_treat_removed_key_as_resolved(self):
+        a = SimpleNamespace(support_caveats=("A", "B"), deletion_stability=SimpleNamespace(status="UNSUPPORTED"))
+        b = SimpleNamespace(support_caveats=("B", "C"), deletion_stability=SimpleNamespace(status="SIGN_INVARIANT"))
+        result = diagnostic._caveat_pair(a, b)
+        self.assertEqual(result["change"], {"added": ("C",), "absent_now": ("A",), "persistent": ("B",)})
+        self.assertEqual(result["current_deletion"], "SIGN_INVARIANT")
+        self.assertIsNone(diagnostic._caveat_pair(a, None)["change"])
