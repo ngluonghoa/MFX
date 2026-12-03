@@ -47,3 +47,12 @@ class TestValidationSeries(unittest.TestCase):
                                     "key_count": 2})
         with self.assertRaisesRegex(ValueError, "P829"):
             series._nodes((b"a",), args, manifests)
+
+
+    def test_p830_nonadjacent_recurrence_not_independent_samples(self):
+        nodes = tuple({"position": i, "artifact_sha256": d} for i, d in enumerate(("a", "b", "a", "a")))
+        result = series._recurrences(nodes)
+        self.assertEqual(result["distinct_artifacts"], 2)
+        self.assertEqual(result["repeated_positions"], 2)
+        self.assertEqual(result["repeated_artifacts"], ({"sha256": "a", "positions": (0, 2, 3)},))
+        self.assertEqual(result["interpretation"], "DISTINCT_ARTIFACTS_NOT_INDEPENDENT_SAMPLES")
