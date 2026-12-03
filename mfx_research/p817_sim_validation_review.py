@@ -119,3 +119,25 @@ def _key_section(keys: dict) -> list[str]:
                      "New frequency contrast", "Old mean MID contrast", "New mean MID contrast",
                      "Old median MID contrast", "New median MID contrast"), contrasts),
             "Contrasts are descriptive, not paired performance, PnL or strategy ranking."]
+
+
+def _cohort_section(cohorts: dict) -> list[str]:
+    comparable = cohorts["same_schedule_namespace"]
+    lines = ["## Cohort transitions",
+             "Same schedule namespace: " + ("YES" if comparable else "NO - identity matching disabled.")]
+    for period, row in sorted(cohorts["periods"].items()):
+        lines.extend(["", "### " + _token(period), *_table(("Measure", "Previous", "Current"),
+                      (("Events", row["previous_events"], row["current_events"]),
+                       ("Selected members", row["previous_members"], row["current_members"])))])
+        if not comparable:
+            lines.append("Identity transition counts: N/A (incompatible namespace).")
+            continue
+        lines.append("Changed unique opportunities: " + str(row["changed_unique_opportunities"]))
+        lines.append("Transition SHA256: " + _token(row["transition_sha256"]))
+        for name in ("event_counts", "member_counts"):
+            lines.extend(_table(("Inventory", "Status", "Count"), tuple(
+                (name, _token(status), count) for status, count in sorted(row[name].items()))))
+        lines.extend(_table(("Label", "Role", "Status", "Count"), tuple(
+            (_token(r["label"]), _token(r["role"]), _token(status), count)
+            for r in row["label_counts"] for status, count in sorted(r["counts"].items()))))
+    return lines + ["Identity overlap is not proof of identical raw market data."]
