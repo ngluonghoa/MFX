@@ -68,3 +68,38 @@ def _holdout_indices(window: SimHoldoutWindow, plan: SimRollingWindowPlan) -> tu
     if first < plan.first_index + len(plan.windows):
         raise ValueError("P709_REUSED_DEVELOPMENT_INDEX")
     return first, stop-first
+
+
+@dataclass(frozen=True, slots=True)
+class SimHoldoutFreeze:
+    window: SimHoldoutWindow
+    development_archive_sha256: str
+    development_report_sha256: str
+    development_design_sha256: str
+    development_plan_sha256: str
+    template_sha256: str
+    first_index: int
+    event_count: int
+    receipt_sha256: str
+    human_nonexposure_verified: bool = False
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def seal_holdout_freeze(window: SimHoldoutWindow, report: SimValidationReport,
+                        study: SimWalkForwardStudy, receipt: object, archive: SimM5Source,
+                        template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                        inputs: tuple[SimRollingEventInputs, ...], evaluation_asof: datetime,
+                        design: SimWalkForwardPlan) -> SimHoldoutFreeze:
+    if type(window) is not SimHoldoutWindow or type(design) is not SimWalkForwardPlan:
+        raise TypeError("P710_EXACT_WINDOW_DESIGN")
+    _check_design(window, design)
+    if len(design.windows) >= 16:
+        raise ValueError("P710_NO_HOLDOUT_FOLD_CAPACITY")
+    archive_sha = _development_archive(window, archive, evaluation_asof)
+    verified = verify_validation_report(report, study, receipt, archive, template, plan,
+                                         inputs, evaluation_asof, design)
+    first, count = _holdout_indices(window, plan)
+    payload = (window, archive_sha, verified.receipt_sha256, design.plan_sha256,
+               plan.receipt_sha256, template.template_sha256, first, count)
+    return SimHoldoutFreeze(*payload, _fingerprint(("MFX:SIM:HOLDOUT:FREEZE:V1", payload)))

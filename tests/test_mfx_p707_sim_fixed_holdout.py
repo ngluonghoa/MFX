@@ -47,3 +47,27 @@ class TestFixedHoldout(unittest.TestCase):
         self.assertEqual(holdout._holdout_indices(window, plan), (1, 2))
         with self.assertRaisesRegex(ValueError, "P709_NONEMPTY"):
             holdout._holdout_indices(replace(window, end=d+timedelta(minutes=60)), plan)
+
+    def _development(self):
+        from test_mfx_p697_sim_walk_validation_report import TestValidationReport
+        from mfx_research.p687_sim_walk_forward import compute_walk_forward_study
+        from mfx_research.p697_sim_walk_validation_report import compute_validation_report
+        _, args, old_design, _ = TestValidationReport()._real_fixture()
+        d = args[3].cadence.anchor
+        m = timedelta(minutes=1)
+        design = replace(old_design, windows=(
+            holdout.SimWalkForwardWindow(d-90*m, d-60*m, d-55*m, d-35*m),
+            holdout.SimWalkForwardWindow(d-90*m, d-30*m, d-20*m, d+20*m)))
+        study = compute_walk_forward_study(*args, design)
+        report = compute_validation_report(study, *args, design)
+        w = holdout.SimHoldoutWindow(args[4], d+45*m, d+90*m)
+        return w, report, study, args, design
+
+    def test_p710_seal_binds_verified_development_report_and_future_indices(self):
+        w, report, study, args, design = self._development()
+        freeze = holdout.seal_holdout_freeze(w, report, study, *args, design)
+        self.assertEqual((freeze.first_index, freeze.event_count), (1, 1))
+        self.assertEqual(freeze.development_report_sha256, report.receipt_sha256)
+        self.assertFalse(freeze.human_nonexposure_verified or freeze.market_oos_verified)
+        with self.assertRaises(ValueError):
+            holdout.seal_holdout_freeze(w, replace(report, release_ready=True), study, *args, design)
