@@ -47,3 +47,15 @@ class TestValidationReview(unittest.TestCase):
         self.assertIn("| development | selected_members | 4 | 6 | 2 |", lines)
         self.assertIn("| development | unique_selected | 2 | 2 | 0 |", lines)
         self.assertIn("Label memberships and overlapping windows are not independent sample sizes.", lines)
+
+    def test_p821_exact_rates_preserve_missing_signed_and_unreduced_values(self):
+        self.assertEqual(review._ratio(None), "N/A")
+        self.assertEqual(review._ratio((0, 32)), "0/32")
+        self.assertEqual(review._ratio((-1, 3)), "-1/3")
+        self.assertEqual(review._ratio((2, 4)), "2/4")
+        with self.assertRaisesRegex(ValueError, "P821_EXACT"):
+            review._ratio((1, 0))
+        agg = {"support_rates": {"holdout": {"previous": None, "current": (0, 32)}},
+               "overlap_rates": {"holdout": {"previous": {"completion": (1, 2)},
+                                             "current": {"completion": None}}}}
+        self.assertIn("| holdout | completion | 1/2 | N/A |", review._rate_section(agg))

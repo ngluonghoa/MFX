@@ -60,3 +60,23 @@ def _support_section(aggregate: dict) -> list[str]:
 def _opportunity_section(aggregate: dict) -> list[str]:
     return [*_count_section("## Opportunity census", aggregate["opportunity_changes"]),
             "Label memberships and overlapping windows are not independent sample sizes."]
+
+
+def _ratio(value) -> str:
+    if value is None:
+        return "N/A"
+    numerator, denominator = value
+    if type(numerator) is not int or type(denominator) is not int or denominator <= 0:
+        raise ValueError("P821_EXACT_RATIO")
+    return f"{numerator}/{denominator}"
+
+
+def _rate_section(aggregate: dict) -> list[str]:
+    rows = []
+    for period, support in sorted(aggregate["support_rates"].items()):
+        rows.append((period, "matched_keys", _ratio(support["previous"]), _ratio(support["current"])))
+        overlap = aggregate["overlap_rates"][period]
+        for name, value in sorted(overlap["previous"].items()):
+            rows.append((period, _token(name), _ratio(value), _ratio(overlap["current"][name])))
+    return ["## Exact rates", *_table(("Period", "Measure", "Previous", "Current"), tuple(rows)),
+            "N/A is undefined; 0/n is observed zero with a nonzero denominator."]
