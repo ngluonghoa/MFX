@@ -41,3 +41,10 @@ class TestValidationArtifact(unittest.TestCase):
         concentration.unique_complete = 4
         with self.assertRaises(ValueError):
             artifact._opportunity_inventory(report, "holdout")
+
+    def test_p771_caveats_are_counted_without_discarding_unsupported_keys(self):
+        rows = (SimpleNamespace(support_caveats=("HOLDOUT_ABSENT", "DELETION_INCOMPLETE_SUPPORT")),
+                SimpleNamespace(support_caveats=("HOLDOUT_ABSENT",)),
+                SimpleNamespace(support_caveats=()))
+        self.assertEqual(artifact._caveat_inventory(SimpleNamespace(key_rows=rows)),
+                         {"DELETION_INCOMPLETE_SUPPORT": 1, "HOLDOUT_ABSENT": 2})
