@@ -277,3 +277,40 @@ def _directional_totals(design: SimWalkForwardPlan, labels: tuple[SimWalkForward
                 len(cohort.selected_ids), len(known), len(cohort.unresolved_ids),
                 sum(v > 0 for v in known), sum(v < 0 for v in known), sum(v == 0 for v in known)))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimWalkForwardCoverage:
+    fold_index: int
+    partition_counts: tuple[tuple[str, int], ...]
+    eligible_training: int
+    eligible_validation: int
+    nonempty_train_and_validation: bool
+
+
+def _fold_coverage(design: SimWalkForwardPlan, events: tuple[SimWalkForwardEvent, ...]
+                   ) -> tuple[SimWalkForwardCoverage, ...]:
+    states = ("TRAIN", "VALIDATION", "TRAIN_UNRESOLVED", "VALIDATION_UNRESOLVED",
+              "PURGED_TRAIN_BOUNDARY", "PURGED_VALIDATION_BOUNDARY",
+              "PURGED_TRAIN_LATE_KNOWLEDGE", "PURGED_VALIDATION_LATE_KNOWLEDGE",
+              "EMBARGO_OR_GAP", "OUTSIDE")
+    expected_ids = tuple(r.event_id for r in events if r.fold_index == 0)
+    if not expected_ids or len(set(expected_ids)) != len(expected_ids):
+        raise ValueError("P694_EXACT_EVENT_UNIVERSE")
+    if any(not 0 <= r.fold_index < len(design.windows) or r.joint_partition not in states
+           for r in events):
+        raise ValueError("P694_UNKNOWN_FOLD_OR_PARTITION")
+    result = []
+    assigned_validation: set[str] = set()
+    for index in range(len(design.windows)):
+        rows = tuple(r for r in events if r.fold_index == index)
+        if tuple(r.event_id for r in rows) != expected_ids:
+            raise ValueError("P694_FOLD_EVENT_UNIVERSE_DRIFT")
+        validation = {r.event_id for r in rows if "VALIDATION" in r.joint_partition}
+        if assigned_validation.intersection(validation):
+            raise ValueError("P694_REUSED_VALIDATION_EVENT")
+        assigned_validation.update(validation)
+        counts = tuple((s, sum(r.joint_partition == s for r in rows)) for s in states)
+        train, test = counts[0][1], counts[1][1]
+        result.append(SimWalkForwardCoverage(index, counts, train, test, bool(train and test)))
+    return tuple(result)
