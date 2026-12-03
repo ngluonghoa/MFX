@@ -44,3 +44,14 @@ def _identity_section(aggregate: dict, keys: dict) -> list[str]:
                          _token(row["current"]), "CHANGED" if changed else "UNCHANGED"))
     return ["## Evidence and scope", *_table(
         ("Group", "Identity", "Previous", "Current", "Status"), tuple(rows))]
+
+
+def _count_section(title: str, periods: dict) -> list[str]:
+    rows = tuple((_token(period), _token(name), item["previous"], item["current"], item["delta"])
+                 for period, values in sorted(periods.items())
+                 for name, item in sorted(values.items()))
+    return [title, *_table(("Period", "Measure", "Previous", "Current", "Delta"), rows)]
+
+
+def _support_section(aggregate: dict) -> list[str]:
+    return _count_section("## Key support census", aggregate["support_changes"])
