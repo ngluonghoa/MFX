@@ -29,3 +29,14 @@ class TestValidationBundle(unittest.TestCase):
                 aggregate, "_compare_verified_artifacts", return_value={"action": "NO_SIGNAL"}) as build:
             aggregate.compare_validation_runs(MfxMode.VALIDATION, b"a", b"b", (), ())
             build.assert_called_once_with({"a": 1}, {"a": 2}, False)
+
+    def test_p809_key_view_reuses_full_reports_and_preserves_scope_arguments(self):
+        from mfx_research import p787_sim_validation_key_transition as key
+        a, b = object(), object()
+        with patch.object(bundle, "_compare_verified_keys", return_value={"rows": ()}) as build:
+            self.assertEqual(bundle._key_view(a, b, (1,), (2,)), {"rows": ()})
+            build.assert_called_once_with(a, b, (1,), (2,))
+        with patch.object(key, "_verified_run", side_effect=(a, b)), patch.object(
+                key, "_compare_verified_keys", return_value={"rows": ()}) as build:
+            key.compare_validation_keys(MfxMode.VALIDATION, b"a", b"b", (1,), (2,))
+            build.assert_called_once_with(a, b, (1,), (2,))
