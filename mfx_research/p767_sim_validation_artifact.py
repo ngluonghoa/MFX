@@ -59,3 +59,8 @@ def _opportunity_inventory(report: SimIntegratedValidation, period: str) -> dict
                    ("multi_label_events", "opposing_selected_events", "component_count", "largest_component"))):
         raise ValueError("P770_OPPORTUNITY_CONSERVATION")
     return values
+
+
+def _caveat_inventory(report: SimIntegratedValidation) -> dict[str, int]:
+    counts = Counter(flag for row in report.key_rows for flag in row.support_caveats)
+    return dict(sorted(counts.items()))
