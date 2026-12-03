@@ -37,3 +37,12 @@ class TestCohortTransition(unittest.TestCase):
                                         stride=plan.stride)):
             self.assertFalse(cohort._same_namespace(args, (*args[:8], changed)))
         self.assertFalse(cohort._same_namespace(args, (None, SimpleNamespace(template_sha256="b"), *args[2:])))
+
+    def test_p799_event_changes_distinguish_clock_fold_partition_and_missing(self):
+        a, b, c, d = (_event("SIM:"+i) for i in "ABCD")
+        result = dict(cohort._event_changes(_report(a, b, c, d),
+            _report(replace(a, decision=_T+timedelta(minutes=5)),
+                    replace(b, fold_index=2), replace(c, partition="VALIDATION_UNRESOLVED"),
+                    _event("SIM:E"))))
+        self.assertEqual(result, {"SIM:A": "DECISION_CLOCK_DRIFT", "SIM:B": "FOLD_DRIFT",
+            "SIM:C": "PARTITION_DRIFT", "SIM:D": "REMOVED_ID", "SIM:E": "ADDED_ID"})
