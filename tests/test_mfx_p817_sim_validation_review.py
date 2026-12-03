@@ -121,3 +121,15 @@ class TestValidationReview(unittest.TestCase):
             self.assertIn(title, result)
         with self.assertRaises(ValueError):
             review.render_validation_review(candidate+b" ", mode, previous, current, old, new)
+
+    def test_p826_review_verifier_rejects_changed_authority_and_noncanonical_bytes(self):
+        expected = b"# MFX SIM Validation review\nAction: NO_SIGNAL\n"
+        args = (b"bundle", MfxMode.VALIDATION, b"old", b"new", (), ())
+        with patch.object(review, "render_validation_review", return_value=expected) as build:
+            self.assertEqual(review.verify_validation_review(expected, *args), expected)
+            build.assert_called_once_with(*args)
+            for invalid in (expected+b" ", expected.replace(b"NO_SIGNAL", b"BUY")):
+                with self.assertRaisesRegex(ValueError, "P826_EXACT"):
+                    review.verify_validation_review(invalid, *args)
+            with self.assertRaisesRegex(ValueError, "P826_BOUNDED"):
+                review.verify_validation_review(bytearray(expected), *args)
