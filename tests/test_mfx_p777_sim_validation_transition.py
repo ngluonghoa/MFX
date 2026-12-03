@@ -25,3 +25,15 @@ class TestValidationTransition(unittest.TestCase):
         changes = transition._identity_changes(a, b)
         self.assertEqual(changes["evidence"], {"previous": "a", "current": "c", "changed": True})
         self.assertFalse(changes["comparison"]["changed"])
+
+    def test_p779_support_changes_preserve_all_missing_categories_and_periods(self):
+        a = {"ABSENT": 1, "EMPTY": 2, "MATCHED": 3, "UNRESOLVED_ONLY": 4}
+        b = {"ABSENT": 0, "EMPTY": 3, "MATCHED": 4, "UNRESOLVED_ONLY": 3}
+        result = transition._support_changes(
+            {"development_support": a, "holdout_support": b},
+            {"development_support": b, "holdout_support": a})
+        self.assertEqual(result["development"]["ABSENT"]["delta"], -1)
+        self.assertEqual(result["holdout"]["UNRESOLVED_ONLY"]["delta"], 1)
+        self.assertEqual(set(result["development"]), set(a))
+        with self.assertRaises(ValueError):
+            transition._count_changes(a, {"MATCHED": 3})
