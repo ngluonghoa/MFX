@@ -32,3 +32,12 @@ class TestCrossLabelOverlap(unittest.TestCase):
                 overlap._members(events, COHORTS)
         with self.assertRaises(ValueError):
             overlap._members(EVENTS, (replace(COHORTS[0], role="WATCH_ONLY"),))
+
+    def test_p748_unique_event_census_deduplicates_labels_without_selecting_a_winner(self):
+        rows = _fixture()
+        events = overlap._opportunities(rows)
+        self.assertEqual(len(events), 3)
+        self.assertEqual(events[0].selected_labels, (A, B))
+        self.assertEqual(events[0].complete_labels, (A,))
+        with self.assertRaises(ValueError):
+            overlap._opportunities(rows + rows[:1])
