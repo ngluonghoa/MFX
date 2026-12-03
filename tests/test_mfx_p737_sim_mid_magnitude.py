@@ -37,3 +37,13 @@ class TestMidMagnitude(unittest.TestCase):
                        (replace(LABELS[0], signed_mid=(None,)), LABELS[1])):
             with self.assertRaises(ValueError):
                 magnitude._samples((COHORT,), labels, (1,))
+
+    def test_p739_sample_census_matches_all_reported_directions_and_fold_support(self):
+        rows = magnitude._samples((COHORT,), LABELS, (1,))
+        self.assertEqual(magnitude._checked_values(KEY, rows, COUNT),
+                         (Fraction(3, 10), Fraction(-1, 10)))
+        for count in (None, replace(COUNT, positive=2), replace(COUNT, supported_folds=2)):
+            with self.assertRaises(ValueError):
+                magnitude._checked_values(KEY, rows, count)
+        with self.assertRaises(ValueError):
+            magnitude._checked_values(KEY, rows + rows[:1], COUNT)

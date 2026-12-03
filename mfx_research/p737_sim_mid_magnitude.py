@@ -71,3 +71,28 @@ def _samples(cohorts: tuple[SimValidationCohort, ...], labels: tuple[SimValidati
                 result.append(SimMagnitudeSample(SimComparisonKey(label, role, h), fold,
                                                  event_id, _signed(Fraction(value))))
     return tuple(sorted(result, key=lambda r: (r.key, r.fold_index, r.event_id)))
+
+
+def _value(row: SimMagnitudeSample) -> Fraction:
+    return Fraction(row.displacement.numerator, row.displacement.denominator)
+
+
+def _checked_values(key: SimComparisonKey, rows: tuple[SimMagnitudeSample, ...],
+                    counts: SimValidationPooledCount | None) -> tuple[Fraction, ...]:
+    selected = tuple(r for r in rows if r.key == key)
+    ids = {(r.fold_index, r.event_id) for r in selected}
+    values = tuple(_value(r) for r in selected)
+    if len(ids) != len(selected):
+        raise ValueError("P739_DUPLICATE_SAMPLE")
+    if counts is None:
+        if values:
+            raise ValueError("P739_ABSENT_WITH_SAMPLE")
+        return ()
+    if (counts.label, counts.role, counts.horizon) != (key.label, key.role, key.horizon):
+        raise ValueError("P739_KEY_DRIFT")
+    observed = (len(values), sum(v > 0 for v in values), sum(v < 0 for v in values),
+                sum(v == 0 for v in values), len({r.fold_index for r in selected}))
+    expected = (counts.matched, counts.positive, counts.negative, counts.flat, counts.supported_folds)
+    if observed != expected:
+        raise ValueError("P739_COUNT_MISMATCH")
+    return values
