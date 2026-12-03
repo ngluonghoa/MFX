@@ -22,3 +22,17 @@ def _identity_changes(previous: dict, current: dict) -> dict[str, dict]:
     return {name: {"previous": digest, "current": current["digests"][name],
                    "changed": digest != current["digests"][name]}
             for name, digest in sorted(previous["digests"].items())}
+
+
+def _count_changes(previous: dict, current: dict) -> dict[str, dict]:
+    if previous.keys() != current.keys():
+        raise ValueError("P779_COUNT_INVENTORY_MISMATCH")
+    return {key: {"previous": value, "current": current[key],
+                  "delta": current[key] - value}
+            for key, value in sorted(previous.items())}
+
+
+def _support_changes(previous: dict, current: dict) -> dict[str, dict]:
+    return {period: _count_changes(previous[period + "_support"],
+                                   current[period + "_support"])
+            for period in ("development", "holdout")}
