@@ -2844,8 +2844,8 @@
     {
       "path": "tests/test_a04_p36_postmain_ci_status.py",
       "change": "added",
-      "expected_current_sha": "565f6e7e5c87e4d7da918b9eaf61c75ef2bf414b",
-      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged."
+      "expected_current_sha": "b22c8aa3cc8aa4a45645c539e571491d61fbd979",
+      "reason": "Owner-approved MFX-only cross-alignment with MST CI dedup regression: strengthen existing P036 exact trigger contract; preserve main-only push and unrestricted PR CI, no new event, QA reduction or functional checkpoint credit."
     },
     {
       "path": "tests/test_a04_p37_main_push_diagnostics.py",
