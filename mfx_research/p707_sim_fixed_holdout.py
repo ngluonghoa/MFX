@@ -115,3 +115,14 @@ def verify_holdout_freeze(freeze: SimHoldoutFreeze, window: SimHoldoutWindow,
     if not _same_typed_receipt(freeze, expected):
         raise ValueError("P711_EXACT_FREEZE_MISMATCH")
     return expected
+
+
+def _holdout_archive(window: SimHoldoutWindow, development: SimM5Source,
+                     later: SimM5Source) -> str:
+    if development.decision != window.frozen_at or later.decision != window.end:
+        raise ValueError("P712_FIXED_HOLDOUT_CUTOFF")
+    old, new = _seal_archive(development), _seal_archive(later)
+    _require_archive_extension(old, new)
+    if len(new.bars) <= len(old.bars) or new.bars[-1].key.bar_end_utc != window.end:
+        raise ValueError("P712_HOLDOUT_ARCHIVE_INCOMPLETE")
+    return new.source_sha256

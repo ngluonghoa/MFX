@@ -79,3 +79,14 @@ class TestFixedHoldout(unittest.TestCase):
                        replace(freeze, human_nonexposure_verified=True)):
             with self.assertRaisesRegex(ValueError, "P711_EXACT"):
                 holdout.verify_holdout_freeze(forged, w, report, study, *args, design)
+
+    def test_p712_holdout_archive_requires_exact_cutoff_and_preserves_raw_prefix(self):
+        from test_mfx_p607_sim_m5_source import m5_source
+        old, later = m5_source(12), m5_source(24)
+        w = holdout.SimHoldoutWindow(old.decision, old.decision+timedelta(minutes=5), later.decision)
+        self.assertEqual(len(holdout._holdout_archive(w, old, later)), 64)
+        with self.assertRaisesRegex(ValueError, "P712_FIXED"):
+            holdout._holdout_archive(w, old, m5_source(25))
+        first = replace(later.bars[0], high=later.bars[0].high+later.bars[0].high)
+        with self.assertRaises(ValueError):
+            holdout._holdout_archive(w, old, replace(later, bars=(first,)+later.bars[1:]))
