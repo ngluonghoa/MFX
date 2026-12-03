@@ -47,3 +47,12 @@ class TestValidationTransition(unittest.TestCase):
         self.assertEqual(result["development"]["selected_members"]["delta"], 1)
         self.assertEqual(result["development"]["unique_selected"]["delta"], 0)
         self.assertEqual(result["holdout"]["selected_members"]["delta"], 0)
+
+    def test_p781_caveat_changes_keep_new_resolved_and_persistent_flags(self):
+        a = {"support_caveats": {"A": 2, "B": 1}}
+        b = {"support_caveats": {"A": 3, "C": 1}}
+        result = transition._caveat_changes(a, b)
+        self.assertEqual(result["A"]["status"], "PERSISTENT")
+        self.assertEqual(result["A"]["delta"], 1)
+        self.assertEqual(result["B"]["status"], "RESOLVED")
+        self.assertEqual(result["C"]["status"], "NEW")

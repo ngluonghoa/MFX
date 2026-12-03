@@ -42,3 +42,14 @@ def _opportunity_changes(previous: dict, current: dict) -> dict[str, dict]:
     return {period: _count_changes(previous[period + "_opportunities"],
                                    current[period + "_opportunities"])
             for period in ("development", "holdout")}
+
+
+def _caveat_changes(previous: dict, current: dict) -> dict[str, dict]:
+    left, right = previous["support_caveats"], current["support_caveats"]
+    result = {}
+    for flag in sorted(left.keys() | right.keys()):
+        old, new = left.get(flag, 0), right.get(flag, 0)
+        status = "NEW" if not old else "RESOLVED" if not new else "PERSISTENT"
+        result[flag] = {"previous": old, "current": new, "delta": new - old,
+                        "status": status}
+    return result
