@@ -106,3 +106,24 @@ class TestP687WalkForwardPlan(unittest.TestCase):
         self.assertNotEqual(rows[0].evidence_sha256, rows[1].evidence_sha256)
         with self.assertRaises(ValueError):
             project_walk_forward(replace(receipt, release_ready=True), *args[1:])
+
+
+    def test_p691_purged_and_nonentry_labels_never_expose_signed_outcomes(self):
+        from decimal import Decimal
+        from unittest.mock import patch
+        from mfx_research.p667_sim_multi_horizon_study import SimHorizonLabelSeries
+        from mfx_research.p687_sim_walk_forward import SimWalkForwardEvent, _project_labels
+        entry = SimHorizonLabelSeries("SIM:A", _clock(0), "B4", "ENTRY_LONG_CANDIDATE",
+                                      "OBSERVED", (1, 3), ("COMPLETE", "COMPLETE"),
+                                      (Decimal("0.1"), Decimal("0.2")), "a"*64)
+        watch = replace(entry, label="W1", role="WATCH_ONLY", signed_mid=(None, None))
+        accepted = SimWalkForwardEvent(0, "SIM:A", _clock(0), ("TRAIN",)*2, "TRAIN", "b"*64)
+        purged = replace(accepted, fold_index=1, joint_partition="PURGED_TRAIN_BOUNDARY",
+                         evidence_sha256="c"*64)
+        with patch("mfx_research.p687_sim_walk_forward._horizon_label_series",
+                   return_value=(entry, watch)):
+            rows = _project_labels(object(), (accepted, purged))
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(rows[0].signed_mid, entry.signed_mid)
+        self.assertTrue(all(r.signed_mid == (None, None) for r in rows[1:]))
+        self.assertEqual(tuple(r.label for r in rows), ("B4", "W1", "B4", "W1"))
