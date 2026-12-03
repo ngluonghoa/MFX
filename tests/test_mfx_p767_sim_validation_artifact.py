@@ -23,3 +23,12 @@ class TestValidationArtifact(unittest.TestCase):
         report.overlap.receipt_sha256 = "F"*64
         with self.assertRaises(ValueError):
             artifact._identities(report)
+
+    def test_p769_support_inventory_preserves_absent_empty_and_unresolved_keys(self):
+        rows = tuple(SimpleNamespace(support=SimpleNamespace(development_status=s))
+                     for s in ("ABSENT", "EMPTY", "UNRESOLVED_ONLY", "MATCHED", "MATCHED"))
+        report = SimpleNamespace(key_rows=rows)
+        self.assertEqual(artifact._support_inventory(report, "development"),
+                         {"ABSENT": 1, "EMPTY": 1, "MATCHED": 2, "UNRESOLVED_ONLY": 1})
+        with self.assertRaises(ValueError):
+            artifact._support_inventory(report, "pooled")

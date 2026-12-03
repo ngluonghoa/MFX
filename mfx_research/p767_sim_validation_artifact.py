@@ -1,6 +1,7 @@
 """Read-only Validation-mode exchange of verified synthetic evidence, never a signal."""
 from __future__ import annotations
 
+from collections import Counter
 from re import fullmatch
 
 from mfx_research.p757_sim_integrated_validation import SimIntegratedValidation
@@ -24,3 +25,15 @@ def _identities(report: SimIntegratedValidation) -> dict[str, str]:
     if any(type(v) is not str or not fullmatch(r"[0-9a-f]{64}", v) for v in values.values()):
         raise ValueError("P768_EXACT_EVIDENCE_DIGESTS")
     return values
+
+
+_SUPPORT = ("ABSENT", "EMPTY", "MATCHED", "UNRESOLVED_ONLY")
+
+
+def _support_inventory(report: SimIntegratedValidation, period: str) -> dict[str, int]:
+    if period not in ("development", "holdout"):
+        raise ValueError("P769_EXACT_PERIOD")
+    counts = Counter(getattr(r.support, period + "_status") for r in report.key_rows)
+    if not set(counts) <= set(_SUPPORT):
+        raise ValueError("P769_UNKNOWN_SUPPORT")
+    return {name: counts[name] for name in _SUPPORT}
