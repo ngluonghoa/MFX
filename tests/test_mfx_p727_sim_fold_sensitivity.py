@@ -50,3 +50,11 @@ class TestFoldSensitivity(unittest.TestCase):
         deleted = sensitivity._deletion_support(support, rows, 3)
         self.assertEqual(tuple(r.matched_delta for r in sensitivity._deletion_deltas(deleted)),
                          (SimSignedFraction(1, 2), SimSignedFraction(-1, 2), SimSignedFraction(0, 1)))
+
+    def test_p731_unresolved_bounds_recompute_after_each_omission(self):
+        support, rows = _fixture()
+        deleted = sensitivity._deletion_support(support, rows, 3)
+        bounds = sensitivity._deletion_bounds(deleted)
+        self.assertEqual(bounds[1].bounds.minimum, SimSignedFraction(-1, 2))
+        self.assertEqual(bounds[1].bounds.maximum, SimSignedFraction(-1, 6))
+        self.assertEqual(bounds[0].bounds.minimum, bounds[0].bounds.maximum)

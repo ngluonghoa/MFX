@@ -98,3 +98,17 @@ def _deletion_deltas(rows: tuple[SimFoldDeletionSupport, ...]
                      ) -> tuple[SimFoldDeletionDelta, ...]:
     return tuple(SimFoldDeletionDelta(r.key, r.omitted_fold, _matched_delta(r.comparison))
                  for r in rows)
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimFoldDeletionBounds:
+    key: SimComparisonKey
+    omitted_fold: int
+    bounds: SimComparisonBounds | None
+
+
+def _deletion_bounds(rows: tuple[SimFoldDeletionSupport, ...]
+                     ) -> tuple[SimFoldDeletionBounds, ...]:
+    return tuple(SimFoldDeletionBounds(r.key, r.omitted_fold, _delta_bounds(r.comparison))
+                 for r in rows)
