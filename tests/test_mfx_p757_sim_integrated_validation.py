@@ -38,3 +38,12 @@ class TestIntegratedValidation(unittest.TestCase):
         for bad in (rows[:1], rows + rows[:1], (replace(rows[0], event_id="x"), rows[1])):
             with self.assertRaises(ValueError):
                 integrated._match_members(bad, period, (1,))
+
+    def test_p759_label_component_exposure_distinguishes_selected_and_complete_members(self):
+        from test_mfx_p747_sim_cross_label_overlap import A, _fixture
+        from mfx_research.p747_sim_cross_label_overlap import _opportunities, _components
+        members = _fixture()
+        period = SimpleNamespace(members=members, components=_components(_opportunities(members), 2))
+        row = integrated._component_exposure(A, period)
+        self.assertEqual((row.selected, row.complete, row.shared_component_selected,
+                          row.shared_component_complete, row.components_touched), (2, 1, 1, 1, 2))

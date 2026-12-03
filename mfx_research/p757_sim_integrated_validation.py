@@ -57,3 +57,23 @@ def _match_members(samples: tuple[SimMagnitudeSample, ...], period: SimPeriodOve
     actual = {(r.key, r.fold_index, r.event_id) for r in samples}
     if actual != expected or len(actual) != len(samples):
         raise ValueError("P758_COMPLETE_MEMBER_MISMATCH")
+
+
+@dataclass(frozen=True, slots=True)
+class SimLabelComponentExposure:
+    label: SimOverlapLabel
+    selected: int
+    complete: int
+    shared_component_selected: int
+    shared_component_complete: int
+    components_touched: int
+
+
+def _component_exposure(label: SimOverlapLabel, period: SimPeriodOverlap
+                        ) -> SimLabelComponentExposure:
+    selected = {r.event_id for r in period.members if r.label == label}
+    complete = {r.event_id for r in period.members if r.label == label and r.complete}
+    shared = {i for c in period.components if len(c.event_ids) > 1 for i in c.event_ids}
+    touched = sum(bool(selected.intersection(c.event_ids)) for c in period.components)
+    return SimLabelComponentExposure(label, len(selected), len(complete),
+                                     len(selected & shared), len(complete & shared), touched)
