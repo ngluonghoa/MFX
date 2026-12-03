@@ -26,3 +26,14 @@ class TestCohortTransition(unittest.TestCase):
         self.assertEqual(cohort._event_index(_report(b, a)), {"SIM:A": a, "SIM:B": b})
         with self.assertRaisesRegex(ValueError, "P797_DUPLICATE"):
             cohort._event_index(_report(a, replace(a, fold_index=1)))
+
+    def test_p798_identity_namespace_requires_same_template_anchor_and_stride(self):
+        freeze = SimpleNamespace(template_sha256="a")
+        plan = SimpleNamespace(cadence=SimpleNamespace(anchor=_T), stride=timedelta(hours=1))
+        args = (None, freeze, None, None, None, None, None, None, plan)
+        self.assertTrue(cohort._same_namespace(args, args))
+        for changed in (SimpleNamespace(cadence=plan.cadence, stride=timedelta(hours=2)),
+                        SimpleNamespace(cadence=SimpleNamespace(anchor=_T+timedelta(hours=1)),
+                                        stride=plan.stride)):
+            self.assertFalse(cohort._same_namespace(args, (*args[:8], changed)))
+        self.assertFalse(cohort._same_namespace(args, (None, SimpleNamespace(template_sha256="b"), *args[2:])))
