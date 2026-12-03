@@ -153,3 +153,42 @@ def _direction_transition(row: SimComparisonSupport) -> SimComparisonDirection:
     else:
         transition = "REVERSED"
     return SimComparisonDirection(row.key, old, new, transition)
+
+
+@dataclass(frozen=True, slots=True)
+class SimComparisonCoverage:
+    label: str
+    role: str
+    development: SimValidationLabelCoverage | None
+    holdout: SimValidationLabelCoverage | None
+    observed_fraction_delta: SimSignedFraction | None
+
+
+def _checked_coverage(rows: tuple[SimValidationLabelCoverage, ...], total: int
+                      ) -> dict[str, SimValidationLabelCoverage]:
+    _label_roles(rows)
+    for row in rows:
+        if (row.total_events != total or row.present + row.absent != total
+                or not 0 <= row.observed <= row.present <= total or row.absent < 0
+                or sum(n for _, n in row.partition_counts) != row.present
+                or any(n < 0 for _, n in row.partition_counts)):
+            raise ValueError("P723_COVERAGE_CONSERVATION")
+    return {r.label: r for r in rows}
+
+
+def _coverage_comparison(development: tuple[SimValidationLabelCoverage, ...],
+                         holdout: tuple[SimValidationLabelCoverage, ...],
+                         development_total: int, holdout_total: int) -> tuple[SimComparisonCoverage, ...]:
+    left = _checked_coverage(development, development_total)
+    right = _checked_coverage(holdout, holdout_total)
+    result = []
+    for label in sorted(left.keys() | right.keys()):
+        old, new = left.get(label), right.get(label)
+        if old is not None and new is not None and old.role != new.role:
+            raise ValueError("P723_ROLE_DRIFT")
+        role = (old if old is not None else new).role
+        delta = None
+        if old is not None and new is not None and development_total and holdout_total:
+            delta = _signed(Fraction(new.observed, holdout_total) - Fraction(old.observed, development_total))
+        result.append(SimComparisonCoverage(label, role, old, new, delta))
+    return tuple(result)

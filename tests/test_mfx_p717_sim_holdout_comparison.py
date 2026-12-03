@@ -80,3 +80,14 @@ class TestHoldoutComparison(unittest.TestCase):
                                 (old, "UNCHANGED"), (None, "NOT_COMPARABLE")):
             support = comparison.SimComparisonSupport(key, old, other, "MATCHED", "UNKNOWN")
             self.assertEqual(comparison._direction_transition(support).transition, expected)
+
+    def test_p723_coverage_conserves_census_and_includes_nonentry_missing_labels(self):
+        old = (_coverage(), _coverage("W1", "WATCH_ONLY"))
+        new = (_coverage(total=4, present=3, observed=1),)
+        rows = comparison._coverage_comparison(old, new, 5, 4)
+        self.assertEqual(rows[0].observed_fraction_delta, comparison.SimSignedFraction(-7, 20))
+        self.assertEqual(rows[1].label, "W1")
+        self.assertIsNone(rows[1].holdout)
+        self.assertIsNone(rows[1].observed_fraction_delta)
+        with self.assertRaisesRegex(ValueError, "P723_COVERAGE"):
+            comparison._coverage_comparison((replace(old[0], absent=0),), new, 5, 4)
