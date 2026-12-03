@@ -32,3 +32,12 @@ class TestValidationArtifact(unittest.TestCase):
                          {"ABSENT": 1, "EMPTY": 1, "MATCHED": 2, "UNRESOLVED_ONLY": 1})
         with self.assertRaises(ValueError):
             artifact._support_inventory(report, "pooled")
+
+    def test_p770_unique_opportunities_not_equal_to_repeated_label_members(self):
+        values = dict(zip(artifact._OPPORTUNITY_FIELDS, (5, 3, 3, 2, 2, 1, 2, 2)))
+        concentration = SimpleNamespace(**values)
+        report = SimpleNamespace(overlap=SimpleNamespace(holdout=SimpleNamespace(concentration=concentration)))
+        self.assertEqual(artifact._opportunity_inventory(report, "holdout"), values)
+        concentration.unique_complete = 4
+        with self.assertRaises(ValueError):
+            artifact._opportunity_inventory(report, "holdout")

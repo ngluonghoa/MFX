@@ -37,3 +37,25 @@ def _support_inventory(report: SimIntegratedValidation, period: str) -> dict[str
     if not set(counts) <= set(_SUPPORT):
         raise ValueError("P769_UNKNOWN_SUPPORT")
     return {name: counts[name] for name in _SUPPORT}
+
+
+_OPPORTUNITY_FIELDS = ("selected_members", "complete_members", "unique_selected", "unique_complete",
+                       "multi_label_events", "opposing_selected_events", "component_count",
+                       "largest_component")
+
+
+def _opportunity_inventory(report: SimIntegratedValidation, period: str) -> dict[str, int]:
+    if period not in ("development", "holdout"):
+        raise ValueError("P770_EXACT_PERIOD")
+    concentration = getattr(report.overlap, period).concentration
+    values = {name: getattr(concentration, name) for name in _OPPORTUNITY_FIELDS}
+    if any(type(v) is not int or v < 0 for v in values.values()):
+        raise ValueError("P770_NONNEGATIVE_COUNTS")
+    if (values["unique_complete"] > values["unique_selected"]
+            or values["complete_members"] > values["selected_members"]
+            or values["unique_selected"] > values["selected_members"]
+            or values["unique_complete"] > values["complete_members"]
+            or any(values[k] > values["unique_selected"] for k in
+                   ("multi_label_events", "opposing_selected_events", "component_count", "largest_component"))):
+        raise ValueError("P770_OPPORTUNITY_CONSERVATION")
+    return values
