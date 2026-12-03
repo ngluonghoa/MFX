@@ -125,3 +125,37 @@ def _support_caveats(support: SimComparisonSupport, stability: SimFoldDeletionSt
     if stability.status != "SIGN_INVARIANT":
         flags.append("DELETION_" + stability.status)
     return tuple(flags)
+
+
+@dataclass(frozen=True, slots=True)
+class SimIntegratedKeyRow:
+    key: SimComparisonKey
+    support: SimComparisonSupport
+    frequency_delta: SimSignedFraction | None
+    unresolved_bounds: SimComparisonBounds | None
+    direction: SimComparisonDirection
+    deletion_envelope: SimFoldDeletionEnvelope
+    deletion_stability: SimFoldDeletionStability
+    magnitude: SimMagnitudeComparison
+    frequency_mean_relation: str
+    frequency_median_relation: str
+    support_caveats: tuple[str, ...]
+
+
+def _integrated_rows(comparison: SimHoldoutComparison, sensitivity: SimFoldSensitivity,
+                     magnitude: SimMidMagnitudeReport) -> tuple[SimIntegratedKeyRow, ...]:
+    rows = []
+    for support, delta, bounds, direction, envelope, stability, mag in zip(
+            comparison.support, comparison.matched_deltas, comparison.unresolved_delta_bounds,
+            comparison.directions, sensitivity.envelopes, sensitivity.stability,
+            magnitude.comparisons, strict=True):
+        if not (support.key == direction.key == envelope.key == stability.key == mag.key):
+            raise ValueError("P763_KEY_ALIGNMENT")
+        if not _same_typed_receipt((support.development, support.holdout, delta),
+                                   (mag.development.counts, mag.holdout.counts, stability.full_delta)):
+            raise ValueError("P763_CROSS_REPORT_COUNT_OR_DELTA_DRIFT")
+        rows.append(SimIntegratedKeyRow(support.key, support, delta, bounds, direction,
+                                       envelope, stability, mag, _metric_relation(delta, mag.mean_delta),
+                                       _metric_relation(delta, mag.median_delta),
+                                       _support_caveats(support, stability)))
+    return tuple(rows)

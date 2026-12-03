@@ -74,3 +74,23 @@ class TestIntegratedValidation(unittest.TestCase):
         self.assertEqual(integrated._support_caveats(support, stability),
                          ("DEVELOPMENT_HAS_UNRESOLVED", "HOLDOUT_ABSENT",
                           "DELETION_INCOMPLETE_SUPPORT"))
+
+    def test_p763_join_refuses_count_drift_and_inconsistent_frequency_delta(self):
+        from mfx_research.p717_sim_holdout_comparison import SimComparisonSupport, SimComparisonDirection
+        from mfx_research.p727_sim_fold_sensitivity import SimFoldDeletionEnvelope, SimFoldDeletionStability
+        from mfx_research.p737_sim_mid_magnitude import _period_magnitude, _compare_periods
+        absent = _period_magnitude(KEY, (), None)
+        support = SimComparisonSupport(KEY, None, None, "ABSENT", "ABSENT")
+        comparison = SimpleNamespace(support=(support,), matched_deltas=(None,),
+                                     unresolved_delta_bounds=(None,),
+                                     directions=(SimComparisonDirection(KEY, "UNSUPPORTED",
+                                                                        "UNSUPPORTED", "NOT_COMPARABLE"),))
+        stable = SimFoldDeletionStability(KEY, None, (), (), "BASELINE_UNSUPPORTED")
+        sensitivity = SimpleNamespace(envelopes=(SimFoldDeletionEnvelope(KEY, 0, 1, None, None),),
+                                      stability=(stable,))
+        mag = SimpleNamespace(comparisons=(_compare_periods(absent, absent),))
+        row, = integrated._integrated_rows(comparison, sensitivity, mag)
+        self.assertEqual(row.frequency_mean_relation, "UNSUPPORTED")
+        sensitivity.stability = (replace(stable, full_delta=SimSignedFraction(0, 1)),)
+        with self.assertRaises(ValueError):
+            integrated._integrated_rows(comparison, sensitivity, mag)
