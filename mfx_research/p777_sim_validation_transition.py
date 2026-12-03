@@ -81,3 +81,23 @@ def _overlap_rates(previous: dict, current: dict) -> dict[str, dict]:
     return {period: {"previous": _period_rates(previous[period + "_opportunities"]),
                      "current": _period_rates(current[period + "_opportunities"])}
             for period in ("development", "holdout")}
+
+
+def compare_validation_runs(mode: MfxMode, previous: bytes, current: bytes,
+                            previous_args: tuple, current_args: tuple) -> dict:
+    left, right = _verified_pair(mode, previous, current, previous_args, current_args)
+    return {
+        "schema": "mfx.sim.validation-transition.v1",
+        "mode": "VALIDATION", "scope": "SYNTHETIC_DESCRIPTIVE_ONLY_NO_RANKING",
+        "same_artifact": previous == current,
+        "identities": _identity_changes(left, right),
+        "support_changes": _support_changes(left, right),
+        "opportunity_changes": _opportunity_changes(left, right),
+        "caveat_changes": _caveat_changes(left, right),
+        "support_rates": _support_rates(left, right),
+        "overlap_rates": _overlap_rates(left, right),
+        "overlap_interpretation": "NOT_INDEPENDENT_SAMPLE_SIZE",
+        "comparison_interpretation": "NOT_PAIRED_PERFORMANCE_OR_PARAMETER_SELECTION",
+        "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
+        "parameter_selection_authorized": False,
+    }
