@@ -70,3 +70,13 @@ class TestHoldoutComparison(unittest.TestCase):
         self.assertEqual(bounds.maximum, comparison.SimSignedFraction(1, 10))
         self.assertIn("NOT_CONFIDENCE", bounds.interpretation)
         self.assertIsNone(comparison._delta_bounds(replace(support, development=None)))
+
+    def test_p722_direction_transitions_distinguish_reversal_tie_and_missing_support(self):
+        key = comparison.SimComparisonKey("B4", LONG, 3)
+        old = _count()
+        negative = _count(positive=0, negative=3)
+        tied = _count(positive=1, negative=1)
+        for other, expected in ((negative, "REVERSED"), (tied, "TIE_TRANSITION"),
+                                (old, "UNCHANGED"), (None, "NOT_COMPARABLE")):
+            support = comparison.SimComparisonSupport(key, old, other, "MATCHED", "UNKNOWN")
+            self.assertEqual(comparison._direction_transition(support).transition, expected)
