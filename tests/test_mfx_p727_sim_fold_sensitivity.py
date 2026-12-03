@@ -100,3 +100,14 @@ class TestFoldSensitivity(unittest.TestCase):
                             if s.key == r.key) for r in report.support))
         self.assertEqual(report.action, "NO_SIGNAL")
         self.assertFalse(report.parameter_selection_authorized or report.market_oos_verified)
+
+    def test_p736_rebuild_rejects_forged_sensitivity_receipt_and_authority(self):
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        from mfx_research.p717_sim_holdout_comparison import _compare_verified
+        args = TestHoldoutComparison()._actual()
+        comparison = _compare_verified(args[0], (1, 3))
+        report = sensitivity._sensitivity_verified(comparison, args[0].development_report,
+                                                    len(args[-3].windows))
+        self.assertEqual(sensitivity.verify_fold_sensitivity(report, comparison, *args), report)
+        with self.assertRaisesRegex(ValueError, "P736_EXACT"):
+            sensitivity.verify_fold_sensitivity(replace(report, release_ready=True), comparison, *args)
