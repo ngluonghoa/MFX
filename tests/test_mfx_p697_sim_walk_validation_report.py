@@ -99,3 +99,15 @@ class TestValidationReport(unittest.TestCase):
         row, = report._fold_direction(_plan(), (a, b), report._pool_counts((a, b)))
         self.assertEqual((row.favorable, row.unfavorable, row.tied, row.unsupported),
                          ((), (), (0,), (1,)))
+
+    def test_p704_label_coverage_distinguishes_absence_and_present_nonentry(self):
+        events = report._validation_events(_plan(), (_event(0, "A", 70), _event(1, "B", 120)))
+        a = SimWalkForwardLabel(0, "A", _clock(70), "B4", "ENTRY_LONG_CANDIDATE",
+                                "OBSERVED", "VALIDATION", (Decimal("1"), Decimal("0")), "a"*64)
+        b = replace(a, fold_index=1, event_id="B", decision=_clock(120),
+                    label="W1", role="WATCH_ONLY", signed_mid=(None, None))
+        labels = report._validation_labels(events, (a, b), 2)
+        rows = report._label_coverage(events, labels, (a, b))
+        self.assertEqual([(r.label, r.present, r.absent, r.observed) for r in rows],
+                         [("B4", 1, 1, 1), ("W1", 1, 1, 1)])
+        self.assertEqual(sum(n for _, n in rows[0].partition_counts), 1)
