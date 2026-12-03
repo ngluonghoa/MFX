@@ -368,3 +368,57 @@ def _label_coverage(events: tuple[SimValidationEvent, ...],
             sum(r.state == "OBSERVED" for r in present),
             tuple((p, sum(r.partition == p for r in present)) for p in sorted(_VALIDATION))))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimValidationReport:
+    plan_sha256: str
+    study_sha256: str
+    events: tuple[SimValidationEvent, ...]
+    labels: tuple[SimValidationLabel, ...]
+    cohorts: tuple[SimValidationCohort, ...]
+    fold_counts: tuple[SimValidationFoldCount, ...]
+    pooled: tuple[SimValidationPooledCount, ...]
+    fractions: tuple[SimValidationFractionSummary, ...]
+    unresolved_bounds: tuple[SimValidationUnresolvedBounds, ...]
+    directions: tuple[SimValidationFoldDirection, ...]
+    coverage: tuple[SimValidationLabelCoverage, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _report_verified(study: SimWalkForwardStudy, design: SimWalkForwardPlan
+                     ) -> SimValidationReport:
+    events = _validation_events(design, study.events)
+    labels = _validation_labels(events, study.labels, len(design.profile.horizons))
+    cohorts = _validation_cohorts(design, labels, study.cohorts)
+    counts = _fold_counts(design, labels, cohorts, study.totals)
+    pooled = _pool_counts(counts)
+    payload = (study.plan_sha256, study.receipt_sha256, events, labels, cohorts, counts, pooled,
+               _fraction_summaries(design, counts, pooled), _unresolved_bounds(pooled),
+               _fold_direction(design, counts, pooled), _label_coverage(events, labels, study.labels))
+    return SimValidationReport(*payload, _fingerprint(payload))
+
+
+def compute_validation_report(study: SimWalkForwardStudy, receipt: object,
+                              archive: SimM5Source, template: SimRollingRecipeTemplate,
+                              plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                              evaluation_asof: datetime, design: SimWalkForwardPlan
+                              ) -> SimValidationReport:
+    verified = verify_walk_forward_study(study, receipt, archive, template, plan, inputs,
+                                         evaluation_asof, design)
+    return _report_verified(verified, design)
+
+
+def verify_validation_report(report: SimValidationReport, study: SimWalkForwardStudy,
+                             receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                             evaluation_asof: datetime, design: SimWalkForwardPlan
+                             ) -> SimValidationReport:
+    expected = compute_validation_report(study, receipt, archive, template, plan, inputs,
+                                         evaluation_asof, design)
+    if not _same_typed_receipt(report, expected):
+        raise ValueError("P705_EXACT_REPORT_MISMATCH")
+    return expected
