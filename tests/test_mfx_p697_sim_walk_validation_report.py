@@ -146,3 +146,17 @@ class TestValidationReport(unittest.TestCase):
         self.assertFalse(result.market_oos_verified or result.release_ready)
         with self.assertRaisesRegex(ValueError, "P705_EXACT"):
             report.verify_validation_report(replace(result, release_ready=True), study, *args, design)
+
+    def test_p706_append_preserves_prior_validation_and_matches_full_rebuild(self):
+        from mfx_research.p687_sim_walk_forward import extend_walk_forward_study
+        study, args, design, appended = self._real_fixture()
+        prior = report.compute_validation_report(study, *args, design)
+        result = report.extend_validation_report(prior, study, *args, design, appended)
+        extended = extend_walk_forward_study(study, *args, design, appended)
+        self.assertEqual(result, report.compute_validation_report(
+            extended, *args, replace(design, windows=(*design.windows, appended))))
+        self.assertEqual(prior.events, result.events)
+        self.assertNotEqual(prior.plan_sha256, result.plan_sha256)
+        with self.assertRaisesRegex(ValueError, "P705_EXACT"):
+            report.extend_validation_report(replace(prior, market_oos_verified=True),
+                                             study, *args, design, appended)
