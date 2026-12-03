@@ -1,0 +1,23 @@
+"""Regression tests for verified human-readable SIM review."""
+import json
+import unittest
+from unittest.mock import patch
+
+from mfx_research import p817_sim_validation_review as review
+from mfx_research.unified_modes import MfxMode
+
+
+class TestValidationReview(unittest.TestCase):
+    def test_p817_review_requires_independent_exact_bundle_verification(self):
+        report = dict(schema="mfx.sim.validation-comparison-bundle.v1", action="NO_SIGNAL",
+                      market_oos_verified=False, release_ready=False,
+                      parameter_selection_authorized=False)
+        args = (b"candidate", MfxMode.VALIDATION, b"old", b"new", (), ())
+        with patch.object(review, "verify_validation_bundle",
+                          return_value=json.dumps(report).encode()) as verify:
+            self.assertEqual(review._verified_bundle(*args), report)
+            verify.assert_called_once_with(*args)
+        with patch.object(review, "verify_validation_bundle",
+                          return_value=json.dumps(dict(report, release_ready=True)).encode()):
+            with self.assertRaisesRegex(ValueError, "P817_REVIEW_AUTHORITY"):
+                review._verified_bundle(*args)
