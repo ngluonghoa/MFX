@@ -56,3 +56,15 @@ class TestValidationTransition(unittest.TestCase):
         self.assertEqual(result["A"]["delta"], 1)
         self.assertEqual(result["B"]["status"], "RESOLVED")
         self.assertEqual(result["C"]["status"], "NEW")
+
+    def test_p782_support_rates_preserve_denominators_and_undefined(self):
+        a = {"key_count": 0, "development_support": {"MATCHED": 0},
+             "holdout_support": {"MATCHED": 0}}
+        b = {"key_count": 32, "development_support": {"MATCHED": 2},
+             "holdout_support": {"MATCHED": 0}}
+        result = transition._support_rates(a, b)
+        self.assertIsNone(result["development"]["previous"])
+        self.assertEqual(result["development"]["current"], (2, 32))
+        self.assertEqual(result["holdout"]["current"], (0, 32))
+        with self.assertRaises(ValueError):
+            transition._fraction(3, 2)
