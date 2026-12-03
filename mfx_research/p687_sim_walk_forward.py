@@ -1,13 +1,14 @@
 """P687: predeclared multi-fold synthetic study design, without fitting or real OOS authority."""
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 
 from mfx_research.p527_sim_catalog_suite import _fingerprint
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p667_sim_multi_horizon_study import (
-    SimFixedHorizonProfile, SimMultiHorizonObservation, evaluate_fixed_horizons,
+    SimFixedHorizonProfile, SimMultiHorizonObservation, SimHorizonLabelSeries, evaluate_fixed_horizons,
     _nested_horizon_evidence, _horizon_label_series,
 )
 from mfx_research.p607_sim_m5_source import SimM5Source
@@ -171,7 +172,7 @@ class SimWalkForwardLabel:
 
 def _project_labels(observation: SimMultiHorizonObservation,
                     events: tuple[SimWalkForwardEvent, ...]) -> tuple[SimWalkForwardLabel, ...]:
-    labels_by_event: dict[str, list] = {}
+    labels_by_event: dict[str, list[SimHorizonLabelSeries]] = {}
     for row in _horizon_label_series(observation):
         labels_by_event.setdefault(row.event_id, []).append(row)
     result = []
@@ -314,3 +315,47 @@ def _fold_coverage(design: SimWalkForwardPlan, events: tuple[SimWalkForwardEvent
         train, test = counts[0][1], counts[1][1]
         result.append(SimWalkForwardCoverage(index, counts, train, test, bool(train and test)))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimWalkForwardStudy:
+    plan_sha256: str
+    observation_sha256: str
+    events: tuple[SimWalkForwardEvent, ...] = field(repr=False)
+    labels: tuple[SimWalkForwardLabel, ...] = field(repr=False)
+    cohorts: tuple[SimWalkForwardCohort, ...]
+    totals: tuple[SimWalkForwardDirectionalTotal, ...]
+    coverage: tuple[SimWalkForwardCoverage, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def compute_walk_forward_study(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                               rolling_plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                               evaluation_asof: datetime, design: SimWalkForwardPlan
+                               ) -> SimWalkForwardStudy:
+    if type(design) is not SimWalkForwardPlan:
+        raise TypeError("P695_EXACT_WALK_FORWARD_PLAN")
+    observation = evaluate_fixed_horizons(receipt, archive, template, rolling_plan,
+                                          inputs, design.profile, evaluation_asof)
+    events = _project_events(design, observation)
+    labels = _project_labels(observation, events)
+    cohorts = _select_fold_cohorts(design, labels)
+    totals = _directional_totals(design, labels, cohorts)
+    coverage = _fold_coverage(design, events)
+    identity = (design.plan_sha256, observation.receipt_sha256, events, labels, cohorts, totals, coverage)
+    digest = _fingerprint(("MFX:SIM:WALK:STUDY:V1", identity))
+    return SimWalkForwardStudy(*identity, digest)
+
+
+def verify_walk_forward_study(study: object, receipt: object, archive: SimM5Source,
+                              template: SimRollingRecipeTemplate, rolling_plan: SimRollingWindowPlan,
+                              inputs: tuple[SimRollingEventInputs, ...], evaluation_asof: datetime,
+                              design: SimWalkForwardPlan) -> SimWalkForwardStudy:
+    expected = compute_walk_forward_study(receipt, archive, template, rolling_plan,
+                                          inputs, evaluation_asof, design)
+    if not _same_typed_receipt(study, expected):
+        raise ValueError("P695_EXACT_STUDY_REBUILD")
+    return expected

@@ -181,3 +181,32 @@ class TestP687WalkForwardPlan(unittest.TestCase):
             _fold_coverage(_plan(), (*rows[:-1], replace(b2, joint_partition="VALIDATION")))
         with self.assertRaisesRegex(ValueError, "P694_FOLD_EVENT_UNIVERSE"):
             _fold_coverage(_plan(), rows[:-1])
+
+
+    def test_p695_full_study_rebuild_preserves_22_labels_and_rejects_forgery(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from mfx_research.p687_sim_walk_forward import compute_walk_forward_study, verify_walk_forward_study
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        archive, cases, coverage = archive_fixture()
+        template = seal_rolling_recipe_template(archive, cases[0], coverage)
+        plan = plan_rolling_windows(archive, template, 0, 1, timedelta(hours=1))
+        point = point_from_archive_case(cases[0])
+        inputs = (SimRollingEventInputs(point.window.event_id, point.window.decision,
+                                        point.window.quote, point.terms),)
+        receipt = replay_planned_rolling_schedule(archive, template, plan, inputs)
+        d = point.window.decision
+        m = timedelta(minutes=1)
+        profile = SimFixedHorizonProfile((SimForwardHorizon(1), SimForwardHorizon(3)))
+        design = SimWalkForwardPlan(profile, (
+            SimWalkForwardWindow(d-60*m, d-30*m, d, d+20*m),
+            SimWalkForwardWindow(d-60*m, d+20*m, d+30*m, d+50*m),
+        ), 0)
+        args = (receipt, archive, template, plan, inputs, archive.decision, design)
+        study = compute_walk_forward_study(*args)
+        self.assertEqual(len(study.labels), 44)
+        self.assertEqual(len(study.coverage), 2)
+        self.assertFalse(study.market_oos_verified or study.release_ready)
+        self.assertEqual(verify_walk_forward_study(study, *args), study)
+        with self.assertRaisesRegex(ValueError, "P695_EXACT"):
+            verify_walk_forward_study(replace(study, release_ready=True), *args)
