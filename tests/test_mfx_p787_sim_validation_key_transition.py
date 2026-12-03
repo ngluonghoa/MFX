@@ -31,3 +31,16 @@ class TestKeyTransition(unittest.TestCase):
         self.assertTrue(result["development_design"]["same"])
         self.assertTrue(result["holdout_window"]["same"])
         self.assertFalse(result["holdout_archive"]["same"])
+
+    def test_p789_union_keeps_new_removed_and_shared_horizons(self):
+        from mfx_research.p717_sim_holdout_comparison import SimComparisonKey
+        a, b, c = (SimComparisonKey("B4", "ENTRY_LONG_CANDIDATE", h) for h in (1, 3, 5))
+        row = SimpleNamespace
+        pairs = diagnostic._key_pairs((row(key=a), row(key=b)), (row(key=b), row(key=c)))
+        self.assertEqual(tuple(p[0] for p in pairs), (a, b, c))
+        self.assertIsNone(pairs[0][2])
+        self.assertIsNone(pairs[2][1])
+        with self.assertRaisesRegex(ValueError, "P789_DUPLICATE"):
+            diagnostic._key_pairs((row(key=a), row(key=a)), ())
+        with self.assertRaisesRegex(ValueError, "P789_LABEL_ROLE"):
+            diagnostic._key_pairs((row(key=a),), (row(key=SimComparisonKey("B4", "ENTRY_SHORT_CANDIDATE", 1)),))
