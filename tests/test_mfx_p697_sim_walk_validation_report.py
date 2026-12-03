@@ -70,3 +70,14 @@ class TestValidationReport(unittest.TestCase):
             report._pool_counts((a, replace(b, positive=1)))
         with self.assertRaises(ValueError):
             report._pool_counts((a, a))
+
+    def test_p701_macro_and_pooled_positive_fractions_are_distinct_and_exact(self):
+        a = report.SimValidationFoldCount(0, "B4", "ENTRY_LONG_CANDIDATE", 3, 1, 1, 0, 1, 0, 0)
+        b = replace(a, fold_index=1, selected=3, matched=3, positive=0, negative=3)
+        summary, = report._fraction_summaries(_plan(), (a, b), report._pool_counts((a, b)))
+        self.assertEqual(summary.pooled_positive, report.SimValidationFraction(1, 4))
+        self.assertEqual(summary.equal_fold_positive, report.SimValidationFraction(1, 2))
+        empty = replace(a, selected=1, matched=0, unresolved=1, positive=0)
+        summary, = report._fraction_summaries(_plan(), (empty,), report._pool_counts((empty,)))
+        self.assertIsNone(summary.equal_fold_positive)
+        self.assertEqual(summary.unsupported_fold_ids, (0, 1))

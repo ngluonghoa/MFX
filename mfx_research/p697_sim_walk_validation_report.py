@@ -232,3 +232,53 @@ def _pool_counts(rows: tuple[SimValidationFoldCount, ...]) -> tuple[SimValidatio
                  sum(r.positive for r in items), sum(r.negative for r in items),
                  sum(r.flat for r in items), sum(r.matched > 0 for r in items))
                  for key, items in sorted(grouped.items()))
+
+
+@dataclass(frozen=True, slots=True)
+class SimValidationFraction:
+    numerator: int
+    denominator: int
+
+
+def _fraction(numerator: int, denominator: int) -> SimValidationFraction | None:
+    if denominator == 0:
+        return None
+    if not 0 <= numerator <= denominator:
+        raise ValueError("P701_FRACTION_RANGE")
+    divisor = gcd(numerator, denominator)
+    return SimValidationFraction(numerator // divisor, denominator // divisor)
+
+
+@dataclass(frozen=True, slots=True)
+class SimValidationFractionSummary:
+    label: str
+    role: str
+    horizon: int
+    pooled_positive: SimValidationFraction | None
+    equal_fold_positive: SimValidationFraction | None
+    supported_fold_ids: tuple[int, ...]
+    unsupported_fold_ids: tuple[int, ...]
+
+
+def _fraction_summaries(design: SimWalkForwardPlan, rows: tuple[SimValidationFoldCount, ...],
+                        pooled: tuple[SimValidationPooledCount, ...]
+                        ) -> tuple[SimValidationFractionSummary, ...]:
+    result = []
+    for item in pooled:
+        eligible = tuple(sorted((r for r in rows if (r.label, r.role, r.horizon)
+                                 == (item.label, item.role, item.horizon) and r.matched),
+                                key=lambda r: r.fold_index))
+        numerator, denominator = 0, 1
+        for row in eligible:
+            numerator = numerator * row.matched + row.positive * denominator
+            denominator *= row.matched
+            divisor = gcd(numerator, denominator)
+            numerator, denominator = numerator // divisor, denominator // divisor
+        fold_ids = tuple(r.fold_index for r in eligible)
+        if len(set(fold_ids)) != len(fold_ids) or item.supported_folds != len(fold_ids):
+            raise ValueError("P701_FOLD_SUPPORT_MISMATCH")
+        result.append(SimValidationFractionSummary(
+            item.label, item.role, item.horizon, _fraction(item.positive, item.matched),
+            _fraction(numerator, denominator * len(eligible)) if eligible else None,
+            fold_ids, tuple(i for i in range(len(design.windows)) if i not in fold_ids)))
+    return tuple(result)
