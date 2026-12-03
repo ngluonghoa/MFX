@@ -70,3 +70,14 @@ class TestKeyTransition(unittest.TestCase):
         self.assertEqual(diagnostic._frequency_pair(a, b)["delta"], (1, 2))
         self.assertIsNone(diagnostic._frequency_pair(None, b)["delta"])
         self.assertEqual(diagnostic._frequency_pair(b, b)["delta"], (0, 1))
+
+    def test_p793_magnitude_contrasts_do_not_conflate_mean_median_or_absence(self):
+        from mfx_research.p717_sim_holdout_comparison import SimSignedFraction
+        a = SimpleNamespace(magnitude=SimpleNamespace(mean_delta=SimSignedFraction(1, 5),
+                                                       median_delta=None))
+        b = SimpleNamespace(magnitude=SimpleNamespace(mean_delta=SimSignedFraction(2, 5),
+                                                       median_delta=SimSignedFraction(0, 1)))
+        result = diagnostic._magnitude_pair(a, b)
+        self.assertEqual(result["mean_delta"]["delta"], (1, 5))
+        self.assertIsNone(result["median_delta"]["delta"])
+        self.assertEqual(result["median_delta"]["current"], (0, 1))
