@@ -189,3 +189,47 @@ def _stability(support: tuple[SimComparisonSupport, ...],
             status = "SIGN_INVARIANT"
         result.append(SimFoldDeletionStability(s.key, full, lost, changed, status))
     return tuple(result)
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimFoldSensitivity:
+    comparison_sha256: str
+    fold_count: int
+    support: tuple[SimFoldDeletionSupport, ...]
+    deltas: tuple[SimFoldDeletionDelta, ...]
+    bounds: tuple[SimFoldDeletionBounds, ...]
+    directions: tuple[SimFoldDeletionDirection, ...]
+    envelopes: tuple[SimFoldDeletionEnvelope, ...]
+    stability: tuple[SimFoldDeletionStability, ...]
+    receipt_sha256: str
+    interpretation: str = "EXHAUSTIVE_SIM_DELETION_NOT_CONFIDENCE_INTERVAL"
+    action: str = "NO_SIGNAL"
+    parameter_selection_authorized: bool = False
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _sensitivity_verified(candidate: SimHoldoutComparison, report: SimValidationReport,
+                          fold_count: int) -> SimFoldSensitivity:
+    rows = _deletion_support(candidate.support, report.fold_counts, fold_count)
+    deltas = _deletion_deltas(rows)
+    keys = tuple(s.key for s in candidate.support)
+    payload = (candidate.receipt_sha256, fold_count, rows, deltas, _deletion_bounds(rows),
+               _deletion_directions(rows), _envelopes(deltas, keys, fold_count),
+               _stability(candidate.support, deltas, fold_count))
+    return SimFoldSensitivity(*payload, _fingerprint(("MFX:SIM:FOLD:DELETION:V1", payload)))
+
+
+def compute_fold_sensitivity(candidate: SimHoldoutComparison, evidence: SimHoldoutEvidence,
+                             freeze: SimHoldoutFreeze, window: SimHoldoutWindow,
+                             report: SimValidationReport, study: SimWalkForwardStudy,
+                             receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                             evaluation_asof: datetime, design: SimWalkForwardPlan,
+                             later: SimM5Source, holdout_inputs: tuple[SimRollingEventInputs, ...]
+                             ) -> SimFoldSensitivity:
+    verified = verify_holdout_comparison(candidate, evidence, freeze, window, report, study,
+                                         receipt, archive, template, plan, inputs, evaluation_asof,
+                                         design, later, holdout_inputs)
+    return _sensitivity_verified(verified, evidence.development_report, len(design.windows))

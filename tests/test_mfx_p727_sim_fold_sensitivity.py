@@ -87,3 +87,16 @@ class TestFoldSensitivity(unittest.TestCase):
         missing = (replace(values[0], matched_delta=None),) + values[1:]
         result, = sensitivity._stability(support, missing, 3)
         self.assertEqual((result.status, result.support_lost_folds), ("INCOMPLETE_SUPPORT", (0,)))
+
+    def test_p735_real_fixture_binds_all_deletion_cases_to_verified_fixed_holdout(self):
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        from mfx_research.p717_sim_holdout_comparison import _compare_verified
+        args = TestHoldoutComparison()._actual()
+        comparison = _compare_verified(args[0], (1, 3))
+        report = sensitivity.compute_fold_sensitivity(comparison, *args)
+        self.assertEqual(report.comparison_sha256, comparison.receipt_sha256)
+        self.assertEqual(len(report.support), len(comparison.support) * len(args[-3].windows))
+        self.assertTrue(all(r.comparison.holdout == next(s.holdout for s in comparison.support
+                            if s.key == r.key) for r in report.support))
+        self.assertEqual(report.action, "NO_SIGNAL")
+        self.assertFalse(report.parameter_selection_authorized or report.market_oos_verified)
