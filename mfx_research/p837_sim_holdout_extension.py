@@ -95,3 +95,12 @@ def _cohort_link(old, new) -> dict:
     added = new_complete - old_complete
     return {"new_complete_memberships": len(added),
             "new_complete_unique_events": len({event for _, event in added})}
+
+
+def _partition_summary(pairs: tuple, added: tuple) -> dict:
+    changes = Counter((a.partition, b.partition) for a, b in pairs)
+    appended = Counter(row.partition for row in added)
+    return {"retained_events": len(pairs), "appended_events": len(added),
+            "partition_transitions": tuple({"before": a, "after": b, "count": n}
+                                           for (a,b), n in sorted(changes.items())),
+            "appended_partitions": dict(sorted(appended.items()))}
