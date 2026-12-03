@@ -20,3 +20,14 @@ class TestKeyTransition(unittest.TestCase):
                 diagnostic._verified_run(MfxMode.VALIDATION, b'{"a":2}', args)
             with self.assertRaisesRegex(ValueError, "P787_EXACT_RUN"):
                 diagnostic._verified_run(MfxMode.VALIDATION, b'{"a":1}', args[:-1])
+
+    def test_p788_scope_changes_distinguish_window_from_development_design(self):
+        freeze = SimpleNamespace(receipt_sha256="f", development_archive_sha256="a",
+                                 development_design_sha256="d", development_plan_sha256="p",
+                                 template_sha256="t", window=SimpleNamespace(window_sha256="w"))
+        left = SimpleNamespace(later_archive_sha256="l", holdout_plan_sha256="h")
+        right = SimpleNamespace(later_archive_sha256="m", holdout_plan_sha256="h")
+        result = diagnostic._scope_changes((left, freeze), (right, freeze))
+        self.assertTrue(result["development_design"]["same"])
+        self.assertTrue(result["holdout_window"]["same"])
+        self.assertFalse(result["holdout_archive"]["same"])
