@@ -126,3 +126,27 @@ def _deletion_directions(rows: tuple[SimFoldDeletionSupport, ...]
                          ) -> tuple[SimFoldDeletionDirection, ...]:
     return tuple(SimFoldDeletionDirection(r.key, r.omitted_fold, _direction_transition(r.comparison))
                  for r in rows)
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimFoldDeletionEnvelope:
+    key: SimComparisonKey
+    defined: int
+    undefined: int
+    minimum: SimSignedFraction | None
+    maximum: SimSignedFraction | None
+
+
+def _envelopes(rows: tuple[SimFoldDeletionDelta, ...], keys: tuple[SimComparisonKey, ...],
+               fold_count: int) -> tuple[SimFoldDeletionEnvelope, ...]:
+    if tuple((r.key, r.omitted_fold) for r in rows) != _inventory(keys, fold_count):
+        raise ValueError("P733_INCOMPLETE_DELETION_CENSUS")
+    result = []
+    for key in sorted(keys):
+        values = tuple(Fraction(r.matched_delta.numerator, r.matched_delta.denominator)
+                       for r in rows if r.key == key and r.matched_delta is not None)
+        low = _signed(min(values)) if values else None
+        high = _signed(max(values)) if values else None
+        result.append(SimFoldDeletionEnvelope(key, len(values), fold_count-len(values), low, high))
+    return tuple(result)
