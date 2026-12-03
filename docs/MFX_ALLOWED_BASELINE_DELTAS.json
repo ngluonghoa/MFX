@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "4b755301e26eb53833edb22a4c5b4b15b11d86de",
-      "reason": "P667–P676 fixed synthetic multi-horizon profile, common causal detector evidence, nested raw prefixes, matched and disjoint cohorts, chronological partition and coverage; no horizon selection, trade or release authority"
+      "expected_current_sha": "ce7961879c40575213827862dd7d9b46ec6c6236",
+      "reason": "P687–P696 predeclared synthetic chronological walk-forward folds, causal purging, matched cohorts, directional MID totals and exact sealed replay/extension; no market OOS or release authority."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "01d23a9b43025e0470dff67897aa69002ed7f7b3",
-      "reason": "P677–P686 append-only synthetic multi-horizon maturation, immutable completed observations and detector decisions, frozen chronological split and disjoint cohorts, linked study history and exact rebuild; no market OOS, source admission or release authority"
+      "expected_current_sha": "98c78603ae93a5c75735b8c48dda9b3ad5ecc06d",
+      "reason": "P687–P696 predeclared synthetic chronological walk-forward folds, causal purging, matched cohorts, directional MID totals and exact sealed replay/extension; no market OOS or release authority."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4916,6 +4916,18 @@
       "change": "added",
       "expected_current_sha": "1297b4822cdb15e373c69286b1e2e4deffb2adab",
       "reason": "P677–P686 append-only synthetic multi-horizon maturation, immutable completed observations and detector decisions, frozen chronological split and disjoint cohorts, linked study history and exact rebuild; no market OOS, source admission or release authority"
+    },
+    {
+      "path": "mfx_research/p687_sim_walk_forward.py",
+      "change": "added",
+      "expected_current_sha": "37b689c8507079fd5f1ac2d83bdfcd4be45a93f2",
+      "reason": "P687–P696 predeclared synthetic chronological walk-forward folds, causal purging, matched cohorts, directional MID totals and exact sealed replay/extension; no market OOS or release authority."
+    },
+    {
+      "path": "tests/test_mfx_p687_sim_walk_forward.py",
+      "change": "added",
+      "expected_current_sha": "56661c2bb408fe6a173a8319be73ab22f6a45eba",
+      "reason": "P687–P696 predeclared synthetic chronological walk-forward folds, causal purging, matched cohorts, directional MID totals and exact sealed replay/extension; no market OOS or release authority."
     }
   ]
 }
