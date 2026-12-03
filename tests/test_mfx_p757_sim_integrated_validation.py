@@ -56,3 +56,11 @@ class TestIntegratedValidation(unittest.TestCase):
             row = integrated._collision_exposure(label, period)
             self.assertEqual((row.multi_label_selected, row.multi_label_complete,
                               row.opposing_selected, row.opposing_complete), (1, 0, 1, 0))
+
+    def test_p761_frequency_and_magnitude_delta_signs_are_reported_without_ranking(self):
+        positive, negative, zero = (SimSignedFraction(n, 1) for n in (1, -1, 0))
+        for left, right, status in ((positive, negative, "OPPOSITE_SIGNS"),
+                                    (positive, positive, "SAME_SIGN"),
+                                    (zero, positive, "ZERO_VERSUS_NONZERO"),
+                                    (None, negative, "UNSUPPORTED")):
+            self.assertEqual(integrated._metric_relation(left, right), status)

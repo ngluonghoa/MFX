@@ -97,3 +97,17 @@ def _collision_exposure(label: SimOverlapLabel, period: SimPeriodOverlap
         sum(len(r.complete_labels) > 1 for r in complete),
         sum(len({x.role for x in r.selected_labels}) > 1 for r in selected),
         sum(len({x.role for x in r.complete_labels}) > 1 for r in complete))
+
+
+def _direction_sign(value: SimSignedFraction) -> int:
+    return (value.numerator > 0) - (value.numerator < 0)
+
+
+def _metric_relation(delta: SimSignedFraction | None, magnitude: SimSignedFraction | None) -> str:
+    if delta is None or magnitude is None:
+        return "UNSUPPORTED"
+    if _direction_sign(delta) == _direction_sign(magnitude):
+        return "SAME_SIGN"
+    if not delta.numerator or not magnitude.numerator:
+        return "ZERO_VERSUS_NONZERO"
+    return "OPPOSITE_SIGNS"
