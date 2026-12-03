@@ -65,3 +65,10 @@ class TestCohortTransition(unittest.TestCase):
         self.assertEqual(cohort._member_state(a, b, "FOLD_DRIFT"), "MEMBER_CONTEXT_CHANGED")
         self.assertEqual(cohort._member_state(None, b, same), "ADDED_SELECTED_MEMBER")
         self.assertEqual(cohort._member_state(a, None, same), "REMOVED_SELECTED_MEMBER")
+
+    def test_p802_transition_count_conservation_refuses_filtered_inventory(self):
+        rows = (("A", "ADDED_ID"), ("B", "REMOVED_ID"), ("C", "PARTITION_DRIFT"))
+        result = cohort._counts(rows, 2, 2, "ADDED_ID", "REMOVED_ID")
+        self.assertEqual(result, {"ADDED_ID": 1, "PARTITION_DRIFT": 1, "REMOVED_ID": 1})
+        with self.assertRaisesRegex(ValueError, "P802_TRANSITION"):
+            cohort._counts(rows[:-1], 2, 2, "ADDED_ID", "REMOVED_ID")
