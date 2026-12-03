@@ -164,3 +164,20 @@ class TestP687WalkForwardPlan(unittest.TestCase):
         self.assertEqual([(r.selected, r.matched, r.unresolved) for r in train], [(3, 2, 1)]*2)
         self.assertEqual([(r.positive, r.negative, r.flat) for r in train], [(1, 1, 0), (1, 0, 1)])
         self.assertTrue(all(r.matched == 0 for r in totals if r.partition == "VALIDATION"))
+
+
+    def test_p694_coverage_rejects_reused_validation_and_missing_fold_events(self):
+        from mfx_research.p687_sim_walk_forward import SimWalkForwardEvent, _fold_coverage
+        a = SimWalkForwardEvent(0, "A", _clock(0), ("TRAIN",)*2, "TRAIN", "a"*64)
+        b = replace(a, event_id="B", decision=_clock(70), joint_partition="VALIDATION_UNRESOLVED")
+        a2 = replace(a, fold_index=1, joint_partition="OUTSIDE")
+        b2 = replace(b, fold_index=1, joint_partition="TRAIN")
+        rows = (a, b, a2, b2)
+        coverage = _fold_coverage(_plan(), rows)
+        self.assertEqual(dict(coverage[0].partition_counts)["VALIDATION_UNRESOLVED"], 1)
+        self.assertFalse(coverage[0].nonempty_train_and_validation)
+        self.assertEqual([sum(n for _, n in r.partition_counts) for r in coverage], [2, 2])
+        with self.assertRaisesRegex(ValueError, "P694_REUSED_VALIDATION"):
+            _fold_coverage(_plan(), (*rows[:-1], replace(b2, joint_partition="VALIDATION")))
+        with self.assertRaisesRegex(ValueError, "P694_FOLD_EVENT_UNIVERSE"):
+            _fold_coverage(_plan(), rows[:-1])
