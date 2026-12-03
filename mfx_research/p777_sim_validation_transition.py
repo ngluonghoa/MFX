@@ -53,3 +53,16 @@ def _caveat_changes(previous: dict, current: dict) -> dict[str, dict]:
         result[flag] = {"previous": old, "current": new, "delta": new - old,
                         "status": status}
     return result
+
+ 
+def _fraction(numerator: int, denominator: int) -> tuple[int, int] | None:
+    if not 0 <= numerator <= denominator:
+        raise ValueError("P782_INVALID_RATE_COUNTS")
+    return (numerator, denominator) if denominator else None
+
+
+def _support_rates(previous: dict, current: dict) -> dict[str, dict]:
+    return {period: {
+        "previous": _fraction(previous[period + "_support"]["MATCHED"], previous["key_count"]),
+        "current": _fraction(current[period + "_support"]["MATCHED"], current["key_count"]),
+    } for period in ("development", "holdout")}
