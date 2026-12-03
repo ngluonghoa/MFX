@@ -99,3 +99,11 @@ def _fraction_pair(old, new) -> dict:
 def _frequency_pair(previous, current) -> dict:
     return _fraction_pair(None if previous is None else previous.frequency_delta,
                           None if current is None else current.frequency_delta)
+
+
+def _magnitude_pair(previous, current) -> dict:
+    old = None if previous is None else previous.magnitude
+    new = None if current is None else current.magnitude
+    return {metric: _fraction_pair(None if old is None else getattr(old, metric),
+                                   None if new is None else getattr(new, metric))
+            for metric in ("mean_delta", "median_delta")}
