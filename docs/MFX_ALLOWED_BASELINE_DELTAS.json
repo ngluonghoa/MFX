@@ -900,8 +900,8 @@
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "b6cc1626b035d8d91504f27a9e0d0aef20317e75",
-      "reason": "P667–P676 fixed synthetic multi-horizon profile, common causal detector evidence, nested raw prefixes, matched and disjoint cohorts, chronological partition and coverage; no horizon selection, trade or release authority"
+      "expected_current_sha": "01d23a9b43025e0470dff67897aa69002ed7f7b3",
+      "reason": "P677–P686 append-only synthetic multi-horizon maturation, immutable completed observations and detector decisions, frozen chronological split and disjoint cohorts, linked study history and exact rebuild; no market OOS, source admission or release authority"
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4908,14 +4908,14 @@
     {
       "path": "mfx_research/p667_sim_multi_horizon_study.py",
       "change": "added",
-      "expected_current_sha": "dde35530550ebcdfac6059be666bf42ba8c213db",
-      "reason": "P667–P676 fixed synthetic multi-horizon profile, common causal detector evidence, nested raw prefixes, matched and disjoint cohorts, chronological partition and coverage; no horizon selection, trade or release authority"
+      "expected_current_sha": "58536d64733208b216ff02c9fdba4418ee5cdbdc",
+      "reason": "P677–P686 append-only synthetic multi-horizon maturation, immutable completed observations and detector decisions, frozen chronological split and disjoint cohorts, linked study history and exact rebuild; no market OOS, source admission or release authority"
     },
     {
       "path": "tests/test_mfx_p667_sim_multi_horizon_study.py",
       "change": "added",
-      "expected_current_sha": "2d697c0bcd3609ca7472e304ec771cf5e0fe5268",
-      "reason": "P667–P676 fixed synthetic multi-horizon profile, common causal detector evidence, nested raw prefixes, matched and disjoint cohorts, chronological partition and coverage; no horizon selection, trade or release authority"
+      "expected_current_sha": "1297b4822cdb15e373c69286b1e2e4deffb2adab",
+      "reason": "P677–P686 append-only synthetic multi-horizon maturation, immutable completed observations and detector decisions, frozen chronological split and disjoint cohorts, linked study history and exact rebuild; no market OOS, source admission or release authority"
     }
   ]
 }

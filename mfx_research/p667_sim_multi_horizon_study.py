@@ -694,3 +694,23 @@ def replay_study_maturation(snapshots: tuple[SimHorizonSnapshot, ...],
     digest = _fingerprint(("MFX:SIM:STUDY:MATURATION:HISTORY:V1",profile.profile_sha256,split_at,links))
     return SimStudyMaturationHistory(profile.profile_sha256,split_at,transitions,links,digest)
 
+def verify_study_maturation_history(history: object, snapshots: tuple[SimHorizonSnapshot, ...],
+                                     template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
+                                     split_at: datetime) -> SimStudyMaturationHistory:
+    expected = replay_study_maturation(snapshots,template,profile,split_at)
+    if not _same_typed_receipt(history,expected):
+        raise ValueError("P686_EXACT_MATURATION_HISTORY")
+    return expected
+
+
+def append_study_maturation_history(history: object, snapshots: tuple[SimHorizonSnapshot, ...],
+                                     appended: SimHorizonSnapshot, template: SimRollingRecipeTemplate,
+                                     profile: SimFixedHorizonProfile, split_at: datetime
+                                     ) -> SimStudyMaturationHistory:
+    prior = verify_study_maturation_history(history,snapshots,template,profile,split_at)
+    current = replay_study_maturation((*snapshots,appended),template,profile,split_at)
+    size = len(prior.transitions)
+    if (not _same_typed_receipt(current.transitions[:size],prior.transitions)
+            or current.prefix_sha256[:size] != prior.prefix_sha256):
+        raise ValueError("P686_MATURATION_PREFIX_CHANGED")
+    return current

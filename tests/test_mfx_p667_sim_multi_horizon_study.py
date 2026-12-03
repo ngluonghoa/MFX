@@ -446,3 +446,30 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"P685_BOUNDED"):
             replay_study_maturation((a,),template,profile,split)
 
+    def test_p686_verified_maturation_append_matches_full_rebuild_and_rejects_forged_history(self):
+        from mfx_research.p667_sim_multi_horizon_study import (
+            SimHorizonSnapshot, replay_study_maturation, verify_study_maturation_history,
+            append_study_maturation_history)
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,coverage = archive_fixture()
+        source = m5_source(348)
+        template = seal_rolling_recipe_template(source,cases[0],coverage)
+        terms = point_from_archive_case(cases[0]).terms
+        profile = SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (6,54)))
+        def snapshot(archive,count):
+            plan = plan_rolling_windows(archive,template,0,count,timedelta(hours=4))
+            inputs = tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+            return SimHorizonSnapshot(archive,plan,inputs,replay_planned_rolling_schedule(archive,template,plan,inputs),archive.decision)
+        a,b,c = snapshot(source,2),snapshot(m5_source(420),3),snapshot(m5_source(480),4)
+        split = a.plan.windows[1].decision
+        first = replay_study_maturation((a,b),template,profile,split)
+        full = append_study_maturation_history(first,(a,b),c,template,profile,split)
+        self.assertEqual(full,replay_study_maturation((a,b,c),template,profile,split))
+        self.assertEqual(full,verify_study_maturation_history(full,(a,b,c),template,profile,split))
+        for forged in (replace(first,release_ready=True),replace(first,prefix_sha256=("0"*64,)),
+                       replace(first,transitions=(replace(first.transitions[0],market_oos_verified=True),))):
+            with self.assertRaisesRegex(ValueError,"P686_EXACT"):
+                append_study_maturation_history(forged,(a,b),c,template,profile,split)
