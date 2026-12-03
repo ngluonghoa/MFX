@@ -141,3 +141,36 @@ def observe_horizon_labels(receipt: object, archive: SimM5Source, template: SimR
                            profile: SimFixedHorizonProfile, evaluation_asof: datetime
                            ) -> tuple[SimHorizonLabelSeries, ...]:
     return _horizon_label_series(evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof))
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimMatchedHorizonCoverage:
+    label: str
+    role: str
+    observed_entry_ids: tuple[str, ...]
+    matched_ids: tuple[str, ...]
+    unresolved_ids: tuple[str, ...]
+    unevaluated_count: int
+
+
+def _matched_horizon_coverage(rows: tuple[SimHorizonLabelSeries, ...]) -> tuple[SimMatchedHorizonCoverage, ...]:
+    result = []
+    for label in sorted({r.label for r in rows}):
+        subset = tuple(r for r in rows if r.label == label)
+        if any(r.role != subset[0].role for r in subset):
+            raise ValueError("P671_LABEL_ROLE_DRIFT")
+        eligible = tuple(r for r in subset if r.state == "OBSERVED" and r.role in (
+                         "ENTRY_LONG_CANDIDATE","ENTRY_SHORT_CANDIDATE"))
+        matched = tuple(r.event_id for r in eligible if all(v is not None for v in r.signed_mid))
+        unresolved = tuple(r.event_id for r in eligible if r.event_id not in matched)
+        result.append(SimMatchedHorizonCoverage(label,subset[0].role,tuple(r.event_id for r in eligible),
+                                               matched,unresolved,sum(r.state == "UNEVALUATED" for r in subset)))
+    return tuple(result)
+
+
+def matched_horizon_coverage(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                             profile: SimFixedHorizonProfile, evaluation_asof: datetime
+                             ) -> tuple[SimMatchedHorizonCoverage, ...]:
+    return _matched_horizon_coverage(observe_horizon_labels(receipt,archive,template,plan,inputs,profile,evaluation_asof))

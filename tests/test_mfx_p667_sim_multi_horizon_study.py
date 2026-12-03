@@ -86,3 +86,19 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         self.assertEqual(len({r.label for r in rows}),22)
         self.assertTrue(all(r.statuses==("COMPLETE","PENDING_HORIZON") and r.signed_mid[-1] is None for r in rows))
         self.assertTrue(all(r.signed_mid==(None,None) for r in rows if r.state!="OBSERVED"))
+
+
+    def test_p671_matched_coverage_never_treats_unresolved_or_nonentry_as_complete(self):
+        from decimal import Decimal
+        from test_mfx_p607_sim_m5_source import T
+        from mfx_research.p667_sim_multi_horizon_study import SimHorizonLabelSeries,_matched_horizon_coverage
+        a=SimHorizonLabelSeries("SIM:A",T,"B4","ENTRY_LONG_CANDIDATE","OBSERVED",(3,6),
+                                 ("COMPLETE","COMPLETE"),(Decimal("0"),Decimal("0.1")),"0"*64)
+        b=replace(a,event_id="SIM:B",statuses=("COMPLETE","PENDING_HORIZON"),signed_mid=(Decimal("0.2"),None))
+        c=replace(a,event_id="SIM:C",state="UNEVALUATED",signed_mid=(None,None))
+        d=replace(a,label="B7",role="WATCH_ONLY",signed_mid=(None,None))
+        rows={r.label:r for r in _matched_horizon_coverage((a,b,c,d))}
+        self.assertEqual(rows["B4"].matched_ids,("SIM:A",))
+        self.assertEqual(rows["B4"].unresolved_ids,("SIM:B",))
+        self.assertEqual(rows["B4"].unevaluated_count,1)
+        self.assertEqual(rows["B7"].observed_entry_ids,())
