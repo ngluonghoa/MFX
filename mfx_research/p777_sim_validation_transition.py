@@ -101,3 +101,18 @@ def compare_validation_runs(mode: MfxMode, previous: bytes, current: bytes,
         "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
         "parameter_selection_authorized": False,
     }
+
+
+def _encode_transition(report: dict) -> bytes:
+    import json
+    encoded = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=True, allow_nan=False).encode("ascii")
+    if len(encoded) > 32768:
+        raise ValueError("P785_TRANSITION_TOO_LARGE")
+    return encoded
+
+
+def export_validation_transition(mode: MfxMode, previous: bytes, current: bytes,
+                                 previous_args: tuple, current_args: tuple) -> bytes:
+    return _encode_transition(compare_validation_runs(mode, previous, current,
+                                                      previous_args, current_args))

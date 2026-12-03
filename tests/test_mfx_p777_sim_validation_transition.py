@@ -96,3 +96,11 @@ class TestValidationTransition(unittest.TestCase):
         self.assertTrue(all(not x["changed"] for x in report["identities"].values()))
         self.assertTrue(all(row["delta"] == 0 for period in report["support_changes"].values()
                             for row in period.values()))
+
+    def test_p785_transition_encoding_is_deterministic_bounded_and_exact(self):
+        self.assertEqual(transition._encode_transition({"z": (1, 3), "a": None}),
+                         b'{"a":null,"z":[1,3]}')
+        with self.assertRaises(ValueError):
+            transition._encode_transition({"x": "a"*32768})
+        with self.assertRaises(ValueError):
+            transition._encode_transition({"x": float("nan")})
