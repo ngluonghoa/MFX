@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "675a40670cd9b9bb2dc26aa5244df48b57b9d8b1",
-      "reason": "P717–P726 exact descriptive synthetic holdout comparison and provisional static module review; no release authority"
+      "expected_current_sha": "d2517aa9173e9f0cf85b99322b77363118141a10",
+      "reason": "P737–P746 exact matched-cohort signed MID displacement magnitudes, mean/median/empirical lower tail/equal-fold mean, separated fixed-period deltas and independent rebuild; descriptive SIM only, not PnL, confidence, parameter selection or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "a21c4dc665118d8bd1bd1660d9fccbaf6c888c9a",
-      "reason": "P717–P726 exact descriptive synthetic holdout comparison and provisional static module review; no release authority"
+      "expected_current_sha": "430f25407c05367e383128fc00cec2cdfde1194d",
+      "reason": "P737–P746 exact matched-cohort signed MID displacement magnitudes, mean/median/empirical lower tail/equal-fold mean, separated fixed-period deltas and independent rebuild; descriptive SIM only, not PnL, confidence, parameter selection or release."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4976,6 +4976,18 @@
       "change": "added",
       "expected_current_sha": "1fb3307be5b9cd3b2573b444c1b30bf40a64a60d",
       "reason": "P727–P736 exhaustive development-fold deletion sensitivity against fixed holdout, exact census, matched deltas, unresolved bounds, missing-aware envelopes, sign stability and independent rebuild; SIM only, no parameter selection or release authority."
+    },
+    {
+      "path": "mfx_research/p737_sim_mid_magnitude.py",
+      "change": "added",
+      "expected_current_sha": "e8cc33b3b608262e7b1659604bf5d1c8a1579424",
+      "reason": "P737–P746 exact matched-cohort signed MID displacement magnitudes, mean/median/empirical lower tail/equal-fold mean, separated fixed-period deltas and independent rebuild; descriptive SIM only, not PnL, confidence, parameter selection or release."
+    },
+    {
+      "path": "tests/test_mfx_p737_sim_mid_magnitude.py",
+      "change": "added",
+      "expected_current_sha": "693a9d69f93b87385985df2e06a3036e53154174",
+      "reason": "P737–P746 exact matched-cohort signed MID displacement magnitudes, mean/median/empirical lower tail/equal-fold mean, separated fixed-period deltas and independent rebuild; descriptive SIM only, not PnL, confidence, parameter selection or release."
     }
   ]
 }

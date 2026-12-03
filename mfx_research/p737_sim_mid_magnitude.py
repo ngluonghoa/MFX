@@ -233,3 +233,19 @@ def compute_mid_magnitude(comparison: SimHoldoutComparison, evidence: SimHoldout
                                          receipt, archive, template, plan, inputs, evaluation_asof,
                                          design, later, holdout_inputs)
     return _magnitude_verified(verified, evidence, tuple(h.m5_count for h in design.profile.horizons))
+
+
+def verify_mid_magnitude(candidate: SimMidMagnitudeReport, comparison: SimHoldoutComparison,
+                         evidence: SimHoldoutEvidence, freeze: SimHoldoutFreeze,
+                         window: SimHoldoutWindow, report: SimValidationReport,
+                         study: SimWalkForwardStudy, receipt: object, archive: SimM5Source,
+                         template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                         inputs: tuple[SimRollingEventInputs, ...], evaluation_asof: datetime,
+                         design: SimWalkForwardPlan, later: SimM5Source,
+                         holdout_inputs: tuple[SimRollingEventInputs, ...]) -> SimMidMagnitudeReport:
+    expected = compute_mid_magnitude(comparison, evidence, freeze, window, report, study,
+                                     receipt, archive, template, plan, inputs, evaluation_asof,
+                                     design, later, holdout_inputs)
+    if not _same_typed_receipt(candidate, expected):
+        raise ValueError("P746_EXACT_MAGNITUDE_MISMATCH")
+    return expected

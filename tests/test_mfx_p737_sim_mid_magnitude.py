@@ -100,3 +100,14 @@ class TestMidMagnitude(unittest.TestCase):
                          tuple(r.key for r in comparison.support))
         self.assertEqual(result.action, "NO_SIGNAL")
         self.assertFalse(result.market_oos_verified or result.parameter_selection_authorized)
+
+    def test_p746_independent_rebuild_rejects_forged_displacement_and_release_authority(self):
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        from mfx_research.p717_sim_holdout_comparison import _compare_verified
+        args = TestHoldoutComparison()._actual()
+        comparison = _compare_verified(args[0], (1, 3))
+        report = magnitude._magnitude_verified(comparison, args[0], (1, 3))
+        self.assertEqual(magnitude.verify_mid_magnitude(report, comparison, *args), report)
+        for bad in (replace(report, release_ready=True), replace(report, comparisons=())):
+            with self.assertRaisesRegex(ValueError, "P746_EXACT"):
+                magnitude.verify_mid_magnitude(bad, comparison, *args)
