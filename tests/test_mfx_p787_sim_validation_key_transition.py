@@ -115,3 +115,17 @@ class TestKeyTransition(unittest.TestCase):
         self.assertEqual(report["action"], "NO_SIGNAL")
         self.assertFalse(report["release_ready"] or report["market_oos_verified"]
                          or report["parameter_selection_authorized"])
+
+    def test_p796_exact_key_report_verification_rejects_tampering_and_size(self):
+        args = (MfxMode.VALIDATION, b"old", b"new", (), ())
+        report = {"action": "NO_SIGNAL", "rows": ({"key": ("B4", "ENTRY_LONG_CANDIDATE", 1)},)}
+        expected = diagnostic._encode_key_report(report)
+        with patch.object(diagnostic, "compare_validation_keys", return_value=report) as rebuild:
+            self.assertEqual(diagnostic.verify_validation_keys(expected, *args), expected)
+            rebuild.assert_called_once_with(*args)
+            with self.assertRaisesRegex(ValueError, "P796_EXACT"):
+                diagnostic.verify_validation_keys(expected.replace(b"NO_SIGNAL", b"BUY"), *args)
+            with self.assertRaisesRegex(ValueError, "P796_BOUNDED"):
+                diagnostic.verify_validation_keys(bytearray(expected), *args)
+        with self.assertRaisesRegex(ValueError, "P796_KEY_REPORT"):
+            diagnostic._encode_key_report({"x": "a"*524288})
