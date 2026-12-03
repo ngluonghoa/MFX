@@ -274,3 +274,19 @@ def compute_holdout_comparison(evidence: SimHoldoutEvidence, freeze: SimHoldoutF
                                        template, plan, inputs, evaluation_asof, design, later,
                                        holdout_inputs)
     return _compare_verified(verified, tuple(h.m5_count for h in design.profile.horizons))
+
+
+def verify_holdout_comparison(candidate: SimHoldoutComparison, evidence: SimHoldoutEvidence,
+                              freeze: SimHoldoutFreeze, window: SimHoldoutWindow,
+                              report: SimValidationReport, study: SimWalkForwardStudy,
+                              receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                              plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                              evaluation_asof: datetime, design: SimWalkForwardPlan,
+                              later: SimM5Source, holdout_inputs: tuple[SimRollingEventInputs, ...]
+                              ) -> SimHoldoutComparison:
+    expected = compute_holdout_comparison(evidence, freeze, window, report, study, receipt, archive,
+                                          template, plan, inputs, evaluation_asof, design, later,
+                                          holdout_inputs)
+    if not _same_typed_receipt(candidate, expected):
+        raise ValueError("P726_EXACT_COMPARISON_MISMATCH")
+    return expected

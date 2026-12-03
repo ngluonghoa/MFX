@@ -123,3 +123,11 @@ class TestHoldoutComparison(unittest.TestCase):
         self.assertEqual(result.evidence_sha256, args[0].receipt_sha256)
         self.assertFalse(result.market_oos_verified or result.parameter_selection_authorized)
         self.assertEqual(result.action, "NO_SIGNAL")
+
+    def test_p726_exact_comparison_verification_rejects_forged_parameter_selection(self):
+        args = self._actual()
+        candidate = comparison._compare_verified(args[0], (1, 3))
+        self.assertEqual(comparison.verify_holdout_comparison(candidate, *args), candidate)
+        with self.assertRaisesRegex(ValueError, "P726_EXACT"):
+            comparison.verify_holdout_comparison(
+                replace(candidate, parameter_selection_authorized=True), *args)
