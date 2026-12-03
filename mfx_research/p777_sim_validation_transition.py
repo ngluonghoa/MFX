@@ -54,7 +54,7 @@ def _caveat_changes(previous: dict, current: dict) -> dict[str, dict]:
                         "status": status}
     return result
 
- 
+
 def _fraction(numerator: int, denominator: int) -> tuple[int, int] | None:
     if not 0 <= numerator <= denominator:
         raise ValueError("P782_INVALID_RATE_COUNTS")
@@ -97,6 +97,7 @@ def compare_validation_runs(mode: MfxMode, previous: bytes, current: bytes,
         "support_rates": _support_rates(left, right),
         "overlap_rates": _overlap_rates(left, right),
         "overlap_interpretation": "NOT_INDEPENDENT_SAMPLE_SIZE",
+        "caveat_interpretation": "AGGREGATE_FLAG_ABSENCE_NOT_SAME_COHORT_RESOLUTION",
         "comparison_interpretation": "NOT_PAIRED_PERFORMANCE_OR_PARAMETER_SELECTION",
         "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
         "parameter_selection_authorized": False,
@@ -116,3 +117,14 @@ def export_validation_transition(mode: MfxMode, previous: bytes, current: bytes,
                                  previous_args: tuple, current_args: tuple) -> bytes:
     return _encode_transition(compare_validation_runs(mode, previous, current,
                                                       previous_args, current_args))
+
+
+def verify_validation_transition(candidate: bytes, mode: MfxMode, previous: bytes,
+                                 current: bytes, previous_args: tuple,
+                                 current_args: tuple) -> bytes:
+    if type(candidate) is not bytes or not 0 < len(candidate) <= 32768:
+        raise ValueError("P786_BOUNDED_EXACT_BYTES")
+    expected = export_validation_transition(mode, previous, current, previous_args, current_args)
+    if candidate != expected:
+        raise ValueError("P786_EXACT_TRANSITION_REBUILD_MISMATCH")
+    return expected
