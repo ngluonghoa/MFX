@@ -78,3 +78,23 @@ def _clock_partition(window: SimWalkForwardWindow, decision: datetime,
     if window.train_end <= decision < window.validation_start:
         return "EMBARGO_OR_GAP"
     return "OUTSIDE"
+
+
+def _causal_partition(window: SimWalkForwardWindow, decision: datetime,
+                      horizon_end: datetime, status: str,
+                      available_at: datetime | None) -> str:
+    partition = _clock_partition(window, decision, horizon_end)
+    if partition not in ("TRAIN", "VALIDATION"):
+        return partition
+    if status not in ("COMPLETE", "PENDING_HORIZON", "INCOMPLETE_REFERENCE",
+                      "NOT_KNOWN_AT_EVALUATION"):
+        raise ValueError("P689_UNKNOWN_PATH_STATUS")
+    if status != "COMPLETE":
+        if available_at is not None:
+            raise ValueError("P689_UNRESOLVED_AVAILABILITY")
+        return partition + "_UNRESOLVED"
+    if (type(available_at) is not datetime or available_at.utcoffset() != timedelta(0)
+            or available_at < horizon_end):
+        raise ValueError("P689_EXACT_OUTCOME_AVAILABILITY")
+    cutoff = window.train_end if partition == "TRAIN" else window.validation_end
+    return partition if available_at <= cutoff else "PURGED_" + partition + "_LATE_KNOWLEDGE"

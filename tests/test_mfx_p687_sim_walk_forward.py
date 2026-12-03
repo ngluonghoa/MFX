@@ -59,3 +59,19 @@ class TestP687WalkForwardPlan(unittest.TestCase):
             self.assertEqual(_clock_partition(window, _clock(start), _clock(end)), expected)
         with self.assertRaises(ValueError):
             _clock_partition(window, _clock(15), _clock(15))
+
+
+    def test_p689_fold_cutoff_not_final_archive_clock_controls_eligibility(self):
+        from mfx_research.p687_sim_walk_forward import _causal_partition
+        w = _plan().windows[0]
+        self.assertEqual(_causal_partition(w, _clock(40), _clock(55), "COMPLETE", _clock(60)), "TRAIN")
+        self.assertEqual(_causal_partition(w, _clock(40), _clock(55), "COMPLETE", _clock(61)),
+                         "PURGED_TRAIN_LATE_KNOWLEDGE")
+        self.assertEqual(_causal_partition(w, _clock(80), _clock(95), "COMPLETE", _clock(111)),
+                         "PURGED_VALIDATION_LATE_KNOWLEDGE")
+        self.assertEqual(_causal_partition(w, _clock(80), _clock(95), "NOT_KNOWN_AT_EVALUATION", None),
+                         "VALIDATION_UNRESOLVED")
+        with self.assertRaises(ValueError):
+            _causal_partition(w, _clock(40), _clock(55), "COMPLETE", _clock(50))
+        with self.assertRaises(ValueError):
+            _causal_partition(w, _clock(40), _clock(55), "PENDING_HORIZON", _clock(60))
