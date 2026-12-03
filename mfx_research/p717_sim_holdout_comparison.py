@@ -230,3 +230,47 @@ def _joint_support(rows: tuple[SimComparisonSupport, ...]
                       _cohort_counts(tuple(r.development for r in ordered)),
                       _cohort_counts(tuple(r.holdout for r in ordered))))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimHoldoutComparison:
+    evidence_sha256: str
+    support: tuple[SimComparisonSupport, ...]
+    matched_deltas: tuple[SimSignedFraction | None, ...]
+    unresolved_delta_bounds: tuple[SimComparisonBounds | None, ...]
+    directions: tuple[SimComparisonDirection, ...]
+    coverage: tuple[SimComparisonCoverage, ...]
+    joint_support: tuple[SimComparisonCohortSupport, ...]
+    receipt_sha256: str
+    interpretation: str = "DESCRIPTIVE_SYNTHETIC_MID_ONLY"
+    action: str = "NO_SIGNAL"
+    parameter_selection_authorized: bool = False
+    human_nonexposure_verified: bool = False
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _compare_verified(evidence: SimHoldoutEvidence, horizons: tuple[int, ...]) -> SimHoldoutComparison:
+    old, new = evidence.development_report, evidence.holdout_report
+    keys = _comparison_keys(old.coverage, new.coverage, horizons)
+    support = _support_rows(keys, old.pooled, new.pooled)
+    payload = (evidence.receipt_sha256, support, tuple(_matched_delta(r) for r in support),
+               tuple(_delta_bounds(r) for r in support),
+               tuple(_direction_transition(r) for r in support),
+               _coverage_comparison(old.coverage, new.coverage, len(old.events), len(new.events)),
+               _joint_support(support))
+    return SimHoldoutComparison(*payload, _fingerprint(("MFX:SIM:HOLDOUT:COMPARISON:V1", payload)))
+
+
+def compute_holdout_comparison(evidence: SimHoldoutEvidence, freeze: SimHoldoutFreeze,
+                               window: SimHoldoutWindow, report: SimValidationReport,
+                               study: SimWalkForwardStudy, receipt: object, archive: SimM5Source,
+                               template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                               inputs: tuple[SimRollingEventInputs, ...], evaluation_asof: datetime,
+                               design: SimWalkForwardPlan, later: SimM5Source,
+                               holdout_inputs: tuple[SimRollingEventInputs, ...]
+                               ) -> SimHoldoutComparison:
+    verified = verify_holdout_evidence(evidence, freeze, window, report, study, receipt, archive,
+                                       template, plan, inputs, evaluation_asof, design, later,
+                                       holdout_inputs)
+    return _compare_verified(verified, tuple(h.m5_count for h in design.profile.horizons))

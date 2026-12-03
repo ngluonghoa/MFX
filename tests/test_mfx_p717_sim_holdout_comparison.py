@@ -104,3 +104,22 @@ class TestHoldoutComparison(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P724_JOINT"):
             comparison._joint_support(comparison._support_rows(
                 keys, (a, _count(selected=6)), ()))
+
+    def _actual(self):
+        from test_mfx_p707_sim_fixed_holdout import TestFixedHoldout
+        from mfx_research import p707_sim_fixed_holdout as holdout
+        fixture = TestFixedHoldout()
+        w, report, study, args, design = fixture._development()
+        freeze = holdout.seal_holdout_freeze(w, report, study, *args, design)
+        later, inputs = fixture._later_inputs(freeze, args)
+        evidence = holdout.compute_holdout_evidence(freeze, w, report, study, *args, design, later, inputs)
+        return (evidence, freeze, w, report, study, *args, design, later, inputs)
+
+    def test_p725_actual_comparison_rebuild_binds_separated_periods_and_all_labels(self):
+        args = self._actual()
+        result = comparison.compute_holdout_comparison(*args)
+        self.assertEqual(len(result.coverage), 22)
+        self.assertEqual(len(result.support), 32)
+        self.assertEqual(result.evidence_sha256, args[0].receipt_sha256)
+        self.assertFalse(result.market_oos_verified or result.parameter_selection_authorized)
+        self.assertEqual(result.action, "NO_SIGNAL")
