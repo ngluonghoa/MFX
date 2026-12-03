@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "2ea34acacff25a141f739a66ffd4447c60cbb80f",
-      "reason": "P697–P706 exact synthetic cross-fold validation report inventory and provisional static module review; no release authority"
+      "expected_current_sha": "0ff5604bf9b7479df74597c9bf5b55cb3e9a76a6",
+      "reason": "P707–P716 exact synthetic fixed-holdout inventory and provisional static module review; no release authority"
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "6a35cc4e5d6a62784d11caa41e5d29bf9025dc83",
-      "reason": "P697–P706 exact synthetic cross-fold validation report inventory and provisional static module review; no release authority"
+      "expected_current_sha": "d3f7870afed3bf21c130ac9955e746c56c978d23",
+      "reason": "P707–P716 exact synthetic fixed-holdout inventory and provisional static module review; no release authority"
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4940,6 +4940,18 @@
       "change": "added",
       "expected_current_sha": "2bb2ad89faa4f62dc76eddd484131500a7e552c4",
       "reason": "P697–P706 synthetic validation census, exact matched counts, rational fractions, unresolved bounds, fold consistency, label coverage, sealed report and append verification; no market OOS or release authority"
+    },
+    {
+      "path": "mfx_research/p707_sim_fixed_holdout.py",
+      "change": "added",
+      "expected_current_sha": "5384b832a8d9c1e8a8600a6ed97b2f8a0bb9d62d",
+      "reason": "P707–P716 structurally isolated synthetic holdout window and immutable development freeze, fixed inventory, exact later archive, verified separated report; no proof of human non-exposure, market OOS or release authority"
+    },
+    {
+      "path": "tests/test_mfx_p707_sim_fixed_holdout.py",
+      "change": "added",
+      "expected_current_sha": "3cb7a3b455bb4fe73431853f95cc1ee562fc6448",
+      "reason": "P707–P716 structurally isolated synthetic holdout window and immutable development freeze, fixed inventory, exact later archive, verified separated report; no proof of human non-exposure, market OOS or release authority"
     }
   ]
 }
