@@ -77,3 +77,23 @@ def _component_exposure(label: SimOverlapLabel, period: SimPeriodOverlap
     touched = sum(bool(selected.intersection(c.event_ids)) for c in period.components)
     return SimLabelComponentExposure(label, len(selected), len(complete),
                                      len(selected & shared), len(complete & shared), touched)
+
+
+@dataclass(frozen=True, slots=True)
+class SimLabelCollisionExposure:
+    label: SimOverlapLabel
+    multi_label_selected: int
+    multi_label_complete: int
+    opposing_selected: int
+    opposing_complete: int
+
+
+def _collision_exposure(label: SimOverlapLabel, period: SimPeriodOverlap
+                        ) -> SimLabelCollisionExposure:
+    selected = tuple(r for r in period.opportunities if label in r.selected_labels)
+    complete = tuple(r for r in period.opportunities if label in r.complete_labels)
+    return SimLabelCollisionExposure(
+        label, sum(len(r.selected_labels) > 1 for r in selected),
+        sum(len(r.complete_labels) > 1 for r in complete),
+        sum(len({x.role for x in r.selected_labels}) > 1 for r in selected),
+        sum(len({x.role for x in r.complete_labels}) > 1 for r in complete))

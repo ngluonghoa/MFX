@@ -47,3 +47,12 @@ class TestIntegratedValidation(unittest.TestCase):
         row = integrated._component_exposure(A, period)
         self.assertEqual((row.selected, row.complete, row.shared_component_selected,
                           row.shared_component_complete, row.components_touched), (2, 1, 1, 1, 2))
+
+    def test_p760_per_label_collision_exposure_does_not_conflate_selected_and_complete(self):
+        from test_mfx_p747_sim_cross_label_overlap import A, B, _fixture
+        from mfx_research.p747_sim_cross_label_overlap import _opportunities
+        period = SimpleNamespace(opportunities=_opportunities(_fixture()))
+        for label in (A, B):
+            row = integrated._collision_exposure(label, period)
+            self.assertEqual((row.multi_label_selected, row.multi_label_complete,
+                              row.opposing_selected, row.opposing_complete), (1, 0, 1, 0))
