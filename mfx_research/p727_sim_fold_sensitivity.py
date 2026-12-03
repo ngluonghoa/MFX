@@ -31,3 +31,25 @@ def _inventory(keys: tuple[SimComparisonKey, ...], fold_count: int
     if len(set(keys)) != len(keys):
         raise ValueError("P727_DUPLICATE_KEY")
     return tuple((key, i) for key in sorted(keys) for i in range(fold_count))
+
+
+
+def _checked_fold_index(support: tuple[SimComparisonSupport, ...],
+                        rows: tuple[SimValidationFoldCount, ...], fold_count: int
+                        ) -> dict[tuple[SimComparisonKey, int], SimValidationFoldCount]:
+    keys = tuple(s.key for s in support)
+    allowed = set(_inventory(keys, fold_count))
+    index = {}
+    for row in rows:
+        key = (SimComparisonKey(row.label, row.role, row.horizon), row.fold_index)
+        counts = (row.selected, row.matched, row.unresolved, row.positive, row.negative, row.flat)
+        if type(row.fold_index) is not int or key not in allowed or key in index:
+            raise ValueError("P728_FOLD_IDENTITY")
+        if any(type(v) is not int or v < 0 for v in counts):
+            raise ValueError("P728_EXACT_COUNTS")
+        index[key] = row
+    expected = tuple(s.development for s in sorted(support, key=lambda s: s.key)
+                     if s.development is not None)
+    if not _same_typed_receipt(_pool_counts(rows), expected):
+        raise ValueError("P728_POOLED_RECONCILIATION")
+    return index

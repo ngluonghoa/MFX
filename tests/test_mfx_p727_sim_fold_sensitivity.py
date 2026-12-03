@@ -27,3 +27,10 @@ class TestFoldSensitivity(unittest.TestCase):
                 sensitivity._inventory((KEY,), invalid)
         with self.assertRaises(ValueError):
             sensitivity._inventory((KEY, KEY), 3)
+
+    def test_p728_exact_fold_reconciliation_rejects_duplicate_forged_or_missing_rows(self):
+        support, rows = _fixture()
+        self.assertEqual(len(sensitivity._checked_fold_index(support, rows, 3)), 2)
+        for bad in (rows[:1], rows + rows[:1], (replace(rows[0], matched=True), rows[1])):
+            with self.assertRaises(ValueError):
+                sensitivity._checked_fold_index(support, bad, 3)
