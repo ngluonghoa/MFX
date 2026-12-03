@@ -80,3 +80,19 @@ class TestValidationTransition(unittest.TestCase):
         self.assertEqual(result["development"]["previous"]["multi_label"], (1, 3))
         self.assertIsNone(result["development"]["current"]["completion"])
         self.assertEqual(result["holdout"]["current"]["largest_component"], (2, 3))
+
+    def test_p784_real_comparison_same_artifact_keeps_no_signal_and_zero_deltas(self):
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from mfx_research.unified_modes import MfxMode
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        args = TestHoldoutComparison()._actual()
+        payload = run_validation_artifact(MfxMode.VALIDATION, *args)
+        report = transition.compare_validation_runs(MfxMode.VALIDATION, payload, payload, args, args)
+        self.assertTrue(report["same_artifact"])
+        self.assertEqual(report["action"], "NO_SIGNAL")
+        self.assertFalse(report["parameter_selection_authorized"])
+        self.assertFalse(report["market_oos_verified"])
+        self.assertFalse(report["release_ready"])
+        self.assertTrue(all(not x["changed"] for x in report["identities"].values()))
+        self.assertTrue(all(row["delta"] == 0 for period in report["support_changes"].values()
+                            for row in period.values()))
