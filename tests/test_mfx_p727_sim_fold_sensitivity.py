@@ -44,3 +44,9 @@ class TestFoldSensitivity(unittest.TestCase):
         self.assertEqual(deleted[2].comparison.development, support[0].development)
         single = _support_rows((KEY,), _pool_counts(rows[:1]), (support[0].holdout,))
         self.assertIsNone(sensitivity._deletion_support(single, rows[:1], 1)[0].comparison.development)
+
+    def test_p730_each_omission_recomputes_exact_signed_matched_delta(self):
+        support, rows = _fixture()
+        deleted = sensitivity._deletion_support(support, rows, 3)
+        self.assertEqual(tuple(r.matched_delta for r in sensitivity._deletion_deltas(deleted)),
+                         (SimSignedFraction(1, 2), SimSignedFraction(-1, 2), SimSignedFraction(0, 1)))

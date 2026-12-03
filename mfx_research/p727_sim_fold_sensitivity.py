@@ -84,3 +84,17 @@ def _deletion_support(support: tuple[SimComparisonSupport, ...],
         comparison = SimComparisonSupport(key, old, new, _support_status(old), _support_status(new))
         result.append(SimFoldDeletionSupport(key, omitted, (key, omitted) in index, comparison))
     return tuple(result)
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimFoldDeletionDelta:
+    key: SimComparisonKey
+    omitted_fold: int
+    matched_delta: SimSignedFraction | None
+
+
+def _deletion_deltas(rows: tuple[SimFoldDeletionSupport, ...]
+                     ) -> tuple[SimFoldDeletionDelta, ...]:
+    return tuple(SimFoldDeletionDelta(r.key, r.omitted_fold, _matched_delta(r.comparison))
+                 for r in rows)
