@@ -34,3 +34,13 @@ class TestFoldSensitivity(unittest.TestCase):
         for bad in (rows[:1], rows + rows[:1], (replace(rows[0], matched=True), rows[1])):
             with self.assertRaises(ValueError):
                 sensitivity._checked_fold_index(support, bad, 3)
+
+    def test_p729_deletion_reaggregates_remaining_counts_without_inventing_absent_rows(self):
+        support, rows = _fixture()
+        deleted = sensitivity._deletion_support(support, rows, 3)
+        self.assertEqual(deleted[0].comparison.development.selected, 2)
+        self.assertEqual(deleted[1].comparison.development.selected, 3)
+        self.assertFalse(deleted[2].omitted_present)
+        self.assertEqual(deleted[2].comparison.development, support[0].development)
+        single = _support_rows((KEY,), _pool_counts(rows[:1]), (support[0].holdout,))
+        self.assertIsNone(sensitivity._deletion_support(single, rows[:1], 1)[0].comparison.development)
