@@ -91,3 +91,16 @@ class TestHoldoutComparison(unittest.TestCase):
         self.assertIsNone(rows[1].observed_fraction_delta)
         with self.assertRaisesRegex(ValueError, "P723_COVERAGE"):
             comparison._coverage_comparison((replace(old[0], absent=0),), new, 5, 4)
+
+    def test_p724_joint_support_rejects_partial_or_drifting_horizon_cohort_denominators(self):
+        keys = tuple(comparison.SimComparisonKey("B4", LONG, h) for h in (1, 3))
+        a, b = _count(horizon=1), _count()
+        rows = comparison._support_rows(keys, (a, b), ())
+        joint, = comparison._joint_support(rows)
+        self.assertEqual(joint.development_counts, (5, 3, 2))
+        self.assertIsNone(joint.holdout_counts)
+        with self.assertRaisesRegex(ValueError, "P724_PARTIAL"):
+            comparison._joint_support(comparison._support_rows(keys, (a,), ()))
+        with self.assertRaisesRegex(ValueError, "P724_JOINT"):
+            comparison._joint_support(comparison._support_rows(
+                keys, (a, _count(selected=6)), ()))

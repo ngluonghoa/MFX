@@ -192,3 +192,41 @@ def _coverage_comparison(development: tuple[SimValidationLabelCoverage, ...],
             delta = _signed(Fraction(new.observed, holdout_total) - Fraction(old.observed, development_total))
         result.append(SimComparisonCoverage(label, role, old, new, delta))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimComparisonCohortSupport:
+    label: str
+    role: str
+    horizons: tuple[int, ...]
+    development_counts: tuple[int, int, int] | None
+    holdout_counts: tuple[int, int, int] | None
+
+
+def _cohort_counts(rows: tuple[SimValidationPooledCount | None, ...]
+                   ) -> tuple[int, int, int] | None:
+    if all(r is None for r in rows):
+        return None
+    if any(r is None for r in rows):
+        raise ValueError("P724_PARTIAL_HORIZON_SUPPORT")
+    counts = {(r.selected, r.matched, r.unresolved) for r in rows if r is not None}
+    if len(counts) != 1:
+        raise ValueError("P724_JOINT_COHORT_DENOMINATOR_DRIFT")
+    return next(iter(counts))
+
+
+def _joint_support(rows: tuple[SimComparisonSupport, ...]
+                   ) -> tuple[SimComparisonCohortSupport, ...]:
+    groups: dict[tuple[str, str], list[SimComparisonSupport]] = {}
+    for row in rows:
+        groups.setdefault((row.key.label, row.key.role), []).append(row)
+    result = []
+    for (label, role), group in sorted(groups.items()):
+        ordered = sorted(group, key=lambda r: r.key.horizon)
+        horizons = tuple(r.key.horizon for r in ordered)
+        if len(horizons) != len(set(horizons)):
+            raise ValueError("P724_DUPLICATE_HORIZON")
+        result.append(SimComparisonCohortSupport(label, role, horizons,
+                      _cohort_counts(tuple(r.development for r in ordered)),
+                      _cohort_counts(tuple(r.holdout for r in ordered))))
+    return tuple(result)
