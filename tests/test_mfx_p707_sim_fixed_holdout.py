@@ -33,3 +33,17 @@ class TestFixedHoldout(unittest.TestCase):
             holdout._development_archive(w, m5_source(13), raw.decision)
         with self.assertRaisesRegex(ValueError, "P708_EXACT"):
             holdout._development_archive(w, raw, raw.decision-timedelta(minutes=5))
+
+    def test_p709_holdout_indices_keep_original_phase_without_selecting_events(self):
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows
+        archive, cases, profile = archive_fixture()
+        template = seal_rolling_recipe_template(archive, cases[0], profile)
+        plan = plan_rolling_windows(archive, template, 0, 1, timedelta(hours=1))
+        d = plan.cadence.anchor
+        window = holdout.SimHoldoutWindow(d+timedelta(minutes=30), d+timedelta(minutes=45),
+                                          d+timedelta(minutes=180))
+        self.assertEqual(holdout._holdout_indices(window, plan), (1, 2))
+        with self.assertRaisesRegex(ValueError, "P709_NONEMPTY"):
+            holdout._holdout_indices(replace(window, end=d+timedelta(minutes=60)), plan)
