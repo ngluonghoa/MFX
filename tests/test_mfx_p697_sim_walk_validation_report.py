@@ -111,3 +111,38 @@ class TestValidationReport(unittest.TestCase):
         self.assertEqual([(r.label, r.present, r.absent, r.observed) for r in rows],
                          [("B4", 1, 1, 1), ("W1", 1, 1, 1)])
         self.assertEqual(sum(n for _, n in rows[0].partition_counts), 1)
+
+    def _real_fixture(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from mfx_research.p687_sim_walk_forward import compute_walk_forward_study, SimWalkForwardPlan, SimWalkForwardWindow
+        from mfx_research.p657_sim_forward_observations import SimForwardHorizon
+        from mfx_research.p667_sim_multi_horizon_study import SimFixedHorizonProfile
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        archive, cases, coverage = archive_fixture()
+        template = seal_rolling_recipe_template(archive, cases[0], coverage)
+        plan = plan_rolling_windows(archive, template, 0, 1, timedelta(hours=1))
+        point = point_from_archive_case(cases[0])
+        inputs = (SimRollingEventInputs(point.window.event_id, point.window.decision,
+                                        point.window.quote, point.terms),)
+        receipt = replay_planned_rolling_schedule(archive, template, plan, inputs)
+        d = point.window.decision
+        m = timedelta(minutes=1)
+        profile = SimFixedHorizonProfile((SimForwardHorizon(1), SimForwardHorizon(3)))
+        design = SimWalkForwardPlan(profile, (
+            SimWalkForwardWindow(d-60*m, d-30*m, d, d+20*m),
+            SimWalkForwardWindow(d-60*m, d+20*m, d+30*m, d+50*m),
+        ), 0)
+        args = (receipt, archive, template, plan, inputs, archive.decision)
+        return compute_walk_forward_study(*args, design), args, design, SimWalkForwardWindow(
+            d-60*m, d+50*m, d+55*m, d+80*m)
+
+    def test_p705_verified_report_preserves_real_sim_labels_and_rejects_forgery(self):
+        study, args, design, _ = self._real_fixture()
+        result = report.compute_validation_report(study, *args, design)
+        self.assertEqual(len(result.events), 1)
+        self.assertEqual(len(result.coverage), 22)
+        self.assertEqual(report.verify_validation_report(result, study, *args, design), result)
+        self.assertFalse(result.market_oos_verified or result.release_ready)
+        with self.assertRaisesRegex(ValueError, "P705_EXACT"):
+            report.verify_validation_report(replace(result, release_ready=True), study, *args, design)
