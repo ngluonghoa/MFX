@@ -15,3 +15,10 @@ def _verified_pair(mode: MfxMode, previous: bytes, current: bytes,
     left = verify_validation_artifact(previous, mode, *previous_args)
     right = verify_validation_artifact(current, mode, *current_args)
     return _decode_artifact(left), _decode_artifact(right)
+
+
+def _identity_changes(previous: dict, current: dict) -> dict[str, dict]:
+    """Do not confuse equal aggregate counts with equal evidence."""
+    return {name: {"previous": digest, "current": current["digests"][name],
+                   "changed": digest != current["digests"][name]}
+            for name, digest in sorted(previous["digests"].items())}
