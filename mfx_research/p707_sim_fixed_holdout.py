@@ -126,3 +126,20 @@ def _holdout_archive(window: SimHoldoutWindow, development: SimM5Source,
     if len(new.bars) <= len(old.bars) or new.bars[-1].key.bar_end_utc != window.end:
         raise ValueError("P712_HOLDOUT_ARCHIVE_INCOMPLETE")
     return new.source_sha256
+
+
+def _holdout_plan(freeze: SimHoldoutFreeze, later: SimM5Source,
+                  template: SimRollingRecipeTemplate, development_plan: SimRollingWindowPlan
+                  ) -> SimRollingWindowPlan:
+    expected = plan_rolling_windows(later, template, freeze.first_index, freeze.event_count,
+                                    development_plan.stride)
+    if (expected.cadence != development_plan.cadence
+            or template.template_sha256 != freeze.template_sha256
+            or development_plan.receipt_sha256 != freeze.development_plan_sha256
+            or any(not freeze.window.start <= w.decision < freeze.window.end
+                   for w in expected.windows)):
+        raise ValueError("P713_FIXED_HOLDOUT_PLAN")
+    old_ids = {w.event_id for w in development_plan.windows}
+    if old_ids.intersection(w.event_id for w in expected.windows):
+        raise ValueError("P713_REUSED_DEVELOPMENT_EVENT")
+    return expected
