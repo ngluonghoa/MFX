@@ -359,3 +359,33 @@ def verify_walk_forward_study(study: object, receipt: object, archive: SimM5Sour
     if not _same_typed_receipt(study, expected):
         raise ValueError("P695_EXACT_STUDY_REBUILD")
     return expected
+
+
+def extend_walk_forward_study(study: object, receipt: object, archive: SimM5Source,
+                               template: SimRollingRecipeTemplate, rolling_plan: SimRollingWindowPlan,
+                               inputs: tuple[SimRollingEventInputs, ...], evaluation_asof: datetime,
+                               design: SimWalkForwardPlan, appended: SimWalkForwardWindow
+                               ) -> SimWalkForwardStudy:
+    """Append one predeclared fold on the same sealed observation, never revise prior folds."""
+    prior = verify_walk_forward_study(study, receipt, archive, template, rolling_plan,
+                                     inputs, evaluation_asof, design)
+    extended = SimWalkForwardPlan(design.profile, (*design.windows, appended), design.embargo_m5)
+    current = compute_walk_forward_study(receipt, archive, template, rolling_plan,
+                                         inputs, evaluation_asof, extended)
+    n = len(design.windows)
+    # Event and label receipts intentionally bind the new plan digest. Compare their
+    # semantic projections, not the digest that necessarily changes with the plan.
+    def events(rows):
+        return tuple((r.fold_index, r.event_id, r.decision, r.partitions, r.joint_partition)
+                     for r in rows if r.fold_index < n)
+    def labels(rows):
+        return tuple((r.fold_index, r.event_id, r.decision, r.label, r.role, r.state,
+                      r.joint_partition, r.signed_mid) for r in rows if r.fold_index < n)
+    if (events(prior.events) != events(current.events)
+            or labels(prior.labels) != labels(current.labels)
+            or prior.observation_sha256 != current.observation_sha256
+            or prior.coverage != current.coverage[:n]
+            or prior.cohorts != tuple(r for r in current.cohorts if r.fold_index < n)
+            or prior.totals != tuple(r for r in current.totals if r.fold_index < n)):
+        raise ValueError("P696_HISTORICAL_FOLD_CHANGED")
+    return current
