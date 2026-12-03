@@ -422,3 +422,22 @@ def verify_validation_report(report: SimValidationReport, study: SimWalkForwardS
     if not _same_typed_receipt(report, expected):
         raise ValueError("P705_EXACT_REPORT_MISMATCH")
     return expected
+
+
+def extend_validation_report(report: SimValidationReport, study: SimWalkForwardStudy,
+                             receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                             evaluation_asof: datetime, design: SimWalkForwardPlan,
+                             appended: SimWalkForwardWindow) -> SimValidationReport:
+    prior = verify_validation_report(report, study, receipt, archive, template, plan, inputs,
+                                     evaluation_asof, design)
+    extended = extend_walk_forward_study(study, receipt, archive, template, plan, inputs,
+                                          evaluation_asof, design, appended)
+    from dataclasses import replace
+    result = _report_verified(extended, replace(design, windows=(*design.windows, appended)))
+    boundary = len(design.windows)
+    for old, new in ((prior.events, result.events), (prior.labels, result.labels),
+                     (prior.cohorts, result.cohorts), (prior.fold_counts, result.fold_counts)):
+        if old != tuple(r for r in new if r.fold_index < boundary):
+            raise ValueError("P706_HISTORICAL_VALIDATION_CHANGED")
+    return result

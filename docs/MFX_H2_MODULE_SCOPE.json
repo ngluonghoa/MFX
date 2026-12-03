@@ -129,6 +129,7 @@
     "mfx_research/p657_sim_forward_observations.py",
     "mfx_research/p667_sim_multi_horizon_study.py",
     "mfx_research/p687_sim_walk_forward.py",
+    "mfx_research/p697_sim_walk_validation_report.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",
