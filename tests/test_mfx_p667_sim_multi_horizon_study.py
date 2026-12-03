@@ -236,3 +236,30 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         forged = replace(s, events=(replace(e, mid=replace(e.mid, displacement=None)),))
         with self.assertRaisesRegex(ValueError, "P677_COMPLETED_OBSERVATION_CHANGED"):
             _require_forward_maturation(old, replace(new, schedules=(forged, new.schedules[1])))
+
+    def test_p678_raw_archive_append_matures_longer_horizon_without_revising_prior_rows(self):
+        from mfx_research.p667_sim_multi_horizon_study import evaluate_fixed_horizons, extend_fixed_horizon_archive
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        archive, cases, coverage = archive_fixture()
+        template = seal_rolling_recipe_template(archive, cases[0], coverage)
+        plan = plan_rolling_windows(archive, template, 0, 1, timedelta(hours=1))
+        point = point_from_archive_case(cases[0])
+        inputs = (SimRollingEventInputs(point.window.event_id, point.window.decision, point.window.quote, point.terms),)
+        receipt = replay_planned_rolling_schedule(archive, template, plan, inputs)
+        profile = SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (3, 12)))
+        old = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, archive.decision)
+        extended = m5_source(324)
+        current_receipt = replay_planned_rolling_schedule(extended, template, plan, inputs)
+        args = (receipt, archive, template, plan, inputs, profile, archive.decision)
+        new = extend_fixed_horizon_archive(old, *args, extended, current_receipt, extended.decision)
+        self.assertEqual(old.schedules[1].events[0].mid.path.status, "PENDING_HORIZON")
+        self.assertEqual(new.schedules[1].events[0].mid.path.status, "COMPLETE")
+        self.assertEqual(old.schedules[0].events[0].detector_prefix_sha256, new.schedules[0].events[0].detector_prefix_sha256)
+        self.assertEqual(old.schedules[0].events[0].mid.path.future, new.schedules[0].events[0].mid.path.future)
+        revised = replace(extended, bars=(replace(extended.bars[0], close=extended.bars[0].high),) + extended.bars[1:])
+        with self.assertRaisesRegex(ValueError, "P636_ARCHIVE_PREFIX_CHANGED"):
+            extend_fixed_horizon_archive(old, *args, revised, current_receipt, extended.decision)
+

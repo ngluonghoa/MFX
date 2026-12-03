@@ -8,7 +8,7 @@ from mfx_research.p527_sim_catalog_suite import _fingerprint
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p657_sim_forward_observations import SimForwardHorizon, SimForwardSchedule, _bind_event_forward, _forward_label_rows, _split_forward_schedule
 from mfx_research.p607_sim_m5_source import SimM5Source
-from mfx_research.p627_sim_m5_archive_replay import _seal_archive
+from mfx_research.p627_sim_m5_archive_replay import _seal_archive, _require_archive_extension
 from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
 from mfx_research.p647_sim_rolling_schedule_plan import (
     SimRollingWindowPlan, SimRollingEventInputs, verify_planned_rolling_replay,
@@ -394,3 +394,20 @@ def advance_fixed_horizon_clock(previous: object, receipt: object, archive: SimM
     current = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, current_asof)
     _require_forward_maturation(old, current)
     return current
+
+def extend_fixed_horizon_archive(previous: object, receipt: object, archive: SimM5Source,
+                                 template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                 inputs: tuple[SimRollingEventInputs, ...], profile: SimFixedHorizonProfile,
+                                 previous_asof: datetime, extended_archive: SimM5Source,
+                                 extended_receipt: object, current_asof: datetime
+                                 ) -> SimMultiHorizonObservation:
+    """Mature outcomes using strictly appended raw references, not revised decisions."""
+    old = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, previous_asof)
+    if not _same_typed_receipt(previous, old):
+        raise ValueError("P678_EXACT_PREVIOUS_OBSERVATION")
+    _require_archive_extension(_seal_archive(archive), _seal_archive(extended_archive))
+    current = evaluate_fixed_horizons(
+        extended_receipt, extended_archive, template, plan, inputs, profile, current_asof)
+    _require_forward_maturation(old, current)
+    return current
+
