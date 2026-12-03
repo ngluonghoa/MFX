@@ -663,3 +663,34 @@ def audit_study_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnap
     digest = _fingerprint(("MFX:SIM:STUDY:MATURATION:V1",identity))
     return SimStudyMaturation(*identity,digest)
 
+
+@dataclass(frozen=True, slots=True)
+class SimStudyMaturationHistory:
+    profile_sha256: str
+    split_at: datetime
+    transitions: tuple[SimStudyMaturation, ...] = field(repr=False)
+    prefix_sha256: tuple[str, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def replay_study_maturation(snapshots: tuple[SimHorizonSnapshot, ...],
+                            template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
+                            split_at: datetime) -> SimStudyMaturationHistory:
+    """Rebuild a bounded, append-only sequence of synthetic availability observations."""
+    if type(snapshots) is not tuple or not 2 <= len(snapshots) <= 16:
+        raise ValueError("P685_BOUNDED_SNAPSHOT_HISTORY")
+    transitions = tuple(audit_study_maturation(a,b,template,profile,split_at)
+                        for a,b in zip(snapshots,snapshots[1:]))
+    prefix: list[str] = []
+    for index,transition in enumerate(transitions):
+        if index and transitions[index-1].current_study_sha256 != transition.previous_study_sha256:
+            raise ValueError("P685_STUDY_LINK_CHANGED")
+        previous = prefix[-1] if prefix else "GENESIS"
+        prefix.append(_fingerprint(("MFX:SIM:STUDY:MATURATION:LINK:V1",previous,transition.receipt_sha256)))
+    links = tuple(prefix)
+    digest = _fingerprint(("MFX:SIM:STUDY:MATURATION:HISTORY:V1",profile.profile_sha256,split_at,links))
+    return SimStudyMaturationHistory(profile.profile_sha256,split_at,transitions,links,digest)
+

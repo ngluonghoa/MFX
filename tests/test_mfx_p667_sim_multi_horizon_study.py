@@ -417,3 +417,32 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         self.assertEqual(len(audit.cohorts),16)
         self.assertFalse(audit.market_oos_verified or audit.release_ready)
 
+
+    def test_p685_maturation_history_preserves_exact_chain_and_refuses_nonchronological_snapshots(self):
+        from mfx_research.p667_sim_multi_horizon_study import (
+            SimHorizonSnapshot, replay_study_maturation)
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        _, cases, coverage = archive_fixture()
+        source = m5_source(348)
+        template = seal_rolling_recipe_template(source,cases[0],coverage)
+        terms = point_from_archive_case(cases[0]).terms
+        profile = SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (6,54)))
+        def snapshot(archive,count):
+            plan = plan_rolling_windows(archive,template,0,count,timedelta(hours=4))
+            inputs = tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+            return SimHorizonSnapshot(archive,plan,inputs,replay_planned_rolling_schedule(archive,template,plan,inputs),archive.decision)
+        a,b,c = snapshot(source,2),snapshot(m5_source(420),3),snapshot(m5_source(480),4)
+        split = a.plan.windows[1].decision
+        first = replay_study_maturation((a,b),template,profile,split)
+        full = replay_study_maturation((a,b,c),template,profile,split)
+        self.assertEqual(full.prefix_sha256[:1],first.prefix_sha256)
+        self.assertEqual(full.transitions[:1],first.transitions)
+        self.assertEqual(full.transitions[0].current_study_sha256,full.transitions[1].previous_study_sha256)
+        with self.assertRaises(ValueError):
+            replay_study_maturation((a,b,b),template,profile,split)
+        with self.assertRaisesRegex(ValueError,"P685_BOUNDED"):
+            replay_study_maturation((a,),template,profile,split)
+
