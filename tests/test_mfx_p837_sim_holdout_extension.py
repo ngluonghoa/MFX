@@ -92,3 +92,22 @@ class TestHoldoutExtension(unittest.TestCase):
                      (b,replace(b,label="S2"))):
             with self.assertRaisesRegex(ValueError, "P841"):
                 extension._label_link(old, ns(labels=rows))
+
+
+    def test_p842_preserves_cohort_prefix_and_deduplicates_new_completion_events(self):
+        def row(label, selected, excluded, complete):
+            return ns(fold_index=2,label=label,role="ENTRY_LONG_CANDIDATE",
+                      selected=selected,overlap_excluded=excluded,complete=complete)
+        a = row("B2",("a",),(),())
+        b = row("B3",("a",),(),())
+        old = ns(cohorts=(a,b))
+        new = ns(cohorts=(row("B2",("a","c"),("b",),("a",)),
+                          row("B3",("a",),(),("a",))))
+        self.assertEqual(extension._cohort_link(old,new),
+                         {"new_complete_memberships":2,"new_complete_unique_events":1})
+        for bad in (ns(cohorts=()), ns(cohorts=(a,a)),
+                    ns(cohorts=(row("B2",("c",),(),()),b))):
+            with self.assertRaisesRegex(ValueError,"P842"):
+                extension._cohort_link(old,bad)
+        with self.assertRaisesRegex(ValueError,"P842"):
+            extension._cohort_link(new,old)

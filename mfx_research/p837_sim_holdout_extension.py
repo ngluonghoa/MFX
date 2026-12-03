@@ -73,3 +73,25 @@ def _label_link(old, new) -> None:
         if any(x is not None and not _same_typed_receipt(x, y)
                for x, y in zip(a.signed_mid, b.signed_mid)):
             raise ValueError("P841_COMPLETE_OUTCOME_CHANGED")
+
+
+def _cohort_link(old, new) -> dict:
+    def index(rows):
+        result = {(r.fold_index, r.label, r.role): r for r in rows}
+        if len(result) != len(rows):
+            raise ValueError("P842_DUPLICATE_COHORT")
+        return result
+    prior, current = index(old.cohorts), index(new.cohorts)
+    if not prior.keys() <= current.keys():
+        raise ValueError("P842_COHORT_REMOVED")
+    for key, a in prior.items():
+        b = current[key]
+        if (b.selected[:len(a.selected)] != a.selected
+                or b.overlap_excluded[:len(a.overlap_excluded)] != a.overlap_excluded
+                or not set(a.complete) <= set(b.complete)):
+            raise ValueError("P842_HISTORICAL_COHORT_CHANGED")
+    old_complete = {(k, event) for k, row in prior.items() for event in row.complete}
+    new_complete = {(k, event) for k, row in current.items() for event in row.complete}
+    added = new_complete - old_complete
+    return {"new_complete_memberships": len(added),
+            "new_complete_unique_events": len({event for _, event in added})}
