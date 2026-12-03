@@ -53,3 +53,28 @@ def _members(events: tuple[SimValidationEvent, ...], cohorts: tuple[SimValidatio
             result.append(SimOverlapMember(SimOverlapLabel(label, role), fold, identity,
                                            event.decision, identity in cohort.complete))
     return tuple(sorted(result, key=lambda r: (r.decision, r.event_id, r.label)))
+
+
+@dataclass(frozen=True, slots=True)
+class SimUniqueOpportunity:
+    event_id: str
+    fold_index: int
+    decision: datetime
+    selected_labels: tuple[SimOverlapLabel, ...]
+    complete_labels: tuple[SimOverlapLabel, ...]
+
+
+def _opportunities(members: tuple[SimOverlapMember, ...]) -> tuple[SimUniqueOpportunity, ...]:
+    grouped: dict[str, list[SimOverlapMember]] = {}
+    for row in members:
+        grouped.setdefault(row.event_id, []).append(row)
+    result = []
+    for identity, group in grouped.items():
+        clocks = {(r.fold_index, r.decision) for r in group}
+        labels = tuple(sorted(r.label for r in group))
+        if len(clocks) != 1 or len(labels) != len(set(labels)):
+            raise ValueError("P748_EVENT_COLLISION")
+        fold, decision = next(iter(clocks))
+        complete = tuple(sorted(r.label for r in group if r.complete))
+        result.append(SimUniqueOpportunity(identity, fold, decision, labels, complete))
+    return tuple(sorted(result, key=lambda r: (r.decision, r.event_id)))
