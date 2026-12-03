@@ -190,3 +190,46 @@ def _compare_periods(old: SimPeriodMagnitude, new: SimPeriodMagnitude) -> SimMag
         raise ValueError("P744_KEY_DRIFT")
     return SimMagnitudeComparison(old.key, old, new, _difference(old.mean, new.mean),
                                   _difference(old.median, new.median))
+
+
+@dataclass(frozen=True, slots=True)
+class SimMidMagnitudeReport:
+    comparison_sha256: str
+    development_samples: tuple[SimMagnitudeSample, ...]
+    holdout_samples: tuple[SimMagnitudeSample, ...]
+    comparisons: tuple[SimMagnitudeComparison, ...]
+    receipt_sha256: str
+    interpretation: str = "DESCRIPTIVE_SIGNED_MID_DISPLACEMENT_NOT_PNL_OR_CONFIDENCE"
+    action: str = "NO_SIGNAL"
+    parameter_selection_authorized: bool = False
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _magnitude_verified(comparison: SimHoldoutComparison, evidence: SimHoldoutEvidence,
+                        horizons: tuple[int, ...]) -> SimMidMagnitudeReport:
+    old, new = evidence.development_report, evidence.holdout_report
+    left = _samples(old.cohorts, old.labels, horizons)
+    right = _samples(new.cohorts, new.labels, horizons)
+    keys = {s.key for s in comparison.support}
+    if not {r.key for r in (*left, *right)} <= keys:
+        raise ValueError("P745_UNKNOWN_SAMPLE_KEY")
+    rows = tuple(_compare_periods(_period_magnitude(s.key, left, s.development),
+                                  _period_magnitude(s.key, right, s.holdout))
+                 for s in comparison.support)
+    payload = (comparison.receipt_sha256, left, right, rows)
+    return SimMidMagnitudeReport(*payload, _fingerprint(("MFX:SIM:MID:MAGNITUDE:V1", payload)))
+
+
+def compute_mid_magnitude(comparison: SimHoldoutComparison, evidence: SimHoldoutEvidence,
+                          freeze: SimHoldoutFreeze, window: SimHoldoutWindow,
+                          report: SimValidationReport, study: SimWalkForwardStudy,
+                          receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                          evaluation_asof: datetime, design: SimWalkForwardPlan,
+                          later: SimM5Source, holdout_inputs: tuple[SimRollingEventInputs, ...]
+                          ) -> SimMidMagnitudeReport:
+    verified = verify_holdout_comparison(comparison, evidence, freeze, window, report, study,
+                                         receipt, archive, template, plan, inputs, evaluation_asof,
+                                         design, later, holdout_inputs)
+    return _magnitude_verified(verified, evidence, tuple(h.m5_count for h in design.profile.horizons))
