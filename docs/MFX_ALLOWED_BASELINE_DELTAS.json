@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "d2517aa9173e9f0cf85b99322b77363118141a10",
-      "reason": "P737–P746 exact matched-cohort signed MID displacement magnitudes, mean/median/empirical lower tail/equal-fold mean, separated fixed-period deltas and independent rebuild; descriptive SIM only, not PnL, confidence, parameter selection or release."
+      "expected_current_sha": "08f27895486e3b0e77997aab91910658b620d653",
+      "reason": "P747–P756 exact selected-event cross-label and temporal overlap, full pair inventory, role collisions, cohort reconciliation and independently rebuilt period reports; descriptive SIM only, not independent sample size, portfolio performance or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "430f25407c05367e383128fc00cec2cdfde1194d",
-      "reason": "P737–P746 exact matched-cohort signed MID displacement magnitudes, mean/median/empirical lower tail/equal-fold mean, separated fixed-period deltas and independent rebuild; descriptive SIM only, not PnL, confidence, parameter selection or release."
+      "expected_current_sha": "a5875a59c324fe814e4455575a72e07ff21dc6a0",
+      "reason": "P747–P756 exact selected-event cross-label and temporal overlap, full pair inventory, role collisions, cohort reconciliation and independently rebuilt period reports; descriptive SIM only, not independent sample size, portfolio performance or release."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4988,6 +4988,18 @@
       "change": "added",
       "expected_current_sha": "693a9d69f93b87385985df2e06a3036e53154174",
       "reason": "P737–P746 exact matched-cohort signed MID displacement magnitudes, mean/median/empirical lower tail/equal-fold mean, separated fixed-period deltas and independent rebuild; descriptive SIM only, not PnL, confidence, parameter selection or release."
+    },
+    {
+      "path": "mfx_research/p747_sim_cross_label_overlap.py",
+      "change": "added",
+      "expected_current_sha": "a84f4855c8e10ea7b476c4aaf3aac19d54793ca0",
+      "reason": "P747–P756 exact selected-event cross-label and temporal overlap, full pair inventory, role collisions, cohort reconciliation and independently rebuilt period reports; descriptive SIM only, not independent sample size, portfolio performance or release."
+    },
+    {
+      "path": "tests/test_mfx_p747_sim_cross_label_overlap.py",
+      "change": "added",
+      "expected_current_sha": "5d2d3a6ab2fdf2ead7da0b0249ba7f99864cdecc",
+      "reason": "P747–P756 exact selected-event cross-label and temporal overlap, full pair inventory, role collisions, cohort reconciliation and independently rebuilt period reports; descriptive SIM only, not independent sample size, portfolio performance or release."
     }
   ]
 }

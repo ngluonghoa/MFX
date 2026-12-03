@@ -278,3 +278,19 @@ def compute_cross_label_overlap(comparison: SimHoldoutComparison, evidence: SimH
                                          receipt, archive, template, plan, inputs, evaluation_asof,
                                          design, later, holdout_inputs)
     return _overlap_verified(verified, evidence, design.profile.horizons[-1].m5_count)
+
+
+def verify_cross_label_overlap(candidate: SimCrossLabelOverlapReport, comparison: SimHoldoutComparison,
+                               evidence: SimHoldoutEvidence, freeze: SimHoldoutFreeze,
+                               window: SimHoldoutWindow, report: SimValidationReport,
+                               study: SimWalkForwardStudy, receipt: object, archive: SimM5Source,
+                               template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                               inputs: tuple[SimRollingEventInputs, ...], evaluation_asof: datetime,
+                               design: SimWalkForwardPlan, later: SimM5Source,
+                               holdout_inputs: tuple[SimRollingEventInputs, ...]) -> SimCrossLabelOverlapReport:
+    expected = compute_cross_label_overlap(comparison, evidence, freeze, window, report, study,
+                                           receipt, archive, template, plan, inputs, evaluation_asof,
+                                           design, later, holdout_inputs)
+    if not _same_typed_receipt(candidate, expected):
+        raise ValueError("P756_EXACT_OVERLAP_MISMATCH")
+    return expected
