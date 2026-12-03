@@ -32,3 +32,12 @@ class TestHoldoutComparison(unittest.TestCase):
             comparison._comparison_keys(a, (_coverage("B4", SHORT),), (1, 3))
         with self.assertRaisesRegex(ValueError, "P717_EXACT"):
             comparison._comparison_keys(a, b, (3, 1))
+
+    def test_p718_comparison_counts_refuse_duplicate_unknown_and_inconsistent_rows(self):
+        key = comparison.SimComparisonKey("B4", LONG, 3)
+        row = _count()
+        self.assertEqual(comparison._count_index((row,), (key,)), {key: row})
+        for invalid in ((row, row), (replace(row, horizon=7),),
+                        (replace(row, unresolved=0),), (replace(row, matched=True),)):
+            with self.assertRaisesRegex(ValueError, "P718_EXACT"):
+                comparison._count_index(invalid, (key,))
