@@ -1,0 +1,34 @@
+"""Holdout comparison accounting on synthetic fixtures."""
+from dataclasses import replace
+import unittest
+
+from mfx_research import p717_sim_holdout_comparison as comparison
+from mfx_research.p697_sim_walk_validation_report import (
+    SimValidationLabelCoverage, SimValidationPooledCount,
+)
+
+LONG = "ENTRY_LONG_CANDIDATE"
+SHORT = "ENTRY_SHORT_CANDIDATE"
+
+
+def _coverage(label="B4", role=LONG, total=5, present=4, observed=3):
+    return SimValidationLabelCoverage(label, role, total, present, total-present, observed,
+                                      (("VALIDATION", present),))
+
+
+def _count(label="B4", role=LONG, horizon=3, selected=5, matched=3, positive=2, negative=1):
+    return SimValidationPooledCount(label, role, horizon, selected, matched, selected-matched,
+                                    positive, negative, matched-positive-negative, int(matched > 0))
+
+
+class TestHoldoutComparison(unittest.TestCase):
+    def test_p717_comparison_inventory_uses_full_entry_union_and_rejects_role_drift(self):
+        a = (_coverage(), _coverage("W1", "WATCH_ONLY"))
+        b = (_coverage("S4", SHORT),)
+        keys = comparison._comparison_keys(a, b, (1, 3))
+        self.assertEqual([(k.label, k.horizon) for k in keys],
+                         [("B4", 1), ("B4", 3), ("S4", 1), ("S4", 3)])
+        with self.assertRaisesRegex(ValueError, "P717_LABEL_ROLE"):
+            comparison._comparison_keys(a, (_coverage("B4", SHORT),), (1, 3))
+        with self.assertRaisesRegex(ValueError, "P717_EXACT"):
+            comparison._comparison_keys(a, b, (3, 1))
