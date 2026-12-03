@@ -45,3 +45,16 @@ class TestValidationReport(unittest.TestCase):
             report._validation_labels(events, (a,), 2)
         with self.assertRaises(ValueError):
             report._validation_labels(events, (a, replace(b, signed_mid=a.signed_mid)), 2)
+
+    def test_p699_cohort_keeps_earliest_unresolved_and_rejects_outcome_reselection(self):
+        a = report.SimValidationLabel(0, "A", _clock(70), "B4", "ENTRY_LONG_CANDIDATE",
+                                      "OBSERVED", "VALIDATION_UNRESOLVED", (None, None))
+        b = replace(a, event_id="B", decision=_clock(75), partition="VALIDATION",
+                    signed_mid=(Decimal("1"), Decimal("2")))
+        c = replace(b, event_id="C", decision=_clock(85))
+        cohort = SimWalkForwardCohort(0, "B4", a.role, "VALIDATION", ("A", "C"),
+                                      ("B",), ("C",), ("A",))
+        rows = report._validation_cohorts(_plan(), (c, b, a), (cohort,))
+        self.assertEqual(rows[0].unresolved, ("A",))
+        with self.assertRaises(ValueError):
+            report._validation_cohorts(_plan(), (a, b, c), (replace(cohort, selected_ids=("B",)),))

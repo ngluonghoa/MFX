@@ -97,3 +97,55 @@ def _validation_labels(events: tuple[SimValidationEvent, ...],
     if covered != set(event_map):
         raise ValueError("P698_MISSING_EVENT_LABEL_EVIDENCE")
     return tuple(sorted(rows, key=lambda r: (r.fold_index, r.decision, r.event_id, r.label)))
+
+
+@dataclass(frozen=True, slots=True)
+class SimValidationCohort:
+    fold_index: int
+    label: str
+    role: str
+    selected: tuple[str, ...]
+    overlap_excluded: tuple[str, ...]
+    complete: tuple[str, ...]
+    unresolved: tuple[str, ...]
+
+
+def _validation_cohorts(design: SimWalkForwardPlan, labels: tuple[SimValidationLabel, ...],
+                        cohorts: tuple[SimWalkForwardCohort, ...]
+                        ) -> tuple[SimValidationCohort, ...]:
+    horizon = timedelta(minutes=5 * design.profile.horizons[-1].m5_count)
+    groups: dict[tuple[int, str, str], list[SimValidationLabel]] = {}
+    for row in labels:
+        if row.role in _ENTRY_ROLES:
+            groups.setdefault((row.fold_index, row.label, row.role), []).append(row)
+    result = []
+    seen: set[tuple[int, str, str]] = set()
+    for cohort in cohorts:
+        if cohort.partition != "VALIDATION":
+            continue
+        key = (cohort.fold_index, cohort.label, cohort.role)
+        if key in seen or cohort.role not in _ENTRY_ROLES:
+            raise ValueError("P699_DUPLICATE_OR_NONENTRY_COHORT")
+        seen.add(key)
+        eligible = sorted((r for r in groups.get(key, [])
+                           if r.state == "OBSERVED" and r.partition in _COHORT_STATES),
+                          key=lambda r: (r.decision, r.event_id))
+        chosen: list[SimValidationLabel] = []
+        excluded = []
+        for row in eligible:
+            if chosen and row.decision < chosen[-1].decision + horizon:
+                excluded.append(row.event_id)
+            else:
+                chosen.append(row)
+        selected = tuple(r.event_id for r in chosen)
+        complete = tuple(r.event_id for r in chosen if r.partition == "VALIDATION"
+                         and all(v is not None for v in r.signed_mid))
+        unresolved = tuple(i for i in selected if i not in complete)
+        if (selected, tuple(excluded), complete, unresolved) != (
+                cohort.selected_ids, cohort.overlap_excluded_ids,
+                cohort.jointly_complete_ids, cohort.unresolved_ids):
+            raise ValueError("P699_EXACT_COHORT_MEMBERSHIP")
+        result.append(SimValidationCohort(*key, selected, tuple(excluded), complete, unresolved))
+    if not set(groups).issubset(seen):
+        raise ValueError("P699_MISSING_VALIDATION_COHORT")
+    return tuple(sorted(result, key=lambda r: (r.fold_index, r.label, r.role)))
