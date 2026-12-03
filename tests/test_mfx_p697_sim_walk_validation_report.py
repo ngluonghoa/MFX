@@ -32,3 +32,16 @@ class TestValidationReport(unittest.TestCase):
             report._validation_events(_plan(), (a, replace(b, event_id="A")))
         with self.assertRaises(ValueError):
             report._validation_events(_plan(), (replace(a, decision=_clock(60)),))
+
+    def test_p698_validation_labels_preserve_missing_roles_and_deny_ineligible_mid(self):
+        events = report._validation_events(_plan(), (_event(0, "A", 70), _event(1, "B", 120)))
+        a = SimWalkForwardLabel(0, "A", _clock(70), "B4", "ENTRY_LONG_CANDIDATE",
+                                "OBSERVED", "VALIDATION", (Decimal("1"), Decimal("0")), "a"*64)
+        b = replace(a, fold_index=1, event_id="B", decision=_clock(120),
+                    label="W1", role="WATCH_ONLY", signed_mid=(None, None))
+        self.assertEqual([r.label for r in report._validation_labels(events, (b, a), 2)],
+                         ["B4", "W1"])
+        with self.assertRaises(ValueError):
+            report._validation_labels(events, (a,), 2)
+        with self.assertRaises(ValueError):
+            report._validation_labels(events, (a, replace(b, signed_mid=a.signed_mid)), 2)
