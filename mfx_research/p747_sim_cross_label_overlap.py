@@ -78,3 +78,20 @@ def _opportunities(members: tuple[SimOverlapMember, ...]) -> tuple[SimUniqueOppo
         complete = tuple(sorted(r.label for r in group if r.complete))
         result.append(SimUniqueOpportunity(identity, fold, decision, labels, complete))
     return tuple(sorted(result, key=lambda r: (r.decision, r.event_id)))
+
+
+def _label_inventory(support: tuple[SimComparisonCohortSupport, ...]
+                     ) -> tuple[SimOverlapLabel, ...]:
+    labels = tuple(SimOverlapLabel(r.label, r.role) for r in support)
+    if len({r.label for r in labels}) != len(labels):
+        raise ValueError("P749_LABEL_ROLE_DRIFT")
+    if any(r.role not in _ENTRY_ROLES for r in labels):
+        raise ValueError("P749_NONENTRY_LABEL")
+    return tuple(sorted(labels))
+
+
+def _pair_inventory(labels: tuple[SimOverlapLabel, ...]
+                    ) -> tuple[tuple[SimOverlapLabel, SimOverlapLabel], ...]:
+    if len(set(labels)) != len(labels):
+        raise ValueError("P749_DUPLICATE_LABEL")
+    return tuple(combinations(sorted(labels), 2))

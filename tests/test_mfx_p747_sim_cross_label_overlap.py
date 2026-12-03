@@ -41,3 +41,12 @@ class TestCrossLabelOverlap(unittest.TestCase):
         self.assertEqual(events[0].complete_labels, (A,))
         with self.assertRaises(ValueError):
             overlap._opportunities(rows + rows[:1])
+
+    def test_p749_full_pair_inventory_includes_absent_entry_labels(self):
+        support = tuple(SimComparisonCohortSupport(r.label, r.role, (1, 3), None, None)
+                        for r in (A, B, C))
+        labels = overlap._label_inventory(support)
+        self.assertEqual(len(overlap._pair_inventory(labels)), 3)
+        self.assertIn((A, C), overlap._pair_inventory(labels))
+        with self.assertRaises(ValueError):
+            overlap._label_inventory(support + (replace(support[0], role=SHORT),))
