@@ -147,3 +147,46 @@ def _fold_magnitude(key: SimComparisonKey, rows: tuple[SimMagnitudeSample, ...]
 def _equal_fold_mean(rows: tuple[SimFoldMagnitude, ...]) -> SimSignedFraction | None:
     values = tuple(Fraction(r.mean.numerator, r.mean.denominator) for r in rows)
     return _mean(values)
+
+
+@dataclass(frozen=True, slots=True)
+class SimPeriodMagnitude:
+    key: SimComparisonKey
+    counts: SimValidationPooledCount | None
+    mean: SimSignedFraction | None
+    median: SimSignedFraction | None
+    tail: SimEmpiricalTail | None
+    folds: tuple[SimFoldMagnitude, ...]
+    equal_fold_mean: SimSignedFraction | None
+
+
+def _period_magnitude(key: SimComparisonKey, rows: tuple[SimMagnitudeSample, ...],
+                      counts: SimValidationPooledCount | None) -> SimPeriodMagnitude:
+    values = _checked_values(key, rows, counts)
+    folds = _fold_magnitude(key, rows)
+    return SimPeriodMagnitude(key, counts, _mean(values), _median(values),
+                              _empirical_tail(values), folds, _equal_fold_mean(folds))
+
+
+def _difference(old: SimSignedFraction | None, new: SimSignedFraction | None
+                ) -> SimSignedFraction | None:
+    if old is None or new is None:
+        return None
+    return _signed(Fraction(new.numerator, new.denominator) -
+                   Fraction(old.numerator, old.denominator))
+
+
+@dataclass(frozen=True, slots=True)
+class SimMagnitudeComparison:
+    key: SimComparisonKey
+    development: SimPeriodMagnitude
+    holdout: SimPeriodMagnitude
+    mean_delta: SimSignedFraction | None
+    median_delta: SimSignedFraction | None
+
+
+def _compare_periods(old: SimPeriodMagnitude, new: SimPeriodMagnitude) -> SimMagnitudeComparison:
+    if old.key != new.key:
+        raise ValueError("P744_KEY_DRIFT")
+    return SimMagnitudeComparison(old.key, old, new, _difference(old.mean, new.mean),
+                                  _difference(old.median, new.median))
