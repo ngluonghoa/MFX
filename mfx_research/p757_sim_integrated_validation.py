@@ -184,3 +184,51 @@ def _label_rows(comparison: SimHoldoutComparison, overlap: SimCrossLabelOverlapR
                                          _collision_exposure(label, overlap.development),
                                          _collision_exposure(label, overlap.holdout)))
     return tuple(rows)
+
+
+@dataclass(frozen=True, slots=True)
+class SimIntegratedValidation:
+    evidence_sha256: str
+    comparison: SimHoldoutComparison
+    sensitivity: SimFoldSensitivity
+    magnitude: SimMidMagnitudeReport
+    overlap: SimCrossLabelOverlapReport
+    key_rows: tuple[SimIntegratedKeyRow, ...]
+    label_rows: tuple[SimIntegratedLabelRow, ...]
+    receipt_sha256: str
+    scope: str = "FIXED_SYNTHETIC_HOLDOUT_DESCRIPTIVE_ONLY_NO_RANKING"
+    action: str = "NO_SIGNAL"
+    parameter_selection_authorized: bool = False
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _integrate(comparison: SimHoldoutComparison, sensitivity: SimFoldSensitivity,
+               magnitude: SimMidMagnitudeReport, overlap: SimCrossLabelOverlapReport,
+               horizons: tuple[int, ...]) -> SimIntegratedValidation:
+    _aligned_keys(comparison, sensitivity, magnitude, overlap)
+    _match_members(magnitude.development_samples, overlap.development, horizons)
+    _match_members(magnitude.holdout_samples, overlap.holdout, horizons)
+    if overlap.longest_horizon != horizons[-1]:
+        raise ValueError("P765_HORIZON_MISMATCH")
+    payload = (comparison.evidence_sha256, comparison, sensitivity, magnitude, overlap,
+               _integrated_rows(comparison, sensitivity, magnitude), _label_rows(comparison, overlap))
+    return SimIntegratedValidation(*payload, _fingerprint(("MFX:SIM:INTEGRATED:V1", payload)))
+
+
+def compute_integrated_validation(evidence: SimHoldoutEvidence, freeze: SimHoldoutFreeze,
+                                  window: SimHoldoutWindow, report: SimValidationReport,
+                                  study: SimWalkForwardStudy, receipt: object, archive: SimM5Source,
+                                  template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                  inputs: tuple[SimRollingEventInputs, ...], evaluation_asof: datetime,
+                                  design: SimWalkForwardPlan, later: SimM5Source,
+                                  holdout_inputs: tuple[SimRollingEventInputs, ...]
+                                  ) -> SimIntegratedValidation:
+    comparison = compute_holdout_comparison(evidence, freeze, window, report, study,
+                                            receipt, archive, template, plan, inputs, evaluation_asof,
+                                            design, later, holdout_inputs)
+    horizons = tuple(h.m5_count for h in design.profile.horizons)
+    sensitivity = _sensitivity_verified(comparison, evidence.development_report, len(design.windows))
+    magnitude = _magnitude_verified(comparison, evidence, horizons)
+    overlap = _overlap_verified(comparison, evidence, horizons[-1])
+    return _integrate(comparison, sensitivity, magnitude, overlap, horizons)

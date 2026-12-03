@@ -113,3 +113,13 @@ class TestIntegratedValidation(unittest.TestCase):
         comparison.joint_support = (replace(support[0], development_counts=(2, 2, 0)), support[1])
         with self.assertRaises(ValueError):
             integrated._label_rows(comparison, overlap)
+
+    def test_p765_single_verified_build_retains_full_key_and_label_evidence(self):
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        args = TestHoldoutComparison()._actual()
+        report = integrated.compute_integrated_validation(*args)
+        self.assertEqual(report.evidence_sha256, args[0].receipt_sha256)
+        self.assertEqual(len(report.key_rows), 32)
+        self.assertEqual(len(report.label_rows), 16)
+        self.assertEqual(report.action, "NO_SIGNAL")
+        self.assertFalse(report.market_oos_verified or report.parameter_selection_authorized)
