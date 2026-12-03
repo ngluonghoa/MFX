@@ -1,0 +1,207 @@
+"""Fixed-horizon SIM observation design regressions."""
+from dataclasses import replace
+from datetime import timedelta
+import unittest
+from mfx_research.p657_sim_forward_observations import SimForwardHorizon
+from mfx_research.p667_sim_multi_horizon_study import SimFixedHorizonProfile
+
+
+class SimMultiHorizonStudyTests(unittest.TestCase):
+    def test_p667_profile_is_bounded_canonical_and_digest_binds_all_declared_horizons(self):
+        a,b,c=(SimForwardHorizon(n) for n in (6,12,24))
+        p=SimFixedHorizonProfile((a,b,c))
+        self.assertEqual(len(p.profile_sha256),64)
+        self.assertNotEqual(p.profile_sha256,SimFixedHorizonProfile((a,c)).profile_sha256)
+        for invalid in ((a,), (b,a), (a,a), tuple(SimForwardHorizon(i) for i in range(1,10))):
+            with self.assertRaises(ValueError):
+                SimFixedHorizonProfile(invalid)
+        with self.assertRaises(TypeError):
+            SimFixedHorizonProfile((a,12))
+
+
+    def test_p668_all_horizons_share_verified_detector_and_match_independent_schedule(self):
+        from unittest.mock import patch
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule,verify_planned_rolling_replay
+        from mfx_research.p657_sim_forward_observations import evaluate_planned_forward_schedule
+        from mfx_research.p667_sim_multi_horizon_study import evaluate_fixed_horizons
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        archive,cases,coverage=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,1,timedelta(hours=1))
+        point=point_from_archive_case(cases[0])
+        inputs=(SimRollingEventInputs(point.window.event_id,point.window.decision,point.window.quote,point.terms),)
+        replay=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile((SimForwardHorizon(3),SimForwardHorizon(12)))
+        args=(replay,archive,template,plan,inputs)
+        with patch("mfx_research.p667_sim_multi_horizon_study.verify_planned_rolling_replay",wraps=verify_planned_rolling_replay) as verify:
+            result=evaluate_fixed_horizons(*args,profile,archive.decision)
+            self.assertEqual(verify.call_count,1)
+        expected=tuple(evaluate_planned_forward_schedule(*args,h,archive.decision) for h in profile.horizons)
+        self.assertEqual(result.schedules,expected)
+        self.assertEqual(tuple(s.events[0].mid.path.status for s in result.schedules),("COMPLETE","PENDING_HORIZON"))
+        self.assertFalse(result.market_oos_verified or result.release_ready)
+
+
+    def test_p669_nested_paths_prove_shared_exact_prefix_and_censoring(self):
+        from mfx_research.p667_sim_multi_horizon_study import evaluate_fixed_horizons,_nested_horizon_evidence
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        archive,cases,coverage=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,1,timedelta(hours=1))
+        point=point_from_archive_case(cases[0])
+        inputs=(SimRollingEventInputs(point.window.event_id,point.window.decision,point.window.quote,point.terms),)
+        receipt=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (1,3,12)))
+        observation=evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,archive.decision)
+        row=_nested_horizon_evidence(observation)[0]
+        self.assertEqual((row.completed_horizons,row.unresolved_horizons),((1,3),(12,)))
+        second=observation.schedules[1]
+        event=second.events[0]
+        bad=replace(second,events=(replace(event,detector_sha256="0"*64),))
+        with self.assertRaisesRegex(ValueError,"P669_NESTED_EVENT_IDENTITY"):
+            _nested_horizon_evidence(replace(observation,schedules=(observation.schedules[0],bad,observation.schedules[2])))
+        path=replace(event.mid.path,future=event.mid.path.future[::-1])
+        bad=replace(second,events=(replace(event,mid=replace(event.mid,path=path)),))
+        with self.assertRaisesRegex(ValueError,"P669_NESTED_PREFIX_DRIFT"):
+            _nested_horizon_evidence(replace(observation,schedules=(observation.schedules[0],bad,observation.schedules[2])))
+
+
+    def test_p670_every_label_retains_same_state_and_explicit_unresolved_horizon(self):
+        from mfx_research.p667_sim_multi_horizon_study import observe_horizon_labels
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        archive,cases,coverage=archive_fixture()
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,1,timedelta(hours=1))
+        point=point_from_archive_case(cases[0])
+        inputs=(SimRollingEventInputs(point.window.event_id,point.window.decision,point.window.quote,point.terms),)
+        receipt=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile((SimForwardHorizon(3),SimForwardHorizon(12)))
+        rows=observe_horizon_labels(receipt,archive,template,plan,inputs,profile,archive.decision)
+        self.assertEqual(len(rows),22)
+        self.assertEqual(len({r.label for r in rows}),22)
+        self.assertTrue(all(r.statuses==("COMPLETE","PENDING_HORIZON") and r.signed_mid[-1] is None for r in rows))
+        self.assertTrue(all(r.signed_mid==(None,None) for r in rows if r.state!="OBSERVED"))
+
+
+    def test_p671_matched_coverage_never_treats_unresolved_or_nonentry_as_complete(self):
+        from decimal import Decimal
+        from test_mfx_p607_sim_m5_source import T
+        from mfx_research.p667_sim_multi_horizon_study import SimHorizonLabelSeries,_matched_horizon_coverage
+        a=SimHorizonLabelSeries("SIM:A",T,"B4","ENTRY_LONG_CANDIDATE","OBSERVED",(3,6),
+                                 ("COMPLETE","COMPLETE"),(Decimal("0"),Decimal("0.1")),"0"*64)
+        b=replace(a,event_id="SIM:B",statuses=("COMPLETE","PENDING_HORIZON"),signed_mid=(Decimal("0.2"),None))
+        c=replace(a,event_id="SIM:C",state="UNEVALUATED",signed_mid=(None,None))
+        d=replace(a,label="B7",role="WATCH_ONLY",signed_mid=(None,None))
+        rows={r.label:r for r in _matched_horizon_coverage((a,b,c,d))}
+        self.assertEqual(rows["B4"].matched_ids,("SIM:A",))
+        self.assertEqual(rows["B4"].unresolved_ids,("SIM:B",))
+        self.assertEqual(rows["B4"].unevaluated_count,1)
+        self.assertEqual(rows["B7"].observed_entry_ids,())
+
+
+    def test_p672_joint_selection_uses_longest_horizon_even_when_first_event_unresolved(self):
+        from decimal import Decimal
+        from test_mfx_p607_sim_m5_source import T
+        from mfx_research.p667_sim_multi_horizon_study import SimHorizonLabelSeries,_joint_horizon_cohorts
+        a=SimHorizonLabelSeries("SIM:A",T,"B4","ENTRY_LONG_CANDIDATE","OBSERVED",(3,12),
+                                 ("COMPLETE","PENDING_HORIZON"),(Decimal("0"),None),"0"*64)
+        b=replace(a,event_id="SIM:B",decision=T+timedelta(minutes=30),
+                  statuses=("COMPLETE","COMPLETE"),signed_mid=(Decimal("0.2"),Decimal("0.3")))
+        c=replace(b,event_id="SIM:C",decision=T+timedelta(hours=1))
+        row=_joint_horizon_cohorts((b,c,a))[0]
+        self.assertEqual(row.selected_ids,("SIM:A","SIM:C"))
+        self.assertEqual(row.overlap_excluded_ids,("SIM:B",))
+        self.assertEqual(row.jointly_complete_ids,("SIM:C",))
+        self.assertEqual(row.unresolved_ids,("SIM:A",))
+
+
+    def test_p673_joint_split_purges_short_complete_observation_when_longest_crosses_boundary(self):
+        from mfx_research.p667_sim_multi_horizon_study import partition_fixed_horizons
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,coverage=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        receipt=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile((SimForwardHorizon(6),SimForwardHorizon(54)))
+        rows=partition_fixed_horizons(receipt,archive,template,plan,inputs,profile,archive.decision,plan.windows[1].decision)
+        self.assertEqual(rows[0].individual_partitions,("TRAIN","PURGED_CROSS_BOUNDARY"))
+        self.assertEqual(rows[0].partition,"PURGED_CROSS_BOUNDARY")
+        self.assertEqual(rows[1].partition,"VALIDATION_UNRESOLVED")
+
+
+    def test_p674_agreement_counts_matched_signs_only_and_excludes_purged_events(self):
+        from decimal import Decimal
+        from test_mfx_p607_sim_m5_source import T
+        from mfx_research.p667_sim_multi_horizon_study import (
+            SimHorizonLabelSeries,SimJointHorizonFold,_joint_horizon_cohorts,_paired_horizon_agreement)
+        a=SimHorizonLabelSeries("SIM:A",T,"B4","ENTRY_LONG_CANDIDATE","OBSERVED",(3,6),
+                                 ("COMPLETE","COMPLETE"),(Decimal("0.1"),Decimal("-0.1")),"0"*64)
+        b=replace(a,event_id="SIM:B",decision=T+timedelta(hours=1),signed_mid=(Decimal("0"),Decimal("0")))
+        c=replace(a,event_id="SIM:C",decision=T+timedelta(hours=2),signed_mid=(Decimal("0.1"),Decimal("0.1")))
+        rows=(a,b,c)
+        folds=(SimJointHorizonFold("SIM:A","TRAIN",6,("TRAIN","TRAIN")),
+               SimJointHorizonFold("SIM:B","VALIDATION",6,("VALIDATION","VALIDATION")),
+               SimJointHorizonFold("SIM:C","PURGED_CROSS_BOUNDARY",6,("TRAIN","PURGED_CROSS_BOUNDARY")))
+        result=_paired_horizon_agreement(rows,_joint_horizon_cohorts(rows),folds)
+        self.assertEqual(tuple((r.partition,r.matched_count,r.same_sign,r.different_sign) for r in result),
+                         (("TRAIN",1,0,1),("VALIDATION",1,1,0)))
+
+
+    def test_p675_multi_horizon_study_rebuild_rejects_forged_coverage_or_authority(self):
+        from mfx_research.p667_sim_multi_horizon_study import compute_multi_horizon_study,verify_multi_horizon_study
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,coverage=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        receipt=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile((SimForwardHorizon(6),SimForwardHorizon(54)))
+        args=(receipt,archive,template,plan,inputs,profile,archive.decision,plan.windows[1].decision)
+        study=compute_multi_horizon_study(*args)
+        self.assertEqual(len(study.labels),44)
+        self.assertEqual(len(study.coverage),22)
+        self.assertEqual(verify_multi_horizon_study(study,*args),study)
+        for forged in (replace(study,market_oos_verified=True),replace(study,coverage=study.coverage[:-1])):
+            with self.assertRaisesRegex(ValueError,"P675_EXACT"):
+                verify_multi_horizon_study(forged,*args)
+
+    def test_p676_joint_partition_coverage_preserves_purged_events_without_selecting_horizons(self):
+        from mfx_research.p667_sim_multi_horizon_study import compute_multi_horizon_study,summarize_multi_horizon_partitions
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,coverage=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        receipt=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile((SimForwardHorizon(6),SimForwardHorizon(54)))
+        args=(receipt,archive,template,plan,inputs,profile,archive.decision,plan.windows[1].decision)
+        study=compute_multi_horizon_study(*args)
+        rows={r.partition:r for r in summarize_multi_horizon_partitions(study,*args)}
+        self.assertEqual(sum(r.event_count for r in rows.values()),2)
+        self.assertEqual(rows["PURGED_CROSS_BOUNDARY"].event_count,1)
+        self.assertEqual(rows["VALIDATION_UNRESOLVED"].event_count,1)
+        self.assertTrue(all(r.jointly_complete_label_events==0 for r in rows.values()))
+        self.assertTrue(all(r.selected_label_events==r.jointly_complete_label_events+r.unresolved_label_events for r in rows.values()))
+        with self.assertRaisesRegex(ValueError,"P675_EXACT"):
+            summarize_multi_horizon_partitions(replace(study,release_ready=True),*args)

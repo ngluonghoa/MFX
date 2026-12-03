@@ -1,0 +1,356 @@
+"""Fixed multi-horizon synthetic observation design, not parameter selection or live trading."""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from decimal import Decimal
+from mfx_research.p527_sim_catalog_suite import _fingerprint
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
+from mfx_research.p657_sim_forward_observations import SimForwardHorizon, SimForwardSchedule, _bind_event_forward, _forward_label_rows, _split_forward_schedule
+from mfx_research.p607_sim_m5_source import SimM5Source
+from mfx_research.p627_sim_m5_archive_replay import _seal_archive
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
+from mfx_research.p647_sim_rolling_schedule_plan import (
+    SimRollingWindowPlan, SimRollingEventInputs, verify_planned_rolling_replay,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class SimFixedHorizonProfile:
+    horizons: tuple[SimForwardHorizon, ...]
+
+    def __post_init__(self) -> None:
+        if type(self.horizons) is not tuple or not 2 <= len(self.horizons) <= 8:
+            raise ValueError("P667_BOUNDED_FIXED_HORIZONS")
+        if any(type(h) is not SimForwardHorizon for h in self.horizons):
+            raise TypeError("P667_EXACT_HORIZON")
+        counts = tuple(h.m5_count for h in self.horizons)
+        if counts != tuple(sorted(set(counts))):
+            raise ValueError("P667_CANONICAL_DISTINCT_HORIZONS")
+
+    @property
+    def profile_sha256(self) -> str:
+        return _fingerprint(("MFX:SIM:FIXED:HORIZONS:V1",self.horizons))
+
+
+@dataclass(frozen=True, slots=True)
+class SimMultiHorizonObservation:
+    profile: SimFixedHorizonProfile
+    detector_sha256: str
+    evaluation_asof: datetime
+    schedules: tuple[SimForwardSchedule, ...] = field(repr=False)
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def evaluate_fixed_horizons(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                            plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                            profile: SimFixedHorizonProfile, evaluation_asof: datetime
+                            ) -> SimMultiHorizonObservation:
+    if type(profile) is not SimFixedHorizonProfile:
+        raise TypeError("P668_EXACT_FIXED_PROFILE")
+    verified = verify_planned_rolling_replay(receipt,archive,template,plan,inputs)
+    features = _seal_archive(archive)
+    schedules = []
+    for horizon in profile.horizons:
+        events = tuple(_bind_event_forward(features,verified,i,horizon,evaluation_asof)
+                       for i in range(len(verified.compiled.points)))
+        digest = _fingerprint(("MFX:SIM:FORWARD:SCHEDULE:V1",verified.receipt_sha256,horizon,evaluation_asof,
+                               tuple(e.receipt_sha256 for e in events)))
+        schedules.append(SimForwardSchedule(verified,horizon,evaluation_asof,events,digest))
+    result = tuple(schedules)
+    digest = _fingerprint(("MFX:SIM:MULTI:HORIZON:V1",profile.profile_sha256,verified.receipt_sha256,
+                           evaluation_asof,tuple(s.receipt_sha256 for s in result)))
+    return SimMultiHorizonObservation(profile,verified.receipt_sha256,evaluation_asof,result,digest)
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimNestedHorizonEvidence:
+    event_id: str
+    completed_horizons: tuple[int, ...]
+    unresolved_horizons: tuple[int, ...]
+    receipt_sha256: str
+
+
+def _nested_horizon_evidence(observation: SimMultiHorizonObservation) -> tuple[SimNestedHorizonEvidence, ...]:
+    rows = []
+    for series in zip(*(s.events for s in observation.schedules),strict=True):
+        anchor = series[0]
+        complete, unresolved = [], []
+        previous = ()
+        for h,event in zip(observation.profile.horizons,series,strict=True):
+            path = event.mid.path
+            if (event.event_id,event.decision,event.detector_sha256,event.detector_prefix_sha256,path.baseline) != (
+                    anchor.event_id,anchor.decision,anchor.detector_sha256,anchor.detector_prefix_sha256,anchor.mid.path.baseline):
+                raise ValueError("P669_NESTED_EVENT_IDENTITY")
+            if path.status == "COMPLETE":
+                if unresolved or len(path.future)!=h.m5_count or path.future[:len(previous)]!=previous:
+                    raise ValueError("P669_NESTED_PREFIX_DRIFT")
+                complete.append(h.m5_count)
+                previous = path.future
+            else:
+                unresolved.append(h.m5_count)
+        digest = _fingerprint(("MFX:SIM:NESTED:HORIZON:V1",anchor.event_id,
+                               tuple(e.receipt_sha256 for e in series),tuple(complete),tuple(unresolved)))
+        rows.append(SimNestedHorizonEvidence(anchor.event_id,tuple(complete),tuple(unresolved),digest))
+    return tuple(rows)
+
+
+def audit_nested_horizons(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                          plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                          profile: SimFixedHorizonProfile, evaluation_asof: datetime
+                          ) -> tuple[SimNestedHorizonEvidence, ...]:
+    return _nested_horizon_evidence(evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof))
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimHorizonLabelSeries:
+    event_id: str
+    decision: datetime
+    label: str
+    role: str
+    state: str
+    horizons: tuple[int, ...]
+    statuses: tuple[str, ...]
+    signed_mid: tuple[Decimal | None, ...]
+    evidence_sha256: str
+
+
+def _horizon_label_series(observation: SimMultiHorizonObservation) -> tuple[SimHorizonLabelSeries, ...]:
+    _nested_horizon_evidence(observation)
+    rows = []
+    for series in zip(*(_forward_label_rows(s) for s in observation.schedules),strict=True):
+        first = series[0]
+        identity = (first.event_id,first.decision,first.label,first.role,first.state)
+        if any((r.event_id,r.decision,r.label,r.role,r.state)!=identity for r in series):
+            raise ValueError("P670_LABEL_IDENTITY_DRIFT")
+        horizons = tuple(h.m5_count for h in observation.profile.horizons)
+        statuses = tuple(r.path_status for r in series)
+        values = tuple(r.signed_mid_displacement for r in series)
+        digest = _fingerprint(("MFX:SIM:HORIZON:LABEL:V1",identity,horizons,statuses,values,
+                               tuple(r.event_receipt_sha256 for r in series)))
+        rows.append(SimHorizonLabelSeries(*identity,horizons,statuses,values,digest))
+    return tuple(rows)
+
+
+def observe_horizon_labels(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                           plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                           profile: SimFixedHorizonProfile, evaluation_asof: datetime
+                           ) -> tuple[SimHorizonLabelSeries, ...]:
+    return _horizon_label_series(evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof))
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimMatchedHorizonCoverage:
+    label: str
+    role: str
+    observed_entry_ids: tuple[str, ...]
+    matched_ids: tuple[str, ...]
+    unresolved_ids: tuple[str, ...]
+    unevaluated_count: int
+
+
+def _matched_horizon_coverage(rows: tuple[SimHorizonLabelSeries, ...]) -> tuple[SimMatchedHorizonCoverage, ...]:
+    result = []
+    for label in sorted({r.label for r in rows}):
+        subset = tuple(r for r in rows if r.label == label)
+        if any(r.role != subset[0].role for r in subset):
+            raise ValueError("P671_LABEL_ROLE_DRIFT")
+        eligible = tuple(r for r in subset if r.state == "OBSERVED" and r.role in (
+                         "ENTRY_LONG_CANDIDATE","ENTRY_SHORT_CANDIDATE"))
+        matched = tuple(r.event_id for r in eligible if all(v is not None for v in r.signed_mid))
+        unresolved = tuple(r.event_id for r in eligible if r.event_id not in matched)
+        result.append(SimMatchedHorizonCoverage(label,subset[0].role,tuple(r.event_id for r in eligible),
+                                               matched,unresolved,sum(r.state == "UNEVALUATED" for r in subset)))
+    return tuple(result)
+
+
+def matched_horizon_coverage(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                             profile: SimFixedHorizonProfile, evaluation_asof: datetime
+                             ) -> tuple[SimMatchedHorizonCoverage, ...]:
+    return _matched_horizon_coverage(observe_horizon_labels(receipt,archive,template,plan,inputs,profile,evaluation_asof))
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimJointHorizonCohort:
+    label: str
+    role: str
+    longest_m5_count: int
+    selected_ids: tuple[str, ...]
+    overlap_excluded_ids: tuple[str, ...]
+    jointly_complete_ids: tuple[str, ...]
+    unresolved_ids: tuple[str, ...]
+
+
+def _joint_horizon_cohorts(rows: tuple[SimHorizonLabelSeries, ...]) -> tuple[SimJointHorizonCohort, ...]:
+    result = []
+    for coverage in _matched_horizon_coverage(rows):
+        if coverage.role not in ("ENTRY_LONG_CANDIDATE","ENTRY_SHORT_CANDIDATE"):
+            continue
+        subset = tuple(r for r in rows if r.label == coverage.label)
+        longest = subset[0].horizons[-1]
+        if any(r.horizons != subset[0].horizons for r in subset):
+            raise ValueError("P672_FIXED_HORIZON_DRIFT")
+        ordered = sorted((r for r in subset if r.event_id in coverage.observed_entry_ids),
+                         key=lambda r:(r.decision,r.event_id))
+        selected,excluded = [],[]
+        for row in ordered:
+            if selected and row.decision < selected[-1].decision+timedelta(minutes=5*longest):
+                excluded.append(row.event_id)
+            else:
+                selected.append(row)
+        ids = tuple(r.event_id for r in selected)
+        result.append(SimJointHorizonCohort(coverage.label,coverage.role,longest,ids,tuple(excluded),
+                      tuple(i for i in ids if i in coverage.matched_ids),
+                      tuple(i for i in ids if i not in coverage.matched_ids)))
+    return tuple(result)
+
+
+def select_joint_horizon_cohorts(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                 plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                 profile: SimFixedHorizonProfile, evaluation_asof: datetime
+                                 ) -> tuple[SimJointHorizonCohort, ...]:
+    return _joint_horizon_cohorts(observe_horizon_labels(receipt,archive,template,plan,inputs,profile,evaluation_asof))
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimJointHorizonFold:
+    event_id: str
+    partition: str
+    longest_m5_count: int
+    individual_partitions: tuple[str, ...]
+
+
+def _joint_horizon_fold(observation: SimMultiHorizonObservation, split_at: datetime
+                        ) -> tuple[SimJointHorizonFold, ...]:
+    _nested_horizon_evidence(observation)
+    folds = tuple(_split_forward_schedule(s,split_at) for s in observation.schedules)
+    result = []
+    for series in zip(*folds,strict=True):
+        last = series[-1]
+        if any((r.event_id,r.decision)!=(last.event_id,last.decision) for r in series):
+            raise ValueError("P673_FOLD_IDENTITY_DRIFT")
+        result.append(SimJointHorizonFold(last.event_id,last.partition,
+                      observation.profile.horizons[-1].m5_count,tuple(r.partition for r in series)))
+    return tuple(result)
+
+
+def partition_fixed_horizons(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                             profile: SimFixedHorizonProfile, evaluation_asof: datetime,
+                             split_at: datetime) -> tuple[SimJointHorizonFold, ...]:
+    return _joint_horizon_fold(evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof),split_at)
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimHorizonAgreement:
+    label: str
+    partition: str
+    first_m5_count: int
+    second_m5_count: int
+    matched_count: int
+    same_sign: int
+    different_sign: int
+
+
+def _mid_sign(value: Decimal) -> int:
+    return (value>0)-(value<0)
+
+
+def _paired_horizon_agreement(rows: tuple[SimHorizonLabelSeries, ...],
+                              cohorts: tuple[SimJointHorizonCohort, ...],
+                              folds: tuple[SimJointHorizonFold, ...]
+                              ) -> tuple[SimHorizonAgreement, ...]:
+    result = []
+    for cohort in cohorts:
+        subset = tuple(r for r in rows if r.label==cohort.label)
+        horizons = subset[0].horizons
+        for partition in ("TRAIN","VALIDATION"):
+            ids = {f.event_id for f in folds if f.partition==partition}
+            matched = tuple(r for r in subset if r.event_id in ids and r.event_id in cohort.jointly_complete_ids)
+            for i,(first,second) in enumerate(zip(horizons,horizons[1:])):
+                pairs = tuple((r.signed_mid[i],r.signed_mid[i+1]) for r in matched)
+                if any(a is None or b is None for a,b in pairs):
+                    raise ValueError("P674_UNRESOLVED_MATCHED_PAIR")
+                same = sum(_mid_sign(a)==_mid_sign(b) for a,b in pairs if a is not None and b is not None)
+                result.append(SimHorizonAgreement(cohort.label,partition,first,second,len(pairs),same,len(pairs)-same))
+    return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimMultiHorizonStudy:
+    observation: SimMultiHorizonObservation = field(repr=False)
+    split_at: datetime
+    labels: tuple[SimHorizonLabelSeries, ...] = field(repr=False)
+    coverage: tuple[SimMatchedHorizonCoverage, ...]
+    cohorts: tuple[SimJointHorizonCohort, ...]
+    folds: tuple[SimJointHorizonFold, ...]
+    agreement: tuple[SimHorizonAgreement, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def compute_multi_horizon_study(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                 plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                 profile: SimFixedHorizonProfile, evaluation_asof: datetime,
+                                 split_at: datetime) -> SimMultiHorizonStudy:
+    observation = evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof)
+    labels = _horizon_label_series(observation)
+    coverage = _matched_horizon_coverage(labels)
+    cohorts = _joint_horizon_cohorts(labels)
+    folds = _joint_horizon_fold(observation,split_at)
+    agreement = _paired_horizon_agreement(labels,cohorts,folds)
+    digest = _fingerprint(("MFX:SIM:MULTI:HORIZON:STUDY:V1",observation.receipt_sha256,split_at,
+                           labels,coverage,cohorts,folds,agreement))
+    return SimMultiHorizonStudy(observation,split_at,labels,coverage,cohorts,folds,agreement,digest)
+
+
+def verify_multi_horizon_study(study: object, receipt: object, archive: SimM5Source,
+                                template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                inputs: tuple[SimRollingEventInputs, ...], profile: SimFixedHorizonProfile,
+                                evaluation_asof: datetime, split_at: datetime) -> SimMultiHorizonStudy:
+    expected = compute_multi_horizon_study(receipt,archive,template,plan,inputs,profile,evaluation_asof,split_at)
+    if not _same_typed_receipt(study,expected):
+        raise ValueError("P675_EXACT_MULTI_HORIZON_STUDY_REBUILD")
+    return expected
+
+
+@dataclass(frozen=True, slots=True)
+class SimJointPartitionCoverage:
+    partition: str
+    event_count: int
+    selected_label_events: int
+    jointly_complete_label_events: int
+    unresolved_label_events: int
+
+
+def summarize_multi_horizon_partitions(study: object, receipt: object, archive: SimM5Source,
+                                       template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                       inputs: tuple[SimRollingEventInputs, ...], profile: SimFixedHorizonProfile,
+                                       evaluation_asof: datetime, split_at: datetime
+                                       ) -> tuple[SimJointPartitionCoverage, ...]:
+    """Report matched sample availability, never select a preferred horizon."""
+    verified = verify_multi_horizon_study(study,receipt,archive,template,plan,inputs,profile,evaluation_asof,split_at)
+    result = []
+    for partition in ("TRAIN","VALIDATION","TRAIN_UNRESOLVED","VALIDATION_UNRESOLVED",
+                      "PURGED_CROSS_BOUNDARY","PURGED_LATE_KNOWLEDGE"):
+        ids = {f.event_id for f in verified.folds if f.partition==partition}
+        selected = sum(len(ids.intersection(c.selected_ids)) for c in verified.cohorts)
+        complete = sum(len(ids.intersection(c.jointly_complete_ids)) for c in verified.cohorts)
+        if partition not in ("TRAIN","VALIDATION"):
+            complete = 0
+        result.append(SimJointPartitionCoverage(partition,len(ids),selected,complete,selected-complete))
+    if sum(r.event_count for r in result)!=len(verified.folds):
+        raise ValueError("P676_EXACT_PARTITION_COVERAGE")
+    return tuple(result)
