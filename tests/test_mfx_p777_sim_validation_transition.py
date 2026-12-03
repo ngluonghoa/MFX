@@ -104,3 +104,20 @@ class TestValidationTransition(unittest.TestCase):
             transition._encode_transition({"x": "a"*32768})
         with self.assertRaises(ValueError):
             transition._encode_transition({"x": float("nan")})
+
+    def test_p786_transition_verifier_rejects_forged_or_noncanonical_evidence(self):
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from mfx_research.unified_modes import MfxMode
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        evidence = TestHoldoutComparison()._actual()
+        payload = run_validation_artifact(MfxMode.VALIDATION, *evidence)
+        args = (MfxMode.VALIDATION, payload, payload, evidence, evidence)
+        expected = transition.export_validation_transition(*args)
+        self.assertEqual(transition.verify_validation_transition(expected, *args), expected)
+        forged = expected.replace(b'"action":"NO_SIGNAL"', b'"action":"BUY"')
+        self.assertNotEqual(forged, expected)
+        with self.assertRaisesRegex(ValueError, "P786_EXACT"):
+            transition.verify_validation_transition(forged, *args)
+        for bad in (bytearray(expected), b""):
+            with self.assertRaisesRegex(ValueError, "P786_BOUNDED"):
+                transition.verify_validation_transition(bad, *args)
