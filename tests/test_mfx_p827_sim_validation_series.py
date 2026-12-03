@@ -56,3 +56,27 @@ class TestValidationSeries(unittest.TestCase):
         self.assertEqual(result["repeated_positions"], 2)
         self.assertEqual(result["repeated_artifacts"], ({"sha256": "a", "positions": (0, 2, 3)},))
         self.assertEqual(result["interpretation"], "DISTINCT_ARTIFACTS_NOT_INDEPENDENT_SAMPLES")
+
+
+    def test_p831_adjacent_edges_reuse_verified_views_and_check_all_boundaries(self):
+        from contextlib import ExitStack
+        from hashlib import sha256
+        b = series.bundle
+        aggregate = {"a": 1}
+        keys = {"k": 2}
+        cohorts = {"same_schedule_namespace": False, "periods": {
+            p: {"changed_unique_opportunities": None} for p in series._PERIODS}}
+        with ExitStack() as stack:
+            agg = stack.enter_context(patch.object(b, "_aggregate_view", return_value=aggregate))
+            key = stack.enter_context(patch.object(b, "_key_view", return_value=keys))
+            stack.enter_context(patch.object(b, "_cohort_view", return_value=cohorts))
+            checks = [stack.enter_context(patch.object(b, name)) for name in
+                      ("_check_views", "_check_support", "_check_opportunities", "_check_caveats")]
+            edge = series._edge(0, (b"a", b"b"), (ARGS, ARGS), (("l", {}), ("r", {})))
+            for check in checks:
+                check.assert_called_once()
+        agg.assert_called_once_with({}, {}, False)
+        key.assert_called_once_with("l", "r", ARGS, ARGS)
+        self.assertEqual(edge["view_sha256"], sha256(b._encode_bundle(
+            {"aggregate": aggregate, "keys": keys, "cohorts": cohorts})).hexdigest())
+        self.assertEqual(edge["changed_unique_opportunities"], {"development": None, "holdout": None})
