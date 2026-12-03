@@ -294,3 +294,27 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
                                           extended, template, plan, inputs, profile, extended.decision,
                                           extended, new_plan, new_inputs, extended.decision + timedelta(minutes=5))
 
+    def test_p680_maturation_audit_binds_every_old_and_new_horizon_to_verified_snapshots(self):
+        from mfx_research.p667_sim_multi_horizon_study import SimHorizonSnapshot, audit_fixed_horizon_maturation
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        archive, cases, coverage = archive_fixture()
+        template = seal_rolling_recipe_template(archive, cases[0], coverage)
+        terms = point_from_archive_case(cases[0]).terms
+        profile = SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (3, 12)))
+        def snapshot(source, count):
+            plan = plan_rolling_windows(source, template, 0, count, timedelta(hours=1))
+            inputs = tuple(SimRollingEventInputs(w.event_id, w.decision, None, terms) for w in plan.windows)
+            return SimHorizonSnapshot(source, plan, inputs, replay_planned_rolling_schedule(source, template, plan, inputs), source.decision)
+        old, new = snapshot(archive, 1), snapshot(m5_source(324), 2)
+        audit = audit_fixed_horizon_maturation(old, new, template, profile)
+        self.assertEqual(len(audit.rows), 4)
+        self.assertEqual(tuple((r.previous_status, r.current_status) for r in audit.rows),
+                         (("COMPLETE", "COMPLETE"), (None, "COMPLETE"), ("PENDING_HORIZON", "COMPLETE"), (None, "COMPLETE")))
+        self.assertTrue(all((r.previous_status is None) == (r.previous_receipt is None) for r in audit.rows))
+        self.assertFalse(audit.release_ready)
+        with self.assertRaisesRegex(ValueError, "P654_EXACT"):
+            audit_fixed_horizon_maturation(old, replace(new, replay=replace(new.replay, release_ready=True)), template, profile)
+
