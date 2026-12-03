@@ -337,3 +337,34 @@ def _fold_direction(design: SimWalkForwardPlan, rows: tuple[SimValidationFoldCou
         result.append(SimValidationFoldDirection(item.label, item.role, item.horizon,
                        tuple(favorable), tuple(unfavorable), tuple(tied), tuple(unsupported)))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimValidationLabelCoverage:
+    label: str
+    role: str
+    total_events: int
+    present: int
+    absent: int
+    observed: int
+    partition_counts: tuple[tuple[str, int], ...]
+
+
+def _label_coverage(events: tuple[SimValidationEvent, ...],
+                    labels: tuple[SimValidationLabel, ...],
+                    universe: tuple[SimWalkForwardLabel, ...]
+                    ) -> tuple[SimValidationLabelCoverage, ...]:
+    roles: dict[str, str] = {}
+    for row in universe:
+        if roles.setdefault(row.label, row.role) != row.role:
+            raise ValueError("P704_ROLE_DRIFT")
+    result = []
+    for label, role in sorted(roles.items()):
+        present = tuple(r for r in labels if r.label == label)
+        if len(present) > len(events) or any(r.role != role for r in present):
+            raise ValueError("P704_LABEL_CENSUS")
+        result.append(SimValidationLabelCoverage(
+            label, role, len(events), len(present), len(events) - len(present),
+            sum(r.state == "OBSERVED" for r in present),
+            tuple((p, sum(r.partition == p for r in present)) for p in sorted(_VALIDATION))))
+    return tuple(result)
