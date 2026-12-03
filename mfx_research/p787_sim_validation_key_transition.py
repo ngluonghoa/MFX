@@ -83,3 +83,19 @@ def _count_pair(previous, current) -> dict:
         delta = None if old is None or new is None else {k: new[k] - v for k, v in old.items()}
         result[period] = {"previous": old, "current": new, "delta": delta}
     return result
+
+
+def _fraction_pair(old, new) -> dict:
+    from fractions import Fraction
+    def pair(value):
+        return None if value is None else (value.numerator, value.denominator)
+    delta = None
+    if old is not None and new is not None:
+        delta = pair(Fraction(new.numerator, new.denominator) -
+                     Fraction(old.numerator, old.denominator))
+    return {"previous": pair(old), "current": pair(new), "delta": delta}
+
+
+def _frequency_pair(previous, current) -> dict:
+    return _fraction_pair(None if previous is None else previous.frequency_delta,
+                          None if current is None else current.frequency_delta)
