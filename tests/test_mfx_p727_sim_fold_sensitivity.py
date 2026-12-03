@@ -77,3 +77,13 @@ class TestFoldSensitivity(unittest.TestCase):
                          (SimSignedFraction(-1, 2), SimSignedFraction(1, 2)))
         with self.assertRaises(ValueError):
             sensitivity._envelopes(changed[:2], (KEY,), 3)
+
+    def test_p734_sign_stability_distinguishes_sensitivity_and_loss_of_support(self):
+        support, rows = _fixture()
+        values = sensitivity._deletion_deltas(sensitivity._deletion_support(support, rows, 3))
+        result, = sensitivity._stability(support, values, 3)
+        self.assertEqual(result.status, "SIGN_SENSITIVE")
+        self.assertEqual(result.sign_changed_folds, (0, 1))
+        missing = (replace(values[0], matched_delta=None),) + values[1:]
+        result, = sensitivity._stability(support, missing, 3)
+        self.assertEqual((result.status, result.support_lost_folds), ("INCOMPLETE_SUPPORT", (0,)))

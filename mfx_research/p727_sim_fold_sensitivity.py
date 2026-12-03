@@ -150,3 +150,42 @@ def _envelopes(rows: tuple[SimFoldDeletionDelta, ...], keys: tuple[SimComparison
         high = _signed(max(values)) if values else None
         result.append(SimFoldDeletionEnvelope(key, len(values), fold_count-len(values), low, high))
     return tuple(result)
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimFoldDeletionStability:
+    key: SimComparisonKey
+    full_delta: SimSignedFraction | None
+    support_lost_folds: tuple[int, ...]
+    sign_changed_folds: tuple[int, ...]
+    status: str
+
+
+def _sign(value: SimSignedFraction) -> int:
+    return (value.numerator > 0) - (value.numerator < 0)
+
+
+def _stability(support: tuple[SimComparisonSupport, ...],
+               rows: tuple[SimFoldDeletionDelta, ...], fold_count: int
+               ) -> tuple[SimFoldDeletionStability, ...]:
+    keys = tuple(s.key for s in support)
+    if tuple((r.key, r.omitted_fold) for r in rows) != _inventory(keys, fold_count):
+        raise ValueError("P734_INCOMPLETE_DELETION_CENSUS")
+    result = []
+    for s in sorted(support, key=lambda s: s.key):
+        full = _matched_delta(s)
+        lost = tuple(r.omitted_fold for r in rows if r.key == s.key and r.matched_delta is None)
+        changed = tuple(r.omitted_fold for r in rows if r.key == s.key
+                        and r.matched_delta is not None and full is not None
+                        and _sign(r.matched_delta) != _sign(full))
+        if full is None:
+            status = "BASELINE_UNSUPPORTED"
+        elif lost:
+            status = "INCOMPLETE_SUPPORT"
+        elif changed:
+            status = "SIGN_SENSITIVE"
+        else:
+            status = "SIGN_INVARIANT"
+        result.append(SimFoldDeletionStability(s.key, full, lost, changed, status))
+    return tuple(result)
