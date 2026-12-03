@@ -52,3 +52,9 @@ class TestMidMagnitude(unittest.TestCase):
         self.assertEqual(magnitude._mean((Fraction(1, 3), Fraction(-1, 5))),
                          SimSignedFraction(1, 15))
         self.assertIsNone(magnitude._mean(()))
+
+    def test_p741_median_handles_even_odd_and_missing_samples(self):
+        self.assertEqual(magnitude._median((Fraction(9), Fraction(-1), Fraction(2))),
+                         SimSignedFraction(2, 1))
+        self.assertEqual(magnitude._median((Fraction(2), Fraction(-1))), SimSignedFraction(1, 2))
+        self.assertIsNone(magnitude._median(()))

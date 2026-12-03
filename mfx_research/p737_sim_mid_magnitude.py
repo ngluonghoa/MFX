@@ -100,3 +100,11 @@ def _checked_values(key: SimComparisonKey, rows: tuple[SimMagnitudeSample, ...],
 
 def _mean(values: tuple[Fraction, ...]) -> SimSignedFraction | None:
     return _signed(sum(values, Fraction(0)) / len(values)) if values else None
+
+
+def _median(values: tuple[Fraction, ...]) -> SimSignedFraction | None:
+    if not values:
+        return None
+    ordered = sorted(values)
+    i = len(ordered) // 2
+    return _signed(ordered[i] if len(ordered) % 2 else (ordered[i-1] + ordered[i]) / 2)
