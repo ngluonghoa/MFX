@@ -70,3 +70,24 @@ def _edge(position: int, artifacts: tuple, arguments: tuple, rebuilt: tuple) -> 
             "same_schedule_namespace": cohorts["same_schedule_namespace"],
             "changed_unique_opportunities": {
                 period: cohorts["periods"][period]["changed_unique_opportunities"] for period in _PERIODS}}
+
+
+def _key_maps(rebuilt: tuple) -> tuple:
+    maps, roles = [], {}
+    for report, _ in rebuilt:
+        index = {}
+        for row in report.key_rows:
+            key = (row.key.label, row.key.role, row.key.horizon)
+            if key in index or roles.setdefault(key[0], key[1]) != key[1]:
+                raise ValueError("P832_SERIES_KEY_OR_ROLE_DRIFT")
+            index[key] = row
+        maps.append(index)
+    return tuple(maps)
+
+
+def _support_paths(maps: tuple) -> tuple:
+    keys = sorted(set().union(*(set(index) for index in maps)))
+    return tuple({"key": key, "periods": {
+        period: tuple("NOT_IN_RUN" if key not in index else
+                      getattr(index[key].support, period + "_status") for index in maps)
+        for period in _PERIODS}} for key in keys)
