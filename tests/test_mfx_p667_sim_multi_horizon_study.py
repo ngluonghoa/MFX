@@ -205,3 +205,34 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         self.assertTrue(all(r.selected_label_events==r.jointly_complete_label_events+r.unresolved_label_events for r in rows.values()))
         with self.assertRaisesRegex(ValueError,"P675_EXACT"):
             summarize_multi_horizon_partitions(replace(study,release_ready=True),*args)
+
+    def test_p677_forward_clock_matures_pending_paths_without_rewriting_completed_evidence(self):
+        from mfx_research.p667_sim_multi_horizon_study import (
+            evaluate_fixed_horizons, advance_fixed_horizon_clock, _require_forward_maturation)
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        archive, cases, coverage = archive_fixture()
+        template = seal_rolling_recipe_template(archive, cases[0], coverage)
+        plan = plan_rolling_windows(archive, template, 0, 1, timedelta(hours=1))
+        point = point_from_archive_case(cases[0])
+        inputs = (SimRollingEventInputs(point.window.event_id, point.window.decision, point.window.quote, point.terms),)
+        receipt = replay_planned_rolling_schedule(archive, template, plan, inputs)
+        profile = SimFixedHorizonProfile(tuple(SimForwardHorizon(n) for n in (1, 3)))
+        previous_asof = point.window.decision + timedelta(minutes=5)
+        args = (receipt, archive, template, plan, inputs, profile)
+        old = evaluate_fixed_horizons(*args, previous_asof)
+        new = advance_fixed_horizon_clock(old, *args, previous_asof, archive.decision)
+        self.assertEqual(tuple(s.events[0].mid.path.status for s in old.schedules), ("COMPLETE", "PENDING_HORIZON"))
+        self.assertEqual(tuple(s.events[0].mid.path.status for s in new.schedules), ("COMPLETE", "COMPLETE"))
+        self.assertEqual(old.schedules[0].events[0].mid.path.future, new.schedules[0].events[0].mid.path.future)
+        self.assertNotEqual(old.receipt_sha256, new.receipt_sha256)
+        with self.assertRaisesRegex(ValueError, "P677_EXACT_PREVIOUS"):
+            advance_fixed_horizon_clock(replace(old, release_ready=True), *args, previous_asof, archive.decision)
+        with self.assertRaisesRegex(ValueError, "P677_FIXED_PROFILE_FORWARD_CLOCK"):
+            advance_fixed_horizon_clock(old, *args, previous_asof, previous_asof)
+        s = new.schedules[0]
+        e = s.events[0]
+        forged = replace(s, events=(replace(e, mid=replace(e.mid, displacement=None)),))
+        with self.assertRaisesRegex(ValueError, "P677_COMPLETED_OBSERVATION_CHANGED"):
+            _require_forward_maturation(old, replace(new, schedules=(forged, new.schedules[1])))

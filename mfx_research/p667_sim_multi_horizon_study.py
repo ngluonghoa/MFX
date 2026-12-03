@@ -354,3 +354,43 @@ def summarize_multi_horizon_partitions(study: object, receipt: object, archive: 
     if sum(r.event_count for r in result)!=len(verified.folds):
         raise ValueError("P676_EXACT_PARTITION_COVERAGE")
     return tuple(result)
+
+def _require_forward_maturation(previous: SimMultiHorizonObservation,
+                                current: SimMultiHorizonObservation) -> None:
+    if (not _same_typed_receipt(previous.profile, current.profile)
+            or current.evaluation_asof <= previous.evaluation_asof):
+        raise ValueError("P677_FIXED_PROFILE_FORWARD_CLOCK")
+    for old_schedule, new_schedule in zip(previous.schedules, current.schedules, strict=True):
+        for old, new in zip(old_schedule.events, new_schedule.events[:len(old_schedule.events)], strict=True):
+            old_path, new_path = old.mid.path, new.mid.path
+            if not _same_typed_receipt(
+                (old.event_id, old.decision, old.detector_sha256, old.detector_prefix_sha256,
+                 old_path.horizon_end, old_path.baseline),
+                (new.event_id, new.decision, new.detector_sha256, new.detector_prefix_sha256,
+                 new_path.horizon_end, new_path.baseline),
+            ):
+                raise ValueError("P677_CAUSAL_EVENT_PREFIX_CHANGED")
+            if old_path.status == "COMPLETE" and (
+                new_path.status != "COMPLETE"
+                or not _same_typed_receipt(
+                    (old_path.future, old.mid.reference_close, old.mid.final_close,
+                     old.mid.high, old.mid.low, old.mid.displacement),
+                    (new_path.future, new.mid.reference_close, new.mid.final_close,
+                     new.mid.high, new.mid.low, new.mid.displacement),
+                )
+            ):
+                raise ValueError("P677_COMPLETED_OBSERVATION_CHANGED")
+
+
+def advance_fixed_horizon_clock(previous: object, receipt: object, archive: SimM5Source,
+                                template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                inputs: tuple[SimRollingEventInputs, ...], profile: SimFixedHorizonProfile,
+                                previous_asof: datetime, current_asof: datetime
+                                ) -> SimMultiHorizonObservation:
+    """Advance observation availability on a fixed verified synthetic archive."""
+    old = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, previous_asof)
+    if not _same_typed_receipt(previous, old):
+        raise ValueError("P677_EXACT_PREVIOUS_OBSERVATION")
+    current = evaluate_fixed_horizons(receipt, archive, template, plan, inputs, profile, current_asof)
+    _require_forward_maturation(old, current)
+    return current
