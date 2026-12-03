@@ -130,3 +130,32 @@ class TestValidationSeries(unittest.TestCase):
         corrupt[0]["aggregate"]["support_changes"]["holdout"]["count"]["delta"] = 99
         with self.assertRaisesRegex(ValueError, "P834"):
             series._endpoint_counts(rebuilt, corrupt)
+
+
+    def test_p835_actual_three_positions_bind_two_distinct_runs_and_exact_recurrence(self):
+        from dataclasses import replace
+        from datetime import timedelta
+        from mfx_research.p707_sim_fixed_holdout import seal_holdout_freeze, compute_holdout_evidence
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from test_mfx_p607_sim_m5_source import m5_source
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        old = TestHoldoutComparison()._actual()
+        window = replace(old[2], end=old[2].end+timedelta(minutes=5))
+        freeze = seal_holdout_freeze(window, *old[3:12])
+        later = m5_source(319)
+        evidence = compute_holdout_evidence(freeze, window, *old[3:12], later, old[13])
+        new = (evidence, freeze, window, *old[3:12], later, old[13])
+        mode = MfxMode.VALIDATION
+        a, b = (run_validation_artifact(mode, *args) for args in (old, new))
+        with patch.object(series, "_verified_run", wraps=series._verified_run) as verify:
+            report = series.compare_validation_series(mode, (a, b, a), (old, new, old))
+        self.assertEqual(verify.call_count, 3)
+        self.assertEqual(report["recurrence"]["distinct_artifacts"], 2)
+        self.assertEqual(report["recurrence"]["repeated_artifacts"][0]["positions"], (0, 2))
+        self.assertEqual(len(report["edges"]), 2)
+        self.assertEqual(len(report["support_paths"]), 32)
+        self.assertTrue(all(row["delta"] == 0 for group in report["endpoint_counts"].values()
+                            for period in group.values() for row in period.values()))
+        self.assertEqual(report["action"], "NO_SIGNAL")
+        self.assertFalse(report["market_oos_verified"] or report["release_ready"]
+                         or report["parameter_selection_authorized"])

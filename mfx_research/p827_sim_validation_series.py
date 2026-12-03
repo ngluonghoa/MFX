@@ -130,3 +130,18 @@ def _endpoint_counts(rebuilt: tuple, edges: tuple) -> dict:
                 changes[name] = {"first": start, "last": end, "delta": end-start}
             result[kind][period] = changes
     return result
+
+
+def compare_validation_series(mode, artifacts: tuple, arguments: tuple) -> dict:
+    rebuilt = _rebuild_series(mode, artifacts, arguments)
+    nodes = _nodes(artifacts, arguments, rebuilt)
+    maps = _key_maps(rebuilt)
+    edges = tuple(_edge(i, artifacts, arguments, rebuilt) for i in range(len(nodes)-1))
+    return {"schema": "mfx.sim.validation-series.v1", "nodes": nodes, "edges": edges,
+            "recurrence": _recurrences(nodes), "support_paths": _support_paths(maps),
+            "caveat_paths": _caveat_paths(maps), "endpoint_counts": _endpoint_counts(rebuilt, edges),
+            "order_interpretation": "CALLER_ORDER_NOT_PROOF_OF_CHRONOLOGY",
+            "count_interpretation": "ENDPOINT_DELTA_NOT_POOLED_OR_INDEPENDENT_OPPORTUNITIES",
+            "caveat_interpretation": "MISSING_OR_ABSENT_FLAG_NOT_RESOLUTION",
+            "action": "NO_SIGNAL", "market_oos_verified": False,
+            "release_ready": False, "parameter_selection_authorized": False}
