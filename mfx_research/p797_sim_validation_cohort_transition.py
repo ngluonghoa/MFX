@@ -77,3 +77,12 @@ def _counts(changes: tuple, previous_count: int, current_count: int,
     if total-counts[added] != previous_count or total-counts[removed] != current_count:
         raise ValueError("P802_TRANSITION_CENSUS_DRIFT")
     return dict(sorted(counts.items()))
+
+
+def _label_summary(changes: tuple) -> tuple:
+    from collections import Counter
+    rows = {}
+    for (_, label, role), state in changes:
+        rows.setdefault((label, role), Counter())[state] += 1
+    return tuple({"label": key[0], "role": key[1], "counts": dict(sorted(counts.items()))}
+                 for key, counts in sorted(rows.items()))
