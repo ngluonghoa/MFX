@@ -3,11 +3,12 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timedelta
+from decimal import Decimal
 
 from mfx_research.p527_sim_catalog_suite import _fingerprint
 from mfx_research.p667_sim_multi_horizon_study import (
     SimFixedHorizonProfile, SimMultiHorizonObservation, evaluate_fixed_horizons,
-    _nested_horizon_evidence,
+    _nested_horizon_evidence, _horizon_label_series,
 )
 from mfx_research.p607_sim_m5_source import SimM5Source
 from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
@@ -153,3 +154,50 @@ def project_walk_forward(receipt: object, archive: SimM5Source, template: SimRol
     observation = evaluate_fixed_horizons(receipt, archive, template, rolling_plan,
                                           inputs, design.profile, evaluation_asof)
     return _project_events(design, observation)
+
+
+@dataclass(frozen=True, slots=True)
+class SimWalkForwardLabel:
+    fold_index: int
+    event_id: str
+    decision: datetime
+    label: str
+    role: str
+    state: str
+    joint_partition: str
+    signed_mid: tuple[Decimal | None, ...]
+    evidence_sha256: str
+
+
+def _project_labels(observation: SimMultiHorizonObservation,
+                    events: tuple[SimWalkForwardEvent, ...]) -> tuple[SimWalkForwardLabel, ...]:
+    labels_by_event: dict[str, list] = {}
+    for row in _horizon_label_series(observation):
+        labels_by_event.setdefault(row.event_id, []).append(row)
+    result = []
+    for event in events:
+        labels = labels_by_event[event.event_id]
+        if len({r.label for r in labels}) != len(labels):
+            raise ValueError("P691_DUPLICATE_LABEL_IDENTITY")
+        for label in labels:
+            if label.decision != event.decision:
+                raise ValueError("P691_LABEL_CLOCK_DRIFT")
+            signed = (label.signed_mid if event.joint_partition in ("TRAIN", "VALIDATION")
+                      else (None,)*len(label.horizons))
+            identity = (event.fold_index, event.event_id, event.decision, label.label,
+                        label.role, label.state, event.joint_partition, signed)
+            digest = _fingerprint(("MFX:SIM:WALK:LABEL:V1", event.evidence_sha256,
+                                   label.evidence_sha256, identity))
+            result.append(SimWalkForwardLabel(*identity, digest))
+    return tuple(result)
+
+
+def project_walk_forward_labels(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                rolling_plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                evaluation_asof: datetime, design: SimWalkForwardPlan
+                                ) -> tuple[SimWalkForwardLabel, ...]:
+    if type(design) is not SimWalkForwardPlan:
+        raise TypeError("P691_EXACT_WALK_FORWARD_PLAN")
+    observation = evaluate_fixed_horizons(receipt, archive, template, rolling_plan,
+                                          inputs, design.profile, evaluation_asof)
+    return _project_labels(observation, _project_events(design, observation))
