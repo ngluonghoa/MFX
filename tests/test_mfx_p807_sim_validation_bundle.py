@@ -92,3 +92,27 @@ class TestValidationBundle(unittest.TestCase):
         bundle._check_caveats(aggregate, {"rows": rows})
         with self.assertRaisesRegex(ValueError, "P814_CAVEAT"):
             bundle._check_caveats(aggregate, {"rows": rows[:1]})
+
+    def test_p815_distinct_real_pipeline_reports_share_two_rebuilds_and_reconcile(self):
+        from dataclasses import replace
+        from datetime import timedelta
+        from mfx_research.p707_sim_fixed_holdout import seal_holdout_freeze, compute_holdout_evidence
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from test_mfx_p607_sim_m5_source import m5_source
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        old = TestHoldoutComparison()._actual()
+        window = replace(old[2], end=old[2].end+timedelta(minutes=5))
+        freeze = seal_holdout_freeze(window, *old[3:12])
+        later = m5_source(319)
+        evidence = compute_holdout_evidence(freeze, window, *old[3:12], later, old[13])
+        new = (evidence, freeze, window, *old[3:12], later, old[13])
+        mode = MfxMode.VALIDATION
+        previous, current = (run_validation_artifact(mode, *args) for args in (old, new))
+        with patch.object(bundle, "_verified_run", wraps=bundle._verified_run) as rebuild:
+            report = bundle.compare_validation_bundle(mode, previous, current, old, new)
+        self.assertEqual(rebuild.call_count, 2)
+        self.assertFalse(report["aggregate"]["same_artifact"])
+        self.assertEqual(len(report["keys"]["rows"]), 32)
+        self.assertTrue(report["cohorts"]["same_schedule_namespace"])
+        self.assertEqual(report["action"], "NO_SIGNAL")
+        self.assertFalse(report["market_oos_verified"] or report["release_ready"])
