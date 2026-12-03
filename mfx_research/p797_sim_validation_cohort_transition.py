@@ -19,3 +19,23 @@ def _namespace(args: tuple) -> tuple:
 
 def _same_namespace(previous: tuple, current: tuple) -> bool:
     return _namespace(previous) == _namespace(current)
+
+
+def _event_state(old, new) -> str:
+    if old is None:
+        return "ADDED_ID"
+    if new is None:
+        return "REMOVED_ID"
+    if old.decision != new.decision:
+        return "DECISION_CLOCK_DRIFT"
+    if old.fold_index != new.fold_index:
+        return "FOLD_DRIFT"
+    if old.partition != new.partition:
+        return "PARTITION_DRIFT"
+    return "RETAINED_ID_SAME_PARTITION"
+
+
+def _event_changes(previous, current) -> tuple:
+    left, right = _event_index(previous), _event_index(current)
+    return tuple((identity, _event_state(left.get(identity), right.get(identity)))
+                 for identity in sorted(left.keys() | right.keys()))
