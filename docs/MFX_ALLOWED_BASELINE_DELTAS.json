@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "f9aee13a012202a7315bd346ad670c973761b720",
-      "reason": "P807–P816 single independent rebuild per SIM Validation input shared across aggregate, per-key and cohort report views; cross-view identity, support, opportunity and caveat reconciliation; bounded canonical bundle and independent verification. Existing APIs delegate to common builders with unchanged output contract. No real OOS, parameter selection, market authority, or release."
+      "expected_current_sha": "982148a39b2c8c0c50bacc00ad6c0317394c7dd4",
+      "reason": "P817–P826 verified human-readable SIM comparison review, exact source bundle identity, explicit support and unique opportunity census, rational denominators, caveat absence, key/period detail and cohort namespace limits, canonical bounded Markdown and independent rebuild; no source admission, strategy ranking or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "60d5bf868aa57eb166b0461bea591194f07c714a",
-      "reason": "P807–P816 single independent rebuild per SIM Validation input shared across aggregate, per-key and cohort report views; cross-view identity, support, opportunity and caveat reconciliation; bounded canonical bundle and independent verification. Existing APIs delegate to common builders with unchanged output contract. No real OOS, parameter selection, market authority, or release."
+      "expected_current_sha": "de119b71ed7ac13c5a4c642acfebb843b97fe2b4",
+      "reason": "P817–P826 verified human-readable SIM comparison review, exact source bundle identity, explicit support and unique opportunity census, rational denominators, caveat absence, key/period detail and cohort namespace limits, canonical bounded Markdown and independent rebuild; no source admission, strategy ranking or release."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5072,6 +5072,18 @@
       "change": "added",
       "expected_current_sha": "c011a617a36f6abef326ab2534ff8fdbfc0e228d",
       "reason": "P807–P816 single independent rebuild per SIM Validation input shared across aggregate, per-key and cohort report views; cross-view identity, support, opportunity and caveat reconciliation; bounded canonical bundle and independent verification. Existing APIs delegate to common builders with unchanged output contract. No real OOS, parameter selection, market authority, or release."
+    },
+    {
+      "path": "mfx_research/p817_sim_validation_review.py",
+      "change": "added",
+      "expected_current_sha": "0f56918268de4f6927818ba3765721459a94bdd9",
+      "reason": "P817–P826 verified human-readable SIM comparison review, exact source bundle identity, explicit support and unique opportunity census, rational denominators, caveat absence, key/period detail and cohort namespace limits, canonical bounded Markdown and independent rebuild; no source admission, strategy ranking or release."
+    },
+    {
+      "path": "tests/test_mfx_p817_sim_validation_review.py",
+      "change": "added",
+      "expected_current_sha": "a9aff9cb8489751851bc2eb24465f6bbf18942f0",
+      "reason": "P817–P826 verified human-readable SIM comparison review, exact source bundle identity, explicit support and unique opportunity census, rational denominators, caveat absence, key/period detail and cohort namespace limits, canonical bounded Markdown and independent rebuild; no source admission, strategy ranking or release."
     }
   ]
 }
