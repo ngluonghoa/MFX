@@ -121,3 +121,18 @@ class TestCohortTransition(unittest.TestCase):
         aggregate = compare_validation_runs(mode, previous, current, old, new)
         self.assertFalse(aggregate["same_artifact"])
         self.assertTrue(any(x["changed"] for x in aggregate["identities"].values()))
+
+    def test_p806_bounded_rebuild_rejects_changed_authority_and_noncanonical_bytes(self):
+        args = (MfxMode.VALIDATION, b"old", b"new", (), ())
+        report = {"action": "NO_SIGNAL", "periods": {"development": {"previous_events": 2}}}
+        expected = cohort._encode_cohort_report(report)
+        with patch.object(cohort, "compare_validation_cohorts", return_value=report) as rebuild:
+            self.assertEqual(cohort.verify_validation_cohorts(expected, *args), expected)
+            rebuild.assert_called_once_with(*args)
+            for invalid in (expected+b" ", expected.replace(b"NO_SIGNAL", b"BUY")):
+                with self.assertRaisesRegex(ValueError, "P806_EXACT"):
+                    cohort.verify_validation_cohorts(invalid, *args)
+            with self.assertRaisesRegex(ValueError, "P806_BOUNDED"):
+                cohort.verify_validation_cohorts(bytearray(expected), *args)
+        with self.assertRaisesRegex(ValueError, "P806_COHORT_REPORT"):
+            cohort._encode_cohort_report({"x": "a"*65536})

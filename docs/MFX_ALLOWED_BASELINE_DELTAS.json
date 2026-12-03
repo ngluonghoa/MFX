@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "eb7cc26cc0dfee9d87ada9de0cc1290183a6509d",
-      "reason": "P787–P796 per-label/role/horizon descriptive synthetic cross-run evidence diagnostics, exact rebuilt artifact binding, explicit development and holdout scope differences, full key union, missing-aware support and signed fraction changes, deterministic bounded export and rebuild. No paired performance, parameter selection, real OOS, release or market authority."
+      "expected_current_sha": "25265e3010a4e986a3a66922f1c2dcc2f914af09",
+      "reason": "P797–P806 separate-period cross-run SIM event census, schedule namespace identity, selected-member transitions and context changes, exact count reconciliation, label-role and unique opportunity summaries, bounded canonical report and independent rebuild. No raw event export, paired performance, parameter selection, real OOS or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "28cc428dd186340a69c0ccd0fe8124c76a2369cb",
-      "reason": "P787–P796 per-label/role/horizon descriptive synthetic cross-run evidence diagnostics, exact rebuilt artifact binding, explicit development and holdout scope differences, full key union, missing-aware support and signed fraction changes, deterministic bounded export and rebuild. No paired performance, parameter selection, real OOS, release or market authority."
+      "expected_current_sha": "7f56fa9c4fec8aa88ad0f7e1e0bccb2ae13ec176",
+      "reason": "P797–P806 separate-period cross-run SIM event census, schedule namespace identity, selected-member transitions and context changes, exact count reconciliation, label-role and unique opportunity summaries, bounded canonical report and independent rebuild. No raw event export, paired performance, parameter selection, real OOS or release."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5048,6 +5048,18 @@
       "change": "added",
       "expected_current_sha": "5c2f1010b677b0c4e002534c3f6388b711628a56",
       "reason": "P787–P796 per-label/role/horizon descriptive synthetic cross-run evidence diagnostics, exact rebuilt artifact binding, explicit development and holdout scope differences, full key union, missing-aware support and signed fraction changes, deterministic bounded export and rebuild. No paired performance, parameter selection, real OOS, release or market authority."
+    },
+    {
+      "path": "mfx_research/p797_sim_validation_cohort_transition.py",
+      "change": "added",
+      "expected_current_sha": "6d8c5321bbe6e1e1b227585e7d125d9427b9fe99",
+      "reason": "P797–P806 separate-period cross-run SIM event census, schedule namespace identity, selected-member transitions and context changes, exact count reconciliation, label-role and unique opportunity summaries, bounded canonical report and independent rebuild. No raw event export, paired performance, parameter selection, real OOS or release."
+    },
+    {
+      "path": "tests/test_mfx_p797_sim_validation_cohort_transition.py",
+      "change": "added",
+      "expected_current_sha": "1787e91f7a056c95d70e0068a1fec4547cad914b",
+      "reason": "P797–P806 separate-period cross-run SIM event census, schedule namespace identity, selected-member transitions and context changes, exact count reconciliation, label-role and unique opportunity summaries, bounded canonical report and independent rebuild. No raw event export, paired performance, parameter selection, real OOS or release."
     }
   ]
 }
