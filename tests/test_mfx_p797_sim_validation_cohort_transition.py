@@ -72,3 +72,11 @@ class TestCohortTransition(unittest.TestCase):
         self.assertEqual(result, {"ADDED_ID": 1, "PARTITION_DRIFT": 1, "REMOVED_ID": 1})
         with self.assertRaisesRegex(ValueError, "P802_TRANSITION"):
             cohort._counts(rows[:-1], 2, 2, "ADDED_ID", "REMOVED_ID")
+
+    def test_p803_label_summary_retains_opposing_and_multi_label_members(self):
+        changes = ((("SIM:A", "B4", "ENTRY_LONG_CANDIDATE"), "STILL_COMPLETE"),
+                   (("SIM:A", "S4", "ENTRY_SHORT_CANDIDATE"), "NOW_UNRESOLVED"),
+                   (("SIM:B", "B4", "ENTRY_LONG_CANDIDATE"), "REMOVED_SELECTED_MEMBER"))
+        result = cohort._label_summary(changes)
+        self.assertEqual(result[0]["counts"], {"REMOVED_SELECTED_MEMBER": 1, "STILL_COMPLETE": 1})
+        self.assertEqual(result[1]["counts"], {"NOW_UNRESOLVED": 1})
