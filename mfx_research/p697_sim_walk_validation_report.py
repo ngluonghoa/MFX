@@ -51,3 +51,49 @@ def _validation_events(design: SimWalkForwardPlan, events: tuple[SimWalkForwardE
             rows.append(SimValidationEvent(event.fold_index, event.event_id,
                                            event.decision, event.joint_partition))
     return tuple(sorted(rows, key=lambda r: (r.fold_index, r.decision, r.event_id)))
+
+
+@dataclass(frozen=True, slots=True)
+class SimValidationLabel:
+    fold_index: int
+    event_id: str
+    decision: datetime
+    label: str
+    role: str
+    state: str
+    partition: str
+    signed_mid: tuple[Decimal | None, ...]
+
+
+def _validation_labels(events: tuple[SimValidationEvent, ...],
+                       labels: tuple[SimWalkForwardLabel, ...], horizon_count: int
+                       ) -> tuple[SimValidationLabel, ...]:
+    event_map = {(e.fold_index, e.event_id): e for e in events}
+    rows = []
+    seen: set[tuple[int, str, str]] = set()
+    roles: dict[str, str] = {}
+    covered: set[tuple[int, str]] = set()
+    for label in labels:
+        key = (label.fold_index, label.event_id)
+        if key not in event_map:
+            continue
+        event = event_map[key]
+        identity = (*key, label.label)
+        if (identity in seen or label.decision != event.decision
+                or label.joint_partition != event.partition
+                or len(label.signed_mid) != horizon_count
+                or roles.setdefault(label.label, label.role) != label.role):
+            raise ValueError("P698_LABEL_IDENTITY_OR_CLOCK_DRIFT")
+        if ((event.partition != "VALIDATION" or label.role not in _ENTRY_ROLES
+             or label.state != "OBSERVED") and any(v is not None for v in label.signed_mid)):
+            raise ValueError("P698_INELIGIBLE_OUTCOME")
+        if any(v is not None and (type(v) is not Decimal or not v.is_finite())
+               for v in label.signed_mid):
+            raise ValueError("P698_EXACT_FINITE_MID")
+        seen.add(identity)
+        covered.add(key)
+        rows.append(SimValidationLabel(*key, label.decision, label.label, label.role,
+                                       label.state, event.partition, label.signed_mid))
+    if covered != set(event_map):
+        raise ValueError("P698_MISSING_EVENT_LABEL_EVIDENCE")
+    return tuple(sorted(rows, key=lambda r: (r.fold_index, r.decision, r.event_id, r.label)))
