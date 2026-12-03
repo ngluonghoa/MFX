@@ -57,3 +57,9 @@ class TestValidationArtifact(unittest.TestCase):
                                          release_ready=True)
         with self.assertRaises(ValueError):
             artifact._manifest(report)
+
+    def test_p773_encoding_is_deterministic_exact_and_size_bounded(self):
+        self.assertEqual(artifact._encode_artifact({"z": 0, "a": False}),
+                         b'{"a":false,"z":0}')
+        with self.assertRaises(ValueError):
+            artifact._encode_artifact({"x": "z"*artifact._MAX_ARTIFACT_BYTES})
