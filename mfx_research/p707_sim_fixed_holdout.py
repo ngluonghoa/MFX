@@ -1,0 +1,46 @@
+"""Structurally isolated final synthetic holdout; no proof of human non-exposure."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
+from mfx_research.p527_sim_catalog_suite import _fingerprint
+from mfx_research.p607_sim_m5_source import SimM5Source
+from mfx_research.p627_sim_m5_archive_replay import _seal_archive, _require_archive_extension
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
+from mfx_research.p647_sim_rolling_schedule_plan import (
+    SimRollingWindowPlan, SimRollingEventInputs, plan_rolling_windows, replay_planned_rolling_schedule,
+)
+from mfx_research.p687_sim_walk_forward import (
+    SimWalkForwardPlan, SimWalkForwardWindow, SimWalkForwardStudy, _m5_clock,
+    compute_walk_forward_study,
+)
+from mfx_research.p697_sim_walk_validation_report import (
+    SimValidationReport, verify_validation_report, _report_verified,
+)
+
+
+@dataclass(frozen=True, slots=True)
+class SimHoldoutWindow:
+    frozen_at: datetime
+    start: datetime
+    end: datetime
+
+    def __post_init__(self) -> None:
+        for clock in (self.frozen_at, self.start, self.end):
+            _m5_clock(clock)
+        if not self.frozen_at < self.start < self.end:
+            raise ValueError("P707_FORWARD_HOLDOUT_CLOCK")
+
+    @property
+    def window_sha256(self) -> str:
+        return _fingerprint(("MFX:SIM:HOLDOUT:WINDOW:V1", self))
+
+
+def _check_design(window: SimHoldoutWindow, design: SimWalkForwardPlan) -> None:
+    horizon = timedelta(minutes=5 * design.profile.horizons[-1].m5_count)
+    if (design.windows[-1].validation_end > window.frozen_at
+            or window.start - window.frozen_at < timedelta(minutes=5*design.embargo_m5)
+            or window.end - window.start <= horizon):
+        raise ValueError("P707_HOLDOUT_DESIGN_OVERLAP_OR_CAPACITY")
