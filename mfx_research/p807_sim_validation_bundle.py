@@ -32,3 +32,14 @@ from mfx_research.p797_sim_validation_cohort_transition import _compare_verified
 
 def _cohort_view(left, right, previous_args: tuple, current_args: tuple) -> dict:
     return _compare_verified_cohorts(left, right, previous_args, current_args)
+
+
+def _check_views(aggregate: dict, keys: dict, cohorts: dict) -> None:
+    for view in (aggregate, keys, cohorts):
+        if (view["action"] != "NO_SIGNAL" or view["market_oos_verified"] is not False
+                or view["release_ready"] is not False or view["parameter_selection_authorized"] is not False):
+            raise ValueError("P811_VIEW_AUTHORITY")
+    for side in ("previous", "current"):
+        identity = aggregate["identities"]["integrated"][side]
+        if keys[side+"_integrated"] != identity or cohorts[side+"_integrated"] != identity:
+            raise ValueError("P811_VIEW_IDENTITY_DRIFT")

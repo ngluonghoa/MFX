@@ -51,3 +51,14 @@ class TestValidationBundle(unittest.TestCase):
                 cohort, "_compare_verified_cohorts", return_value={"periods": {}}) as build:
             cohort.compare_validation_cohorts(MfxMode.VALIDATION, b"a", b"b", (1,), (2,))
             build.assert_called_once_with(a, b, (1,), (2,))
+
+    def test_p811_view_identity_and_authority_must_match_exactly(self):
+        flags = dict(action="NO_SIGNAL", market_oos_verified=False, release_ready=False,
+                     parameter_selection_authorized=False)
+        aggregate = dict(flags, identities={"integrated": {"previous": "a", "current": "b"}})
+        detail = dict(flags, previous_integrated="a", current_integrated="b")
+        bundle._check_views(aggregate, detail, detail)
+        with self.assertRaisesRegex(ValueError, "P811_VIEW_IDENTITY"):
+            bundle._check_views(aggregate, detail, dict(detail, current_integrated="c"))
+        with self.assertRaisesRegex(ValueError, "P811_VIEW_AUTHORITY"):
+            bundle._check_views(aggregate, dict(detail, release_ready=True), detail)
