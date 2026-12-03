@@ -102,3 +102,13 @@ class TestFixedHoldout(unittest.TestCase):
         with self.assertRaises(ValueError):
             holdout._holdout_plan(replace(freeze, first_index=0), m5_source(318),
                                   args[2], args[3])
+
+    def test_p714_holdout_design_cannot_change_development_folds_or_horizons(self):
+        w, report, study, args, design = self._development()
+        freeze = holdout.seal_holdout_freeze(w, report, study, *args, design)
+        extended = holdout._holdout_design(freeze, design)
+        self.assertEqual(extended.windows[:-1], design.windows)
+        self.assertEqual(extended.profile, design.profile)
+        self.assertEqual(extended.windows[-1].train_end, w.frozen_at)
+        with self.assertRaisesRegex(ValueError, "P714_DEVELOPMENT"):
+            holdout._holdout_design(freeze, replace(design, embargo_m5=1))
