@@ -88,3 +88,15 @@ class TestMidMagnitude(unittest.TestCase):
         self.assertIsNone(magnitude._compare_periods(old, absent).mean_delta)
         with self.assertRaises(ValueError):
             magnitude._compare_periods(old, replace(new, key=replace(KEY, horizon=3)))
+
+    def test_p745_verified_magnitude_uses_full_fixed_comparison_inventory(self):
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        from mfx_research.p717_sim_holdout_comparison import _compare_verified
+        args = TestHoldoutComparison()._actual()
+        comparison = _compare_verified(args[0], (1, 3))
+        result = magnitude.compute_mid_magnitude(comparison, *args)
+        self.assertEqual(result.comparison_sha256, comparison.receipt_sha256)
+        self.assertEqual(tuple(r.key for r in result.comparisons),
+                         tuple(r.key for r in comparison.support))
+        self.assertEqual(result.action, "NO_SIGNAL")
+        self.assertFalse(result.market_oos_verified or result.parameter_selection_authorized)
