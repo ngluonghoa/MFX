@@ -60,7 +60,7 @@ class TestFixedHoldout(unittest.TestCase):
             holdout.SimWalkForwardWindow(d-90*m, d-30*m, d-20*m, d+20*m)))
         study = compute_walk_forward_study(*args, design)
         report = compute_validation_report(study, *args, design)
-        w = holdout.SimHoldoutWindow(args[4], d+45*m, d+90*m)
+        w = holdout.SimHoldoutWindow(args[5], d+45*m, d+90*m)
         return w, report, study, args, design
 
     def test_p710_seal_binds_verified_development_report_and_future_indices(self):
@@ -90,3 +90,15 @@ class TestFixedHoldout(unittest.TestCase):
         first = replace(later.bars[0], high=later.bars[0].high+later.bars[0].high)
         with self.assertRaises(ValueError):
             holdout._holdout_archive(w, old, replace(later, bars=(first,)+later.bars[1:]))
+
+    def test_p713_rebuilt_holdout_schedule_preserves_phase_and_disjoint_ids(self):
+        from test_mfx_p607_sim_m5_source import m5_source
+        w, report, study, args, design = self._development()
+        freeze = holdout.seal_holdout_freeze(w, report, study, *args, design)
+        plan = holdout._holdout_plan(freeze, m5_source(318), args[2], args[3])
+        self.assertEqual(len(plan.windows), 1)
+        self.assertEqual(plan.windows[0].decision, args[3].cadence.anchor+timedelta(hours=1))
+        self.assertNotEqual(plan.windows[0].event_id, args[3].windows[0].event_id)
+        with self.assertRaises(ValueError):
+            holdout._holdout_plan(replace(freeze, first_index=0), m5_source(318),
+                                  args[2], args[3])
