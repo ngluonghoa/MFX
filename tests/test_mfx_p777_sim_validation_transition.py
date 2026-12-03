@@ -68,3 +68,15 @@ class TestValidationTransition(unittest.TestCase):
         self.assertEqual(result["holdout"]["current"], (0, 32))
         with self.assertRaises(ValueError):
             transition._fraction(3, 2)
+
+    def test_p783_overlap_rates_use_unique_opportunity_denominator(self):
+        a = {"unique_complete": 2, "unique_selected": 3, "multi_label_events": 1,
+             "opposing_selected_events": 1, "largest_component": 2, "selected_members": 8}
+        b = dict(a, unique_selected=0, unique_complete=0, multi_label_events=0,
+                 opposing_selected_events=0, largest_component=0)
+        result = transition._overlap_rates(
+            {"development_opportunities": a, "holdout_opportunities": a},
+            {"development_opportunities": b, "holdout_opportunities": a})
+        self.assertEqual(result["development"]["previous"]["multi_label"], (1, 3))
+        self.assertIsNone(result["development"]["current"]["completion"])
+        self.assertEqual(result["holdout"]["current"]["largest_component"], (2, 3))
