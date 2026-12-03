@@ -94,3 +94,30 @@ class TestValidationReview(unittest.TestCase):
         lines = review._cohort_section({"same_schedule_namespace": True, "periods": {"holdout": matched}})
         self.assertIn("| event_counts | ADDED_ID | 1 |", lines)
         self.assertIn("| B4 | ENTRY_LONG_CANDIDATE | NOW_COMPLETE | 1 |", lines)
+
+    def test_p825_verified_distinct_run_review_binds_bundle_and_all_sections(self):
+        from dataclasses import replace
+        from datetime import timedelta
+        from hashlib import sha256
+        from mfx_research.p707_sim_fixed_holdout import seal_holdout_freeze, compute_holdout_evidence
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from mfx_research.p807_sim_validation_bundle import export_validation_bundle
+        from test_mfx_p607_sim_m5_source import m5_source
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        old = TestHoldoutComparison()._actual()
+        window = replace(old[2], end=old[2].end+timedelta(minutes=5))
+        freeze = seal_holdout_freeze(window, *old[3:12])
+        later = m5_source(319)
+        evidence = compute_holdout_evidence(freeze, window, *old[3:12], later, old[13])
+        new = (evidence, freeze, window, *old[3:12], later, old[13])
+        mode = MfxMode.VALIDATION
+        previous, current = (run_validation_artifact(mode, *args) for args in (old, new))
+        candidate = export_validation_bundle(mode, previous, current, old, new)
+        result = review.render_validation_review(candidate, mode, previous, current, old, new)
+        self.assertIn(sha256(candidate).hexdigest().encode(), result)
+        for title in (b"Evidence and scope", b"Key support census", b"Opportunity census",
+                      b"Exact rates", b"Support caveats", b"Key support detail", b"Key contrasts",
+                      b"Cohort transitions", b"Action: NO_SIGNAL"):
+            self.assertIn(title, result)
+        with self.assertRaises(ValueError):
+            review.render_validation_review(candidate+b" ", mode, previous, current, old, new)
