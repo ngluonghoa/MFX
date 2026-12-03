@@ -137,6 +137,7 @@
     "mfx_research/p747_sim_cross_label_overlap.py",
     "mfx_research/p757_sim_integrated_validation.py",
     "mfx_research/p767_sim_validation_artifact.py",
+    "mfx_research/p777_sim_validation_transition.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",

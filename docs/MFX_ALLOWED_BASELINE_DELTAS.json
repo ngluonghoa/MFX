@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "af1090686349855d449a023c75db6d8aa46c76fd",
-      "reason": "P767–P776 read-only Validation-mode integrated SIM evidence exchange, complete receipt identity, missing-aware support and deduplicated opportunity census, aggregate caveats, bounded canonical JSON and independent exact rebuild. No parameter selection, market OOS, publication or release authority."
+      "expected_current_sha": "93583e24517182efb4e615f30e6a393b36099515",
+      "reason": "P777–P786 independently verified cross-run synthetic Validation artifacts, exact component identity and missing-aware support/opportunity/caveat changes, explicit denominators, bounded deterministic evidence and exact rebuild; no paired performance, market OOS, parameter selection or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "4ca4e081db54729d27cf0abfdb54f31f6d27a505",
-      "reason": "P767–P776 read-only Validation-mode integrated SIM evidence exchange, complete receipt identity, missing-aware support and deduplicated opportunity census, aggregate caveats, bounded canonical JSON and independent exact rebuild. No parameter selection, market OOS, publication or release authority."
+      "expected_current_sha": "5d3aa43538195c7067633ba0378cd869bb55ed9e",
+      "reason": "P777–P786 independently verified cross-run synthetic Validation artifacts, exact component identity and missing-aware support/opportunity/caveat changes, explicit denominators, bounded deterministic evidence and exact rebuild; no paired performance, market OOS, parameter selection or release."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5024,6 +5024,18 @@
       "change": "added",
       "expected_current_sha": "b409b42dd2eccab1143e87a33ba08450e6eb67e2",
       "reason": "P767–P776 read-only Validation-mode integrated SIM evidence exchange, complete receipt identity, missing-aware support and deduplicated opportunity census, aggregate caveats, bounded canonical JSON and independent exact rebuild. No parameter selection, market OOS, publication or release authority."
+    },
+    {
+      "path": "mfx_research/p777_sim_validation_transition.py",
+      "change": "added",
+      "expected_current_sha": "84e63a0fbcfb91e6525fd1981c17d3097a3ea574",
+      "reason": "P777–P786 independently verified cross-run synthetic Validation artifacts, exact component identity and missing-aware support/opportunity/caveat changes, explicit denominators, bounded deterministic evidence and exact rebuild; no paired performance, market OOS, parameter selection or release."
+    },
+    {
+      "path": "tests/test_mfx_p777_sim_validation_transition.py",
+      "change": "added",
+      "expected_current_sha": "dc4f2da75a4d006582254adae33f96c90557a124",
+      "reason": "P777–P786 independently verified cross-run synthetic Validation artifacts, exact component identity and missing-aware support/opportunity/caveat changes, explicit denominators, bounded deterministic evidence and exact rebuild; no paired performance, market OOS, parameter selection or release."
     }
   ]
 }
