@@ -238,3 +238,43 @@ def _period_overlap(report: SimValidationReport, support: tuple[SimComparisonCoh
     components = _components(events, horizon)
     return SimPeriodOverlap(members, events, _pair_overlap(_label_inventory(support), members),
                             _role_collisions(events), components, _concentration(events, components))
+
+
+@dataclass(frozen=True, slots=True)
+class SimCrossLabelOverlapReport:
+    comparison_sha256: str
+    longest_horizon: int
+    development: SimPeriodOverlap
+    holdout: SimPeriodOverlap
+    receipt_sha256: str
+    interpretation: str = "DESCRIPTIVE_SIM_OVERLAP_NOT_PORTFOLIO_OR_EFFECTIVE_SAMPLE_SIZE"
+    action: str = "NO_SIGNAL"
+    parameter_selection_authorized: bool = False
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def _overlap_verified(comparison: SimHoldoutComparison, evidence: SimHoldoutEvidence,
+                      longest_horizon: int) -> SimCrossLabelOverlapReport:
+    left = _period_overlap(evidence.development_report, comparison.joint_support,
+                           longest_horizon, False)
+    right = _period_overlap(evidence.holdout_report, comparison.joint_support,
+                            longest_horizon, True)
+    if {r.event_id for r in left.opportunities} & {r.event_id for r in right.opportunities}:
+        raise ValueError("P755_PERIOD_COLLISION")
+    payload = (comparison.receipt_sha256, longest_horizon, left, right)
+    return SimCrossLabelOverlapReport(*payload, _fingerprint(("MFX:SIM:CROSS:LABEL:V1", payload)))
+
+
+def compute_cross_label_overlap(comparison: SimHoldoutComparison, evidence: SimHoldoutEvidence,
+                                freeze: SimHoldoutFreeze, window: SimHoldoutWindow,
+                                report: SimValidationReport, study: SimWalkForwardStudy,
+                                receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                evaluation_asof: datetime, design: SimWalkForwardPlan,
+                                later: SimM5Source, holdout_inputs: tuple[SimRollingEventInputs, ...]
+                                ) -> SimCrossLabelOverlapReport:
+    verified = verify_holdout_comparison(comparison, evidence, freeze, window, report, study,
+                                         receipt, archive, template, plan, inputs, evaluation_asof,
+                                         design, later, holdout_inputs)
+    return _overlap_verified(verified, evidence, design.profile.horizons[-1].m5_count)
