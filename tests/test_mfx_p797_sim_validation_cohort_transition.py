@@ -80,3 +80,18 @@ class TestCohortTransition(unittest.TestCase):
         result = cohort._label_summary(changes)
         self.assertEqual(result[0]["counts"], {"REMOVED_SELECTED_MEMBER": 1, "STILL_COMPLETE": 1})
         self.assertEqual(result[1]["counts"], {"NOW_UNRESOLVED": 1})
+
+    def test_p804_deduplicates_changed_members_and_disables_incompatible_matching(self):
+        a = _event("SIM:A")
+        from mfx_research.p747_sim_cross_label_overlap import SimOverlapLabel, SimOverlapMember
+        long = SimOverlapMember(SimOverlapLabel("B4", "ENTRY_LONG_CANDIDATE"), 0, a.event_id, a.decision, True)
+        short = replace(long, label=SimOverlapLabel("S4", "ENTRY_SHORT_CANDIDATE"))
+        old, new = SimpleNamespace(members=()), SimpleNamespace(members=(long, short))
+        result = cohort._period_diagnostics(_report(a), _report(a), old, new, True)
+        self.assertEqual(result["member_counts"], {"ADDED_SELECTED_MEMBER": 2})
+        self.assertEqual(result["changed_unique_opportunities"], 1)
+        self.assertEqual(len(result["transition_sha256"]), 64)
+        refused = cohort._period_diagnostics(_report(a), _report(a), old, new, False)
+        self.assertIsNone(refused["member_counts"])
+        self.assertIsNone(refused["transition_sha256"])
+        self.assertEqual(refused["current_members"], 2)

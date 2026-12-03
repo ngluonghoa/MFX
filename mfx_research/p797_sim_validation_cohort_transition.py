@@ -86,3 +86,28 @@ def _label_summary(changes: tuple) -> tuple:
         rows.setdefault((label, role), Counter())[state] += 1
     return tuple({"label": key[0], "role": key[1], "counts": dict(sorted(counts.items()))}
                  for key, counts in sorted(rows.items()))
+
+
+def _changed_opportunities(changes: tuple) -> int:
+    return len({key[0] for key, state in changes
+                if state not in ("STILL_COMPLETE", "STILL_UNRESOLVED")})
+
+
+def _period_diagnostics(previous, current, left_overlap, right_overlap, comparable: bool) -> dict:
+    left_events, right_events = _event_index(previous), _event_index(current)
+    left_members = _member_index(left_overlap, left_events)
+    right_members = _member_index(right_overlap, right_events)
+    result = {"previous_events": len(left_events), "current_events": len(right_events),
+              "previous_members": len(left_members), "current_members": len(right_members)}
+    if not comparable:
+        return dict(result, event_counts=None, member_counts=None, label_counts=None,
+                    changed_unique_opportunities=None, transition_sha256=None)
+    events = _event_changes(previous, current)
+    members = _member_changes(left_members, right_members, dict(events))
+    return dict(result, event_counts=_counts(events, len(left_events), len(right_events),
+                                            "ADDED_ID", "REMOVED_ID"),
+                member_counts=_counts(members, len(left_members), len(right_members),
+                                      "ADDED_SELECTED_MEMBER", "REMOVED_SELECTED_MEMBER"),
+                label_counts=_label_summary(members),
+                changed_unique_opportunities=_changed_opportunities(members),
+                transition_sha256=_fingerprint(("MFX:SIM:COHORT:TRANSITION:V1", events, members)))
