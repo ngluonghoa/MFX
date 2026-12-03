@@ -53,3 +53,13 @@ def _key_pairs(previous: tuple, current: tuple) -> tuple:
         if roles.setdefault(key.label, key.role) != key.role:
             raise ValueError("P789_LABEL_ROLE_DRIFT")
     return tuple((key, left.get(key), right.get(key)) for key in sorted(left.keys() | right.keys()))
+
+
+def _period_support(row, period: str) -> str:
+    return "NOT_IN_RUN" if row is None else getattr(row.support, period + "_status")
+
+
+def _support_pair(previous, current) -> dict:
+    return {period: {"previous": _period_support(previous, period),
+                     "current": _period_support(current, period)}
+            for period in ("development", "holdout")}
