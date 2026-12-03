@@ -117,6 +117,10 @@ def compare_validation_cohorts(mode, previous: bytes, current: bytes,
                                previous_args: tuple, current_args: tuple) -> dict:
     left = _verified_run(mode, previous, previous_args)
     right = _verified_run(mode, current, current_args)
+    return _compare_verified_cohorts(left, right, previous_args, current_args)
+
+
+def _compare_verified_cohorts(left, right, previous_args: tuple, current_args: tuple) -> dict:
     comparable = _same_namespace(previous_args, current_args)
     periods = {}
     for period in ("development", "holdout"):

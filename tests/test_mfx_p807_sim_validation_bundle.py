@@ -40,3 +40,14 @@ class TestValidationBundle(unittest.TestCase):
                 key, "_compare_verified_keys", return_value={"rows": ()}) as build:
             key.compare_validation_keys(MfxMode.VALIDATION, b"a", b"b", (1,), (2,))
             build.assert_called_once_with(a, b, (1,), (2,))
+
+    def test_p810_cohort_view_reuses_reports_and_independent_public_api_delegates(self):
+        from mfx_research import p797_sim_validation_cohort_transition as cohort
+        a, b = object(), object()
+        with patch.object(bundle, "_compare_verified_cohorts", return_value={"periods": {}}) as build:
+            self.assertEqual(bundle._cohort_view(a, b, (1,), (2,)), {"periods": {}})
+            build.assert_called_once_with(a, b, (1,), (2,))
+        with patch.object(cohort, "_verified_run", side_effect=(a, b)), patch.object(
+                cohort, "_compare_verified_cohorts", return_value={"periods": {}}) as build:
+            cohort.compare_validation_cohorts(MfxMode.VALIDATION, b"a", b"b", (1,), (2,))
+            build.assert_called_once_with(a, b, (1,), (2,))

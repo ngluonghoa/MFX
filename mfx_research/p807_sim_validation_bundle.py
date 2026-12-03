@@ -25,3 +25,10 @@ from mfx_research.p787_sim_validation_key_transition import _compare_verified_ke
 
 def _key_view(left, right, previous_args: tuple, current_args: tuple) -> dict:
     return _compare_verified_keys(left, right, previous_args, current_args)
+
+
+from mfx_research.p797_sim_validation_cohort_transition import _compare_verified_cohorts
+
+
+def _cohort_view(left, right, previous_args: tuple, current_args: tuple) -> dict:
+    return _compare_verified_cohorts(left, right, previous_args, current_args)
