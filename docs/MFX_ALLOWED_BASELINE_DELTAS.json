@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "22730730acedb2808b5271d8a14ee1c381fa1826",
-      "reason": "P757–P766 integrate same-evidence fixed-holdout reports, match complete event identity across horizons, expose per-label temporal and role overlap, preserve support caveats and frequency/magnitude disagreement, seal and independently verify all key and label evidence without ranking or market authority."
+      "expected_current_sha": "af1090686349855d449a023c75db6d8aa46c76fd",
+      "reason": "P767–P776 read-only Validation-mode integrated SIM evidence exchange, complete receipt identity, missing-aware support and deduplicated opportunity census, aggregate caveats, bounded canonical JSON and independent exact rebuild. No parameter selection, market OOS, publication or release authority."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "02401f64262279cd1082259fd6e984231627a3fc",
-      "reason": "P757–P766 integrate same-evidence fixed-holdout reports, match complete event identity across horizons, expose per-label temporal and role overlap, preserve support caveats and frequency/magnitude disagreement, seal and independently verify all key and label evidence without ranking or market authority."
+      "expected_current_sha": "4ca4e081db54729d27cf0abfdb54f31f6d27a505",
+      "reason": "P767–P776 read-only Validation-mode integrated SIM evidence exchange, complete receipt identity, missing-aware support and deduplicated opportunity census, aggregate caveats, bounded canonical JSON and independent exact rebuild. No parameter selection, market OOS, publication or release authority."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5012,6 +5012,18 @@
       "change": "added",
       "expected_current_sha": "20aa02e9e1885d768cd8a047c22ec9ec67efe724",
       "reason": "P757–P766 integrate same-evidence fixed-holdout reports, match complete event identity across horizons, expose per-label temporal and role overlap, preserve support caveats and frequency/magnitude disagreement, seal and independently verify all key and label evidence without ranking or market authority."
+    },
+    {
+      "path": "mfx_research/p767_sim_validation_artifact.py",
+      "change": "added",
+      "expected_current_sha": "af43687b157ad9f3e2ed96a50c8221b55960722b",
+      "reason": "P767–P776 read-only Validation-mode integrated SIM evidence exchange, complete receipt identity, missing-aware support and deduplicated opportunity census, aggregate caveats, bounded canonical JSON and independent exact rebuild. No parameter selection, market OOS, publication or release authority."
+    },
+    {
+      "path": "tests/test_mfx_p767_sim_validation_artifact.py",
+      "change": "added",
+      "expected_current_sha": "b409b42dd2eccab1143e87a33ba08450e6eb67e2",
+      "reason": "P767–P776 read-only Validation-mode integrated SIM evidence exchange, complete receipt identity, missing-aware support and deduplicated opportunity census, aggregate caveats, bounded canonical JSON and independent exact rebuild. No parameter selection, market OOS, publication or release authority."
     }
   ]
 }
