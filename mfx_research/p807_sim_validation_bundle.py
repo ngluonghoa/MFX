@@ -53,3 +53,15 @@ def _check_support(aggregate: dict, keys: dict) -> None:
             counts.pop("NOT_IN_RUN", None)
             if set(counts)-set(inventory) or any(counts[k] != v[side] for k, v in inventory.items()):
                 raise ValueError("P812_SUPPORT_CENSUS_DRIFT")
+
+
+def _check_opportunities(aggregate: dict, cohorts: dict) -> None:
+    for period, inventory in aggregate["opportunity_changes"].items():
+        cohort = cohorts["periods"][period]
+        for side in ("previous", "current"):
+            if cohort[side+"_members"] != inventory["selected_members"][side]:
+                raise ValueError("P813_MEMBER_CENSUS_DRIFT")
+        changed = cohort["changed_unique_opportunities"]
+        if changed is not None and not 0 <= changed <= (
+                inventory["unique_selected"]["previous"]+inventory["unique_selected"]["current"]):
+            raise ValueError("P813_UNIQUE_CHANGE_BOUND")
