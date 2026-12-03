@@ -506,3 +506,52 @@ def audit_fixed_horizon_maturation(previous: SimHorizonSnapshot, current: SimHor
                                    ) -> SimHorizonMaturationAudit:
     return _maturation_audit(*_verified_maturation(previous, current, template, profile))
 
+
+@dataclass(frozen=True, slots=True)
+class SimLabelMaturationTotal:
+    label: str
+    role: str
+    m5_count: int
+    already_complete: int
+    newly_complete: int
+    still_unresolved: int
+    new_observed_entry: int
+    new_complete_entry: int
+    new_unevaluated: int
+
+
+def _label_maturation_totals(old: SimMultiHorizonObservation,
+                             new: SimMultiHorizonObservation) -> tuple[SimLabelMaturationTotal, ...]:
+    before = {(r.event_id, r.label): r for r in _horizon_label_series(old)}
+    after = _horizon_label_series(new)
+    result = []
+    for label in sorted({r.label for r in after}):
+        rows = tuple(r for r in after if r.label == label)
+        for row in rows:
+            prior = before.get((row.event_id, row.label))
+            if prior is not None and (prior.decision, prior.role, prior.state) != (
+                    row.decision, row.role, row.state):
+                raise ValueError("P681_PRIOR_LABEL_STATE_CHANGED")
+        for index, horizon in enumerate(new.profile.horizons):
+            existing = tuple((before[(r.event_id, r.label)], r) for r in rows
+                             if (r.event_id, r.label) in before and r.state == "OBSERVED"
+                             and r.role in ("ENTRY_LONG_CANDIDATE", "ENTRY_SHORT_CANDIDATE"))
+            fresh = tuple(r for r in rows if (r.event_id, r.label) not in before)
+            new_entries = tuple(r for r in fresh if r.state == "OBSERVED" and r.role in (
+                                "ENTRY_LONG_CANDIDATE", "ENTRY_SHORT_CANDIDATE"))
+            result.append(SimLabelMaturationTotal(
+                label, rows[0].role, horizon.m5_count,
+                sum(a.signed_mid[index] is not None for a, _ in existing),
+                sum(a.signed_mid[index] is None and b.signed_mid[index] is not None for a, b in existing),
+                sum(b.signed_mid[index] is None for _, b in existing), len(new_entries),
+                sum(r.signed_mid[index] is not None for r in new_entries),
+                sum(r.state == "UNEVALUATED" for r in fresh)))
+    return tuple(result)
+
+
+def summarize_label_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                               template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile
+                               ) -> tuple[SimLabelMaturationTotal, ...]:
+    """Separate newly available observed entry labels from unevaluated labels."""
+    return _label_maturation_totals(*_verified_maturation(previous, current, template, profile))
+
