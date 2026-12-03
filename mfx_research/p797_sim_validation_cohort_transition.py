@@ -131,3 +131,28 @@ def compare_validation_cohorts(mode, previous: bytes, current: bytes,
         "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
         "parameter_selection_authorized": False,
     }
+
+
+def _encode_cohort_report(report: dict) -> bytes:
+    import json
+    payload = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=True, allow_nan=False).encode("ascii")
+    if len(payload) > 65536:
+        raise ValueError("P806_COHORT_REPORT_TOO_LARGE")
+    return payload
+
+
+def export_validation_cohorts(mode, previous: bytes, current: bytes,
+                              previous_args: tuple, current_args: tuple) -> bytes:
+    return _encode_cohort_report(compare_validation_cohorts(mode, previous, current,
+                                                            previous_args, current_args))
+
+
+def verify_validation_cohorts(candidate: bytes, mode, previous: bytes, current: bytes,
+                              previous_args: tuple, current_args: tuple) -> bytes:
+    if type(candidate) is not bytes or not 0 < len(candidate) <= 65536:
+        raise ValueError("P806_BOUNDED_EXACT_BYTES")
+    expected = export_validation_cohorts(mode, previous, current, previous_args, current_args)
+    if candidate != expected:
+        raise ValueError("P806_EXACT_COHORT_REBUILD")
+    return expected

@@ -149,7 +149,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p495_sim_position_protection | mfx_research | 436 | 12 | 24 | 3 | KEEP | none |
 | mfx_research.p506_sim_exhaustion_protection | mfx_research | 419 | 11 | 22 | 2 | KEEP | none |
 | mfx_research.p517_sim_family_composition | mfx_research | 230 | 3 | 6 | 1 | KEEP | none |
-| mfx_research.p527_sim_catalog_suite | mfx_research | 426 | 10 | 28 | 21 | KEEP | HIGH_FAN_IN |
+| mfx_research.p527_sim_catalog_suite | mfx_research | 426 | 10 | 28 | 22 | KEEP | HIGH_FAN_IN |
 | mfx_research.p537_sim_catalog_history | mfx_research | 179 | 21 | 57 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p547_sim_common_event | mfx_research | 326 | 14 | 30 | 8 | KEEP | none |
 | mfx_research.p557_sim_event_windows | mfx_research | 237 | 11 | 24 | 9 | KEEP | none |
@@ -174,7 +174,8 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p757_sim_integrated_validation | mfx_research | 250 | 6 | 17 | 2 | KEEP | none |
 | mfx_research.p767_sim_validation_artifact | mfx_research | 136 | 9 | 20 | 2 | KEEP | none |
 | mfx_research.p777_sim_validation_transition | mfx_research | 130 | 4 | 19 | 0 | KEEP | none |
-| mfx_research.p787_sim_validation_key_transition | mfx_research | 168 | 7 | 19 | 0 | KEEP | none |
+| mfx_research.p787_sim_validation_key_transition | mfx_research | 168 | 7 | 19 | 1 | KEEP | none |
+| mfx_research.p797_sim_validation_cohort_transition | mfx_research | 158 | 7 | 18 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
