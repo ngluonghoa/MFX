@@ -81,3 +81,14 @@ class TestValidationReport(unittest.TestCase):
         summary, = report._fraction_summaries(_plan(), (empty,), report._pool_counts((empty,)))
         self.assertIsNone(summary.equal_fold_positive)
         self.assertEqual(summary.unsupported_fold_ids, (0, 1))
+
+    def test_p702_unresolved_bounds_include_all_selected_not_only_complete_events(self):
+        row = report.SimValidationPooledCount("B4", "ENTRY_LONG_CANDIDATE", 3, 5, 3, 2, 1, 1, 1, 1)
+        bounds, = report._unresolved_bounds((row,))
+        self.assertEqual(bounds.minimum_positive, report.SimValidationFraction(1, 5))
+        self.assertEqual(bounds.maximum_positive, report.SimValidationFraction(3, 5))
+        self.assertIn("NOT_CONFIDENCE", bounds.interpretation)
+        empty, = report._unresolved_bounds((replace(row, selected=0, matched=0, unresolved=0,
+                                                   positive=0, negative=0, flat=0),))
+        self.assertIsNone(empty.minimum_positive)
+        self.assertIsNone(empty.maximum_positive)

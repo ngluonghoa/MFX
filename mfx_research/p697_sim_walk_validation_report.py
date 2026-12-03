@@ -282,3 +282,23 @@ def _fraction_summaries(design: SimWalkForwardPlan, rows: tuple[SimValidationFol
             _fraction(numerator, denominator * len(eligible)) if eligible else None,
             fold_ids, tuple(i for i in range(len(design.windows)) if i not in fold_ids)))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimValidationUnresolvedBounds:
+    label: str
+    role: str
+    horizon: int
+    selected: int
+    unresolved: int
+    minimum_positive: SimValidationFraction | None
+    maximum_positive: SimValidationFraction | None
+    interpretation: str = "DETERMINISTIC_UNRESOLVED_BOUNDS_NOT_CONFIDENCE_INTERVAL"
+
+
+def _unresolved_bounds(pooled: tuple[SimValidationPooledCount, ...]
+                       ) -> tuple[SimValidationUnresolvedBounds, ...]:
+    return tuple(SimValidationUnresolvedBounds(
+        r.label, r.role, r.horizon, r.selected, r.unresolved,
+        _fraction(r.positive, r.selected), _fraction(r.positive + r.unresolved, r.selected))
+        for r in pooled)
