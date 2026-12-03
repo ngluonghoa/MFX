@@ -89,3 +89,20 @@ def _support_rows(keys: tuple[SimComparisonKey, ...],
     left, right = _count_index(development, keys), _count_index(holdout, keys)
     return tuple(SimComparisonSupport(k, left.get(k), right.get(k),
                  _support_status(left.get(k)), _support_status(right.get(k))) for k in keys)
+
+
+@dataclass(frozen=True, slots=True)
+class SimSignedFraction:
+    numerator: int
+    denominator: int
+
+
+def _signed(value: Fraction) -> SimSignedFraction:
+    return SimSignedFraction(value.numerator, value.denominator)
+
+
+def _matched_delta(row: SimComparisonSupport) -> SimSignedFraction | None:
+    old, new = row.development, row.holdout
+    if old is None or new is None or not old.matched or not new.matched:
+        return None
+    return _signed(Fraction(new.positive, new.matched) - Fraction(old.positive, old.matched))

@@ -51,3 +51,11 @@ class TestHoldoutComparison(unittest.TestCase):
         pending = _count(selected=3, matched=0, positive=0, negative=0)
         support, = comparison._support_rows((key,), (empty,), (pending,))
         self.assertEqual((support.development_status, support.holdout_status), ("EMPTY", "UNRESOLVED_ONLY"))
+
+    def test_p720_matched_delta_is_exact_signed_holdout_minus_development(self):
+        key = comparison.SimComparisonKey("B4", LONG, 3)
+        row = _count()
+        new = _count(selected=4, matched=4, positive=1, negative=3)
+        support, = comparison._support_rows((key,), (row,), (new,))
+        self.assertEqual(comparison._matched_delta(support), comparison.SimSignedFraction(-5, 12))
+        self.assertIsNone(comparison._matched_delta(replace(support, holdout=None)))
