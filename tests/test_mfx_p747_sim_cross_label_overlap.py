@@ -62,3 +62,9 @@ class TestCrossLabelOverlap(unittest.TestCase):
         self.assertIsNone(empty.selected_jaccard)
         with self.assertRaises(ValueError):
             overlap._pair_overlap((A, B), _fixture() + _fixture()[:1])
+
+    def test_p751_role_collisions_distinguish_opposing_selection_and_completed_support(self):
+        a, b, c = overlap._role_collisions(overlap._opportunities(_fixture()))
+        self.assertEqual((a.selected_role, a.complete_role), ("OPPOSING", "LONG_ONLY"))
+        self.assertEqual((b.selected_role, b.complete_role), ("SHORT_ONLY", "SHORT_ONLY"))
+        self.assertEqual((c.selected_role, c.complete_role), ("LONG_ONLY", "NONE"))
