@@ -35,3 +35,39 @@ def _cohort_index(rows: tuple[SimValidationCohort, ...]
             raise ValueError("P737_MEMBER_CONSERVATION")
         index[key] = row
     return index
+
+
+@dataclass(frozen=True, slots=True)
+class SimMagnitudeSample:
+    key: SimComparisonKey
+    fold_index: int
+    event_id: str
+    displacement: SimSignedFraction
+
+
+def _label_index(rows: tuple[SimValidationLabel, ...]) -> dict[tuple[int, str, str, str], SimValidationLabel]:
+    index = {(r.fold_index, r.label, r.role, r.event_id): r for r in rows}
+    if len(index) != len(rows):
+        raise ValueError("P738_DUPLICATE_LABEL")
+    return index
+
+
+def _samples(cohorts: tuple[SimValidationCohort, ...], labels: tuple[SimValidationLabel, ...],
+             horizons: tuple[int, ...]) -> tuple[SimMagnitudeSample, ...]:
+    if not horizons or tuple(sorted(set(horizons))) != horizons:
+        raise ValueError("P738_HORIZONS")
+    index = _label_index(labels)
+    result = []
+    for (fold, label, role), cohort in sorted(_cohort_index(cohorts).items()):
+        for event_id in cohort.complete:
+            row = index.get((fold, label, role, event_id))
+            if row is None or row.state != "OBSERVED" or row.partition != "VALIDATION":
+                raise ValueError("P738_INELIGIBLE_MEMBER")
+            if len(row.signed_mid) != len(horizons):
+                raise ValueError("P738_HORIZON_DRIFT")
+            for h, value in zip(horizons, row.signed_mid, strict=True):
+                if type(value) is not Decimal or not value.is_finite():
+                    raise ValueError("P738_UNRESOLVED_MATCH")
+                result.append(SimMagnitudeSample(SimComparisonKey(label, role, h), fold,
+                                                 event_id, _signed(Fraction(value))))
+    return tuple(sorted(result, key=lambda r: (r.key, r.fold_index, r.event_id)))

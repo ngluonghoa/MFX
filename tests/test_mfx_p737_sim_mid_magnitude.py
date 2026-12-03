@@ -27,3 +27,13 @@ class TestMidMagnitude(unittest.TestCase):
                      (replace(COHORT, unresolved=("b", "c")),)):
             with self.assertRaises(ValueError):
                 magnitude._cohort_index(rows)
+
+    def test_p738_samples_only_jointly_complete_members_with_exact_decimal_values(self):
+        rows = magnitude._samples((COHORT,), LABELS, (1,))
+        self.assertEqual(tuple(r.event_id for r in rows), ("a", "b"))
+        self.assertEqual(tuple(r.displacement for r in rows),
+                         (SimSignedFraction(3, 10), SimSignedFraction(-1, 10)))
+        for labels in (LABELS[:1], LABELS + LABELS[:1],
+                       (replace(LABELS[0], signed_mid=(None,)), LABELS[1])):
+            with self.assertRaises(ValueError):
+                magnitude._samples((COHORT,), labels, (1,))
