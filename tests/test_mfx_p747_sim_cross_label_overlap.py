@@ -77,3 +77,14 @@ class TestCrossLabelOverlap(unittest.TestCase):
         self.assertEqual(len(overlap._components(rows, 1)), 3)
         with self.assertRaises(ValueError):
             overlap._components(rows, True)
+
+    def test_p753_concentration_keeps_unique_events_distinct_from_label_samples(self):
+        rows = overlap._opportunities(_fixture())
+        components = overlap._components(rows, 2)
+        counts = overlap._concentration(rows, components)
+        self.assertEqual((counts.selected_members, counts.complete_members,
+                          counts.unique_selected, counts.unique_complete), (4, 2, 3, 2))
+        self.assertEqual((counts.multi_label_events, counts.opposing_selected_events,
+                          counts.component_count, counts.largest_component), (1, 1, 2, 2))
+        with self.assertRaises(ValueError):
+            overlap._concentration(rows, components[:1])

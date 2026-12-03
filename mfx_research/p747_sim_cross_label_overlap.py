@@ -177,3 +177,29 @@ def _components(events: tuple[SimUniqueOpportunity, ...], horizon: int
         else:
             result.append(SimOverlapComponent(row.decision, end, (row.event_id,)))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimOpportunityConcentration:
+    selected_members: int
+    complete_members: int
+    unique_selected: int
+    unique_complete: int
+    multi_label_events: int
+    opposing_selected_events: int
+    component_count: int
+    largest_component: int
+    interpretation: str = "OVERLAPPING_BAR_WINDOWS_NOT_INDEPENDENT_SAMPLES"
+
+
+def _concentration(events: tuple[SimUniqueOpportunity, ...],
+                   components: tuple[SimOverlapComponent, ...]) -> SimOpportunityConcentration:
+    ids = tuple(i for c in components for i in c.event_ids)
+    if len(ids) != len(set(ids)) or set(ids) != {e.event_id for e in events}:
+        raise ValueError("P753_COMPONENT_CENSUS")
+    return SimOpportunityConcentration(
+        sum(len(r.selected_labels) for r in events), sum(len(r.complete_labels) for r in events),
+        len(events), sum(bool(r.complete_labels) for r in events),
+        sum(len(r.selected_labels) > 1 for r in events),
+        sum(_role_state(r.selected_labels) == "OPPOSING" for r in events),
+        len(components), max((len(c.event_ids) for c in components), default=0))
