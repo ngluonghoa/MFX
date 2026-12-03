@@ -50,3 +50,15 @@ class TestCrossLabelOverlap(unittest.TestCase):
         self.assertIn((A, C), overlap._pair_inventory(labels))
         with self.assertRaises(ValueError):
             overlap._label_inventory(support + (replace(support[0], role=SHORT),))
+
+    def test_p750_pair_overlap_keeps_distinct_selected_and_complete_denominators(self):
+        rows = overlap._pair_overlap((A, B, C), _fixture())
+        ab = next(r for r in rows if (r.left, r.right) == (A, B))
+        self.assertEqual((ab.shared_selected, ab.union_selected, ab.shared_complete,
+                          ab.union_complete), (1, 3, 0, 2))
+        self.assertEqual(ab.selected_jaccard, SimSignedFraction(1, 3))
+        self.assertEqual(ab.complete_jaccard, SimSignedFraction(0, 1))
+        empty, = overlap._pair_overlap((A, B), ())
+        self.assertIsNone(empty.selected_jaccard)
+        with self.assertRaises(ValueError):
+            overlap._pair_overlap((A, B), _fixture() + _fixture()[:1])

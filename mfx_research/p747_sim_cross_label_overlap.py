@@ -95,3 +95,38 @@ def _pair_inventory(labels: tuple[SimOverlapLabel, ...]
     if len(set(labels)) != len(labels):
         raise ValueError("P749_DUPLICATE_LABEL")
     return tuple(combinations(sorted(labels), 2))
+
+
+@dataclass(frozen=True, slots=True)
+class SimPairOverlap:
+    left: SimOverlapLabel
+    right: SimOverlapLabel
+    shared_selected: int
+    union_selected: int
+    shared_complete: int
+    union_complete: int
+    selected_jaccard: SimSignedFraction | None
+    complete_jaccard: SimSignedFraction | None
+
+
+def _jaccard(left: set[str], right: set[str]) -> SimSignedFraction | None:
+    union = left | right
+    return _signed(Fraction(len(left & right), len(union))) if union else None
+
+
+def _pair_overlap(labels: tuple[SimOverlapLabel, ...], members: tuple[SimOverlapMember, ...]
+                  ) -> tuple[SimPairOverlap, ...]:
+    selected: dict[SimOverlapLabel, set[str]] = {label: set() for label in labels}
+    complete: dict[SimOverlapLabel, set[str]] = {label: set() for label in labels}
+    for r in members:
+        if r.label not in selected or r.event_id in selected[r.label]:
+            raise ValueError("P750_MEMBER_IDENTITY")
+        selected[r.label].add(r.event_id)
+        if r.complete:
+            complete[r.label].add(r.event_id)
+    result = []
+    for a, b in _pair_inventory(labels):
+        x, y, p, q = selected[a], selected[b], complete[a], complete[b]
+        result.append(SimPairOverlap(a, b, len(x & y), len(x | y), len(p & q), len(p | q),
+                                    _jaccard(x, y), _jaccard(p, q)))
+    return tuple(result)
