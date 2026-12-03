@@ -372,3 +372,18 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,"P682_RETROACTIVE"):
                 _partition_maturation(old,new,split_at)
 
+
+    def test_p683_cohort_maturation_never_reselects_prior_events_based_on_completed_outcomes(self):
+        from mfx_research.p667_sim_multi_horizon_study import SimJointHorizonCohort, _cohort_maturation
+        old = SimJointHorizonCohort("B4","ENTRY_LONG_CANDIDATE",12,("A","C"),("B",),("C",),("A",))
+        new = replace(old,selected_ids=("A","C","E"),overlap_excluded_ids=("B","D"),
+                      jointly_complete_ids=("A","C"),unresolved_ids=("E",))
+        row = _cohort_maturation((old,),(new,))[0]
+        self.assertEqual((row.retained_selected_ids,row.retained_excluded_ids,row.newly_complete_ids),
+                         (("A","C"),("B",),("A",)))
+        self.assertEqual((row.new_selected_ids,row.new_excluded_ids),(("E",),("D",)))
+        for forged in (replace(new,selected_ids=("C","E")),replace(new,overlap_excluded_ids=("D",)),
+                       replace(new,jointly_complete_ids=("A",)),replace(new,longest_m5_count=3)):
+            with self.assertRaisesRegex(ValueError,"P683_HISTORICAL_COHORT"):
+                _cohort_maturation((old,),(forged,))
+
