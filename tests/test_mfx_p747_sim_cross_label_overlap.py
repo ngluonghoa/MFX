@@ -88,3 +88,14 @@ class TestCrossLabelOverlap(unittest.TestCase):
                           counts.component_count, counts.largest_component), (1, 1, 2, 2))
         with self.assertRaises(ValueError):
             overlap._concentration(rows, components[:1])
+
+    def test_p754_period_overlap_reconciles_each_label_with_frozen_joint_counts(self):
+        rows = _fixture()
+        support = (SimComparisonCohortSupport(A.label, A.role, (1, 3), (2, 1, 1), None),
+                   SimComparisonCohortSupport(B.label, B.role, (1, 3), (2, 1, 1), None),
+                   SimComparisonCohortSupport(C.label, C.role, (1, 3), None, None))
+        overlap._reconcile_period(rows, support, False)
+        overlap._reconcile_period((), support, True)
+        for bad in (support[:1], (replace(support[0], development_counts=(2, 2, 0)), *support[1:])):
+            with self.assertRaises(ValueError):
+                overlap._reconcile_period(rows, bad, False)
