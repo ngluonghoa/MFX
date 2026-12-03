@@ -48,3 +48,12 @@ class TestValidationArtifact(unittest.TestCase):
                 SimpleNamespace(support_caveats=()))
         self.assertEqual(artifact._caveat_inventory(SimpleNamespace(key_rows=rows)),
                          {"DELETION_INCOMPLETE_SUPPORT": 1, "HOLDOUT_ABSENT": 2})
+
+    def test_p772_manifest_refuses_untyped_or_authority_bearing_report(self):
+        with self.assertRaises(ValueError):
+            artifact._manifest(SimpleNamespace(action="NO_SIGNAL"))
+        from mfx_research.p757_sim_integrated_validation import SimIntegratedValidation
+        report = SimIntegratedValidation("a"*64, None, None, None, None, (), (), "b"*64,
+                                         release_ready=True)
+        with self.assertRaises(ValueError):
+            artifact._manifest(report)
