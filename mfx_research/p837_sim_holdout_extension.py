@@ -21,3 +21,11 @@ def _fixed_scope(left: tuple, right: tuple) -> None:
     if (any(getattr(left[1], name) != getattr(right[1], name) for name in _FIXED)
             or not _same_typed_receipt(left[3:12], right[3:12])):
         raise ValueError("P837_FIXED_DEVELOPMENT_SCOPE")
+
+
+def _archive_link(left: tuple, right: tuple) -> None:
+    old, new = _seal_archive(left[12]), _seal_archive(right[12])
+    _require_archive_extension(old, new)
+    if (old.decision != left[2].end or new.decision != right[2].end
+            or len(new.bars) <= len(old.bars)):
+        raise ValueError("P838_EXACT_GROWING_ARCHIVE")
