@@ -21,3 +21,12 @@ class TestValidationReview(unittest.TestCase):
                           return_value=json.dumps(dict(report, release_ready=True)).encode()):
             with self.assertRaisesRegex(ValueError, "P817_REVIEW_AUTHORITY"):
                 review._verified_bundle(*args)
+
+    def test_p818_review_discloses_scope_changes_and_refuses_markup_tokens(self):
+        aggregate = {"identities": {"integrated": {"previous": "a", "current": "b", "changed": True}}}
+        keys = {"scope_changes": {"template": {"previous": "c", "current": "c", "same": True}}}
+        rows = review._identity_section(aggregate, keys)
+        self.assertIn("| evidence | integrated | a | b | CHANGED |", rows)
+        self.assertIn("| scope | template | c | c | UNCHANGED |", rows)
+        with self.assertRaisesRegex(ValueError, "P818_UNSAFE"):
+            review._token("a|<script>")
