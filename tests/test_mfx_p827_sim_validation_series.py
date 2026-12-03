@@ -23,3 +23,13 @@ class TestValidationSeries(unittest.TestCase):
                 series._inventory(mode, artifacts, args)
         with self.assertRaises(ValueError):
             series._inventory(MfxMode.RESEARCH, (b"a", b"b"), (ARGS, ARGS))
+
+
+    def test_p828_each_position_is_rebuilt_even_for_repeated_bytes(self):
+        mode = MfxMode.VALIDATION
+        with patch.object(series, "_verified_run", side_effect=("one", "two", "three")) as verify, patch.object(
+                series, "_manifest", side_effect=({"i": 1}, {"i": 2}, {"i": 3})):
+            result = series._rebuild_series(mode, (b"a", b"b", b"a"), (ARGS, ARGS, ARGS))
+        self.assertEqual(result, (("one", {"i": 1}), ("two", {"i": 2}), ("three", {"i": 3})))
+        self.assertEqual([c.args for c in verify.call_args_list],
+                         [(mode, b"a", ARGS), (mode, b"b", ARGS), (mode, b"a", ARGS)])
