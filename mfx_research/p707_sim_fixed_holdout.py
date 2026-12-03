@@ -44,3 +44,13 @@ def _check_design(window: SimHoldoutWindow, design: SimWalkForwardPlan) -> None:
             or window.start - window.frozen_at < timedelta(minutes=5*design.embargo_m5)
             or window.end - window.start <= horizon):
         raise ValueError("P707_HOLDOUT_DESIGN_OVERLAP_OR_CAPACITY")
+
+
+def _development_archive(window: SimHoldoutWindow, archive: SimM5Source,
+                          evaluation_asof: datetime) -> str:
+    if archive.decision != window.frozen_at or evaluation_asof != window.frozen_at:
+        raise ValueError("P708_EXACT_DEVELOPMENT_FREEZE_CLOCK")
+    features = _seal_archive(archive)
+    if any(row.key.bar_end_utc > window.frozen_at for row in features.bars):
+        raise ValueError("P708_FUTURE_DEVELOPMENT_BAR")
+    return features.source_sha256
