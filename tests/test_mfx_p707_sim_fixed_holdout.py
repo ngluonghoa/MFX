@@ -112,3 +112,22 @@ class TestFixedHoldout(unittest.TestCase):
         self.assertEqual(extended.windows[-1].train_end, w.frozen_at)
         with self.assertRaisesRegex(ValueError, "P714_DEVELOPMENT"):
             holdout._holdout_design(freeze, replace(design, embargo_m5=1))
+
+    def _later_inputs(self, freeze, args):
+        from test_mfx_p607_sim_m5_source import m5_source
+        from mfx_research.p647_sim_rolling_schedule_plan import SimRollingEventInputs
+        later = m5_source(318)
+        plan = holdout._holdout_plan(freeze, later, args[2], args[3])
+        return later, tuple(SimRollingEventInputs(w.event_id, w.decision, None, args[4][0].terms)
+                            for w in plan.windows)
+
+    def test_p715_actual_holdout_has_only_future_validation_and_never_pools_development(self):
+        w, report, study, args, design = self._development()
+        freeze = holdout.seal_holdout_freeze(w, report, study, *args, design)
+        later, inputs = self._later_inputs(freeze, args)
+        result = holdout.compute_holdout_evidence(freeze, w, report, study, *args, design, later, inputs)
+        self.assertEqual(result.development_report, report)
+        self.assertEqual(len(result.holdout_report.events), 1)
+        self.assertEqual(result.holdout_report.events[0].fold_index, len(design.windows))
+        self.assertEqual(result.action, "NO_SIGNAL")
+        self.assertFalse(result.human_nonexposure_verified or result.release_ready)

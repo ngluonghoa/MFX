@@ -153,3 +153,42 @@ def _holdout_design(freeze: SimHoldoutFreeze, design: SimWalkForwardPlan
     final = SimWalkForwardWindow(design.windows[-1].train_start, freeze.window.frozen_at,
                                  freeze.window.start, freeze.window.end)
     return SimWalkForwardPlan(design.profile, (*design.windows, final), design.embargo_m5)
+
+
+@dataclass(frozen=True, slots=True)
+class SimHoldoutEvidence:
+    freeze_sha256: str
+    later_archive_sha256: str
+    holdout_plan_sha256: str
+    development_report: SimValidationReport
+    holdout_report: SimValidationReport
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    human_nonexposure_verified: bool = False
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def compute_holdout_evidence(freeze: SimHoldoutFreeze, window: SimHoldoutWindow,
+                             report: SimValidationReport, study: SimWalkForwardStudy,
+                             receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                             plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                             evaluation_asof: datetime, design: SimWalkForwardPlan,
+                             later: SimM5Source, holdout_inputs: tuple[SimRollingEventInputs, ...]
+                             ) -> SimHoldoutEvidence:
+    verified = verify_holdout_freeze(freeze, window, report, study, receipt, archive, template,
+                                    plan, inputs, evaluation_asof, design)
+    archive_sha = _holdout_archive(window, archive, later)
+    holdout_plan = _holdout_plan(verified, later, template, plan)
+    final_design = _holdout_design(verified, design)
+    replay = replay_planned_rolling_schedule(later, template, holdout_plan, holdout_inputs)
+    observed = compute_walk_forward_study(replay, later, template, holdout_plan, holdout_inputs,
+                                          window.end, final_design)
+    final_report = _report_verified(observed, final_design)
+    identities = tuple((w.event_id, w.decision) for w in holdout_plan.windows)
+    if (tuple((e.event_id, e.decision) for e in final_report.events) != identities
+            or any(e.fold_index != len(design.windows) for e in final_report.events)
+            or set(e.event_id for e in report.events).intersection(e.event_id for e in final_report.events)):
+        raise ValueError("P715_EXACT_DISJOINT_HOLDOUT_CENSUS")
+    payload = (verified.receipt_sha256, archive_sha, holdout_plan.receipt_sha256, report, final_report)
+    return SimHoldoutEvidence(*payload, _fingerprint(("MFX:SIM:HOLDOUT:EVIDENCE:V1", payload)))
