@@ -555,3 +555,37 @@ def summarize_label_maturation(previous: SimHorizonSnapshot, current: SimHorizon
     """Separate newly available observed entry labels from unevaluated labels."""
     return _label_maturation_totals(*_verified_maturation(previous, current, template, profile))
 
+@dataclass(frozen=True, slots=True)
+class SimHorizonPartitionMaturation:
+    event_id: str
+    previous_partition: str | None
+    current_partition: str
+
+
+def _partition_maturation(old: SimMultiHorizonObservation, new: SimMultiHorizonObservation,
+                           split_at: datetime) -> tuple[SimHorizonPartitionMaturation, ...]:
+    prior = {r.event_id:r.partition for r in _joint_horizon_fold(old, split_at)}
+    allowed = {
+        "TRAIN": ("TRAIN",),
+        "TRAIN_UNRESOLVED": ("TRAIN_UNRESOLVED", "PURGED_LATE_KNOWLEDGE"),
+        "VALIDATION": ("VALIDATION",),
+        "VALIDATION_UNRESOLVED": ("VALIDATION_UNRESOLVED", "VALIDATION"),
+        "PURGED_CROSS_BOUNDARY": ("PURGED_CROSS_BOUNDARY",),
+        "PURGED_LATE_KNOWLEDGE": ("PURGED_LATE_KNOWLEDGE",),
+    }
+    rows = []
+    for row in _joint_horizon_fold(new, split_at):
+        before = prior.get(row.event_id)
+        if row.partition not in (allowed[before] if before is not None else (
+                "VALIDATION", "VALIDATION_UNRESOLVED")):
+            raise ValueError("P682_RETROACTIVE_PARTITION_CHANGE")
+        rows.append(SimHorizonPartitionMaturation(row.event_id, before, row.partition))
+    return tuple(rows)
+
+
+def audit_fixed_partition_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                                     template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
+                                     split_at: datetime) -> tuple[SimHorizonPartitionMaturation, ...]:
+    old, new = _verified_maturation(previous, current, template, profile)
+    return _partition_maturation(old, new, split_at)
+
