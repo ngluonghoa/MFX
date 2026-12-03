@@ -1,8 +1,11 @@
 """Single-rebuild SIM validation comparison with reconciled report views."""
 from __future__ import annotations
 
-from mfx_research.p787_sim_validation_key_transition import _verified_run
 from mfx_research.p767_sim_validation_artifact import _manifest
+from mfx_research.p777_sim_validation_transition import _compare_verified_artifacts
+from mfx_research.p787_sim_validation_key_transition import _compare_verified_keys
+from mfx_research.p787_sim_validation_key_transition import _verified_run
+from mfx_research.p797_sim_validation_cohort_transition import _compare_verified_cohorts
 
 
 def _verified_pair(mode, previous: bytes, current: bytes,
@@ -12,22 +15,13 @@ def _verified_pair(mode, previous: bytes, current: bytes,
     right = _verified_run(mode, current, current_args)
     return left, right, _manifest(left), _manifest(right)
 
- 
-from mfx_research.p777_sim_validation_transition import _compare_verified_artifacts
-
 
 def _aggregate_view(left: dict, right: dict, same: bool) -> dict:
     return _compare_verified_artifacts(left, right, same)
 
 
-from mfx_research.p787_sim_validation_key_transition import _compare_verified_keys
-
-
 def _key_view(left, right, previous_args: tuple, current_args: tuple) -> dict:
     return _compare_verified_keys(left, right, previous_args, current_args)
-
-
-from mfx_research.p797_sim_validation_cohort_transition import _compare_verified_cohorts
 
 
 def _cohort_view(left, right, previous_args: tuple, current_args: tuple) -> dict:
@@ -95,3 +89,28 @@ def compare_validation_bundle(mode, previous: bytes, current: bytes,
         "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
         "parameter_selection_authorized": False,
     }
+
+
+def _encode_bundle(report: dict) -> bytes:
+    import json
+    payload = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=True, allow_nan=False).encode("ascii")
+    if len(payload) > 786432:
+        raise ValueError("P816_BUNDLE_TOO_LARGE")
+    return payload
+
+
+def export_validation_bundle(mode, previous: bytes, current: bytes,
+                              previous_args: tuple, current_args: tuple) -> bytes:
+    return _encode_bundle(compare_validation_bundle(mode, previous, current,
+                                                      previous_args, current_args))
+
+
+def verify_validation_bundle(candidate: bytes, mode, previous: bytes, current: bytes,
+                              previous_args: tuple, current_args: tuple) -> bytes:
+    if type(candidate) is not bytes or not 0 < len(candidate) <= 786432:
+        raise ValueError("P816_BOUNDED_EXACT_BYTES")
+    expected = export_validation_bundle(mode, previous, current, previous_args, current_args)
+    if candidate != expected:
+        raise ValueError("P816_EXACT_BUNDLE_REBUILD")
+    return expected

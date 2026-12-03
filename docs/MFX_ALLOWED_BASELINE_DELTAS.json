@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "25265e3010a4e986a3a66922f1c2dcc2f914af09",
-      "reason": "P797–P806 separate-period cross-run SIM event census, schedule namespace identity, selected-member transitions and context changes, exact count reconciliation, label-role and unique opportunity summaries, bounded canonical report and independent rebuild. No raw event export, paired performance, parameter selection, real OOS or release."
+      "expected_current_sha": "f9aee13a012202a7315bd346ad670c973761b720",
+      "reason": "P807–P816 single independent rebuild per SIM Validation input shared across aggregate, per-key and cohort report views; cross-view identity, support, opportunity and caveat reconciliation; bounded canonical bundle and independent verification. Existing APIs delegate to common builders with unchanged output contract. No real OOS, parameter selection, market authority, or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "7f56fa9c4fec8aa88ad0f7e1e0bccb2ae13ec176",
-      "reason": "P797–P806 separate-period cross-run SIM event census, schedule namespace identity, selected-member transitions and context changes, exact count reconciliation, label-role and unique opportunity summaries, bounded canonical report and independent rebuild. No raw event export, paired performance, parameter selection, real OOS or release."
+      "expected_current_sha": "60d5bf868aa57eb166b0461bea591194f07c714a",
+      "reason": "P807–P816 single independent rebuild per SIM Validation input shared across aggregate, per-key and cohort report views; cross-view identity, support, opportunity and caveat reconciliation; bounded canonical bundle and independent verification. Existing APIs delegate to common builders with unchanged output contract. No real OOS, parameter selection, market authority, or release."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5028,8 +5028,8 @@
     {
       "path": "mfx_research/p777_sim_validation_transition.py",
       "change": "added",
-      "expected_current_sha": "84e63a0fbcfb91e6525fd1981c17d3097a3ea574",
-      "reason": "P777–P786 independently verified cross-run synthetic Validation artifacts, exact component identity and missing-aware support/opportunity/caveat changes, explicit denominators, bounded deterministic evidence and exact rebuild; no paired performance, market OOS, parameter selection or release."
+      "expected_current_sha": "0daac730802653f207a5f4617ac0b1b83ed88abb",
+      "reason": "P807–P816 single independent rebuild per SIM Validation input shared across aggregate, per-key and cohort report views; cross-view identity, support, opportunity and caveat reconciliation; bounded canonical bundle and independent verification. Existing APIs delegate to common builders with unchanged output contract. No real OOS, parameter selection, market authority, or release."
     },
     {
       "path": "tests/test_mfx_p777_sim_validation_transition.py",
@@ -5040,8 +5040,8 @@
     {
       "path": "mfx_research/p787_sim_validation_key_transition.py",
       "change": "added",
-      "expected_current_sha": "9a7a1e252808d820f30ebca91e5783c446a8c533",
-      "reason": "P787–P796 per-label/role/horizon descriptive synthetic cross-run evidence diagnostics, exact rebuilt artifact binding, explicit development and holdout scope differences, full key union, missing-aware support and signed fraction changes, deterministic bounded export and rebuild. No paired performance, parameter selection, real OOS, release or market authority."
+      "expected_current_sha": "56215e18673574d7841e71421185c3d42615500a",
+      "reason": "P807–P816 single independent rebuild per SIM Validation input shared across aggregate, per-key and cohort report views; cross-view identity, support, opportunity and caveat reconciliation; bounded canonical bundle and independent verification. Existing APIs delegate to common builders with unchanged output contract. No real OOS, parameter selection, market authority, or release."
     },
     {
       "path": "tests/test_mfx_p787_sim_validation_key_transition.py",
@@ -5052,14 +5052,26 @@
     {
       "path": "mfx_research/p797_sim_validation_cohort_transition.py",
       "change": "added",
-      "expected_current_sha": "6d8c5321bbe6e1e1b227585e7d125d9427b9fe99",
-      "reason": "P797–P806 separate-period cross-run SIM event census, schedule namespace identity, selected-member transitions and context changes, exact count reconciliation, label-role and unique opportunity summaries, bounded canonical report and independent rebuild. No raw event export, paired performance, parameter selection, real OOS or release."
+      "expected_current_sha": "fb8668fee99da774676843eac5621e4f6d86d2c9",
+      "reason": "P807–P816 single independent rebuild per SIM Validation input shared across aggregate, per-key and cohort report views; cross-view identity, support, opportunity and caveat reconciliation; bounded canonical bundle and independent verification. Existing APIs delegate to common builders with unchanged output contract. No real OOS, parameter selection, market authority, or release."
     },
     {
       "path": "tests/test_mfx_p797_sim_validation_cohort_transition.py",
       "change": "added",
       "expected_current_sha": "1787e91f7a056c95d70e0068a1fec4547cad914b",
       "reason": "P797–P806 separate-period cross-run SIM event census, schedule namespace identity, selected-member transitions and context changes, exact count reconciliation, label-role and unique opportunity summaries, bounded canonical report and independent rebuild. No raw event export, paired performance, parameter selection, real OOS or release."
+    },
+    {
+      "path": "mfx_research/p807_sim_validation_bundle.py",
+      "change": "added",
+      "expected_current_sha": "e99c568da4e3072eb9689923c3a41c94b0172703",
+      "reason": "P807–P816 single independent rebuild per SIM Validation input shared across aggregate, per-key and cohort report views; cross-view identity, support, opportunity and caveat reconciliation; bounded canonical bundle and independent verification. Existing APIs delegate to common builders with unchanged output contract. No real OOS, parameter selection, market authority, or release."
+    },
+    {
+      "path": "tests/test_mfx_p807_sim_validation_bundle.py",
+      "change": "added",
+      "expected_current_sha": "c011a617a36f6abef326ab2534ff8fdbfc0e228d",
+      "reason": "P807–P816 single independent rebuild per SIM Validation input shared across aggregate, per-key and cohort report views; cross-view identity, support, opportunity and caveat reconciliation; bounded canonical bundle and independent verification. Existing APIs delegate to common builders with unchanged output contract. No real OOS, parameter selection, market authority, or release."
     }
   ]
 }
