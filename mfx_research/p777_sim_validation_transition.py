@@ -66,3 +66,18 @@ def _support_rates(previous: dict, current: dict) -> dict[str, dict]:
         "previous": _fraction(previous[period + "_support"]["MATCHED"], previous["key_count"]),
         "current": _fraction(current[period + "_support"]["MATCHED"], current["key_count"]),
     } for period in ("development", "holdout")}
+
+
+def _period_rates(counts: dict) -> dict[str, tuple[int, int] | None]:
+    return {
+        "completion": _fraction(counts["unique_complete"], counts["unique_selected"]),
+        "multi_label": _fraction(counts["multi_label_events"], counts["unique_selected"]),
+        "opposing": _fraction(counts["opposing_selected_events"], counts["unique_selected"]),
+        "largest_component": _fraction(counts["largest_component"], counts["unique_selected"]),
+    }
+
+
+def _overlap_rates(previous: dict, current: dict) -> dict[str, dict]:
+    return {period: {"previous": _period_rates(previous[period + "_opportunities"]),
+                     "current": _period_rates(current[period + "_opportunities"])}
+            for period in ("development", "holdout")}
