@@ -54,3 +54,17 @@ def _development_archive(window: SimHoldoutWindow, archive: SimM5Source,
     if any(row.key.bar_end_utc > window.frozen_at for row in features.bars):
         raise ValueError("P708_FUTURE_DEVELOPMENT_BAR")
     return features.source_sha256
+
+
+def _holdout_indices(window: SimHoldoutWindow, plan: SimRollingWindowPlan) -> tuple[int, int]:
+    if type(plan) is not SimRollingWindowPlan or plan.stride <= timedelta(0):
+        raise ValueError("P709_EXACT_DEVELOPMENT_PLAN")
+    origin = plan.cadence.anchor
+    stride = plan.stride
+    first = max(0, -((origin-window.start)//stride))
+    stop = -((origin-window.end)//stride)
+    if not 1 <= stop-first <= 64:
+        raise ValueError("P709_NONEMPTY_BOUNDED_HOLDOUT")
+    if first < plan.first_index + len(plan.windows):
+        raise ValueError("P709_REUSED_DEVELOPMENT_INDEX")
+    return first, stop-first
