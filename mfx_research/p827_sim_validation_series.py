@@ -91,3 +91,13 @@ def _support_paths(maps: tuple) -> tuple:
         period: tuple("NOT_IN_RUN" if key not in index else
                       getattr(index[key].support, period + "_status") for index in maps)
         for period in _PERIODS}} for key in keys)
+
+
+def _caveat_paths(maps: tuple) -> tuple:
+    keys = sorted(set().union(*(set(index) for index in maps)))
+    return tuple({"key": key,
+                  "flags_by_position": tuple(None if key not in index else
+                                             tuple(sorted(index[key].support_caveats)) for index in maps),
+                  "deletion_by_position": tuple(None if key not in index else
+                                                index[key].deletion_stability.status for index in maps)}
+                 for key in keys)
