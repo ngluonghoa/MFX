@@ -46,3 +46,13 @@ class TestCohortTransition(unittest.TestCase):
                     _event("SIM:E"))))
         self.assertEqual(result, {"SIM:A": "DECISION_CLOCK_DRIFT", "SIM:B": "FOLD_DRIFT",
             "SIM:C": "PARTITION_DRIFT", "SIM:D": "REMOVED_ID", "SIM:E": "ADDED_ID"})
+
+    def test_p800_members_reject_duplicate_or_foreign_event_and_clock(self):
+        from mfx_research.p747_sim_cross_label_overlap import SimOverlapLabel, SimOverlapMember
+        a = _event("SIM:A")
+        row = SimOverlapMember(SimOverlapLabel("B4", "ENTRY_LONG_CANDIDATE"), 0, a.event_id, a.decision, True)
+        events = {a.event_id: a}
+        self.assertEqual(len(cohort._member_index(SimpleNamespace(members=(row,)), events)), 1)
+        for rows in ((row, row), (replace(row, event_id="SIM:B"),), (replace(row, fold_index=1),)):
+            with self.assertRaisesRegex(ValueError, "P800_MEMBER"):
+                cohort._member_index(SimpleNamespace(members=rows), events)

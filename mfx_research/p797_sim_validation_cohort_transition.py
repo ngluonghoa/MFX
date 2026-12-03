@@ -39,3 +39,14 @@ def _event_changes(previous, current) -> tuple:
     left, right = _event_index(previous), _event_index(current)
     return tuple((identity, _event_state(left.get(identity), right.get(identity)))
                  for identity in sorted(left.keys() | right.keys()))
+
+
+def _member_index(period, events: dict) -> dict:
+    rows = {}
+    for row in period.members:
+        key = (row.event_id, row.label.label, row.label.role)
+        event = events.get(row.event_id)
+        if key in rows or event is None or (event.fold_index, event.decision) != (row.fold_index, row.decision):
+            raise ValueError("P800_MEMBER_EVENT_BINDING")
+        rows[key] = row
+    return rows
