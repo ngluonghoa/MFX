@@ -45,3 +45,17 @@ class TestP687WalkForwardPlan(unittest.TestCase):
             replace(plan, windows=(replace(first, train_start=_clock(50)), second))
         with self.assertRaises(ValueError):
             replace(plan, embargo_m5=True)
+
+
+    def test_p688_half_open_clock_assignment_and_both_purges(self):
+        from mfx_research.p687_sim_walk_forward import _clock_partition
+        window = _plan().windows[0]
+        for start, end, expected in (
+            (0, 15, "TRAIN"), (45, 60, "TRAIN"),
+            (50, 65, "PURGED_TRAIN_BOUNDARY"), (60, 75, "EMBARGO_OR_GAP"),
+            (70, 85, "VALIDATION"), (95, 110, "VALIDATION"),
+            (100, 115, "PURGED_VALIDATION_BOUNDARY"), (110, 125, "OUTSIDE"),
+        ):
+            self.assertEqual(_clock_partition(window, _clock(start), _clock(end)), expected)
+        with self.assertRaises(ValueError):
+            _clock_partition(window, _clock(15), _clock(15))

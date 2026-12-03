@@ -62,3 +62,19 @@ class SimWalkForwardPlan:
     def plan_sha256(self) -> str:
         return _fingerprint(("MFX:SIM:WALK:FORWARD:PLAN:V1",
                              self.profile.profile_sha256, self.windows, self.embargo_m5))
+
+
+def _clock_partition(window: SimWalkForwardWindow, decision: datetime,
+                     horizon_end: datetime) -> str:
+    _m5_clock(decision)
+    _m5_clock(horizon_end)
+    if horizon_end <= decision:
+        raise ValueError("P688_POSITIVE_HORIZON_REQUIRED")
+    if window.train_start <= decision < window.train_end:
+        return "TRAIN" if horizon_end <= window.train_end else "PURGED_TRAIN_BOUNDARY"
+    if window.validation_start <= decision < window.validation_end:
+        return ("VALIDATION" if horizon_end <= window.validation_end
+                else "PURGED_VALIDATION_BOUNDARY")
+    if window.train_end <= decision < window.validation_start:
+        return "EMBARGO_OR_GAP"
+    return "OUTSIDE"
