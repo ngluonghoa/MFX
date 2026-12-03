@@ -447,15 +447,16 @@ class SimHorizonSnapshot:
     evaluation_asof: datetime
 
 
-def _verified_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
-                         template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile
-                         ) -> tuple[SimMultiHorizonObservation, SimMultiHorizonObservation]:
-    if type(previous) is not SimHorizonSnapshot or type(current) is not SimHorizonSnapshot:
+def _verified_snapshot(snapshot: SimHorizonSnapshot, template: SimRollingRecipeTemplate,
+                       profile: SimFixedHorizonProfile) -> SimMultiHorizonObservation:
+    if type(snapshot) is not SimHorizonSnapshot:
         raise TypeError("P680_EXACT_SNAPSHOT")
-    old = evaluate_fixed_horizons(previous.replay, previous.archive, template, previous.plan,
-                                  previous.inputs, profile, previous.evaluation_asof)
-    new = evaluate_fixed_horizons(current.replay, current.archive, template, current.plan,
-                                  current.inputs, profile, current.evaluation_asof)
+    return evaluate_fixed_horizons(snapshot.replay, snapshot.archive, template, snapshot.plan,
+                                   snapshot.inputs, profile, snapshot.evaluation_asof)
+
+
+def _require_snapshot_transition(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                                 old: SimMultiHorizonObservation, new: SimMultiHorizonObservation) -> None:
     _require_archive_extension(_seal_archive(previous.archive), _seal_archive(current.archive))
     count = len(previous.plan.windows)
     if (current.plan.first_index != previous.plan.first_index
@@ -468,8 +469,17 @@ def _verified_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapsh
     if any(w.decision <= previous.evaluation_asof for w in current.plan.windows[count:]):
         raise ValueError("P680_RETROACTIVE_DECISION")
     _require_forward_maturation(old, new)
-    return old, new
 
+
+def _verified_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnapshot,
+                         template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile
+                         ) -> tuple[SimMultiHorizonObservation, SimMultiHorizonObservation]:
+    if type(previous) is not SimHorizonSnapshot or type(current) is not SimHorizonSnapshot:
+        raise TypeError("P680_EXACT_SNAPSHOT")
+    old = _verified_snapshot(previous, template, profile)
+    new = _verified_snapshot(current, template, profile)
+    _require_snapshot_transition(previous, current, old, new)
+    return old, new
 
 @dataclass(frozen=True, slots=True)
 class SimHorizonMaturationRow:
@@ -653,6 +663,11 @@ def audit_study_maturation(previous: SimHorizonSnapshot, current: SimHorizonSnap
                            template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
                            split_at: datetime) -> SimStudyMaturation:
     old,new = _verified_maturation(previous,current,template,profile)
+    return _study_maturation_from_observations(old, new, profile, split_at)
+
+
+def _study_maturation_from_observations(old: SimMultiHorizonObservation, new: SimMultiHorizonObservation,
+                                       profile: SimFixedHorizonProfile, split_at: datetime) -> SimStudyMaturation:
     before,after = _study_from_observation(old,split_at),_study_from_observation(new,split_at)
     audit = _maturation_audit(old,new)
     labels = _label_maturation_totals(old,new)
@@ -676,14 +691,8 @@ class SimStudyMaturationHistory:
     release_ready: bool = False
 
 
-def replay_study_maturation(snapshots: tuple[SimHorizonSnapshot, ...],
-                            template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
-                            split_at: datetime) -> SimStudyMaturationHistory:
-    """Rebuild a bounded, append-only sequence of synthetic availability observations."""
-    if type(snapshots) is not tuple or not 2 <= len(snapshots) <= 16:
-        raise ValueError("P685_BOUNDED_SNAPSHOT_HISTORY")
-    transitions = tuple(audit_study_maturation(a,b,template,profile,split_at)
-                        for a,b in zip(snapshots,snapshots[1:]))
+def _history_from_transitions(transitions: tuple[SimStudyMaturation, ...], profile: SimFixedHorizonProfile,
+                              split_at: datetime) -> SimStudyMaturationHistory:
     prefix: list[str] = []
     for index,transition in enumerate(transitions):
         if index and transitions[index-1].current_study_sha256 != transition.previous_study_sha256:
@@ -693,6 +702,31 @@ def replay_study_maturation(snapshots: tuple[SimHorizonSnapshot, ...],
     links = tuple(prefix)
     digest = _fingerprint(("MFX:SIM:STUDY:MATURATION:HISTORY:V1",profile.profile_sha256,split_at,links))
     return SimStudyMaturationHistory(profile.profile_sha256,split_at,transitions,links,digest)
+
+
+def _replay_maturation_with_tail(snapshots: tuple[SimHorizonSnapshot, ...],
+                                template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
+                                split_at: datetime) -> tuple[SimStudyMaturationHistory, SimMultiHorizonObservation]:
+    if type(snapshots) is not tuple or not 2 <= len(snapshots) <= 16:
+        raise ValueError("P685_BOUNDED_SNAPSHOT_HISTORY")
+    if type(snapshots[0]) is not SimHorizonSnapshot or type(snapshots[1]) is not SimHorizonSnapshot:
+        raise TypeError("P680_EXACT_SNAPSHOT")
+    old = _verified_snapshot(snapshots[0], template, profile)
+    transitions = []
+    for previous, current in zip(snapshots, snapshots[1:]):
+        new = _verified_snapshot(current, template, profile)
+        _require_snapshot_transition(previous, current, old, new)
+        transitions.append(_study_maturation_from_observations(old, new, profile, split_at))
+        old = new
+    return _history_from_transitions(tuple(transitions), profile, split_at), old
+
+
+def replay_study_maturation(snapshots: tuple[SimHorizonSnapshot, ...],
+                            template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
+                            split_at: datetime) -> SimStudyMaturationHistory:
+    """Rebuild a bounded sequence; each snapshot is verified once in this call."""
+    return _replay_maturation_with_tail(snapshots, template, profile, split_at)[0]
+
 
 def verify_study_maturation_history(history: object, snapshots: tuple[SimHorizonSnapshot, ...],
                                      template: SimRollingRecipeTemplate, profile: SimFixedHorizonProfile,
@@ -707,8 +741,17 @@ def append_study_maturation_history(history: object, snapshots: tuple[SimHorizon
                                      appended: SimHorizonSnapshot, template: SimRollingRecipeTemplate,
                                      profile: SimFixedHorizonProfile, split_at: datetime
                                      ) -> SimStudyMaturationHistory:
-    prior = verify_study_maturation_history(history,snapshots,template,profile,split_at)
-    current = replay_study_maturation((*snapshots,appended),template,profile,split_at)
+    # Independently rebuild the supplied prefix before considering the append.
+    # Reuse observations only inside this invocation; no cache or receipt trust.
+    prior, old = _replay_maturation_with_tail(snapshots, template, profile, split_at)
+    if not _same_typed_receipt(history, prior):
+        raise ValueError("P686_EXACT_MATURATION_HISTORY")
+    if len(snapshots) == 16:
+        raise ValueError("P685_BOUNDED_SNAPSHOT_HISTORY")
+    new = _verified_snapshot(appended, template, profile)
+    _require_snapshot_transition(snapshots[-1], appended, old, new)
+    transition = _study_maturation_from_observations(old, new, profile, split_at)
+    current = _history_from_transitions((*prior.transitions, transition), profile, split_at)
     size = len(prior.transitions)
     if (not _same_typed_receipt(current.transitions[:size],prior.transitions)
             or current.prefix_sha256[:size] != prior.prefix_sha256):

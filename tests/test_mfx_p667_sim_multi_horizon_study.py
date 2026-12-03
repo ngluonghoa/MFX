@@ -437,7 +437,12 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         a,b,c = snapshot(source,2),snapshot(m5_source(420),3),snapshot(m5_source(480),4)
         split = a.plan.windows[1].decision
         first = replay_study_maturation((a,b),template,profile,split)
-        full = replay_study_maturation((a,b,c),template,profile,split)
+        from unittest.mock import patch
+        from mfx_research import p667_sim_multi_horizon_study as study
+        with patch.object(study, "evaluate_fixed_horizons", wraps=study.evaluate_fixed_horizons) as rebuild:
+            full = replay_study_maturation((a,b,c),template,profile,split)
+        self.assertEqual(rebuild.call_count, 3)
+        self.assertEqual(full.transitions[1], study.audit_study_maturation(b,c,template,profile,split))
         self.assertEqual(full.prefix_sha256[:1],first.prefix_sha256)
         self.assertEqual(full.transitions[:1],first.transitions)
         self.assertEqual(full.transitions[0].current_study_sha256,full.transitions[1].previous_study_sha256)
@@ -466,10 +471,16 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         a,b,c = snapshot(source,2),snapshot(m5_source(420),3),snapshot(m5_source(480),4)
         split = a.plan.windows[1].decision
         first = replay_study_maturation((a,b),template,profile,split)
-        full = append_study_maturation_history(first,(a,b),c,template,profile,split)
+        from unittest.mock import patch
+        from mfx_research import p667_sim_multi_horizon_study as study
+        with patch.object(study, "evaluate_fixed_horizons", wraps=study.evaluate_fixed_horizons) as rebuild:
+            full = append_study_maturation_history(first,(a,b),c,template,profile,split)
+        self.assertEqual(rebuild.call_count, 3)
         self.assertEqual(full,replay_study_maturation((a,b,c),template,profile,split))
         self.assertEqual(full,verify_study_maturation_history(full,(a,b,c),template,profile,split))
         for forged in (replace(first,release_ready=True),replace(first,prefix_sha256=("0"*64,)),
                        replace(first,transitions=(replace(first.transitions[0],market_oos_verified=True),))):
-            with self.assertRaisesRegex(ValueError,"P686_EXACT"):
-                append_study_maturation_history(forged,(a,b),c,template,profile,split)
+            with patch.object(study, "evaluate_fixed_horizons", wraps=study.evaluate_fixed_horizons) as rebuild:
+                with self.assertRaisesRegex(ValueError,"P686_EXACT"):
+                    append_study_maturation_history(forged,(a,b),c,template,profile,split)
+            self.assertEqual(rebuild.call_count, 2)
