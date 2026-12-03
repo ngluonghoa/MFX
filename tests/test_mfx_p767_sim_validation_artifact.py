@@ -72,3 +72,16 @@ class TestValidationArtifact(unittest.TestCase):
                     b'{"schema":"mfx.sim.validation-artifact.v1","x":NaN}'):
             with self.assertRaises(ValueError):
                 artifact._decode_artifact(bad)
+
+    def test_p775_actual_validation_artifact_binds_reports_and_excludes_raw_events(self):
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        args = TestHoldoutComparison()._actual()
+        payload = artifact.run_validation_artifact(MfxMode.VALIDATION, *args)
+        manifest = artifact._decode_artifact(payload)
+        self.assertEqual(manifest["digests"]["evidence"], args[0].receipt_sha256)
+        self.assertEqual((manifest["key_count"], manifest["label_count"]), (32, 16))
+        self.assertEqual(manifest["action"], "NO_SIGNAL")
+        self.assertFalse(manifest["market_oos_verified"])
+        for forbidden in (b"event_id", b"decision", b"displacement", b"price"):
+            self.assertNotIn(forbidden, payload)
+        self.assertEqual(sum(manifest["development_support"].values()), 32)
