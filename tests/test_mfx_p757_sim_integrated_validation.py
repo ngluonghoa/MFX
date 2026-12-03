@@ -94,3 +94,22 @@ class TestIntegratedValidation(unittest.TestCase):
         sensitivity.stability = (replace(stable, full_delta=SimSignedFraction(0, 1)),)
         with self.assertRaises(ValueError):
             integrated._integrated_rows(comparison, sensitivity, mag)
+
+    def test_p764_label_rows_reconcile_component_counts_with_joint_support(self):
+        from test_mfx_p747_sim_cross_label_overlap import A, B, _fixture
+        from mfx_research.p747_sim_cross_label_overlap import _opportunities, _components
+        from mfx_research.p717_sim_holdout_comparison import SimComparisonCohortSupport
+        members = _fixture()
+        events = _opportunities(members)
+        old = SimpleNamespace(members=members, opportunities=events, components=_components(events, 2))
+        empty = SimpleNamespace(members=(), opportunities=(), components=())
+        overlap = SimpleNamespace(development=old, holdout=empty)
+        support = tuple(SimComparisonCohortSupport(r.label, r.role, (1, 3), (2, 1, 1), None)
+                        for r in (A, B))
+        comparison = SimpleNamespace(joint_support=support)
+        rows = integrated._label_rows(comparison, overlap)
+        self.assertEqual(tuple(r.label for r in rows), (A, B))
+        self.assertEqual(rows[0].holdout_components.selected, 0)
+        comparison.joint_support = (replace(support[0], development_counts=(2, 2, 0)), support[1])
+        with self.assertRaises(ValueError):
+            integrated._label_rows(comparison, overlap)
