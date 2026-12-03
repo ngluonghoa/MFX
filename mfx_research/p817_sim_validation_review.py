@@ -80,3 +80,11 @@ def _rate_section(aggregate: dict) -> list[str]:
             rows.append((period, _token(name), _ratio(value), _ratio(overlap["current"][name])))
     return ["## Exact rates", *_table(("Period", "Measure", "Previous", "Current"), tuple(rows)),
             "N/A is undefined; 0/n is observed zero with a nonzero denominator."]
+
+
+def _caveat_section(aggregate: dict) -> list[str]:
+    rows = tuple((_token(flag), item["previous"], item["current"], item["delta"],
+                  "ABSENT_NOW" if item["status"] == "RESOLVED" else _token(item["status"]))
+                 for flag, item in sorted(aggregate["caveat_changes"].items()))
+    return ["## Support caveats", *_table(("Flag", "Previous", "Current", "Delta", "Status"), rows),
+            "An absent flag is not proof that a previously affected cohort or source risk is resolved."]
