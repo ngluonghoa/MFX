@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "08f27895486e3b0e77997aab91910658b620d653",
-      "reason": "P747–P756 exact selected-event cross-label and temporal overlap, full pair inventory, role collisions, cohort reconciliation and independently rebuilt period reports; descriptive SIM only, not independent sample size, portfolio performance or release."
+      "expected_current_sha": "22730730acedb2808b5271d8a14ee1c381fa1826",
+      "reason": "P757–P766 integrate same-evidence fixed-holdout reports, match complete event identity across horizons, expose per-label temporal and role overlap, preserve support caveats and frequency/magnitude disagreement, seal and independently verify all key and label evidence without ranking or market authority."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "a5875a59c324fe814e4455575a72e07ff21dc6a0",
-      "reason": "P747–P756 exact selected-event cross-label and temporal overlap, full pair inventory, role collisions, cohort reconciliation and independently rebuilt period reports; descriptive SIM only, not independent sample size, portfolio performance or release."
+      "expected_current_sha": "02401f64262279cd1082259fd6e984231627a3fc",
+      "reason": "P757–P766 integrate same-evidence fixed-holdout reports, match complete event identity across horizons, expose per-label temporal and role overlap, preserve support caveats and frequency/magnitude disagreement, seal and independently verify all key and label evidence without ranking or market authority."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5000,6 +5000,18 @@
       "change": "added",
       "expected_current_sha": "5d2d3a6ab2fdf2ead7da0b0249ba7f99864cdecc",
       "reason": "P747–P756 exact selected-event cross-label and temporal overlap, full pair inventory, role collisions, cohort reconciliation and independently rebuilt period reports; descriptive SIM only, not independent sample size, portfolio performance or release."
+    },
+    {
+      "path": "mfx_research/p757_sim_integrated_validation.py",
+      "change": "added",
+      "expected_current_sha": "20b4be456d7223ecfce232ba740fb04c01b81bb9",
+      "reason": "P757–P766 integrate same-evidence fixed-holdout reports, match complete event identity across horizons, expose per-label temporal and role overlap, preserve support caveats and frequency/magnitude disagreement, seal and independently verify all key and label evidence without ranking or market authority."
+    },
+    {
+      "path": "tests/test_mfx_p757_sim_integrated_validation.py",
+      "change": "added",
+      "expected_current_sha": "20aa02e9e1885d768cd8a047c22ec9ec67efe724",
+      "reason": "P757–P766 integrate same-evidence fixed-holdout reports, match complete event identity across horizons, expose per-label temporal and role overlap, preserve support caveats and frequency/magnitude disagreement, seal and independently verify all key and label evidence without ranking or market authority."
     }
   ]
 }

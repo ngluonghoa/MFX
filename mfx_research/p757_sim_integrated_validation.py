@@ -232,3 +232,19 @@ def compute_integrated_validation(evidence: SimHoldoutEvidence, freeze: SimHoldo
     magnitude = _magnitude_verified(comparison, evidence, horizons)
     overlap = _overlap_verified(comparison, evidence, horizons[-1])
     return _integrate(comparison, sensitivity, magnitude, overlap, horizons)
+
+
+def verify_integrated_validation(candidate: SimIntegratedValidation, evidence: SimHoldoutEvidence,
+                                 freeze: SimHoldoutFreeze, window: SimHoldoutWindow,
+                                 report: SimValidationReport, study: SimWalkForwardStudy,
+                                 receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                 plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                 evaluation_asof: datetime, design: SimWalkForwardPlan,
+                                 later: SimM5Source, holdout_inputs: tuple[SimRollingEventInputs, ...]
+                                 ) -> SimIntegratedValidation:
+    expected = compute_integrated_validation(evidence, freeze, window, report, study, receipt, archive,
+                                             template, plan, inputs, evaluation_asof, design, later,
+                                             holdout_inputs)
+    if not _same_typed_receipt(candidate, expected):
+        raise ValueError("P766_EXACT_INTEGRATED_MISMATCH")
+    return expected
