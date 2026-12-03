@@ -47,3 +47,8 @@ class TestMidMagnitude(unittest.TestCase):
                 magnitude._checked_values(KEY, rows, count)
         with self.assertRaises(ValueError):
             magnitude._checked_values(KEY, rows + rows[:1], COUNT)
+
+    def test_p740_pooled_mean_is_exact_and_empty_is_not_zero(self):
+        self.assertEqual(magnitude._mean((Fraction(1, 3), Fraction(-1, 5))),
+                         SimSignedFraction(1, 15))
+        self.assertIsNone(magnitude._mean(()))

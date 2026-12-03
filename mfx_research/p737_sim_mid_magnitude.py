@@ -96,3 +96,7 @@ def _checked_values(key: SimComparisonKey, rows: tuple[SimMagnitudeSample, ...],
     if observed != expected:
         raise ValueError("P739_COUNT_MISMATCH")
     return values
+
+
+def _mean(values: tuple[Fraction, ...]) -> SimSignedFraction | None:
+    return _signed(sum(values, Fraction(0)) / len(values)) if values else None
