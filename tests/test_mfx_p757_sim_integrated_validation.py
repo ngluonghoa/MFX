@@ -1,0 +1,27 @@
+"""Integrated SIM validation regression; no market or parameter authority."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+from types import SimpleNamespace
+import unittest
+
+from mfx_research import p757_sim_integrated_validation as integrated
+from mfx_research.p717_sim_holdout_comparison import SimComparisonKey, SimSignedFraction
+
+LONG = "ENTRY_LONG_CANDIDATE"
+KEY = SimComparisonKey("B4", LONG, 1)
+
+
+class TestIntegratedValidation(unittest.TestCase):
+    def test_p757_aligned_evidence_inventory_refuses_missing_reordered_or_foreign_reports(self):
+        row = SimpleNamespace(key=KEY)
+        comparison = SimpleNamespace(receipt_sha256="same", support=(row,))
+        sensitivity = SimpleNamespace(comparison_sha256="same", envelopes=(row,), stability=(row,))
+        magnitude = SimpleNamespace(comparison_sha256="same", comparisons=(row,))
+        overlap = SimpleNamespace(comparison_sha256="same")
+        self.assertEqual(integrated._aligned_keys(comparison, sensitivity, magnitude, overlap), (KEY,))
+        for bad in (SimpleNamespace(comparison_sha256="foreign", comparisons=(row,)),
+                    SimpleNamespace(comparison_sha256="same", comparisons=())):
+            with self.assertRaises(ValueError):
+                integrated._aligned_keys(comparison, sensitivity, bad, overlap)
+        with self.assertRaises(ValueError):
+            integrated._require_inventory((KEY, KEY), ())
