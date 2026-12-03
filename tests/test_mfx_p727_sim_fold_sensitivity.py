@@ -58,3 +58,11 @@ class TestFoldSensitivity(unittest.TestCase):
         self.assertEqual(bounds[1].bounds.minimum, SimSignedFraction(-1, 2))
         self.assertEqual(bounds[1].bounds.maximum, SimSignedFraction(-1, 6))
         self.assertEqual(bounds[0].bounds.minimum, bounds[0].bounds.maximum)
+
+    def test_p732_direction_transitions_keep_each_fold_and_fixed_holdout(self):
+        support, rows = _fixture()
+        deleted = sensitivity._deletion_support(support, rows, 3)
+        result = sensitivity._deletion_directions(deleted)
+        self.assertEqual(tuple(r.direction.development for r in result),
+                         ("NEGATIVE_DOMINANT", "POSITIVE_DOMINANT", "TIED"))
+        self.assertTrue(all(r.direction.holdout == "TIED" for r in result))
