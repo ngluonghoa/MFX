@@ -4,8 +4,11 @@ from __future__ import annotations
 from collections import Counter
 import json
 from re import fullmatch
+from typing import Any
 
-from mfx_research.p757_sim_integrated_validation import SimIntegratedValidation
+from mfx_research.p757_sim_integrated_validation import (
+    SimIntegratedValidation, compute_integrated_validation,
+)
 from mfx_research.unified_modes import MfxMode, require_candidate_mode
 
 
@@ -115,3 +118,9 @@ def _decode_artifact(payload: bytes) -> dict[str, object]:
     except (UnicodeError, ValueError, RecursionError) as exc:
         raise ValueError("P774_INVALID_ARTIFACT") from exc
     return manifest
+
+
+def run_validation_artifact(mode: MfxMode, *args: Any) -> bytes:
+    """Compute from the exact upstream evidence arguments; no imported report trust."""
+    require_validation_artifact_mode(mode)
+    return _encode_artifact(_manifest(compute_integrated_validation(*args)))
