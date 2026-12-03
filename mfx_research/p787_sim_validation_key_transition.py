@@ -120,3 +120,24 @@ def _caveat_pair(previous, current) -> dict:
     return {"previous": old, "current": new, "change": change,
             "previous_deletion": None if previous is None else previous.deletion_stability.status,
             "current_deletion": None if current is None else current.deletion_stability.status}
+
+
+def compare_validation_keys(mode, previous: bytes, current: bytes,
+                            previous_args: tuple, current_args: tuple) -> dict:
+    left = _verified_run(mode, previous, previous_args)
+    right = _verified_run(mode, current, current_args)
+    rows = []
+    for key, old, new in _key_pairs(left.key_rows, right.key_rows):
+        rows.append({"key": (key.label, key.role, key.horizon),
+                     "support": _support_pair(old, new), "counts": _count_pair(old, new),
+                     "frequency": _frequency_pair(old, new), "magnitude": _magnitude_pair(old, new),
+                     "caveats": _caveat_pair(old, new)})
+    return {
+        "schema": "mfx.sim.validation-key-transition.v1",
+        "previous_integrated": left.receipt_sha256, "current_integrated": right.receipt_sha256,
+        "scope_changes": _scope_changes(previous_args, current_args),
+        "rows": tuple(rows), "interpretation": "DESCRIPTIVE_UNPAIRED_MID_ONLY_NOT_PNL",
+        "caveat_interpretation": "ABSENT_FLAG_NOT_PROOF_OF_RESOLUTION",
+        "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
+        "parameter_selection_authorized": False,
+    }

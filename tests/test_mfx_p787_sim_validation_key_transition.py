@@ -89,3 +89,29 @@ class TestKeyTransition(unittest.TestCase):
         self.assertEqual(result["change"], {"added": ("C",), "absent_now": ("A",), "persistent": ("B",)})
         self.assertEqual(result["current_deletion"], "SIGN_INVARIANT")
         self.assertIsNone(diagnostic._caveat_pair(a, None)["change"])
+
+    def test_p795_distinct_real_holdout_artifacts_bind_changed_scope_and_all_keys(self):
+        from dataclasses import replace
+        from datetime import timedelta
+        from mfx_research.p707_sim_fixed_holdout import seal_holdout_freeze, compute_holdout_evidence
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from test_mfx_p607_sim_m5_source import m5_source
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        old = TestHoldoutComparison()._actual()
+        window = replace(old[2], end=old[2].end+timedelta(minutes=5))
+        freeze = seal_holdout_freeze(window, *old[3:12])
+        later = m5_source(319)
+        evidence = compute_holdout_evidence(freeze, window, *old[3:12], later, old[13])
+        new = (evidence, freeze, window, *old[3:12], later, old[13])
+        mode = MfxMode.VALIDATION
+        previous, current = (run_validation_artifact(mode, *args) for args in (old, new))
+        self.assertNotEqual(previous, current)
+        report = diagnostic.compare_validation_keys(mode, previous, current, old, new)
+        self.assertTrue(report["scope_changes"]["development_design"]["same"])
+        self.assertFalse(report["scope_changes"]["holdout_window"]["same"])
+        self.assertNotEqual(report["previous_integrated"], report["current_integrated"])
+        self.assertEqual(len(report["rows"]), 32)
+        self.assertEqual(len({r["key"] for r in report["rows"]}), 32)
+        self.assertEqual(report["action"], "NO_SIGNAL")
+        self.assertFalse(report["release_ready"] or report["market_oos_verified"]
+                         or report["parameter_selection_authorized"])
