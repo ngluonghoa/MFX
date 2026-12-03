@@ -143,3 +143,13 @@ def _holdout_plan(freeze: SimHoldoutFreeze, later: SimM5Source,
     if old_ids.intersection(w.event_id for w in expected.windows):
         raise ValueError("P713_REUSED_DEVELOPMENT_EVENT")
     return expected
+
+
+def _holdout_design(freeze: SimHoldoutFreeze, design: SimWalkForwardPlan
+                    ) -> SimWalkForwardPlan:
+    if design.plan_sha256 != freeze.development_design_sha256:
+        raise ValueError("P714_DEVELOPMENT_DESIGN_DRIFT")
+    _check_design(freeze.window, design)
+    final = SimWalkForwardWindow(design.windows[-1].train_start, freeze.window.frozen_at,
+                                 freeze.window.start, freeze.window.end)
+    return SimWalkForwardPlan(design.profile, (*design.windows, final), design.embargo_m5)
