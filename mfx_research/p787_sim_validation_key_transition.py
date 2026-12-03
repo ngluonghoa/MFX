@@ -63,3 +63,23 @@ def _support_pair(previous, current) -> dict:
     return {period: {"previous": _period_support(previous, period),
                      "current": _period_support(current, period)}
             for period in ("development", "holdout")}
+
+
+_COUNT_FIELDS = ("selected", "matched", "unresolved", "positive", "negative", "flat",
+                 "supported_folds")
+
+
+def _period_counts(row, period: str) -> dict | None:
+    counts = None if row is None else getattr(row.support, period)
+    if counts is None:
+        return None
+    return {name: getattr(counts, name) for name in _COUNT_FIELDS}
+
+
+def _count_pair(previous, current) -> dict:
+    result = {}
+    for period in ("development", "holdout"):
+        old, new = _period_counts(previous, period), _period_counts(current, period)
+        delta = None if old is None or new is None else {k: new[k] - v for k, v in old.items()}
+        result[period] = {"previous": old, "current": new, "delta": delta}
+    return result

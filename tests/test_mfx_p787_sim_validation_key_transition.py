@@ -51,3 +51,14 @@ class TestKeyTransition(unittest.TestCase):
         result = diagnostic._support_pair(None, row)
         self.assertEqual(result["development"], {"previous": "NOT_IN_RUN", "current": "ABSENT"})
         self.assertEqual(result["holdout"], {"previous": "NOT_IN_RUN", "current": "EMPTY"})
+
+    def test_p791_counts_distinguish_missing_from_observed_zero(self):
+        counts = SimpleNamespace(**dict(zip(diagnostic._COUNT_FIELDS, (2, 1, 1, 1, 0, 0, 1))))
+        zero = SimpleNamespace(**dict.fromkeys(diagnostic._COUNT_FIELDS, 0))
+        a = SimpleNamespace(support=SimpleNamespace(development=counts, holdout=None))
+        b = SimpleNamespace(support=SimpleNamespace(development=zero, holdout=zero))
+        result = diagnostic._count_pair(a, b)
+        self.assertEqual(result["development"]["delta"]["selected"], -2)
+        self.assertIsNone(result["holdout"]["previous"])
+        self.assertIsNone(result["holdout"]["delta"])
+        self.assertEqual(result["holdout"]["current"]["selected"], 0)
