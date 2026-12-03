@@ -62,3 +62,11 @@ class TestKeyTransition(unittest.TestCase):
         self.assertIsNone(result["holdout"]["previous"])
         self.assertIsNone(result["holdout"]["delta"])
         self.assertEqual(result["holdout"]["current"]["selected"], 0)
+
+    def test_p792_frequency_contrast_preserves_exact_signed_fraction_and_missing(self):
+        from mfx_research.p717_sim_holdout_comparison import SimSignedFraction
+        a = SimpleNamespace(frequency_delta=SimSignedFraction(-1, 3))
+        b = SimpleNamespace(frequency_delta=SimSignedFraction(1, 6))
+        self.assertEqual(diagnostic._frequency_pair(a, b)["delta"], (1, 2))
+        self.assertIsNone(diagnostic._frequency_pair(None, b)["delta"])
+        self.assertEqual(diagnostic._frequency_pair(b, b)["delta"], (0, 1))
