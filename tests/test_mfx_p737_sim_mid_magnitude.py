@@ -66,3 +66,12 @@ class TestMidMagnitude(unittest.TestCase):
                          (SimSignedFraction(-7, 1), SimSignedFraction(8, 1), 2,
                           SimSignedFraction(-5, 1)))
         self.assertIsNone(magnitude._empirical_tail(()))
+
+    def test_p743_equal_fold_mean_does_not_weight_large_folds_more(self):
+        rows = magnitude._samples((COHORT,), LABELS, (1,))
+        extra = replace(rows[0], fold_index=1, displacement=SimSignedFraction(1, 1))
+        folds = magnitude._fold_magnitude(KEY, rows + (extra,))
+        self.assertEqual(tuple(r.matched for r in folds), (2, 1))
+        self.assertEqual(magnitude._equal_fold_mean(folds), SimSignedFraction(11, 20))
+        self.assertNotEqual(magnitude._mean(tuple(magnitude._value(r) for r in rows + (extra,))),
+                            magnitude._equal_fold_mean(folds))
