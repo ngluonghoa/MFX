@@ -102,3 +102,19 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         self.assertEqual(rows["B4"].unresolved_ids,("SIM:B",))
         self.assertEqual(rows["B4"].unevaluated_count,1)
         self.assertEqual(rows["B7"].observed_entry_ids,())
+
+
+    def test_p672_joint_selection_uses_longest_horizon_even_when_first_event_unresolved(self):
+        from decimal import Decimal
+        from test_mfx_p607_sim_m5_source import T
+        from mfx_research.p667_sim_multi_horizon_study import SimHorizonLabelSeries,_joint_horizon_cohorts
+        a=SimHorizonLabelSeries("SIM:A",T,"B4","ENTRY_LONG_CANDIDATE","OBSERVED",(3,12),
+                                 ("COMPLETE","PENDING_HORIZON"),(Decimal("0"),None),"0"*64)
+        b=replace(a,event_id="SIM:B",decision=T+timedelta(minutes=30),
+                  statuses=("COMPLETE","COMPLETE"),signed_mid=(Decimal("0.2"),Decimal("0.3")))
+        c=replace(b,event_id="SIM:C",decision=T+timedelta(hours=1))
+        row=_joint_horizon_cohorts((b,c,a))[0]
+        self.assertEqual(row.selected_ids,("SIM:A","SIM:C"))
+        self.assertEqual(row.overlap_excluded_ids,("SIM:B",))
+        self.assertEqual(row.jointly_complete_ids,("SIM:C",))
+        self.assertEqual(row.unresolved_ids,("SIM:A",))

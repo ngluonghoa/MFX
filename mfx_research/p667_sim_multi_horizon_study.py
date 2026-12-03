@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from decimal import Decimal
 from mfx_research.p527_sim_catalog_suite import _fingerprint
 from mfx_research.p657_sim_forward_observations import SimForwardHorizon, SimForwardSchedule, _bind_event_forward, _forward_label_rows
@@ -174,3 +174,46 @@ def matched_horizon_coverage(receipt: object, archive: SimM5Source, template: Si
                              profile: SimFixedHorizonProfile, evaluation_asof: datetime
                              ) -> tuple[SimMatchedHorizonCoverage, ...]:
     return _matched_horizon_coverage(observe_horizon_labels(receipt,archive,template,plan,inputs,profile,evaluation_asof))
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimJointHorizonCohort:
+    label: str
+    role: str
+    longest_m5_count: int
+    selected_ids: tuple[str, ...]
+    overlap_excluded_ids: tuple[str, ...]
+    jointly_complete_ids: tuple[str, ...]
+    unresolved_ids: tuple[str, ...]
+
+
+def _joint_horizon_cohorts(rows: tuple[SimHorizonLabelSeries, ...]) -> tuple[SimJointHorizonCohort, ...]:
+    result = []
+    for coverage in _matched_horizon_coverage(rows):
+        if coverage.role not in ("ENTRY_LONG_CANDIDATE","ENTRY_SHORT_CANDIDATE"):
+            continue
+        subset = tuple(r for r in rows if r.label == coverage.label)
+        longest = subset[0].horizons[-1]
+        if any(r.horizons != subset[0].horizons for r in subset):
+            raise ValueError("P672_FIXED_HORIZON_DRIFT")
+        ordered = sorted((r for r in subset if r.event_id in coverage.observed_entry_ids),
+                         key=lambda r:(r.decision,r.event_id))
+        selected,excluded = [],[]
+        for row in ordered:
+            if selected and row.decision < selected[-1].decision+timedelta(minutes=5*longest):
+                excluded.append(row.event_id)
+            else:
+                selected.append(row)
+        ids = tuple(r.event_id for r in selected)
+        result.append(SimJointHorizonCohort(coverage.label,coverage.role,longest,ids,tuple(excluded),
+                      tuple(i for i in ids if i in coverage.matched_ids),
+                      tuple(i for i in ids if i not in coverage.matched_ids)))
+    return tuple(result)
+
+
+def select_joint_horizon_cohorts(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                 plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                 profile: SimFixedHorizonProfile, evaluation_asof: datetime
+                                 ) -> tuple[SimJointHorizonCohort, ...]:
+    return _joint_horizon_cohorts(observe_horizon_labels(receipt,archive,template,plan,inputs,profile,evaluation_asof))
