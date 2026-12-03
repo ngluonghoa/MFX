@@ -141,3 +141,28 @@ def compare_validation_keys(mode, previous: bytes, current: bytes,
         "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
         "parameter_selection_authorized": False,
     }
+
+
+def _encode_key_report(report: dict) -> bytes:
+    import json
+    payload = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=True, allow_nan=False).encode("ascii")
+    if len(payload) > 524288:
+        raise ValueError("P796_KEY_REPORT_TOO_LARGE")
+    return payload
+
+
+def export_validation_keys(mode, previous: bytes, current: bytes,
+                           previous_args: tuple, current_args: tuple) -> bytes:
+    return _encode_key_report(compare_validation_keys(mode, previous, current,
+                                                      previous_args, current_args))
+
+
+def verify_validation_keys(candidate: bytes, mode, previous: bytes, current: bytes,
+                           previous_args: tuple, current_args: tuple) -> bytes:
+    if type(candidate) is not bytes or not 0 < len(candidate) <= 524288:
+        raise ValueError("P796_BOUNDED_EXACT_BYTES")
+    expected = export_validation_keys(mode, previous, current, previous_args, current_args)
+    if candidate != expected:
+        raise ValueError("P796_EXACT_KEY_REBUILD")
+    return expected

@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "93583e24517182efb4e615f30e6a393b36099515",
-      "reason": "P777–P786 independently verified cross-run synthetic Validation artifacts, exact component identity and missing-aware support/opportunity/caveat changes, explicit denominators, bounded deterministic evidence and exact rebuild; no paired performance, market OOS, parameter selection or release."
+      "expected_current_sha": "eb7cc26cc0dfee9d87ada9de0cc1290183a6509d",
+      "reason": "P787–P796 per-label/role/horizon descriptive synthetic cross-run evidence diagnostics, exact rebuilt artifact binding, explicit development and holdout scope differences, full key union, missing-aware support and signed fraction changes, deterministic bounded export and rebuild. No paired performance, parameter selection, real OOS, release or market authority."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "5d3aa43538195c7067633ba0378cd869bb55ed9e",
-      "reason": "P777–P786 independently verified cross-run synthetic Validation artifacts, exact component identity and missing-aware support/opportunity/caveat changes, explicit denominators, bounded deterministic evidence and exact rebuild; no paired performance, market OOS, parameter selection or release."
+      "expected_current_sha": "28cc428dd186340a69c0ccd0fe8124c76a2369cb",
+      "reason": "P787–P796 per-label/role/horizon descriptive synthetic cross-run evidence diagnostics, exact rebuilt artifact binding, explicit development and holdout scope differences, full key union, missing-aware support and signed fraction changes, deterministic bounded export and rebuild. No paired performance, parameter selection, real OOS, release or market authority."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5036,6 +5036,18 @@
       "change": "added",
       "expected_current_sha": "dc4f2da75a4d006582254adae33f96c90557a124",
       "reason": "P777–P786 independently verified cross-run synthetic Validation artifacts, exact component identity and missing-aware support/opportunity/caveat changes, explicit denominators, bounded deterministic evidence and exact rebuild; no paired performance, market OOS, parameter selection or release."
+    },
+    {
+      "path": "mfx_research/p787_sim_validation_key_transition.py",
+      "change": "added",
+      "expected_current_sha": "9a7a1e252808d820f30ebca91e5783c446a8c533",
+      "reason": "P787–P796 per-label/role/horizon descriptive synthetic cross-run evidence diagnostics, exact rebuilt artifact binding, explicit development and holdout scope differences, full key union, missing-aware support and signed fraction changes, deterministic bounded export and rebuild. No paired performance, parameter selection, real OOS, release or market authority."
+    },
+    {
+      "path": "tests/test_mfx_p787_sim_validation_key_transition.py",
+      "change": "added",
+      "expected_current_sha": "5c2f1010b677b0c4e002534c3f6388b711628a56",
+      "reason": "P787–P796 per-label/role/horizon descriptive synthetic cross-run evidence diagnostics, exact rebuilt artifact binding, explicit development and holdout scope differences, full key union, missing-aware support and signed fraction changes, deterministic bounded export and rebuild. No paired performance, parameter selection, real OOS, release or market authority."
     }
   ]
 }
