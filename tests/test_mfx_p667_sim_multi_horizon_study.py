@@ -180,3 +180,28 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         for forged in (replace(study,market_oos_verified=True),replace(study,coverage=study.coverage[:-1])):
             with self.assertRaisesRegex(ValueError,"P675_EXACT"):
                 verify_multi_horizon_study(forged,*args)
+
+    def test_p676_joint_partition_coverage_preserves_purged_events_without_selecting_horizons(self):
+        from mfx_research.p667_sim_multi_horizon_study import compute_multi_horizon_study,summarize_multi_horizon_partitions
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,coverage=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        receipt=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile((SimForwardHorizon(6),SimForwardHorizon(54)))
+        args=(receipt,archive,template,plan,inputs,profile,archive.decision,plan.windows[1].decision)
+        study=compute_multi_horizon_study(*args)
+        rows={r.partition:r for r in summarize_multi_horizon_partitions(study,*args)}
+        self.assertEqual(sum(r.event_count for r in rows.values()),2)
+        self.assertEqual(rows["PURGED_CROSS_BOUNDARY"].event_count,1)
+        self.assertEqual(rows["VALIDATION_UNRESOLVED"].event_count,1)
+        self.assertTrue(all(r.jointly_complete_label_events==0 for r in rows.values()))
+        self.assertTrue(all(r.selected_label_events==r.jointly_complete_label_events+r.unresolved_label_events for r in rows.values()))
+        with self.assertRaisesRegex(ValueError,"P675_EXACT"):
+            summarize_multi_horizon_partitions(replace(study,release_ready=True),*args)
