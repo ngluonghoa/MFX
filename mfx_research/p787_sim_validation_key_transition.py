@@ -37,3 +37,19 @@ def _scope_changes(previous: tuple, current: tuple) -> dict:
     left, right = _run_scope(previous), _run_scope(current)
     return {name: {"previous": value, "current": right[name], "same": value == right[name]}
             for name, value in sorted(left.items())}
+
+
+def _key_index(rows: tuple) -> dict:
+    result = {row.key: row for row in rows}
+    if len(result) != len(rows):
+        raise ValueError("P789_DUPLICATE_KEY")
+    return result
+
+
+def _key_pairs(previous: tuple, current: tuple) -> tuple:
+    left, right = _key_index(previous), _key_index(current)
+    roles = {}
+    for key in (*left, *right):
+        if roles.setdefault(key.label, key.role) != key.role:
+            raise ValueError("P789_LABEL_ROLE_DRIFT")
+    return tuple((key, left.get(key), right.get(key)) for key in sorted(left.keys() | right.keys()))
