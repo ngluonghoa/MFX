@@ -95,3 +95,29 @@ class TestCohortTransition(unittest.TestCase):
         self.assertIsNone(refused["member_counts"])
         self.assertIsNone(refused["transition_sha256"])
         self.assertEqual(refused["current_members"], 2)
+
+    def test_p805_distinct_pipeline_runs_keep_separate_periods_and_exact_aggregate_evidence(self):
+        from mfx_research.p707_sim_fixed_holdout import seal_holdout_freeze, compute_holdout_evidence
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from mfx_research.p777_sim_validation_transition import compare_validation_runs
+        from test_mfx_p607_sim_m5_source import m5_source
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        old = TestHoldoutComparison()._actual()
+        window = replace(old[2], end=old[2].end+timedelta(minutes=5))
+        freeze = seal_holdout_freeze(window, *old[3:12])
+        later = m5_source(319)
+        evidence = compute_holdout_evidence(freeze, window, *old[3:12], later, old[13])
+        new = (evidence, freeze, window, *old[3:12], later, old[13])
+        mode = MfxMode.VALIDATION
+        previous, current = (run_validation_artifact(mode, *args) for args in (old, new))
+        result = cohort.compare_validation_cohorts(mode, previous, current, old, new)
+        self.assertTrue(result["same_schedule_namespace"])
+        self.assertNotEqual(result["previous_integrated"], result["current_integrated"])
+        self.assertEqual(set(result["periods"]), {"development", "holdout"})
+        self.assertEqual(result["periods"]["holdout"]["event_counts"],
+                         {"RETAINED_ID_SAME_PARTITION": 1})
+        self.assertEqual(result["action"], "NO_SIGNAL")
+        self.assertFalse(result["release_ready"] or result["market_oos_verified"])
+        aggregate = compare_validation_runs(mode, previous, current, old, new)
+        self.assertFalse(aggregate["same_artifact"])
+        self.assertTrue(any(x["changed"] for x in aggregate["identities"].values()))

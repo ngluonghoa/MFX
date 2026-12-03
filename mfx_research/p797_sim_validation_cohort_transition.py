@@ -111,3 +111,23 @@ def _period_diagnostics(previous, current, left_overlap, right_overlap, comparab
                 label_counts=_label_summary(members),
                 changed_unique_opportunities=_changed_opportunities(members),
                 transition_sha256=_fingerprint(("MFX:SIM:COHORT:TRANSITION:V1", events, members)))
+
+
+def compare_validation_cohorts(mode, previous: bytes, current: bytes,
+                               previous_args: tuple, current_args: tuple) -> dict:
+    left = _verified_run(mode, previous, previous_args)
+    right = _verified_run(mode, current, current_args)
+    comparable = _same_namespace(previous_args, current_args)
+    periods = {}
+    for period in ("development", "holdout"):
+        periods[period] = _period_diagnostics(
+            getattr(previous_args[0], period+"_report"), getattr(current_args[0], period+"_report"),
+            getattr(left.overlap, period), getattr(right.overlap, period), comparable)
+    return {
+        "schema": "mfx.sim.validation-cohort-transition.v1",
+        "previous_integrated": left.receipt_sha256, "current_integrated": right.receipt_sha256,
+        "same_schedule_namespace": comparable, "periods": periods,
+        "interpretation": "SYNTHETIC_ID_OVERLAP_NOT_IDENTICAL_RAW_SOURCE_OR_PAIRED_PERFORMANCE",
+        "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
+        "parameter_selection_authorized": False,
+    }
