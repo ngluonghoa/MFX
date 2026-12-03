@@ -47,3 +47,20 @@ def _comparison_keys(development: tuple[SimValidationLabelCoverage, ...],
     return tuple(SimComparisonKey(label, role, h)
                  for label, role in sorted(roles.items()) if role in _ENTRY_ROLES
                  for h in horizons)
+
+
+def _count_index(rows: tuple[SimValidationPooledCount, ...],
+                 keys: tuple[SimComparisonKey, ...]) -> dict[SimComparisonKey, SimValidationPooledCount]:
+    index = {}
+    allowed = set(keys)
+    for row in rows:
+        key = SimComparisonKey(row.label, row.role, row.horizon)
+        counts = (row.selected, row.matched, row.unresolved, row.positive,
+                  row.negative, row.flat, row.supported_folds)
+        if (key not in allowed or key in index or any(type(v) is not int or v < 0 for v in counts)
+                or row.selected != row.matched + row.unresolved
+                or row.matched != row.positive + row.negative + row.flat
+                or not int(row.matched > 0) <= row.supported_folds <= row.matched):
+            raise ValueError("P718_EXACT_COUNT_CONSERVATION")
+        index[key] = row
+    return index
