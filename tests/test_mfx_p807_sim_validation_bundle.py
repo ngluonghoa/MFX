@@ -19,3 +19,13 @@ class TestValidationBundle(unittest.TestCase):
         self.assertEqual([c.args for c in rebuild.call_args_list],
                          [(mode, b"a", (1,)), (mode, b"b", (2,))])
         self.assertEqual(manifest.call_count, 2)
+
+    def test_p808_aggregate_view_reuses_verified_manifests_not_raw_replay(self):
+        from mfx_research import p777_sim_validation_transition as aggregate
+        with patch.object(bundle, "_compare_verified_artifacts", return_value={"action": "NO_SIGNAL"}) as build:
+            self.assertEqual(bundle._aggregate_view({"a": 1}, {"a": 2}, False)["action"], "NO_SIGNAL")
+            build.assert_called_once_with({"a": 1}, {"a": 2}, False)
+        with patch.object(aggregate, "_verified_pair", return_value=({"a": 1}, {"a": 2})), patch.object(
+                aggregate, "_compare_verified_artifacts", return_value={"action": "NO_SIGNAL"}) as build:
+            aggregate.compare_validation_runs(MfxMode.VALIDATION, b"a", b"b", (), ())
+            build.assert_called_once_with({"a": 1}, {"a": 2}, False)

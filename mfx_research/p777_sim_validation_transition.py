@@ -86,10 +86,14 @@ def _overlap_rates(previous: dict, current: dict) -> dict[str, dict]:
 def compare_validation_runs(mode: MfxMode, previous: bytes, current: bytes,
                             previous_args: tuple, current_args: tuple) -> dict:
     left, right = _verified_pair(mode, previous, current, previous_args, current_args)
+    return _compare_verified_artifacts(left, right, previous == current)
+
+
+def _compare_verified_artifacts(left: dict, right: dict, same: bool) -> dict:
     return {
         "schema": "mfx.sim.validation-transition.v1",
         "mode": "VALIDATION", "scope": "SYNTHETIC_DESCRIPTIVE_ONLY_NO_RANKING",
-        "same_artifact": previous == current,
+        "same_artifact": same,
         "identities": _identity_changes(left, right),
         "support_changes": _support_changes(left, right),
         "opportunity_changes": _opportunity_changes(left, right),
