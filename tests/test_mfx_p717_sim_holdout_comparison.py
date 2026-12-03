@@ -59,3 +59,14 @@ class TestHoldoutComparison(unittest.TestCase):
         support, = comparison._support_rows((key,), (row,), (new,))
         self.assertEqual(comparison._matched_delta(support), comparison.SimSignedFraction(-5, 12))
         self.assertIsNone(comparison._matched_delta(replace(support, holdout=None)))
+
+    def test_p721_delta_bounds_preserve_all_unresolved_and_are_not_confidence_intervals(self):
+        key = comparison.SimComparisonKey("B4", LONG, 3)
+        old = _count()
+        new = _count(selected=4, matched=2, positive=0, negative=2)
+        support, = comparison._support_rows((key,), (old,), (new,))
+        bounds = comparison._delta_bounds(support)
+        self.assertEqual(bounds.minimum, comparison.SimSignedFraction(-4, 5))
+        self.assertEqual(bounds.maximum, comparison.SimSignedFraction(1, 10))
+        self.assertIn("NOT_CONFIDENCE", bounds.interpretation)
+        self.assertIsNone(comparison._delta_bounds(replace(support, development=None)))

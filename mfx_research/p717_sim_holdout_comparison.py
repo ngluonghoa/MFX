@@ -106,3 +106,19 @@ def _matched_delta(row: SimComparisonSupport) -> SimSignedFraction | None:
     if old is None or new is None or not old.matched or not new.matched:
         return None
     return _signed(Fraction(new.positive, new.matched) - Fraction(old.positive, old.matched))
+
+
+@dataclass(frozen=True, slots=True)
+class SimComparisonBounds:
+    minimum: SimSignedFraction
+    maximum: SimSignedFraction
+    interpretation: str = "DETERMINISTIC_MISSING_OUTCOME_BOUNDS_NOT_CONFIDENCE_INTERVAL"
+
+
+def _delta_bounds(row: SimComparisonSupport) -> SimComparisonBounds | None:
+    old, new = row.development, row.holdout
+    if old is None or new is None or not old.selected or not new.selected:
+        return None
+    lower = Fraction(new.positive, new.selected) - Fraction(old.positive + old.unresolved, old.selected)
+    upper = Fraction(new.positive + new.unresolved, new.selected) - Fraction(old.positive, old.selected)
+    return SimComparisonBounds(_signed(lower), _signed(upper))
