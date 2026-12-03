@@ -112,3 +112,17 @@ def _deletion_bounds(rows: tuple[SimFoldDeletionSupport, ...]
                      ) -> tuple[SimFoldDeletionBounds, ...]:
     return tuple(SimFoldDeletionBounds(r.key, r.omitted_fold, _delta_bounds(r.comparison))
                  for r in rows)
+
+
+
+@dataclass(frozen=True, slots=True)
+class SimFoldDeletionDirection:
+    key: SimComparisonKey
+    omitted_fold: int
+    direction: SimComparisonDirection
+
+
+def _deletion_directions(rows: tuple[SimFoldDeletionSupport, ...]
+                         ) -> tuple[SimFoldDeletionDirection, ...]:
+    return tuple(SimFoldDeletionDirection(r.key, r.omitted_fold, _direction_transition(r.comparison))
+                 for r in rows)
