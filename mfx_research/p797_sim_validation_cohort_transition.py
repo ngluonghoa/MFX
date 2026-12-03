@@ -67,3 +67,13 @@ def _member_state(old, new, event_state: str) -> str:
 def _member_changes(previous: dict, current: dict, event_changes: dict) -> tuple:
     return tuple((key, _member_state(previous.get(key), current.get(key), event_changes[key[0]]))
                  for key in sorted(previous.keys() | current.keys()))
+
+
+def _counts(changes: tuple, previous_count: int, current_count: int,
+            added: str, removed: str) -> dict:
+    from collections import Counter
+    counts = Counter(state for _, state in changes)
+    total = len(changes)
+    if total-counts[added] != previous_count or total-counts[removed] != current_count:
+        raise ValueError("P802_TRANSITION_CENSUS_DRIFT")
+    return dict(sorted(counts.items()))
