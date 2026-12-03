@@ -75,3 +75,34 @@ class TestP687WalkForwardPlan(unittest.TestCase):
             _causal_partition(w, _clock(40), _clock(55), "COMPLETE", _clock(50))
         with self.assertRaises(ValueError):
             _causal_partition(w, _clock(40), _clock(55), "PENDING_HORIZON", _clock(60))
+
+
+    def test_p690_actual_replay_is_rebuilt_and_each_fold_is_bound(self):
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template, point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows, SimRollingEventInputs, replay_planned_rolling_schedule
+        from mfx_research.p687_sim_walk_forward import project_walk_forward
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        archive, cases, coverage = archive_fixture()
+        template = seal_rolling_recipe_template(archive, cases[0], coverage)
+        plan = plan_rolling_windows(archive, template, 0, 1, timedelta(hours=1))
+        point = point_from_archive_case(cases[0])
+        inputs = (SimRollingEventInputs(point.window.event_id, point.window.decision,
+                                        point.window.quote, point.terms),)
+        receipt = replay_planned_rolling_schedule(archive, template, plan, inputs)
+        d = point.window.decision
+        m = timedelta(minutes=1)
+        profile = SimFixedHorizonProfile((SimForwardHorizon(1), SimForwardHorizon(3)))
+        design = SimWalkForwardPlan(profile, (
+            SimWalkForwardWindow(d-60*m, d-30*m, d, d+20*m),
+            SimWalkForwardWindow(d-60*m, d+20*m, d+30*m, d+50*m),
+        ), 0)
+        args = (receipt, archive, template, plan, inputs, archive.decision, design)
+        rows = project_walk_forward(*args)
+        self.assertEqual(tuple(r.fold_index for r in rows), (0, 1))
+        self.assertEqual(tuple(r.event_id for r in rows), (point.window.event_id,)*2)
+        self.assertTrue(rows[0].joint_partition.endswith("VALIDATION") or
+                        "VALIDATION" in rows[0].joint_partition)
+        self.assertIn("TRAIN", rows[1].joint_partition)
+        self.assertNotEqual(rows[0].evidence_sha256, rows[1].evidence_sha256)
+        with self.assertRaises(ValueError):
+            project_walk_forward(replace(receipt, release_ready=True), *args[1:])
