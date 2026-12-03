@@ -172,7 +172,8 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p737_sim_mid_magnitude | mfx_research | 251 | 12 | 19 | 2 | KEEP | none |
 | mfx_research.p747_sim_cross_label_overlap | mfx_research | 296 | 7 | 17 | 1 | KEEP | none |
 | mfx_research.p757_sim_integrated_validation | mfx_research | 250 | 6 | 17 | 1 | KEEP | none |
-| mfx_research.p767_sim_validation_artifact | mfx_research | 136 | 9 | 20 | 0 | KEEP | none |
+| mfx_research.p767_sim_validation_artifact | mfx_research | 136 | 9 | 20 | 1 | KEEP | none |
+| mfx_research.p777_sim_validation_transition | mfx_research | 130 | 4 | 19 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
@@ -188,7 +189,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.six_tf_readonly_context | mfx_research | 303 | 33 | 82 | 20 | IMPROVE | HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.six_tf_sealed_archive_consumer | mfx_research | 601 | 96 | 303 | 6 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.source_parameter_review | mfx_research | 203 | 18 | 80 | 8 | KEEP | none |
-| mfx_research.unified_modes | mfx_research | 20 | 3 | 10 | 15 | KEEP | HIGH_FAN_IN |
+| mfx_research.unified_modes | mfx_research | 20 | 3 | 10 | 16 | KEEP | HIGH_FAN_IN |
 | mfx_research.zone_catalog_gate | mfx_research | 160 | 12 | 55 | 0 | KEEP | none |
 
 ## Review gates
