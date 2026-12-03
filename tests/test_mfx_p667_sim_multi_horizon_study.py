@@ -156,3 +156,27 @@ class SimMultiHorizonStudyTests(unittest.TestCase):
         result=_paired_horizon_agreement(rows,_joint_horizon_cohorts(rows),folds)
         self.assertEqual(tuple((r.partition,r.matched_count,r.same_sign,r.different_sign) for r in result),
                          (("TRAIN",1,0,1),("VALIDATION",1,1,0)))
+
+
+    def test_p675_multi_horizon_study_rebuild_rejects_forged_coverage_or_authority(self):
+        from mfx_research.p667_sim_multi_horizon_study import compute_multi_horizon_study,verify_multi_horizon_study
+        from mfx_research.p637_sim_rolling_recipe_schedule import seal_rolling_recipe_template,point_from_archive_case
+        from mfx_research.p647_sim_rolling_schedule_plan import plan_rolling_windows,SimRollingEventInputs,replay_planned_rolling_schedule
+        from test_mfx_p627_sim_m5_archive_replay import archive_fixture
+        from test_mfx_p607_sim_m5_source import m5_source
+        _,cases,coverage=archive_fixture()
+        archive=m5_source(348)
+        template=seal_rolling_recipe_template(archive,cases[0],coverage)
+        plan=plan_rolling_windows(archive,template,0,2,timedelta(hours=4))
+        terms=point_from_archive_case(cases[0]).terms
+        inputs=tuple(SimRollingEventInputs(w.event_id,w.decision,None,terms) for w in plan.windows)
+        receipt=replay_planned_rolling_schedule(archive,template,plan,inputs)
+        profile=SimFixedHorizonProfile((SimForwardHorizon(6),SimForwardHorizon(54)))
+        args=(receipt,archive,template,plan,inputs,profile,archive.decision,plan.windows[1].decision)
+        study=compute_multi_horizon_study(*args)
+        self.assertEqual(len(study.labels),44)
+        self.assertEqual(len(study.coverage),22)
+        self.assertEqual(verify_multi_horizon_study(study,*args),study)
+        for forged in (replace(study,market_oos_verified=True),replace(study,coverage=study.coverage[:-1])):
+            with self.assertRaisesRegex(ValueError,"P675_EXACT"):
+                verify_multi_horizon_study(forged,*args)

@@ -5,6 +5,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from decimal import Decimal
 from mfx_research.p527_sim_catalog_suite import _fingerprint
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
 from mfx_research.p657_sim_forward_observations import SimForwardHorizon, SimForwardSchedule, _bind_event_forward, _forward_label_rows, _split_forward_schedule
 from mfx_research.p607_sim_m5_source import SimM5Source
 from mfx_research.p627_sim_m5_archive_replay import _seal_archive
@@ -283,3 +284,43 @@ def _paired_horizon_agreement(rows: tuple[SimHorizonLabelSeries, ...],
                 same = sum(_mid_sign(a)==_mid_sign(b) for a,b in pairs if a is not None and b is not None)
                 result.append(SimHorizonAgreement(cohort.label,partition,first,second,len(pairs),same,len(pairs)-same))
     return tuple(result)
+
+
+@dataclass(frozen=True, slots=True)
+class SimMultiHorizonStudy:
+    observation: SimMultiHorizonObservation = field(repr=False)
+    split_at: datetime
+    labels: tuple[SimHorizonLabelSeries, ...] = field(repr=False)
+    coverage: tuple[SimMatchedHorizonCoverage, ...]
+    cohorts: tuple[SimJointHorizonCohort, ...]
+    folds: tuple[SimJointHorizonFold, ...]
+    agreement: tuple[SimHorizonAgreement, ...]
+    receipt_sha256: str
+    action: str = "NO_SIGNAL"
+    market_oos_verified: bool = False
+    release_ready: bool = False
+
+
+def compute_multi_horizon_study(receipt: object, archive: SimM5Source, template: SimRollingRecipeTemplate,
+                                 plan: SimRollingWindowPlan, inputs: tuple[SimRollingEventInputs, ...],
+                                 profile: SimFixedHorizonProfile, evaluation_asof: datetime,
+                                 split_at: datetime) -> SimMultiHorizonStudy:
+    observation = evaluate_fixed_horizons(receipt,archive,template,plan,inputs,profile,evaluation_asof)
+    labels = _horizon_label_series(observation)
+    coverage = _matched_horizon_coverage(labels)
+    cohorts = _joint_horizon_cohorts(labels)
+    folds = _joint_horizon_fold(observation,split_at)
+    agreement = _paired_horizon_agreement(labels,cohorts,folds)
+    digest = _fingerprint(("MFX:SIM:MULTI:HORIZON:STUDY:V1",observation.receipt_sha256,split_at,
+                           labels,coverage,cohorts,folds,agreement))
+    return SimMultiHorizonStudy(observation,split_at,labels,coverage,cohorts,folds,agreement,digest)
+
+
+def verify_multi_horizon_study(study: object, receipt: object, archive: SimM5Source,
+                                template: SimRollingRecipeTemplate, plan: SimRollingWindowPlan,
+                                inputs: tuple[SimRollingEventInputs, ...], profile: SimFixedHorizonProfile,
+                                evaluation_asof: datetime, split_at: datetime) -> SimMultiHorizonStudy:
+    expected = compute_multi_horizon_study(receipt,archive,template,plan,inputs,profile,evaluation_asof,split_at)
+    if not _same_typed_receipt(study,expected):
+        raise ValueError("P675_EXACT_MULTI_HORIZON_STUDY_REBUILD")
+    return expected
