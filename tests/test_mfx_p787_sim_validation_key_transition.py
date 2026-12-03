@@ -44,3 +44,10 @@ class TestKeyTransition(unittest.TestCase):
             diagnostic._key_pairs((row(key=a), row(key=a)), ())
         with self.assertRaisesRegex(ValueError, "P789_LABEL_ROLE"):
             diagnostic._key_pairs((row(key=a),), (row(key=SimComparisonKey("B4", "ENTRY_SHORT_CANDIDATE", 1)),))
+
+    def test_p790_missing_key_is_not_an_empty_or_absent_period(self):
+        row = SimpleNamespace(support=SimpleNamespace(development_status="ABSENT",
+                                                     holdout_status="EMPTY"))
+        result = diagnostic._support_pair(None, row)
+        self.assertEqual(result["development"], {"previous": "NOT_IN_RUN", "current": "ABSENT"})
+        self.assertEqual(result["holdout"], {"previous": "NOT_IN_RUN", "current": "EMPTY"})
