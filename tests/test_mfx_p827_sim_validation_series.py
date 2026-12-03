@@ -33,3 +33,17 @@ class TestValidationSeries(unittest.TestCase):
         self.assertEqual(result, (("one", {"i": 1}), ("two", {"i": 2}), ("three", {"i": 3})))
         self.assertEqual([c.args for c in verify.call_args_list],
                          [(mode, b"a", ARGS), (mode, b"b", ARGS), (mode, b"a", ARGS)])
+
+
+    def test_p829_nodes_bind_exact_order_scope_and_artifact_bytes(self):
+        from hashlib import sha256
+        args = (ARGS, ARGS)
+        manifests = ((None, {"digests": {"integrated": "a"}, "key_count": 1}),
+                     (None, {"digests": {"integrated": "b"}, "key_count": 2}))
+        with patch.object(series, "_run_scope", side_effect=({"window": "first"}, {"window": "second"})):
+            nodes = series._nodes((b"a", b"b"), args, manifests)
+        self.assertEqual(nodes[1], {"position": 1, "artifact_sha256": sha256(b"b").hexdigest(),
+                                    "digests": {"integrated": "b"}, "scope": {"window": "second"},
+                                    "key_count": 2})
+        with self.assertRaisesRegex(ValueError, "P829"):
+            series._nodes((b"a",), args, manifests)
