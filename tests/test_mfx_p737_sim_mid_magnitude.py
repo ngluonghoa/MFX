@@ -75,3 +75,16 @@ class TestMidMagnitude(unittest.TestCase):
         self.assertEqual(magnitude._equal_fold_mean(folds), SimSignedFraction(11, 20))
         self.assertNotEqual(magnitude._mean(tuple(magnitude._value(r) for r in rows + (extra,))),
                             magnitude._equal_fold_mean(folds))
+
+    def test_p744_period_magnitude_deltas_are_missing_aware_and_key_bound(self):
+        rows = magnitude._samples((COHORT,), LABELS, (1,))
+        old = magnitude._period_magnitude(KEY, rows, COUNT)
+        changed = (replace(rows[0], displacement=SimSignedFraction(7, 10)), rows[1])
+        new = magnitude._period_magnitude(KEY, changed, COUNT)
+        result = magnitude._compare_periods(old, new)
+        self.assertEqual((result.mean_delta, result.median_delta),
+                         (SimSignedFraction(1, 5), SimSignedFraction(1, 5)))
+        absent = magnitude._period_magnitude(KEY, (), None)
+        self.assertIsNone(magnitude._compare_periods(old, absent).mean_delta)
+        with self.assertRaises(ValueError):
+            magnitude._compare_periods(old, replace(new, key=replace(KEY, horizon=3)))
