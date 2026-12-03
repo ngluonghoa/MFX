@@ -55,3 +55,8 @@ def _count_section(title: str, periods: dict) -> list[str]:
 
 def _support_section(aggregate: dict) -> list[str]:
     return _count_section("## Key support census", aggregate["support_changes"])
+
+
+def _opportunity_section(aggregate: dict) -> list[str]:
+    return [*_count_section("## Opportunity census", aggregate["opportunity_changes"]),
+            "Label memberships and overlapping windows are not independent sample sizes."]
