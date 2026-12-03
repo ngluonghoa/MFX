@@ -64,3 +64,28 @@ def _count_index(rows: tuple[SimValidationPooledCount, ...],
             raise ValueError("P718_EXACT_COUNT_CONSERVATION")
         index[key] = row
     return index
+
+
+@dataclass(frozen=True, slots=True)
+class SimComparisonSupport:
+    key: SimComparisonKey
+    development: SimValidationPooledCount | None
+    holdout: SimValidationPooledCount | None
+    development_status: str
+    holdout_status: str
+
+
+def _support_status(row: SimValidationPooledCount | None) -> str:
+    if row is None:
+        return "ABSENT"
+    if row.selected == 0:
+        return "EMPTY"
+    return "MATCHED" if row.matched else "UNRESOLVED_ONLY"
+
+
+def _support_rows(keys: tuple[SimComparisonKey, ...],
+                  development: tuple[SimValidationPooledCount, ...],
+                  holdout: tuple[SimValidationPooledCount, ...]) -> tuple[SimComparisonSupport, ...]:
+    left, right = _count_index(development, keys), _count_index(holdout, keys)
+    return tuple(SimComparisonSupport(k, left.get(k), right.get(k),
+                 _support_status(left.get(k)), _support_status(right.get(k))) for k in keys)

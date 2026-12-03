@@ -41,3 +41,13 @@ class TestHoldoutComparison(unittest.TestCase):
                         (replace(row, unresolved=0),), (replace(row, matched=True),)):
             with self.assertRaisesRegex(ValueError, "P718_EXACT"):
                 comparison._count_index(invalid, (key,))
+
+    def test_p719_support_distinguishes_absent_empty_and_unresolved_from_matched(self):
+        key = comparison.SimComparisonKey("B4", LONG, 3)
+        row = _count()
+        support, = comparison._support_rows((key,), (row,), ())
+        self.assertEqual((support.development_status, support.holdout_status), ("MATCHED", "ABSENT"))
+        empty = _count(selected=0, matched=0, positive=0, negative=0)
+        pending = _count(selected=3, matched=0, positive=0, negative=0)
+        support, = comparison._support_rows((key,), (empty,), (pending,))
+        self.assertEqual((support.development_status, support.holdout_status), ("EMPTY", "UNRESOLVED_ONLY"))
