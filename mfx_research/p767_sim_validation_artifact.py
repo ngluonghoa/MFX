@@ -101,3 +101,17 @@ def _encode_artifact(manifest: dict[str, object]) -> bytes:
     if len(encoded) > _MAX_ARTIFACT_BYTES:
         raise ValueError("P773_ARTIFACT_TOO_LARGE")
     return encoded
+
+
+def _decode_artifact(payload: bytes) -> dict[str, object]:
+    if type(payload) is not bytes or not 0 < len(payload) <= _MAX_ARTIFACT_BYTES:
+        raise ValueError("P774_BOUNDED_EXACT_BYTES")
+    try:
+        manifest = json.loads(payload.decode("ascii"))
+        if type(manifest) is not dict or manifest.get("schema") != _SCHEMA:
+            raise ValueError("P774_SCHEMA")
+        if _encode_artifact(manifest) != payload:
+            raise ValueError("P774_NONCANONICAL")
+    except (UnicodeError, ValueError, RecursionError) as exc:
+        raise ValueError("P774_INVALID_ARTIFACT") from exc
+    return manifest

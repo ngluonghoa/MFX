@@ -63,3 +63,12 @@ class TestValidationArtifact(unittest.TestCase):
                          b'{"a":false,"z":0}')
         with self.assertRaises(ValueError):
             artifact._encode_artifact({"x": "z"*artifact._MAX_ARTIFACT_BYTES})
+
+    def test_p774_reader_rejects_duplicate_keys_noncanonical_and_wrong_schema(self):
+        canonical = artifact._encode_artifact({"schema": artifact._SCHEMA, "x": 0})
+        self.assertEqual(artifact._decode_artifact(canonical)["x"], 0)
+        for bad in (canonical+b" ", canonical.replace(b'"x":0', b'"x":1,"x":0'),
+                    b'{"schema":"other"}', bytearray(canonical), b"\xff", b"",
+                    b'{"schema":"mfx.sim.validation-artifact.v1","x":NaN}'):
+            with self.assertRaises(ValueError):
+                artifact._decode_artifact(bad)
