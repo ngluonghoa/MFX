@@ -159,3 +159,28 @@ def _integrated_rows(comparison: SimHoldoutComparison, sensitivity: SimFoldSensi
                                        _metric_relation(delta, mag.median_delta),
                                        _support_caveats(support, stability)))
     return tuple(rows)
+
+
+@dataclass(frozen=True, slots=True)
+class SimIntegratedLabelRow:
+    label: SimOverlapLabel
+    development_components: SimLabelComponentExposure
+    holdout_components: SimLabelComponentExposure
+    development_collisions: SimLabelCollisionExposure
+    holdout_collisions: SimLabelCollisionExposure
+
+
+def _label_rows(comparison: SimHoldoutComparison, overlap: SimCrossLabelOverlapReport
+                ) -> tuple[SimIntegratedLabelRow, ...]:
+    rows = []
+    for support in comparison.joint_support:
+        label = SimOverlapLabel(support.label, support.role)
+        old, new = _component_exposure(label, overlap.development), _component_exposure(label, overlap.holdout)
+        for exposure, counts in ((old, support.development_counts), (new, support.holdout_counts)):
+            observed = (exposure.selected, exposure.complete, exposure.selected-exposure.complete)
+            if observed != (counts if counts is not None else (0, 0, 0)):
+                raise ValueError("P764_LABEL_COUNT_DRIFT")
+        rows.append(SimIntegratedLabelRow(label, old, new,
+                                         _collision_exposure(label, overlap.development),
+                                         _collision_exposure(label, overlap.holdout)))
+    return tuple(rows)
