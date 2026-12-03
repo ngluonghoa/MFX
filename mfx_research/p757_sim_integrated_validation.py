@@ -1,0 +1,48 @@
+"""Integrated fixed-holdout SIM evidence with explicit support and overlap caveats."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime
+
+from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
+from mfx_research.p527_sim_catalog_suite import _fingerprint
+from mfx_research.p607_sim_m5_source import SimM5Source
+from mfx_research.p637_sim_rolling_recipe_schedule import SimRollingRecipeTemplate
+from mfx_research.p647_sim_rolling_schedule_plan import SimRollingWindowPlan, SimRollingEventInputs
+from mfx_research.p687_sim_walk_forward import SimWalkForwardPlan, SimWalkForwardStudy
+from mfx_research.p697_sim_walk_validation_report import SimValidationReport
+from mfx_research.p707_sim_fixed_holdout import SimHoldoutEvidence, SimHoldoutFreeze, SimHoldoutWindow
+from mfx_research.p717_sim_holdout_comparison import (
+    SimComparisonKey, SimHoldoutComparison, SimComparisonSupport, SimSignedFraction,
+    SimComparisonBounds, SimComparisonDirection, compute_holdout_comparison,
+)
+from mfx_research.p727_sim_fold_sensitivity import (
+    SimFoldSensitivity, SimFoldDeletionEnvelope, SimFoldDeletionStability, _sensitivity_verified,
+)
+from mfx_research.p737_sim_mid_magnitude import (
+    SimMidMagnitudeReport, SimMagnitudeSample, SimMagnitudeComparison, _magnitude_verified,
+)
+from mfx_research.p747_sim_cross_label_overlap import (
+    SimCrossLabelOverlapReport, SimPeriodOverlap, SimOverlapLabel, _overlap_verified,
+)
+
+
+def _require_inventory(keys: tuple[SimComparisonKey, ...],
+                       inventories: tuple[tuple[SimComparisonKey, ...], ...]) -> None:
+    if tuple(sorted(set(keys))) != keys:
+        raise ValueError("P757_NONCANONICAL_KEYS")
+    if any(rows != keys for rows in inventories):
+        raise ValueError("P757_INCOMPLETE_OR_REORDERED_EVIDENCE")
+
+
+def _aligned_keys(comparison: SimHoldoutComparison, sensitivity: SimFoldSensitivity,
+                  magnitude: SimMidMagnitudeReport, overlap: SimCrossLabelOverlapReport
+                  ) -> tuple[SimComparisonKey, ...]:
+    if any(r.comparison_sha256 != comparison.receipt_sha256 for r in
+           (sensitivity, magnitude, overlap)):
+        raise ValueError("P757_COMPARISON_BINDING")
+    keys = tuple(r.key for r in comparison.support)
+    _require_inventory(keys, (tuple(r.key for r in sensitivity.envelopes),
+                              tuple(r.key for r in sensitivity.stability),
+                              tuple(r.key for r in magnitude.comparisons)))
+    return keys
