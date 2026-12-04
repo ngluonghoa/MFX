@@ -175,3 +175,14 @@ def export_holdout_deadline_bounds(mode, artifacts: tuple, arguments: tuple,
                                    horizons_us: tuple) -> bytes:
     return _encode_deadline_bounds(
         compare_holdout_deadline_bounds(mode, artifacts, arguments, horizons_us))
+
+
+def verify_holdout_deadline_bounds(candidate: bytes, mode, artifacts: tuple,
+                                   arguments: tuple, horizons_us: tuple) -> bytes:
+    if type(candidate) is not bytes or not 0 < len(candidate) <= _MAX_DEADLINE_BYTES:
+        raise ValueError("P886_BOUNDED_EXACT_DEADLINE_REPORT")
+    _horizons(horizons_us)
+    expected = export_holdout_deadline_bounds(mode, artifacts, arguments, horizons_us)
+    if candidate != expected:
+        raise ValueError("P886_EXACT_DEADLINE_REBUILD")
+    return expected

@@ -120,7 +120,7 @@ class TestDeadlineBounds(unittest.TestCase):
         report = bounds.compare_holdout_deadline_bounds(MfxMode.VALIDATION, artifacts, args,
                                                        (1, 300000000, 600000000))
         final = new[0].holdout_report
-        expected = sum(len(row.completed) + len(row.unresolved) for row in final.cohorts)
+        expected = sum(len(row.complete) + len(row.unresolved) for row in final.cohorts)
         self.assertEqual([r["selected"] for r in report["axes"]["memberships"]], [expected] * 3)
         self.assertEqual(report["action"], "NO_SIGNAL")
         self.assertFalse(report["market_oos_verified"] or report["release_ready"]
@@ -138,3 +138,22 @@ class TestDeadlineBounds(unittest.TestCase):
             build.assert_called_once_with(*args)
         with self.assertRaisesRegex(ValueError, "P885"):
             bounds._encode_deadline_bounds({"x": "a" * bounds._MAX_DEADLINE_BYTES})
+
+
+    def test_p886_independent_rebuild_rejects_changed_horizons_authority_and_bytes(self):
+        args = (MfxMode.VALIDATION, (b"a", b"b"), ((), ()))
+        def report(mode, artifacts, arguments, horizons):
+            return {"action": "NO_SIGNAL", "release_ready": False, "horizons_us": horizons}
+        with patch.object(bounds, "compare_holdout_deadline_bounds", side_effect=report) as build:
+            expected = bounds.export_holdout_deadline_bounds(*args, (10, 20))
+            build.reset_mock()
+            self.assertEqual(bounds.verify_holdout_deadline_bounds(expected, *args, (10, 20)), expected)
+            build.assert_called_once_with(*args, (10, 20))
+            for bad in (expected + b" ", expected.replace(b"false", b"true")):
+                with self.assertRaisesRegex(ValueError, "P886_EXACT"):
+                    bounds.verify_holdout_deadline_bounds(bad, *args, (10, 20))
+            with self.assertRaisesRegex(ValueError, "P886_EXACT"):
+                bounds.verify_holdout_deadline_bounds(expected, *args, (10, 21))
+            for bad in (b"", bytearray(expected), b"x" * (bounds._MAX_DEADLINE_BYTES + 1)):
+                with self.assertRaisesRegex(ValueError, "P886_BOUNDED"):
+                    bounds.verify_holdout_deadline_bounds(bad, *args, (10, 20))
