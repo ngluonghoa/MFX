@@ -38,3 +38,11 @@ def _complete_state(row: dict, horizon: int) -> str:
     if lower > horizon:
         return "definite_not_by"
     return "indeterminate"
+
+
+def _pending_state(row: dict, horizon: int) -> str:
+    elapsed = row["observed_pending_age_us"]
+    if type(elapsed) is not int or elapsed < 0 or type(row["initial_left_censored"]) is not bool:
+        raise ValueError("P879_INVALID_PENDING_AGE")
+    # Still pending at the final observed cutoff: completion, if any, is later.
+    return "definite_not_by" if elapsed >= horizon else "indeterminate"
