@@ -120,3 +120,32 @@ def _event_origin_rows(paths: dict, origins: dict, positions: int) -> tuple:
                      "initial_left_censored": i == 0})
     return tuple(rows)
 
+def _reconcile(flows: tuple, groups: tuple, inventories: tuple, previous: dict) -> None:
+    if len(flows) != len(inventories) or len(previous["edge_reconciliation"]) != len(flows) - 1:
+        raise ValueError("P864_POSITION_CENSUS")
+    for i, (row, inventory) in enumerate(zip(flows, inventories)):
+        member = row["memberships"]
+        event = row["distinct_events"]
+        stock = member["stock"]
+        completed = sum(inventory.values())
+        if stock != {"selected": len(inventory), "complete": completed,
+                     "pending": len(inventory) - completed}:
+            raise ValueError("P864_SNAPSHOT_STOCK")
+        available = [g["observations"][i]["flow"] for g in groups
+                     if g["observations"][i]["present"]]
+        for key in ("selected", "complete", "pending"):
+            if sum(g["stock"][key] for g in available) != stock[key]:
+                raise ValueError("P864_GROUP_STOCK")
+        if i:
+            edge = previous["edge_reconciliation"][i - 1]
+            if (edge["position"] != i
+                    or edge["new_complete_memberships"] != member["new_immediate"] + member["prior_completed"]
+                    or edge["first_complete_unique_events"] != event["new_immediate"] + event["prior_completed"]):
+                raise ValueError("P864_EDGE_FLOW")
+    for axis, key in (("memberships", "member_totals"), ("distinct_events", "unique_event_totals")):
+        last = flows[-1][axis]["stock"]
+        if previous[key] != {"ever_selected": last["selected"],
+                             "ever_observed_complete": last["complete"],
+                             "unresolved_at_end": last["pending"]}:
+            raise ValueError("P864_FINAL_TOTALS")
+
