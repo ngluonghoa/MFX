@@ -97,3 +97,13 @@ class TestValidationSeries(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "P832"):
                 series._key_maps(((ns(key_rows=(a,)), {}), (ns(key_rows=()), {}),
                                   (ns(key_rows=bad), {})))
+
+
+    def test_p833_caveat_paths_distinguish_missing_empty_and_returning_flag(self):
+        from types import SimpleNamespace as ns
+        key = ("B2", "BUY", 3)
+        flagged = ns(support_caveats=("LOW_SUPPORT",), deletion_stability=ns(status="UNRESOLVED"))
+        empty = ns(support_caveats=(), deletion_stability=ns(status="STABLE"))
+        paths = series._caveat_paths(({key: flagged}, {}, {key: empty}, {key: flagged}))
+        self.assertEqual(paths, ({"key": key, "flags_by_position": (("LOW_SUPPORT",), None, (), ("LOW_SUPPORT",)),
+                                 "deletion_by_position": ("UNRESOLVED", None, "STABLE", "UNRESOLVED")},))
