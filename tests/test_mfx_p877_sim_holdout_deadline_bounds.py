@@ -69,3 +69,20 @@ class TestDeadlineBounds(unittest.TestCase):
         timelines["memberships"]["cutoffs"][-1]["summary"]["pending"] = 1
         with self.assertRaisesRegex(ValueError, "P881"):
             bounds._parallel_rows(timelines, (10,))
+
+
+    def test_p882_group_absence_is_not_zero_historical_evidence(self):
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        times = (start, start + timedelta(microseconds=10))
+        a, b = (2, "B2", "LONG"), (2, "B3", "LONG")
+        paths = {(*a, "a"): (0, 1), (*b, "b"): (1, None)}
+        states = ({"group": a, "observations": ({"present": True}, {"present": False})},
+                  {"group": b, "observations": ({"present": False}, {"present": True})})
+        groups = bounds.age._group_age(paths, times, states)
+        rows = bounds._group_rows(groups, paths, times, (10,))
+        self.assertFalse(rows[0]["present_at_final_cutoff"])
+        self.assertEqual(rows[0]["historical_selected"], 1)
+        self.assertEqual(rows[1]["horizons"][0]["pending_observations"]["indeterminate"], 1)
+        groups[1]["observations"][-1]["summary"]["pending"] = 0
+        with self.assertRaisesRegex(ValueError, "P882"):
+            bounds._group_rows(groups, paths, times, (10,))

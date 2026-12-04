@@ -89,3 +89,21 @@ def _parallel_rows(timelines: dict, horizons: tuple) -> dict:
     if any(e["selected"] > m["selected"] for m, e in zip(members, events, strict=True)):
         raise ValueError("P881_EVENT_CENSUS")
     return {"memberships": members, "distinct_events": events}
+
+
+def _group_rows(groups: tuple, paths: dict, times: tuple, horizons: tuple) -> tuple:
+    result = []
+    for group in groups:
+        key = group["group"]
+        subset = {member: value for member, value in paths.items() if member[:3] == key}
+        final = group["observations"][-1]
+        buckets = age._pending_ages(subset, times, len(times) - 1)
+        rows = _deadline_rows(group["completion_windows"], buckets, horizons)
+        expected_pending = final["summary"]["pending"] if final["present"] else 0
+        for row in rows:
+            if (sum(row["pending_observations"].values()) != expected_pending
+                    or row["selected"] != len(subset)):
+                raise ValueError("P882_GROUP_CENSUS")
+        result.append({"group": key, "present_at_final_cutoff": final["present"],
+                       "historical_selected": len(subset), "horizons": rows})
+    return tuple(result)
