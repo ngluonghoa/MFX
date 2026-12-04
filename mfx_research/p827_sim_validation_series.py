@@ -22,3 +22,10 @@ def _inventory(mode, artifacts: tuple, arguments: tuple) -> None:
         raise ValueError("P827_EXACT_ARTIFACT_BYTES")
     if any(type(args) is not tuple or len(args) != 14 for args in arguments):
         raise ValueError("P827_EXACT_RUN_ARGUMENTS")
+
+
+def _rebuild_series(mode, artifacts: tuple, arguments: tuple) -> tuple:
+    _inventory(mode, artifacts, arguments)
+    return tuple((report, _manifest(report))
+                 for artifact, args in zip(artifacts, arguments)
+                 for report in (_verified_run(mode, artifact, args),))
