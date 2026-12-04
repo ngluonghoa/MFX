@@ -65,3 +65,13 @@ def _check_opportunities(aggregate: dict, cohorts: dict) -> None:
         if changed is not None and not 0 <= changed <= (
                 inventory["unique_selected"]["previous"]+inventory["unique_selected"]["current"]):
             raise ValueError("P813_UNIQUE_CHANGE_BOUND")
+
+
+def _check_caveats(aggregate: dict, keys: dict) -> None:
+    from collections import Counter
+    inventory = aggregate["caveat_changes"]
+    for side in ("previous", "current"):
+        counts = Counter(flag for row in keys["rows"]
+                         for flag in (row["caveats"][side] or ()))
+        if set(counts)-set(inventory) or any(counts[k] != v[side] for k, v in inventory.items()):
+            raise ValueError("P814_CAVEAT_CENSUS_DRIFT")

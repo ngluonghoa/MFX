@@ -83,3 +83,12 @@ class TestValidationBundle(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "P813_"):
                 bundle._check_opportunities(aggregate, {"periods": {"holdout": bad}})
         bundle._check_opportunities(aggregate, {"periods": {"holdout": dict(row, changed_unique_opportunities=None)}})
+
+    def test_p814_caveat_inventory_matches_keys_including_missing_rows(self):
+        aggregate = {"caveat_changes": {"A": {"previous": 2, "current": 1},
+                                       "B": {"previous": 0, "current": 1}}}
+        rows = ({"caveats": {"previous": ("A",), "current": None}},
+                {"caveats": {"previous": ("A",), "current": ("A", "B")}})
+        bundle._check_caveats(aggregate, {"rows": rows})
+        with self.assertRaisesRegex(ValueError, "P814_CAVEAT"):
+            bundle._check_caveats(aggregate, {"rows": rows[:1]})
