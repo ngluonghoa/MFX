@@ -1,0 +1,44 @@
+name: MFX experimental rolling profile consumer (no acceptance)
+on:
+  push:
+    branches: [mfx-ci-adaptive-consumer-candidate-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  consumer:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - run: python -m unittest discover -s tests -p 'test_mfx_ci_adaptive*.py' -v
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47402597299
+          name: mfx-rolling-profile-candidate-1
+          path: profile
+      - name: Rebuild candidate plan from exact previously validated artifact
+        env:
+          PYTHONPATH: src
+        run: |
+          test "$(git hash-object docs/MFX_CI_SHARD_TIMINGS.json)" = ea07ddc2b45e1b1e642e20e8da82cd6ac7ad125d
+          static_digest=$(python -c 'import json; from tools import mfx_ci_shard_benchmark as b; print(b.digest(json.loads(b.WEIGHTS.read_text())["module_milliseconds"]))')
+          python -m tools.mfx_ci_adaptive_consumer profile/rolling-profile-candidate.json 268f2272c212008dee3b3703a195dffa9ea35424e8117283d54b44ff4496eb21 "$static_digest" plan-candidate.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-rolling-plan-candidate-${{ github.run_attempt }}-${{ matrix.python }}
+          path: plan-candidate.json
+          if-no-files-found: error
+          retention-days: 14

@@ -1,0 +1,133 @@
+name: MFX experimental adaptive CI benchmark (no acceptance)
+on:
+  push:
+    branches: [mfx-ci-adaptive-profile-benchmark-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Test profiler
+        run: python -m unittest discover -s tests -p test_mfx_ci_adaptive_profile.py -v
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47386085063
+          pattern: mfx-shadow-1-*
+          path: historical
+      - run: python -m tools.mfx_ci_adaptive_profile build historical
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-adaptive-profile-${{ github.run_attempt }}
+          path: adaptive-profile.json
+          if-no-files-found: error
+  static:
+    needs: profile
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        python-version: ["3.11", "3.12"]
+        part: ["0", "1", "2", "3"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mfx-adaptive-profile-${{ github.run_attempt }}
+      - name: Run static exact regression shard
+        env:
+          PYTHONPATH: src
+          COVERAGE_FILE: benchmark-out/.coverage
+        run: |
+          mkdir -p benchmark-out
+          python -m coverage run --rcfile=tools/mfx_ci_shard_benchmark.coveragerc -m tools.mfx_ci_adaptive_profile run static '${{ matrix.part }}'
+          python -m tools.mfx_ci_shard_benchmark seal
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-adaptive-static-${{ github.run_attempt }}-${{ matrix.python-version }}-${{ matrix.part }}
+          path: benchmark-out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+  adaptive:
+    needs: static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        python-version: ["3.11", "3.12"]
+        part: ["0", "1", "2", "3"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mfx-adaptive-profile-${{ github.run_attempt }}
+      - name: Run adaptive exact regression shard
+        env:
+          PYTHONPATH: src
+          COVERAGE_FILE: benchmark-out/.coverage
+        run: |
+          mkdir -p benchmark-out
+          python -m coverage run --rcfile=tools/mfx_ci_shard_benchmark.coveragerc -m tools.mfx_ci_adaptive_profile run adaptive '${{ matrix.part }}'
+          python -m tools.mfx_ci_shard_benchmark seal
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-adaptive-adaptive-${{ github.run_attempt }}-${{ matrix.python-version }}-${{ matrix.part }}
+          path: benchmark-out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    needs: adaptive
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mfx-adaptive-profile-${{ github.run_attempt }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: mfx-adaptive-*-${{ github.run_attempt }}-${{ matrix.python-version }}-*
+          path: paired
+      - name: Independent exact outcome and coverage equivalence
+        env:
+          PYTHONPATH: src
+          COVERAGE_RCFILE: tools/mfx_ci_shard_benchmark.coveragerc
+        run: python -m tools.mfx_ci_adaptive_profile compare '${{ matrix.python-version }}' paired

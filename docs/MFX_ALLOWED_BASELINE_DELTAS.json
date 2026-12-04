@@ -5228,6 +5228,60 @@
       "change": "added",
       "expected_current_sha": "1591054d4a8c78c63ee260b55b1b60feac075371",
       "reason": "P888 isolated exact second H4 incident manifest-only recovery candidate; one possible manifest create, no retry, hermetic tests, no runtime workflow or operational authorization."
+    },
+    {
+      "path": "tools/mfx_ci_adaptive_profile.py",
+      "change": "added",
+      "expected_current_sha": "cf4236b98cba2ce2764bab6df41bf9e5d845a3f2",
+      "reason": "Owner-approved MFX-only adaptive CI experimental profiling, exact historical source receipts and coverage binding, version-specific measured weights, paired same-SHA benchmark and bounded runner concurrency; zero checkpoint credit, no official CI or publisher change."
+    },
+    {
+      "path": "tests/test_mfx_ci_adaptive_profile.py",
+      "change": "added",
+      "expected_current_sha": "28d704c9bd9160b9fcb6eaf98e90f25e74b9f78d",
+      "reason": "Owner-approved MFX-only adaptive CI experimental profiling, exact historical source receipts and coverage binding, version-specific measured weights, paired same-SHA benchmark and bounded runner concurrency; zero checkpoint credit, no official CI or publisher change."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-adaptive-benchmark.yml",
+      "change": "added",
+      "expected_current_sha": "151a4cb596647951c9a421385ffa314b5ec0cbb3",
+      "reason": "Owner-approved MFX-only adaptive CI experimental profiling, exact historical source receipts and coverage binding, version-specific measured weights, paired same-SHA benchmark and bounded runner concurrency; zero checkpoint credit, no official CI or publisher change."
+    },
+    {
+      "path": "tools/mfx_ci_adaptive_history.py",
+      "change": "added",
+      "expected_current_sha": "d16e6859039206b6938d1b75d29a8a29b7251a51",
+      "reason": "Owner-approved MFX-only adaptive CI rolling profile candidate, bounded verified historical receipt intake with exact identity and weight digests, per-version median and fallback, eight hermetic tests; no native status verification or publication authority, zero functional credit."
+    },
+    {
+      "path": "tests/test_mfx_ci_adaptive_history.py",
+      "change": "added",
+      "expected_current_sha": "e06c84372ee4e8d626c44d0dfefc38735944f418",
+      "reason": "Owner-approved MFX-only adaptive CI rolling profile candidate, bounded verified historical receipt intake with exact identity and weight digests, per-version median and fallback, eight hermetic tests; no native status verification or publication authority, zero functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-adaptive-history-validation.yml",
+      "change": "added",
+      "expected_current_sha": "ef6cf2b03abee81f2b0d8712cda53a27feb38dbd",
+      "reason": "Owner-approved MFX-only one-branch rolling history validation, 17 technical tests on both Python versions and 24 historical exact CI artifact receipts, no official workflow or publisher change, zero functional credit."
+    },
+    {
+      "path": "tools/mfx_ci_adaptive_consumer.py",
+      "change": "added",
+      "expected_current_sha": "1e366a4cf6d702872de2d0cd86f09b39f130e9c7",
+      "reason": "Owner-approved MFX-only experimental rolling CI profile consumer validation, exact pinned artifact, per-version conservative low-sample/static fallback and independently rebuilt full discovery plan; no official workflow, publisher, source or functional checkpoint changes."
+    },
+    {
+      "path": "tests/test_mfx_ci_adaptive_consumer.py",
+      "change": "added",
+      "expected_current_sha": "12362d66607d1eb8a136f609e1b42e97fefe4129",
+      "reason": "Owner-approved MFX-only experimental rolling CI profile consumer validation, exact pinned artifact, per-version conservative low-sample/static fallback and independently rebuilt full discovery plan; no official workflow, publisher, source or functional checkpoint changes."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-adaptive-consumer-validation.yml",
+      "change": "added",
+      "expected_current_sha": "44e30849fef438a79c33cf4b50307c0738cf979d",
+      "reason": "Owner-approved MFX-only experimental rolling CI profile consumer validation, exact pinned artifact, per-version conservative low-sample/static fallback and independently rebuilt full discovery plan; no official workflow, publisher, source or functional checkpoint changes. Match official full-discovery PYTHONPATH=src after initial experiment discovery failed; no acceptance gate changes."
     }
   ]
 }
