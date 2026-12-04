@@ -142,6 +142,7 @@
     "mfx_research/p797_sim_validation_cohort_transition.py",
     "mfx_research/p807_sim_validation_bundle.py",
     "mfx_research/p817_sim_validation_review.py",
+    "mfx_research/p827_sim_validation_series.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",
