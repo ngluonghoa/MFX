@@ -88,3 +88,26 @@ class TestObservationAge(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P873"):
             age._group_age({(*b, "b"): (0, None)}, _clock(0, 3), groups)
 
+    def test_p874_age_exposure_and_completion_reconcile_with_progress_inventory(self):
+        from copy import deepcopy
+        from mfx_research.p857_sim_holdout_progress import _parallel_flows
+        key = (2, "B2", "LONG")
+        paths = {(*key, "a"): (0, 1), (*key, "b"): (1, None)}
+        times = _clock(0, 3)
+        timeline = age._parallel_timeline(paths, times)["memberships"]
+        flows = _parallel_flows(paths, 2)
+        groups = age._group_age(paths, times, ({"group": key, "observations":
+                                               ({"present": True}, {"present": True})},))
+        age._reconcile_axis(timeline, flows, "memberships")
+        age._reconcile_groups(timeline, groups)
+        bad = deepcopy(timeline)
+        bad["cutoffs"][1]["summary"]["pending"] += 1
+        with self.assertRaisesRegex(ValueError, "P874_PENDING"):
+            age._reconcile_axis(bad, flows, "memberships")
+        bad = deepcopy(timeline)
+        bad["interval_exposure"][0]["new_selections"] += 1
+        with self.assertRaisesRegex(ValueError, "P874_INTERVAL"):
+            age._reconcile_axis(bad, flows, "memberships")
+        with self.assertRaisesRegex(ValueError, "P874_GROUP"):
+            age._reconcile_groups(timeline, ())
+
