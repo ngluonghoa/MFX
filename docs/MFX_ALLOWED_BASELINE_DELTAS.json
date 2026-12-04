@@ -3744,8 +3744,8 @@
     {
       "path": "tests/test_mfx_p330_h4_orphan_recovery.py",
       "change": "added",
-      "expected_current_sha": "552b88c022a7ad5ab354671e085577509a419c3c",
-      "reason": "Owner-approved 2026-11-30 P330 controlled H4 incident manifest-only recovery; one exact 93/94 archive, full re-audit, no provider, chunk overwrite, D1/M5, new schedule or trading. Manual dispatch only and hermetic negative tests. P887 exact second H4 94/95 incident fingerprint review; read-only synthetic regression, no operational recovery authority or cache mutation."
+      "expected_current_sha": "b37276368beb4b8d76ca0a14d24fca7bbba686e4",
+      "reason": "Owner-approved 2026-11-30 P330 controlled H4 incident manifest-only recovery; one exact 93/94 archive, full re-audit, no provider, chunk overwrite, D1/M5, new schedule or trading. Manual dispatch only and hermetic negative tests. P887 exact second H4 94/95 incident fingerprint review; read-only synthetic regression, no operational recovery authority or cache mutation. P888 isolated exact second H4 incident manifest-only recovery candidate; one possible manifest create, no retry, hermetic tests, no runtime workflow or operational authorization."
     },
     {
       "path": "tests/test_mfx_v1_b2s2_source_computation_crosswalk.py",
@@ -5222,6 +5222,12 @@
       "change": "added",
       "expected_current_sha": "9cbcd5773eedd0e4f682b9af9d556f3a482b5a47",
       "reason": "P887 exact second H4 94/95 incident fingerprint review; read-only synthetic regression, no operational recovery authority or cache mutation."
+    },
+    {
+      "path": "tools/mfx_p888_h4_manifest_candidate.py",
+      "change": "added",
+      "expected_current_sha": "1591054d4a8c78c63ee260b55b1b60feac075371",
+      "reason": "P888 isolated exact second H4 incident manifest-only recovery candidate; one possible manifest create, no retry, hermetic tests, no runtime workflow or operational authorization."
     }
   ]
 }

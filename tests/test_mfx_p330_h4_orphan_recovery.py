@@ -128,5 +128,76 @@ class P887Tests(unittest.TestCase):
         self.assertEqual(store.writes, [])
 
 
+
+class P888Tests(unittest.TestCase):
+    def test_p888_manifest_only_exact_recovery_and_no_retry(self) -> None:
+        from tools import mfx_p887_h4_incident_review as review
+        from tools import mfx_p888_h4_manifest_candidate as recovery
+        from tools.run_mfx_native_htf_cache_audit import h4_orphan_review_fingerprint
+        store = Store(94)
+        before = copy.deepcopy(store.objects)
+        fingerprint = h4_orphan_review_fingerprint(
+            store, review._audit(store), now_utc=NOW)
+        assert fingerprint is not None
+        with patch.object(review, "INCIDENT_FINGERPRINT", fingerprint):
+            with self.assertRaisesRegex(ValueError, "P888_EXACT_INCIDENT_CONFIRMATION"):
+                recovery.recover_exact_incident(
+                    store, now_utc=NOW, confirmation="RECOVER_H4_93_94",
+                    approved_fingerprint=fingerprint)
+            with self.assertRaisesRegex(ValueError, "P888_EXACT_INCIDENT_CONFIRMATION"):
+                recovery.recover_exact_incident(
+                    store, now_utc=NOW, confirmation=recovery.CONFIRMATION,
+                    approved_fingerprint="0" * 64)
+            self.assertEqual(store.objects, before)
+            self.assertEqual(store.writes, [])
+            out = recovery.recover_exact_incident(
+                store, now_utc=NOW, confirmation=recovery.CONFIRMATION,
+                approved_fingerprint=fingerprint)
+            self.assertEqual(out["manifest_count_after"], 95)
+            self.assertEqual(out["uncommitted_chunks_after"], 0)
+            self.assertFalse(out["source_admitted"])
+            self.assertTrue(out["independent_audit_required"])
+            self.assertEqual(store.objects["chunk"], before["chunk"])
+            self.assertEqual(len(store.writes), 1)
+            self.assertEqual(store.writes[0][0], "manifest")
+            for name, value in before["manifest"].items():
+                self.assertEqual(store.objects["manifest"][name], value)
+            with self.assertRaisesRegex(ValueError, "P887_INCIDENT_STATE_CHANGED"):
+                recovery.recover_exact_incident(
+                    store, now_utc=NOW, confirmation=recovery.CONFIRMATION,
+                    approved_fingerprint=fingerprint)
+            self.assertEqual(len(store.writes), 1)
+
+    def test_p888_candidate_drift_and_ambiguous_write_are_not_retried(self) -> None:
+        from tools import mfx_p887_h4_incident_review as review
+        from tools import mfx_p888_h4_manifest_candidate as recovery
+        from tools.run_mfx_native_htf_cache_audit import h4_orphan_review_fingerprint
+        store = Store(94)
+        before = copy.deepcopy(store.objects)
+        state = review._audit(store)
+        fingerprint = h4_orphan_review_fingerprint(store, state, now_utc=NOW)
+        assert fingerprint is not None
+        with patch.object(review, "INCIDENT_FINGERPRINT", fingerprint):
+            with patch.object(review, "_audit", side_effect=[state, review._audit(Store(93))]):
+                with self.assertRaisesRegex(ValueError, "P888_ARCHIVE_CHANGED"):
+                    recovery.recover_exact_incident(
+                        store, now_utc=NOW, confirmation=recovery.CONFIRMATION,
+                        approved_fingerprint=fingerprint)
+            self.assertEqual(store.objects, before)
+            self.assertEqual(store.writes, [])
+            original = store.put_if_absent
+            def ambiguous(bucket: str, name: str, body: dict[str, Any]) -> None:
+                original(bucket, name, body)
+                raise OSError("ambiguous transport response")
+            with patch.object(store, "put_if_absent", side_effect=ambiguous) as put:
+                with self.assertRaises(OSError):
+                    recovery.recover_exact_incident(
+                        store, now_utc=NOW, confirmation=recovery.CONFIRMATION,
+                        approved_fingerprint=fingerprint)
+                self.assertEqual(put.call_count, 1)
+            self.assertEqual(len(store.writes), 1)
+            self.assertEqual(store.objects["chunk"], before["chunk"])
+
+
 if __name__ == "__main__":
     unittest.main()
