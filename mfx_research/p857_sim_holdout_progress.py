@@ -20,3 +20,20 @@ def _stock(paths: dict, position: int, positions: int) -> dict:
         complete += done is not None and done <= position
     return {"selected": selected, "complete": complete, "pending": selected - complete}
 
+def _flow(paths: dict, position: int, positions: int) -> dict:
+    current = _stock(paths, position, positions)
+    prior = _stock(paths, position - 1, positions) if position else {
+        "selected": 0, "complete": 0, "pending": 0}
+    new_immediate = sum(first == position == done for first, done in paths.values())
+    new_pending = sum(first == position and done != position for first, done in paths.values())
+    prior_completed = sum(first < position == done for first, done in paths.values())
+    if (current["selected"] != prior["selected"] + new_immediate + new_pending
+            or current["complete"] != prior["complete"] + new_immediate + prior_completed
+            or current["pending"] != prior["pending"] - prior_completed + new_pending
+            or prior_completed > prior["pending"]):
+        raise ValueError("P858_FLOW_CONSERVATION")
+    return {"position": position, "prior_pending": prior["pending"],
+            "new_immediate": new_immediate, "new_pending": new_pending,
+            "prior_completed": prior_completed, "stock": current,
+            "initial_left_censored": position == 0}
+
