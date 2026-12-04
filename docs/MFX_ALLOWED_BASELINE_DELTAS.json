@@ -5282,6 +5282,24 @@
       "change": "added",
       "expected_current_sha": "44e30849fef438a79c33cf4b50307c0738cf979d",
       "reason": "Owner-approved MFX-only experimental rolling CI profile consumer validation, exact pinned artifact, per-version conservative low-sample/static fallback and independently rebuilt full discovery plan; no official workflow, publisher, source or functional checkpoint changes. Match official full-discovery PYTHONPATH=src after initial experiment discovery failed; no acceptance gate changes."
+    },
+    {
+      "path": "tools/mfx_ci_adaptive_rolling_benchmark.py",
+      "change": "added",
+      "expected_current_sha": "fd34e97eb10c75e5f0aca09e21cf8de46d156df2",
+      "reason": "Owner-approved MFX-only adaptive CI: isolated same-checkout static versus verified three-run rolling profile paired benchmark; exact independent discovery, occurrence outcomes, line/branch coverage, profile and timing binding; no official CI activation, publication authority, or functional checkpoint credit."
+    },
+    {
+      "path": "tests/test_mfx_ci_adaptive_rolling_benchmark.py",
+      "change": "added",
+      "expected_current_sha": "8132c3b03fdaa0f014e15295fccffa8fc553533f",
+      "reason": "Owner-approved MFX-only adaptive CI: isolated same-checkout static versus verified three-run rolling profile paired benchmark; exact independent discovery, occurrence outcomes, line/branch coverage, profile and timing binding; no official CI activation, publication authority, or functional checkpoint credit."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-adaptive-rolling-benchmark.yml",
+      "change": "added",
+      "expected_current_sha": "ebc32f0c37d3c044d6ae8838408bc32521d05cff",
+      "reason": "Owner-approved MFX-only adaptive CI: isolated same-checkout static versus verified three-run rolling profile paired benchmark; exact independent discovery, occurrence outcomes, line/branch coverage, profile and timing binding; no official CI activation, publication authority, or functional checkpoint credit."
     }
   ]
 }
