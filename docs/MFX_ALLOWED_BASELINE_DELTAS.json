@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "16ab1edc0a22829f9ece1dc042be2f4a9d125fa0",
-      "reason": "P827–P836 ordered synthetic Validation series: independently rebuild each supplied run once, bind ordered artifact/scope, explicit recurrence, reconciled adjacent comparisons, missing-aware support/caveats, exact endpoint conservation and bounded independently verified export; no market OOS, ranking, source admission or release."
+      "expected_current_sha": "087b67196c06764a430cd3f297ecfd5ecc88104d",
+      "reason": "P837–P846 strict nested synthetic holdout extension continuity: fixed development scope, exact archive/input/event/label/cohort history, independent artifact rebuild, local partition counts and bounded canonical export; no human nonexposure, market OOS, source or release authority."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "3da08c11aaaa76c7025ab1dadcde299ce046fc46",
-      "reason": "P827–P836 ordered synthetic Validation series: independently rebuild each supplied run once, bind ordered artifact/scope, explicit recurrence, reconciled adjacent comparisons, missing-aware support/caveats, exact endpoint conservation and bounded independently verified export; no market OOS, ranking, source admission or release.; MFX scoped maturation replay performance: rebuild each snapshot once per invocation, preserve every transition/prefix gate, exact public receipts and full existing regressions; no functional checkpoint credit."
+      "expected_current_sha": "cc868521f886cc4baa33b876a228e00d4d97878e",
+      "reason": "P837–P846 strict nested synthetic holdout extension continuity: fixed development scope, exact archive/input/event/label/cohort history, independent artifact rebuild, local partition counts and bounded canonical export; no human nonexposure, market OOS, source or release authority."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5096,6 +5096,18 @@
       "change": "added",
       "expected_current_sha": "ba4ea2d2326e66ead9e63776907f1f3ecc815532",
       "reason": "P827–P836 ordered synthetic Validation series: independently rebuild each supplied run once, bind ordered artifact/scope, explicit recurrence, reconciled adjacent comparisons, missing-aware support/caveats, exact endpoint conservation and bounded independently verified export; no market OOS, ranking, source admission or release."
+    },
+    {
+      "path": "mfx_research/p837_sim_holdout_extension.py",
+      "change": "added",
+      "expected_current_sha": "ac058b052c996ebdafd9043cce3b6f855097ae46",
+      "reason": "P837–P846 strict nested synthetic holdout extension continuity: fixed development scope, exact archive/input/event/label/cohort history, independent artifact rebuild, local partition counts and bounded canonical export; no human nonexposure, market OOS, source or release authority."
+    },
+    {
+      "path": "tests/test_mfx_p837_sim_holdout_extension.py",
+      "change": "added",
+      "expected_current_sha": "bb030b7d9632a07c9ed95b7321d1d1c10bff7c13",
+      "reason": "P837–P846 strict nested synthetic holdout extension continuity: fixed development scope, exact archive/input/event/label/cohort history, independent artifact rebuild, local partition counts and bounded canonical export; no human nonexposure, market OOS, source or release authority."
     },
     {
       "path": "tests/test_mfx_ci_sharded_main_compatibility.py",
