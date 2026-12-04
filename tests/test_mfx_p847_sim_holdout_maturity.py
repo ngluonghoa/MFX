@@ -44,3 +44,14 @@ class TestHoldoutMaturity(unittest.TestCase):
                     (ns(**{**vars(a),"unresolved":("a","b")}),)):
             with self.assertRaisesRegex(ValueError,"P848"):
                 maturity._member_index(_report(events,bad))
+
+
+    def test_p849_tracks_first_positions_and_refuses_lost_or_regressed_members(self):
+        a,b=(2,"B2",LONG,"a"),(2,"B2",LONG,"b")
+        old={a:False}
+        mid={a:True,b:False}
+        new={a:True,b:True}
+        self.assertEqual(maturity._member_paths((old,mid,new)),{a:(0,1),b:(1,2)})
+        for bad in ({a:False,b:True},{b:True},{a:1,b:True}):
+            with self.assertRaisesRegex(ValueError,"P849"):
+                maturity._member_paths((mid,bad))
