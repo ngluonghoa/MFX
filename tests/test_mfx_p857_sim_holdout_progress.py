@@ -30,3 +30,13 @@ class TestHoldoutProgress(unittest.TestCase):
                          "new_pending", "prior_completed")], [1, 1, 1, 1])
         self.assertEqual(second["stock"], {"selected": 4, "complete": 3, "pending": 1})
 
+    def test_p859_distinct_events_do_not_recomplete_on_a_second_label(self):
+        paths = {(2, "B2", "LONG", "a"): (0, 1),
+                 (2, "B3", "LONG", "a"): (0, 2),
+                 (3, "B2", "LONG", "a"): (1, None)}
+        rows = progress._parallel_flows(paths, 3)
+        self.assertEqual(rows[1]["distinct_events"]["prior_completed"], 1)
+        self.assertEqual(rows[2]["distinct_events"]["prior_completed"], 0)
+        self.assertEqual(rows[2]["memberships"]["prior_completed"], 1)
+        self.assertEqual(rows[2]["distinct_events"]["stock"]["selected"], 2)
+
