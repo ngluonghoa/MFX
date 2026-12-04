@@ -128,3 +128,19 @@ class TestHoldoutProgress(unittest.TestCase):
         self.assertFalse(result["market_oos_verified"] or result["release_ready"]
                          or result["parameter_selection_authorized"])
 
+    def test_p866_export_verification_rebuilds_and_rejects_mutated_or_unbounded_evidence(self):
+        report = {"action": "NO_SIGNAL", "release_ready": False, "member_count": 2}
+        args = (MfxMode.VALIDATION, (b"a", b"b"), ((), ()))
+        expected = progress._encode_progress(report)
+        with patch.object(progress, "compare_holdout_progress", return_value=report) as build:
+            self.assertEqual(progress.verify_holdout_progress(expected, *args), expected)
+            build.assert_called_once_with(*args)
+            for changed in (expected + b" ", expected.replace(b"false", b"true"),
+                            expected.replace(b'"member_count":2', b'"member_count":3')):
+                with self.assertRaisesRegex(ValueError, "P866_EXACT"):
+                    progress.verify_holdout_progress(changed, *args)
+            for bad in (b"", bytearray(expected), b"x" * (progress._MAX_PROGRESS_BYTES + 1)):
+                with self.assertRaisesRegex(ValueError, "P866_BOUNDED"):
+                    progress.verify_holdout_progress(bad, *args)
+        with self.assertRaisesRegex(ValueError, "P866_PROGRESS_TOO_LARGE"):
+            progress._encode_progress({"x": "a" * progress._MAX_PROGRESS_BYTES})
