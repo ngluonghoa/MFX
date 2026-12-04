@@ -38,3 +38,12 @@ class TestValidationReview(unittest.TestCase):
         lines = review._support_section(agg)
         self.assertIn("| holdout | ABSENT | 1 | 0 | -1 |", lines)
         self.assertIn("| holdout | EMPTY | 0 | 0 | 0 |", lines)
+
+    def test_p820_opportunity_review_separates_memberships_and_unique_events(self):
+        agg = {"opportunity_changes": {"development": {
+            "selected_members": {"previous": 4, "current": 6, "delta": 2},
+            "unique_selected": {"previous": 2, "current": 2, "delta": 0}}}}
+        lines = review._opportunity_section(agg)
+        self.assertIn("| development | selected_members | 4 | 6 | 2 |", lines)
+        self.assertIn("| development | unique_selected | 2 | 2 | 0 |", lines)
+        self.assertIn("Label memberships and overlapping windows are not independent sample sizes.", lines)
