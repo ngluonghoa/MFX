@@ -158,3 +158,13 @@ def render_validation_review(candidate: bytes, mode, previous: bytes, current: b
     if len(payload) > 786432:
         raise ValueError("P825_REVIEW_TOO_LARGE")
     return payload
+
+
+def verify_validation_review(review_bytes: bytes, candidate: bytes, mode, previous: bytes,
+                             current: bytes, previous_args: tuple, current_args: tuple) -> bytes:
+    if type(review_bytes) is not bytes or not 0 < len(review_bytes) <= 786432:
+        raise ValueError("P826_BOUNDED_REVIEW_BYTES")
+    expected = render_validation_review(candidate, mode, previous, current, previous_args, current_args)
+    if review_bytes != expected:
+        raise ValueError("P826_EXACT_REVIEW_REBUILD")
+    return expected
