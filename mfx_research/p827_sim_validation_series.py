@@ -1,0 +1,24 @@
+"""Ordered synthetic Validation evidence series; not a chronological or trade claim."""
+from __future__ import annotations
+
+from hashlib import sha256
+import json
+
+from mfx_research.p767_sim_validation_artifact import _manifest, require_validation_artifact_mode
+from mfx_research.p787_sim_validation_key_transition import _verified_run, _run_scope
+from mfx_research import p807_sim_validation_bundle as bundle
+
+_MAX_RUNS = 8
+_MAX_ARTIFACT_BYTES = 16384
+_PERIODS = ("development", "holdout")
+
+
+def _inventory(mode, artifacts: tuple, arguments: tuple) -> None:
+    require_validation_artifact_mode(mode)
+    if (type(artifacts) is not tuple or type(arguments) is not tuple
+            or not 2 <= len(artifacts) <= _MAX_RUNS or len(artifacts) != len(arguments)):
+        raise ValueError("P827_EXACT_BOUNDED_RUN_INVENTORY")
+    if any(type(a) is not bytes or not 0 < len(a) <= _MAX_ARTIFACT_BYTES for a in artifacts):
+        raise ValueError("P827_EXACT_ARTIFACT_BYTES")
+    if any(type(args) is not tuple or len(args) != 14 for args in arguments):
+        raise ValueError("P827_EXACT_RUN_ARGUMENTS")
