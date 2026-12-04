@@ -27,3 +27,14 @@ def _elapsed(left: datetime, right: datetime) -> int:
         raise ValueError("P867_NEGATIVE_ELAPSED")
     return (delta.days * 86400 + delta.seconds) * 1000000 + delta.microseconds
 
+def _pending_ages(paths: dict, times: tuple, position: int) -> tuple:
+    expected = progress._stock(paths, position, len(times))["pending"]
+    counts = Counter(first for first, done in paths.values()
+                     if first <= position and (done is None or done > position))
+    if sum(counts.values()) != expected:
+        raise ValueError("P868_PENDING_CENSUS")
+    return tuple({"first_selected_position": first,
+                  "observed_pending_age_us": _elapsed(times[first], times[position]),
+                  "members": count, "initial_left_censored": first == 0}
+                 for first, count in sorted(counts.items()))
+
