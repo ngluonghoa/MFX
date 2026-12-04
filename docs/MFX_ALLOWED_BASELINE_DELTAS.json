@@ -5334,7 +5334,7 @@
     {
       "path": "tests/test_mfx_ci_canonical_performance.py",
       "change": "added",
-      "expected_current_sha": "e8268d2eaa8cca3afba306de87ec02bc3fc463b3",
+      "expected_current_sha": "72b409ed0041830fca3ee1d549d6db8c312e7435",
       "reason": "Owner-approved isolated exact P528 canonical byte parity and same-runner performance benchmark; no functional credit."
     },
     {

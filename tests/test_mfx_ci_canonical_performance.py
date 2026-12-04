@@ -92,9 +92,13 @@ class CanonicalPerformanceTests(unittest.TestCase):
 
     def test_exact_type_tag_changes_and_dataclass_enum_precedence(self):
         row = Row("x", 1)
-        with patch.object(Row, "__qualname__", "Renamed"):
+        old_name = Row.__qualname__
+        try:
+            Row.__qualname__ = "Renamed"
             self.assertEqual(canonical_bytes(row, suite._canonical),
                              canonical_bytes(row, reference_canonical))
+        finally:
+            Row.__qualname__ = old_name
         @dataclass
         class Mixed(Enum):
             ITEM = 1
