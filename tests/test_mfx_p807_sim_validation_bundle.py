@@ -72,3 +72,14 @@ class TestValidationBundle(unittest.TestCase):
         bundle._check_support(aggregate, {"rows": (a, b)})
         with self.assertRaisesRegex(ValueError, "P812_SUPPORT"):
             bundle._check_support(aggregate, {"rows": (a,)})
+
+    def test_p813_reconciles_member_counts_and_distinct_opportunity_bound(self):
+        aggregate = {"opportunity_changes": {"holdout": {
+            "selected_members": {"previous": 4, "current": 6},
+            "unique_selected": {"previous": 2, "current": 3}}}}
+        row = {"previous_members": 4, "current_members": 6, "changed_unique_opportunities": 3}
+        bundle._check_opportunities(aggregate, {"periods": {"holdout": row}})
+        for bad in (dict(row, current_members=5), dict(row, changed_unique_opportunities=6)):
+            with self.assertRaisesRegex(ValueError, "P813_"):
+                bundle._check_opportunities(aggregate, {"periods": {"holdout": bad}})
+        bundle._check_opportunities(aggregate, {"periods": {"holdout": dict(row, changed_unique_opportunities=None)}})
