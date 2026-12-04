@@ -62,3 +62,13 @@ class TestValidationBundle(unittest.TestCase):
             bundle._check_views(aggregate, detail, dict(detail, current_integrated="c"))
         with self.assertRaisesRegex(ValueError, "P811_VIEW_AUTHORITY"):
             bundle._check_views(aggregate, dict(detail, release_ready=True), detail)
+
+    def test_p812_reconciles_support_without_counting_key_absent_from_run(self):
+        inventory = {"MATCHED": {"previous": 1, "current": 0},
+                     "ABSENT": {"previous": 0, "current": 1}}
+        a = {"support": {"development": {"previous": "MATCHED", "current": "NOT_IN_RUN"}}}
+        b = {"support": {"development": {"previous": "NOT_IN_RUN", "current": "ABSENT"}}}
+        aggregate = {"support_changes": {"development": inventory}}
+        bundle._check_support(aggregate, {"rows": (a, b)})
+        with self.assertRaisesRegex(ValueError, "P812_SUPPORT"):
+            bundle._check_support(aggregate, {"rows": (a,)})
