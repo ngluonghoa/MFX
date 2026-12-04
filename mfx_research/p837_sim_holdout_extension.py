@@ -52,3 +52,24 @@ def _event_link(old, new, previous_end) -> tuple:
     if any(row.decision < previous_end for row in current[len(prior):]):
         raise ValueError("P840_RETROACTIVE_EVENT")
     return tuple(zip(prior, current))
+
+
+def _label_link(old, new) -> None:
+    def index(rows):
+        result = {(r.fold_index, r.event_id, r.label): r for r in rows}
+        if len(result) != len(rows):
+            raise ValueError("P841_DUPLICATE_LABEL")
+        return result
+    prior, current = index(old.labels), index(new.labels)
+    old_events = {(e.fold_index, e.event_id) for e in old.events}
+    if (not prior.keys() <= current.keys()
+            or any(k[:2] in old_events for k in current.keys() - prior.keys())):
+        raise ValueError("P841_HISTORICAL_LABEL_CENSUS")
+    for key, a in prior.items():
+        b = current[key]
+        if ((a.decision, a.role, a.state) != (b.decision, b.role, b.state)
+                or len(a.signed_mid) != len(b.signed_mid)):
+            raise ValueError("P841_HISTORICAL_LABEL_STATE")
+        if any(x is not None and not _same_typed_receipt(x, y)
+               for x, y in zip(a.signed_mid, b.signed_mid)):
+            raise ValueError("P841_COMPLETE_OUTCOME_CHANGED")

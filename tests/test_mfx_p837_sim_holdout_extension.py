@@ -78,3 +78,17 @@ class TestHoldoutExtension(unittest.TestCase):
                      (a,b,event("c", CLOCK, "VALIDATION"))):
             with self.assertRaisesRegex(ValueError, "P840"):
                 extension._event_link(old, ns(events=rows), end)
+
+
+    def test_p841_preserves_historical_label_state_and_completed_outcome(self):
+        from mfx_research.p697_sim_walk_validation_report import SimValidationLabel
+        a = SimValidationLabel(2,"a",CLOCK,"B2","ENTRY_LONG_CANDIDATE","OBSERVED",
+                               "VALIDATION", (Decimal("1"), None))
+        b = replace(a, signed_mid=(Decimal("1"), Decimal("2")))
+        old = ns(events=(ns(fold_index=2,event_id="a"),), labels=(a,))
+        extension._label_link(old, ns(labels=(b,)))
+        for rows in ((), (b,b), (replace(b, role="WATCH"),),
+                     (replace(b,signed_mid=(Decimal("2"), None)),),
+                     (b,replace(b,label="S2"))):
+            with self.assertRaisesRegex(ValueError, "P841"):
+                extension._label_link(old, ns(labels=rows))
