@@ -1,0 +1,86 @@
+name: MFX experimental rolling CI profile validation (no acceptance)
+on:
+  push:
+    branches: [mfx-ci-adaptive-history-candidate-v1]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  history-validation:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.11"
+      - run: python -m unittest discover -s tests -p 'test_mfx_ci_adaptive*.py' -v
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p 'test_mfx_ci_adaptive*.py' -v
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47376300934
+          pattern: mfx-shadow-1-*
+          path: historical/47376300934/1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47382136871
+          pattern: mfx-shadow-1-*
+          path: historical/47382136871/1
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47386085063
+          pattern: mfx-shadow-1-*
+          path: historical/47386085063/1
+      - name: Build candidate from three accepted historical main runs
+        run: |
+          test "$(git hash-object docs/MFX_CI_SHARD_TIMINGS.json)" = ea07ddc2b45e1b1e642e20e8da82cd6ac7ad125d
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from tools import mfx_ci_shard_benchmark as bench
+          weights = json.loads(bench.WEIGHTS.read_text())["module_milliseconds"]
+          records = [["47376300934","cdd09698cbc8d517596b3b35fd8c65bee44a7986","2625676cbb33d26e5a917c390fec35ef96224139","d60e8c400010278e2f1deeb945f77c5a74a2a9488c83990cc19e51d2eb372418","218f6575f7da275c99d565e14374ed7de10b31034a30c4a6ae531f0fe5fe9eae"],["47382136871","2f9ff91eb4f2aac3fd709d04a229b7a665175a42","0a3435a851ba1ec20df79fb2410257b77cb6b576","ee3a1bdd225b263c3c8f9e60a9df16d6ddc2e0a4576dcc08d51ed6413f8e0b57","2cde3c00d72b93199bd1942715f9f22e94824bec2ef5301c1ecc22a3d006b71d"],["47386085063","e736a83360e342eac6a67963ac8ce8f2d35a62a5","de896c987280bfc0fe8e9f3e4f2793c57a3cc837","2577972738b18ebd9869256536f0b0b99859793d9f58a4729a9516f39726c182","476ab9792d552aa6f101724629d3587c708fc0b428cd4ef4339adaa8510ad9ed"]]
+          sources = []
+          for run, sha, tree, discovery, outcomes in records:
+              record = {"discovery_sha256": discovery, "outcomes_sha256": outcomes,
+                        "weights_sha256": bench.digest(weights), "weights": weights}
+              sources.append({"run": run, "attempt": "1", "sha": sha, "tree": tree,
+                              "versions": {v: record for v in ("3.11", "3.12")}})
+          Path("rolling-source-descriptors.json").write_text(json.dumps(sources, sort_keys=True))
+          PY
+          python -m tools.mfx_ci_adaptive_history rolling-source-descriptors.json historical rolling-profile-candidate.json
+      - name: Report candidate provenance and sample inventory
+        run: |
+          python - <<'PY'
+          import json
+          from collections import Counter
+          from pathlib import Path
+          p = json.loads(Path("rolling-profile-candidate.json").read_text())
+          print("MFX_ROLLING_PROFILE_SUMMARY " + json.dumps({
+              "sources": [s["run"] for s in p["sources"]],
+              "versions": {v: {"modules": len(r["module_milliseconds"]),
+                               "sample_counts": dict(Counter(r["sample_counts"].values())),
+                               "weights_sha256": r["weights_sha256"]}
+                           for v, r in p["versions"].items()},
+              "publication_authority": p["publication_authority"],
+              "acceptance_authority": p["acceptance_authority"]}, sort_keys=True))
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-rolling-profile-candidate-${{ github.run_attempt }}
+          path: |
+            rolling-source-descriptors.json
+            rolling-profile-candidate.json
+          if-no-files-found: error
+          retention-days: 14
