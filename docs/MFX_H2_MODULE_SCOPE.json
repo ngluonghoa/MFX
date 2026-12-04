@@ -144,6 +144,7 @@
     "mfx_research/p817_sim_validation_review.py",
     "mfx_research/p827_sim_validation_series.py",
     "mfx_research/p837_sim_holdout_extension.py",
+    "mfx_research/p847_sim_holdout_maturity.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",
