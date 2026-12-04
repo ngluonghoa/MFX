@@ -86,3 +86,20 @@ class TestDeadlineBounds(unittest.TestCase):
         groups[1]["observations"][-1]["summary"]["pending"] = 0
         with self.assertRaisesRegex(ValueError, "P882"):
             bounds._group_rows(groups, paths, times, (10,))
+
+
+    def test_p883_monotone_deadline_bounds_and_membership_groups_reconcile(self):
+        from copy import deepcopy
+        window = {"elapsed_lower_bound_us": 11, "elapsed_upper_bound_us": 20,
+                  "initial_left_censored": False, "members": 1}
+        rows = bounds._deadline_rows((window,), (), (10, 15, 20))
+        axes = {"memberships": rows, "distinct_events": rows}
+        groups = ({"horizons": rows},)
+        bounds._reconcile(axes, groups)
+        self.assertEqual([r["total"]["definite_by"] for r in rows], [0, 0, 1])
+        bad = deepcopy(rows)
+        bad[1]["total"]["definite_not_by"] = 2
+        with self.assertRaisesRegex(ValueError, "P883_HORIZON"):
+            bounds._check_monotone(bad)
+        with self.assertRaisesRegex(ValueError, "P883_GROUP"):
+            bounds._reconcile(axes, ())
