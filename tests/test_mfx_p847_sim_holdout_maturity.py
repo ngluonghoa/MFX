@@ -102,3 +102,13 @@ class TestHoldoutMaturity(unittest.TestCase):
             "ever_selected":4,"ever_observed_complete":2,"unresolved_at_end":2})
         self.assertEqual(maturity._path_totals(events),{
             "ever_selected":3,"ever_observed_complete":1,"unresolved_at_end":2})
+
+
+    def test_p854_reconciles_edge_local_counts_without_double_counting_global_events(self):
+        paths={(2,"B2",LONG,"a"):(0,1),(2,"B3",LONG,"a"):(0,2)}
+        events=maturity._unique_event_paths(paths)
+        edge={"cohorts":{"new_complete_memberships":1,"new_complete_unique_events":1}}
+        rows=maturity._edge_reconciliation(paths,events,(edge,edge))
+        self.assertEqual([r["first_complete_unique_events"] for r in rows],[1,0])
+        with self.assertRaisesRegex(ValueError,"P854"):
+            maturity._edge_reconciliation(paths,events,(edge,{"cohorts":{}}))
