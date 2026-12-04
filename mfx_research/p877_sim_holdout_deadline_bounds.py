@@ -71,3 +71,21 @@ def _deadline_rows(windows: tuple, buckets: tuple, horizons: tuple) -> tuple:
                        "pending_observations": pending, "total": total,
                        "selected": sum(total.values())})
     return tuple(result)
+
+
+def _axis_rows(timeline: dict, horizons: tuple) -> tuple:
+    final = timeline["cutoffs"][-1]
+    buckets = final["age_buckets"]
+    rows = _deadline_rows(timeline["completion_windows"], buckets, horizons)
+    for row in rows:
+        if sum(row["pending_observations"].values()) != final["summary"]["pending"]:
+            raise ValueError("P881_PENDING_CENSUS")
+    return rows
+
+
+def _parallel_rows(timelines: dict, horizons: tuple) -> dict:
+    members = _axis_rows(timelines["memberships"], horizons)
+    events = _axis_rows(timelines["distinct_events"], horizons)
+    if any(e["selected"] > m["selected"] for m, e in zip(members, events, strict=True)):
+        raise ValueError("P881_EVENT_CENSUS")
+    return {"memberships": members, "distinct_events": events}
