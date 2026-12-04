@@ -103,3 +103,28 @@ class TestHoldoutProgress(unittest.TestCase):
             progress._reconcile(flows, groups, inventories, {**previous, "edge_reconciliation":
                 ({"position": 1, "new_complete_memberships": 0, "first_complete_unique_events": 1},)})
 
+    def test_p865_integrated_nested_sim_progress_reconciles_real_synthetic_pipeline(self):
+        from mfx_research.p707_sim_fixed_holdout import seal_holdout_freeze, compute_holdout_evidence
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from test_mfx_p607_sim_m5_source import m5_source
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        old = TestHoldoutComparison()._actual()
+        window = replace(old[2], end=old[2].end + timedelta(minutes=5))
+        freeze = seal_holdout_freeze(window, *old[3:12])
+        later = m5_source(319)
+        evidence = compute_holdout_evidence(freeze, window, *old[3:12], later, old[13])
+        new = (evidence, freeze, window, *old[3:12], later, old[13])
+        arguments = (old, new)
+        artifacts = tuple(run_validation_artifact(MfxMode.VALIDATION, *args) for args in arguments)
+        result = progress.compare_holdout_progress(MfxMode.VALIDATION, artifacts, arguments)
+        final = new[0].holdout_report
+        last = result["cutoff_flows"][-1]["memberships"]["stock"]
+        self.assertEqual(last["selected"], sum(len(r.selected) for r in final.cohorts))
+        self.assertEqual(last["complete"], sum(len(r.complete) for r in final.cohorts))
+        self.assertEqual(result["event_origins"][-1]["observed_events"], len(final.events))
+        for event in final.events:
+            self.assertNotIn(event.event_id, str(result))
+        self.assertEqual(result["action"], "NO_SIGNAL")
+        self.assertFalse(result["market_oos_verified"] or result["release_ready"]
+                         or result["parameter_selection_authorized"])
+
