@@ -60,3 +60,18 @@ def _vintages(paths: dict, positions: int) -> tuple:
                      "observations": observations})
     return tuple(rows)
 
+def _fraction(numerator: int, denominator: int):
+    if (type(numerator) is not int or type(denominator) is not int
+            or not 0 <= numerator <= denominator):
+        raise ValueError("P861_INVALID_FRACTION")
+    return None if denominator == 0 else {"numerator": numerator, "denominator": denominator}
+
+
+def _descriptive_rates(flow: dict) -> dict:
+    stock = flow["stock"]
+    return {"prior_pending_observed_completion": _fraction(
+                flow["prior_completed"], flow["prior_pending"]),
+            "new_selection_already_complete": _fraction(
+                flow["new_immediate"], flow["new_immediate"] + flow["new_pending"]),
+            "cumulative_observed_completion": _fraction(stock["complete"], stock["selected"])}
+
