@@ -66,6 +66,7 @@ class BulkCommitRead:
 
 def full_audit(get, issue, ledger_snapshot, verify, native_review):
     reader = BulkCommitRead(get)
+    main_before = reader("/branches/main")["commit"]["sha"]
     initial = ledger_snapshot(reader, issue)
     state, records, turns = initial
     if "native_activation" not in state:
@@ -74,7 +75,8 @@ def full_audit(get, issue, ledger_snapshot, verify, native_review):
     evidence = native_review(verify(reader, state, records))
     if digest(ledger_snapshot(reader, issue)) != fingerprint:
         raise ValueError("HOSTED_LEDGER_CHANGED")
-    if reader("/branches/main")["commit"]["sha"] != evidence["main_sha"]:
+    if (reader("/branches/main")["commit"]["sha"] != evidence["main_sha"]
+            or main_before != evidence["main_sha"]):
         raise ValueError("HOSTED_MAIN_CHANGED")
     return {**evidence, "audit_mode": "FULL_LIVE_GITHUB",
             "ledger_fingerprint": fingerprint, "record_count": len(records),

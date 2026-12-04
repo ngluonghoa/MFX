@@ -65,3 +65,27 @@ class HostedControllerTests(unittest.TestCase):
             full_audit(lambda _: {"commit": {"sha": "b"*40}}, 304,
                        lambda *_: ({"native_activation": {}}, [], {}),
                        lambda *_: {"main_sha": "a"*40}, lambda x: x)
+
+    def test_full_audit_rejects_main_changed_before_verifier_snapshot(self):
+        heads = iter(("b"*40, "a"*40))
+        with self.assertRaisesRegex(ValueError, "HOSTED_MAIN_CHANGED"):
+            full_audit(lambda _: {"commit": {"sha": next(heads)}}, 304,
+                       lambda *_: ({"native_activation": {}}, [], {}),
+                       lambda *_: {"main_sha": "a"*40}, lambda x: x)
+
+    def test_owner_comment_trigger_is_exact_readonly_and_not_scheduled(self):
+        from pathlib import Path
+        workflow = Path(".github/workflows/mfx-cep002-hosted.yml").read_text()
+        for guard in (
+            "issue_comment:", "types: [created]", "github.event.issue.number == 304",
+            "github.repository == 'ngluonghoa/MFX'", "!github.event.issue.pull_request",
+            "github.event.issue.state == 'open'", "github.event.action == 'created'",
+            "github.actor == 'ngluonghoa'", "github.event.comment.user.login == 'ngluonghoa'",
+            "github.event.comment.author_association == 'OWNER'",
+            "github.event.comment.body == 'MFX-CEP-002 AUDIT REQUEST'",
+            "github.ref == 'refs/heads/main'", "persist-credentials: false",
+            "python -m tools.mfx_cep002_batch --issue 304 --hosted-full",
+        ):
+            self.assertIn(guard, workflow)
+        self.assertNotIn("schedule:", workflow)
+        self.assertNotIn(": write", workflow)
