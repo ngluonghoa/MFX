@@ -33,3 +33,14 @@ class TestHoldoutMaturity(unittest.TestCase):
         for bad in (_report((b,)), _report((_event("a",2),)), _report((a,a))):
             with self.assertRaisesRegex(ValueError,"P847"):
                 maturity._event_origins((old,bad))
+
+
+    def test_p848_membership_inventory_preserves_multiple_labels_and_rejects_drift(self):
+        events=(_event("a"),_event("b",2))
+        a,b=_cohort("B2",("a","b"),("a",)),_cohort("B3",("a",))
+        self.assertEqual(maturity._member_index(_report(events,(a,b))),
+                         {(2,"B2",LONG,"a"):True,(2,"B2",LONG,"b"):False,(2,"B3",LONG,"a"):False})
+        for bad in ((a,a),(_cohort("B2",("a","a")),),(_cohort("B2",("c",)),),
+                    (ns(**{**vars(a),"unresolved":("a","b")}),)):
+            with self.assertRaisesRegex(ValueError,"P848"):
+                maturity._member_index(_report(events,bad))
