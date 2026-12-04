@@ -24,3 +24,17 @@ def _horizons(values: tuple) -> tuple:
     if values != tuple(sorted(set(values))):
         raise ValueError("P877_CANONICAL_HORIZONS")
     return values
+
+
+def _complete_state(row: dict, horizon: int) -> str:
+    lower, upper = row["elapsed_lower_bound_us"], row["elapsed_upper_bound_us"]
+    left = row["initial_left_censored"]
+    if (type(lower) is not int or lower < 0 or type(left) is not bool
+            or (upper is None) != left
+            or (upper is not None and (type(upper) is not int or upper < lower))):
+        raise ValueError("P878_INVALID_COMPLETION_BOUND")
+    if upper is not None and upper <= horizon:
+        return "definite_by"
+    if lower > horizon:
+        return "definite_not_by"
+    return "indeterminate"

@@ -15,3 +15,17 @@ class TestDeadlineBounds(unittest.TestCase):
                     (2, 1), tuple(range(1, 10)), (2**63,)):
             with self.assertRaisesRegex(ValueError, "P877"):
                 bounds._horizons(bad)
+
+
+    def test_p878_completed_bounds_keep_equality_and_initial_censoring_conservative(self):
+        def state(lo, hi, horizon):
+            return bounds._complete_state({"elapsed_lower_bound_us": lo,
+                                           "elapsed_upper_bound_us": hi,
+                                           "initial_left_censored": hi is None}, horizon)
+        self.assertEqual(state(0, 10, 10), "definite_by")
+        self.assertEqual(state(11, 20, 10), "definite_not_by")
+        self.assertEqual(state(10, 20, 10), "indeterminate")
+        self.assertEqual(state(0, None, 100), "indeterminate")
+        self.assertEqual(state(11, None, 10), "definite_not_by")
+        with self.assertRaisesRegex(ValueError, "P878"):
+            state(5, 4, 10)
