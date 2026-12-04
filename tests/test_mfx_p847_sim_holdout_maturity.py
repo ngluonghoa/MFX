@@ -55,3 +55,16 @@ class TestHoldoutMaturity(unittest.TestCase):
         for bad in ({a:False,b:True},{b:True},{a:1,b:True}):
             with self.assertRaisesRegex(ValueError,"P849"):
                 maturity._member_paths((mid,bad))
+
+
+    def test_p850_distinguishes_later_selection_of_old_event_from_new_event(self):
+        a,b,c,d=((2,"B2",LONG,x) for x in "abcd")
+        paths={a:(0,1),b:(1,1),c:(1,None),d:(0,0)}
+        origins={(2,"a"):0,(2,"b"):0,(2,"c"):1,(2,"d"):0}
+        self.assertEqual(maturity._origin_classes(paths,origins),{
+            a:("INITIAL_SELECTION","LATER_OBSERVED_COMPLETE"),
+            b:("PREVIOUS_EVENT_LATER_SELECTION","COMPLETE_AT_FIRST_SELECTION"),
+            c:("NEW_EVENT_SELECTION","UNRESOLVED_AT_END"),
+            d:("INITIAL_SELECTION","COMPLETE_AT_FIRST_SELECTION")})
+        with self.assertRaisesRegex(ValueError,"P850"):
+            maturity._origin_classes(paths,{**origins,(2,"a"):1})
