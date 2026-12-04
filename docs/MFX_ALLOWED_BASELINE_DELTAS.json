@@ -5150,6 +5150,24 @@
       "change": "added",
       "expected_current_sha": "ea07ddc2b45e1b1e642e20e8da82cd6ac7ad125d",
       "reason": "Owner-approved MFX-only experimental CI duration-balanced sharding benchmark; no production gate change or functional credit."
+    },
+    {
+      "path": "tools/mfx_ci_shard_shadow.py",
+      "change": "added",
+      "expected_current_sha": "d6e1d319c7043c35a552738be4bc928bfb945275",
+      "reason": "MFX-only engineering: sharded-only shadow CI independent discovery and exact coverage floor verification; no official workflow/publisher/controller or functional credit."
+    },
+    {
+      "path": "tests/test_mfx_ci_shard_shadow.py",
+      "change": "added",
+      "expected_current_sha": "2d7be7befb2f13e9a969be377fa24273cbd74b6e",
+      "reason": "MFX-only engineering: sharded-only shadow CI independent discovery and exact coverage floor verification; no official workflow/publisher/controller or functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-shard-shadow.yml",
+      "change": "added",
+      "expected_current_sha": "06584b213be8eeca33d807e6613718576f03ea83",
+      "reason": "MFX-only engineering: sharded-only shadow CI independent discovery and exact coverage floor verification; no official workflow/publisher/controller or functional credit."
     }
   ]
 }
