@@ -26,3 +26,22 @@ def _event_origins(reports: tuple) -> dict:
             first.setdefault(key, position)
         prior = current
     return first
+
+
+def _member_index(report) -> dict:
+    events = _event_index(report)
+    result, cohorts = {}, set()
+    for row in report.cohorts:
+        group = (row.fold_index, row.label, row.role)
+        selected, complete = set(row.selected), set(row.complete)
+        unresolved = set(row.unresolved)
+        if (group in cohorts or len(selected) != len(row.selected)
+                or len(complete) != len(row.complete) or len(unresolved) != len(row.unresolved)
+                or complete & unresolved or complete | unresolved != selected):
+            raise ValueError("P848_MEMBERSHIP_CONSERVATION")
+        cohorts.add(group)
+        for event in row.selected:
+            if (row.fold_index,event) not in events:
+                raise ValueError("P848_FOREIGN_EVENT")
+            result[(*group,event)] = event in complete
+    return result
