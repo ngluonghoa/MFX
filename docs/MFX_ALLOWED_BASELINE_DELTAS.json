@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "8537e7d25902824943a66d7ae364a416fa0a1482",
-      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority."
+      "expected_current_sha": "e046e06d9f9d14fddae360bd13eff356c121db48",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "60600d7c3fe2a3d4c29e03ed2e3fb7018253cf58",
-      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority."
+      "expected_current_sha": "bc8e669742a79fd9636cac62032fda7224436e34",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5120,6 +5120,18 @@
       "change": "added",
       "expected_current_sha": "3a6b1f2db5fac1603e47eafa99125d8a7e287aca",
       "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority."
+    },
+    {
+      "path": "mfx_research/p857_sim_holdout_progress.py",
+      "change": "added",
+      "expected_current_sha": "2aee806cedd118a5327438ff8d038ff5d6333dde",
+      "reason": "P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority."
+    },
+    {
+      "path": "tests/test_mfx_p857_sim_holdout_progress.py",
+      "change": "added",
+      "expected_current_sha": "9e5d1b27bcc1860515d5c6f8707dbeca2454f067",
+      "reason": "P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority."
     },
     {
       "path": "tests/test_mfx_ci_sharded_main_compatibility.py",
