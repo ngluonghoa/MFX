@@ -4104,8 +4104,8 @@
     {
       "path": "tools/mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "090f49feac5e512f69620df02d920b5df72b03ee",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority."
+      "expected_current_sha": "d649a882ad8fd494395e9a94615047b40c13e92a",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority. Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate."
     },
     {
       "path": "tools/mfx_drive_single_slot.py",
@@ -5084,6 +5084,24 @@
       "change": "added",
       "expected_current_sha": "a9aff9cb8489751851bc2eb24465f6bbf18942f0",
       "reason": "P817–P826 verified human-readable SIM comparison review, exact source bundle identity, explicit support and unique opportunity census, rational denominators, caveat absence, key/period detail and cohort namespace limits, canonical bounded Markdown and independent rebuild; no source admission, strategy ranking or release."
+    },
+    {
+      "path": "tools/mfx_cep002_hosted.py",
+      "change": "added",
+      "expected_current_sha": "e565abae90f1eec37467821f5593b0d7d711e190",
+      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate."
+    },
+    {
+      "path": "tests/test_mfx_cep002_hosted.py",
+      "change": "added",
+      "expected_current_sha": "95e734df3041354efd1dbb0d18c96add4bea794a",
+      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate."
+    },
+    {
+      "path": ".github/workflows/mfx-cep002-hosted.yml",
+      "change": "added",
+      "expected_current_sha": "e1d719ad92b4e34e9999bbb43cbeb62333ff5e6b",
+      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate."
     }
   ]
 }

@@ -1,0 +1,52 @@
+name: MFX CEP-002 hosted full read-only audit (NO acceptance)
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/mfx-cep002-hosted.yml
+      - tools/mfx_cep002_hosted.py
+      - tools/mfx_cep002_batch.py
+      - tests/test_mfx_cep002_hosted.py
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+  checks: read
+  statuses: read
+jobs:
+  hosted-full-audit:
+    if: (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'mfx-governance-hosted-cli-p826')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Verify exact checkout and synthetic hosted regression
+        env:
+          EXPECTED_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          python -m unittest discover -s tests -p 'test_mfx_cep002*.py' -v
+      - name: Execute actual CLI Controller with live GitHub read-only token
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          echo "MFX_HOSTED_CHECKOUT=$(git rev-parse HEAD)"
+          echo "MFX_HOSTED_TREE=$(git rev-parse 'HEAD^{tree}')"
+          python -m tools.mfx_cep002_batch --issue 304 --hosted-full | tee mfx-hosted-audit.json
+      - name: Preserve exact audit result without acceptance authority
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-cep002-full-audit-${{ github.run_id }}-${{ github.run_attempt }}
+          path: mfx-hosted-audit.json
+          if-no-files-found: warn
+          retention-days: 30
