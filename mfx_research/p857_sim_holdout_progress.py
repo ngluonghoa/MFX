@@ -149,3 +149,29 @@ def _reconcile(flows: tuple, groups: tuple, inventories: tuple, previous: dict) 
                              "unresolved_at_end": last["pending"]}:
             raise ValueError("P864_FINAL_TOTALS")
 
+def compare_holdout_progress(mode, artifacts: tuple, arguments: tuple) -> dict:
+    """Build descriptive progress only from independently verified nested SIM cutoffs."""
+    previous = maturity.compare_holdout_maturity(mode, artifacts, arguments)
+    reports = tuple(args[0].holdout_report for args in arguments)
+    origins = maturity._event_origins(reports)
+    inventories = tuple(maturity._member_index(report) for report in reports)
+    paths = maturity._member_paths(inventories)
+    positions = len(reports)
+    flows = _parallel_flows(paths, positions)
+    groups = _group_rows(paths, reports)
+    _reconcile(flows, groups, inventories, previous)
+    return {"schema": "mfx.sim.holdout-progress.v1", "nodes": previous["nodes"],
+            "maturity_sha256": hashlib.sha256(maturity._encode_maturity(previous)).hexdigest(),
+            "cutoff_flows": tuple({**row, "membership_rates": _descriptive_rates(row["memberships"]),
+                                  "distinct_event_rates": _descriptive_rates(row["distinct_events"])}
+                                 for row in flows),
+            "group_progress": groups,
+            "membership_vintages": _vintages(paths, positions),
+            "distinct_event_vintages": _vintages(maturity._unique_event_paths(paths), positions),
+            "event_origins": _event_origin_rows(paths, origins, positions),
+            "clock_interpretation": "OBSERVED_CUTOFFS_NOT_COMPLETION_OR_FILL_TIMES",
+            "rate_interpretation": "DESCRIPTIVE_NESTED_COUNTS_NOT_SURVIVAL_OR_INDEPENDENT_SAMPLES",
+            "human_nonexposure_verified": False, "action": "NO_SIGNAL",
+            "market_oos_verified": False, "release_ready": False,
+            "parameter_selection_authorized": False}
+
