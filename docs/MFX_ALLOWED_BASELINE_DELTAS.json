@@ -5268,8 +5268,8 @@
     {
       "path": ".github/workflows/mfx-ci-adaptive-consumer-validation.yml",
       "change": "added",
-      "expected_current_sha": "3e3b1fe9a32bbb614eb98004f37df176e0ccf0f7",
-      "reason": "Owner-approved MFX-only experimental rolling CI profile consumer validation, exact pinned artifact, per-version conservative low-sample/static fallback and independently rebuilt full discovery plan; no official workflow, publisher, source or functional checkpoint changes."
+      "expected_current_sha": "44e30849fef438a79c33cf4b50307c0738cf979d",
+      "reason": "Owner-approved MFX-only experimental rolling CI profile consumer validation, exact pinned artifact, per-version conservative low-sample/static fallback and independently rebuilt full discovery plan; no official workflow, publisher, source or functional checkpoint changes. Match official full-discovery PYTHONPATH=src after initial experiment discovery failed; no acceptance gate changes."
     }
   ]
 }

@@ -30,6 +30,8 @@ jobs:
           name: mfx-rolling-profile-candidate-1
           path: profile
       - name: Rebuild candidate plan from exact previously validated artifact
+        env:
+          PYTHONPATH: src
         run: |
           test "$(git hash-object docs/MFX_CI_SHARD_TIMINGS.json)" = ea07ddc2b45e1b1e642e20e8da82cd6ac7ad125d
           static_digest=$(python -c 'import json; from tools import mfx_ci_shard_benchmark as b; print(b.digest(json.loads(b.WEIGHTS.read_text())["module_milliseconds"]))')
