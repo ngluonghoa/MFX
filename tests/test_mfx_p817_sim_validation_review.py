@@ -77,3 +77,20 @@ class TestValidationReview(unittest.TestCase):
         lines = review._key_section({"rows": (row,)})
         self.assertIn("| B4 | ENTRY_LONG_CANDIDATE | 3 | holdout | NOT_IN_RUN | EMPTY | N/A | 0 | N/A | 0 |", lines)
         self.assertIn("| B4 | ENTRY_LONG_CANDIDATE | 3 | N/A | -1/3 | N/A | 0/1 | N/A | N/A |", lines)
+
+    def test_p824_cohort_review_disables_matching_and_distinguishes_periods(self):
+        row = {"previous_events": 2, "current_events": 3, "previous_members": 4,
+               "current_members": 5, "event_counts": None, "member_counts": None}
+        lines = review._cohort_section({"same_schedule_namespace": False,
+                                        "periods": {"development": row, "holdout": row}})
+        self.assertIn("### development", lines)
+        self.assertIn("### holdout", lines)
+        self.assertEqual(lines.count("Identity transition counts: N/A (incompatible namespace)."), 2)
+        self.assertFalse(any("Changed unique opportunities" in line for line in lines))
+        matched = dict(row, changed_unique_opportunities=1, transition_sha256="a"*64,
+                       event_counts={"ADDED_ID": 1}, member_counts={"NOW_COMPLETE": 1},
+                       label_counts=[{"label": "B4", "role": "ENTRY_LONG_CANDIDATE",
+                                      "counts": {"NOW_COMPLETE": 1}}])
+        lines = review._cohort_section({"same_schedule_namespace": True, "periods": {"holdout": matched}})
+        self.assertIn("| event_counts | ADDED_ID | 1 |", lines)
+        self.assertIn("| B4 | ENTRY_LONG_CANDIDATE | NOW_COMPLETE | 1 |", lines)
