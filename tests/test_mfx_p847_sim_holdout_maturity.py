@@ -112,3 +112,29 @@ class TestHoldoutMaturity(unittest.TestCase):
         self.assertEqual([r["first_complete_unique_events"] for r in rows],[1,0])
         with self.assertRaisesRegex(ValueError,"P854"):
             maturity._edge_reconciliation(paths,events,(edge,{"cohorts":{}}))
+
+
+    def test_p855_real_nested_holdouts_bind_longitudinal_census_without_event_ids(self):
+        from mfx_research.p707_sim_fixed_holdout import seal_holdout_freeze, compute_holdout_evidence
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from test_mfx_p607_sim_m5_source import m5_source
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        old=TestHoldoutComparison()._actual()
+        window=replace(old[2],end=old[2].end+timedelta(minutes=5))
+        freeze=seal_holdout_freeze(window,*old[3:12])
+        later=m5_source(319)
+        evidence=compute_holdout_evidence(freeze,window,*old[3:12],later,old[13])
+        new=(evidence,freeze,window,*old[3:12],later,old[13])
+        arguments=(old,new)
+        artifacts=tuple(run_validation_artifact(MfxMode.VALIDATION,*args) for args in arguments)
+        result=maturity.compare_holdout_maturity(MfxMode.VALIDATION,artifacts,arguments)
+        final=new[0].holdout_report
+        self.assertEqual(sum(result["observed_events_by_position"]),len(final.events))
+        self.assertEqual(result["member_totals"]["ever_selected"],sum(len(row.selected) for row in final.cohorts))
+        self.assertEqual(result["member_totals"]["ever_observed_complete"],sum(len(row.complete) for row in final.cohorts))
+        self.assertNotEqual(result["nodes"][0]["artifact_sha256"],result["nodes"][1]["artifact_sha256"])
+        for event in final.events:
+            self.assertNotIn(event.event_id,str(result))
+        self.assertEqual(result["action"],"NO_SIGNAL")
+        self.assertFalse(result["human_nonexposure_verified"] or result["market_oos_verified"]
+                         or result["release_ready"] or result["parameter_selection_authorized"])
