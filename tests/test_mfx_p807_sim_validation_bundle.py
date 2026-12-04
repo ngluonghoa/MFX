@@ -1,0 +1,21 @@
+"""Single-rebuild bundle and cross-view reconciliation regressions."""
+from types import SimpleNamespace
+import unittest
+from unittest.mock import patch
+
+from mfx_research import p807_sim_validation_bundle as bundle
+from mfx_research.unified_modes import MfxMode
+
+
+class TestValidationBundle(unittest.TestCase):
+    def test_p807_each_side_is_rebuilt_once_and_both_manifests_are_bound(self):
+        mode = MfxMode.VALIDATION
+        a, b = object(), object()
+        with patch.object(bundle, "_verified_run", side_effect=(a, b)) as rebuild, patch.object(
+                bundle, "_manifest", side_effect=({"left": 1}, {"right": 2})) as manifest:
+            result = bundle._verified_pair(mode, b"a", b"b", (1,), (2,))
+        self.assertEqual(result, (a, b, {"left": 1}, {"right": 2}))
+        self.assertEqual(rebuild.call_count, 2)
+        self.assertEqual([c.args for c in rebuild.call_args_list],
+                         [(mode, b"a", (1,)), (mode, b"b", (2,))])
+        self.assertEqual(manifest.call_count, 2)
