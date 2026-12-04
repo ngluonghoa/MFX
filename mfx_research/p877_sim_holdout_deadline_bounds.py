@@ -137,3 +137,24 @@ def _reconcile(axes: dict, groups: tuple) -> None:
             for status in _STATES:
                 if sum(g[axis][status] for g in group_rows) != row[axis][status]:
                     raise ValueError("P883_GROUP_RECONCILIATION")
+
+
+def compare_holdout_deadline_bounds(mode, artifacts: tuple, arguments: tuple,
+                                    horizons_us: tuple) -> dict:
+    horizons = _horizons(horizons_us)
+    prior = age.compare_holdout_observation_age(mode, artifacts, arguments)
+    times = age._cutoffs(tuple(args[2].end for args in arguments))
+    reports = tuple(args[0].holdout_report for args in arguments)
+    paths = maturity._member_paths(tuple(maturity._member_index(report) for report in reports))
+    axes = _parallel_rows(prior["timelines"], horizons)
+    groups = _group_rows(prior["groups"], paths, times, horizons)
+    _reconcile(axes, groups)
+    return {"schema": "mfx.sim.holdout-deadline-bounds.v1",
+            "observation_age_sha256": hashlib.sha256(age._encode_observation_age(prior)).hexdigest(),
+            "nodes": prior["nodes"], "horizons_us": horizons, "axes": axes, "groups": groups,
+            "horizon_scope": "CALLER_DECLARED_DESCRIPTIVE_NOT_PARAMETER_SELECTION",
+            "interpretation": "CONDITIONAL_OBSERVATION_BOUNDS_NOT_ACTUAL_COMPLETION_LATENCY",
+            "event_axis": "FIRST_OBSERVED_SELECTION_AND_FIRST_OBSERVED_COMPLETION_ACROSS_LABELS",
+            "human_nonexposure_verified": False, "market_oos_verified": False,
+            "action": "NO_SIGNAL", "release_ready": False,
+            "parameter_selection_authorized": False}
