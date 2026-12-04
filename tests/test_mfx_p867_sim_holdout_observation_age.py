@@ -34,3 +34,14 @@ class TestObservationAge(unittest.TestCase):
         self.assertEqual([r["initial_left_censored"] for r in rows], [True, False, False])
         self.assertEqual(age._pending_ages({}, _clock(0, 3), 1), ())
 
+    def test_p869_age_summary_distinguishes_empty_zero_age_and_exact_mean(self):
+        times = _clock(0, 3, 12)
+        summary = age._age_summary(age._pending_ages({"a": (0, None), "b": (1, None),
+                                                    "c": (2, None)}, times, 2))
+        self.assertEqual(summary["mean_observed_age_us"], {"numerator": 1260000000, "denominator": 3})
+        self.assertEqual(summary["oldest_observed_age_us"], 720000000)
+        self.assertEqual(summary["left_censored_members"], 1)
+        self.assertIsNone(age._age_summary(())["oldest_observed_age_us"])
+        self.assertEqual(age._age_summary(age._pending_ages({"x": (2, None)}, times, 2))
+                         ["oldest_observed_age_us"], 0)
+
