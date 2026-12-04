@@ -20,3 +20,27 @@ def _verified_bundle(candidate: bytes, mode, previous: bytes, current: bytes,
             or report["parameter_selection_authorized"] is not False):
         raise ValueError("P817_REVIEW_AUTHORITY")
     return report
+
+
+def _token(value: str) -> str:
+    if type(value) is not str or not fullmatch(r"[A-Za-z0-9_.:-]{1,128}", value):
+        raise ValueError("P818_UNSAFE_REVIEW_TOKEN")
+    return value
+
+
+def _table(headers: tuple, rows: tuple) -> list[str]:
+    return ["| " + " | ".join(headers) + " |",
+            "| " + " | ".join("---" for _ in headers) + " |",
+            *("| " + " | ".join(str(v) for v in row) + " |" for row in rows)]
+
+
+def _identity_section(aggregate: dict, keys: dict) -> list[str]:
+    rows = []
+    for group, entries in (("evidence", aggregate["identities"]),
+                           ("scope", keys["scope_changes"])):
+        for name, row in sorted(entries.items()):
+            changed = row["changed"] if group == "evidence" else not row["same"]
+            rows.append((group, _token(name), _token(row["previous"]),
+                         _token(row["current"]), "CHANGED" if changed else "UNCHANGED"))
+    return ["## Evidence and scope", *_table(
+        ("Group", "Identity", "Previous", "Current", "Status"), tuple(rows))]
