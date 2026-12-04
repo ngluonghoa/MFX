@@ -48,3 +48,15 @@ def _parallel_flows(paths: dict, positions: int) -> tuple:
         rows.append({"position": i, "memberships": members, "distinct_events": distinct})
     return tuple(rows)
 
+def _vintages(paths: dict, positions: int) -> tuple:
+    _stock(paths, 0, positions)
+    rows = []
+    for vintage in range(positions):
+        cohort = {key: (first, done) for key, (first, done) in paths.items()
+                  if first == vintage}
+        observations = tuple({"position": i, **_stock(cohort, i, positions)}
+                             for i in range(vintage, positions))
+        rows.append({"selected_position": vintage, "members": len(cohort),
+                     "observations": observations})
+    return tuple(rows)
+
