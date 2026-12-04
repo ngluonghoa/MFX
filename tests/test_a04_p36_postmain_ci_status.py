@@ -40,8 +40,12 @@ def job_yaml() -> str:
 class P036PostMainStatusTests(unittest.TestCase):
     def test_01_workflow_original_pull_and_main_push_unchanged(self) -> None:
         text = CI.read_text(encoding="utf-8")
-        self.assertIn("  pull_request:", text)
-        self.assertIn("  push:\n    branches: [main]", text)
+        # Pin the entire event declaration, not just two substrings: an added
+        # branch, tag, event or path filter must not silently change CI routing.
+        self.assertEqual(text.count("\non:\n"), 1)
+        self.assertEqual(text.count("\npermissions:\n"), 1)
+        event_block = text.split("\non:\n", 1)[1].split("\npermissions:\n", 1)[0]
+        self.assertEqual(event_block, "  pull_request:\n  push:\n    branches: [main]")
         self.assertIn("python-unittest:", text)
         self.assertIn("cross-python-wheel-parity:", text)
 
