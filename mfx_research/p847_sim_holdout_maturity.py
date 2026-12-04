@@ -143,3 +143,27 @@ def _edge_reconciliation(paths: dict, events: dict, links: tuple) -> tuple:
             raise ValueError("P854_EDGE_COMPLETION_RECONCILIATION")
         rows.append({"position":position,**expected,"first_complete_unique_events":first})
     return tuple(rows)
+
+
+def compare_holdout_maturity(mode, artifacts: tuple, arguments: tuple) -> dict:
+    """Observe cohort completion across verified nested cutoffs; never infer an exact time."""
+    nodes,links = extension._verified_links(mode,artifacts,arguments)
+    reports = tuple(args[0].holdout_report for args in arguments)
+    cutoffs = tuple(args[2].end.isoformat() for args in arguments)
+    origins = _event_origins(reports)
+    inventories = tuple(_member_index(report) for report in reports)
+    paths = _member_paths(inventories)
+    classes = _origin_classes(paths,origins)
+    events = _unique_event_paths(paths)
+    observed = Counter(origins.values())
+    return {"schema":"mfx.sim.holdout-maturity.v1","nodes":nodes,
+            "observed_events_by_position":tuple(observed[i] for i in range(len(nodes))),
+            "member_totals":_path_totals(paths),"unique_event_totals":_path_totals(events),
+            "group_summary":_group_summary(paths,classes,reports),
+            "member_completion_windows":_completion_windows(paths,cutoffs),
+            "unique_event_completion_windows":_completion_windows(events,cutoffs),
+            "edge_reconciliation":_edge_reconciliation(paths,events,links),
+            "clock_interpretation":"OBSERVATION_CUTOFFS_NOT_EXACT_COMPLETION_OR_FILL_TIMES",
+            "count_interpretation":"NESTED_MEMBERS_AND_DISTINCT_EVENTS_NOT_INDEPENDENT_SAMPLES",
+            "human_nonexposure_verified":False,"action":"NO_SIGNAL",
+            "market_oos_verified":False,"release_ready":False,"parameter_selection_authorized":False}
