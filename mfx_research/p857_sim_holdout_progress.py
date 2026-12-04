@@ -97,3 +97,26 @@ def _group_rows(paths: dict, reports: tuple) -> tuple:
         rows.append({"group": group, "observations": tuple(observations)})
     return tuple(rows)
 
+def _event_origin_rows(paths: dict, origins: dict, positions: int) -> tuple:
+    _stock(paths, 0, positions)
+    if any(type(i) is not int or not 0 <= i < positions for i in origins.values()):
+        raise ValueError("P863_EVENT_POSITION")
+    distinct = maturity._unique_event_paths(paths)
+    if not distinct.keys() <= origins.keys():
+        raise ValueError("P863_UNKNOWN_EVENT")
+    if any(origins[key] > first for key, (first, _) in distinct.items()):
+        raise ValueError("P863_SELECTION_BEFORE_EVENT")
+    rows = []
+    for i in range(positions):
+        observed = sum(first <= i for first in origins.values())
+        selected = _stock(distinct, i, positions)["selected"]
+        newly_selected = [key for key, (first, _) in distinct.items() if first == i]
+        new_event = sum(origins[key] == i for key in newly_selected)
+        rows.append({"position": i, "observed_events": observed,
+                     "observed_not_selected": observed - selected,
+                     "newly_selected_distinct_events": len(newly_selected),
+                     "selected_at_event_first_observation": new_event,
+                     "previously_observed_then_selected": len(newly_selected) - new_event,
+                     "initial_left_censored": i == 0})
+    return tuple(rows)
+

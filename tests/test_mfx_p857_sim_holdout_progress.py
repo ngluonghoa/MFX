@@ -68,3 +68,17 @@ class TestHoldoutProgress(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P862"):
             progress._group_rows({}, tuple(reversed(reports)))
 
+    def test_p863_event_census_separates_unselected_and_later_selected_observations(self):
+        paths = {(2, "B2", "LONG", "a"): (1, 1),
+                 (2, "B3", "LONG", "a"): (1, None),
+                 (2, "B2", "LONG", "b"): (1, None)}
+        origins = {(2, "a"): 0, (2, "b"): 1, (2, "c"): 0}
+        rows = progress._event_origin_rows(paths, origins, 2)
+        self.assertEqual(rows[0]["observed_not_selected"], 2)
+        self.assertEqual(rows[1]["observed_not_selected"], 1)
+        self.assertEqual(rows[1]["newly_selected_distinct_events"], 2)
+        self.assertEqual(rows[1]["previously_observed_then_selected"], 1)
+        self.assertEqual(rows[1]["selected_at_event_first_observation"], 1)
+        with self.assertRaisesRegex(ValueError, "P863"):
+            progress._event_origin_rows(paths, {(2, "a"): 0}, 2)
+
