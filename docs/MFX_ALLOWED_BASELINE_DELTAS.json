@@ -5120,6 +5120,36 @@
       "change": "added",
       "expected_current_sha": "3a6b1f2db5fac1603e47eafa99125d8a7e287aca",
       "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority."
+    },
+    {
+      "path": "tools/mfx_ci_shard_benchmark.py",
+      "change": "added",
+      "expected_current_sha": "7ace079cdea493c430e79364f47e0ae581f4e37c",
+      "reason": "Owner-approved MFX-only experimental CI duration-balanced sharding benchmark; no production gate change or functional credit."
+    },
+    {
+      "path": "tests/test_mfx_ci_shard_benchmark.py",
+      "change": "added",
+      "expected_current_sha": "188ed8deca7bb1442990589447e86e7114717550",
+      "reason": "Owner-approved MFX-only experimental CI duration-balanced sharding benchmark; no production gate change or functional credit."
+    },
+    {
+      "path": "tools/mfx_ci_shard_benchmark.coveragerc",
+      "change": "added",
+      "expected_current_sha": "4d2058ee08388f96191caa64739d460505228175",
+      "reason": "Owner-approved MFX-only experimental CI duration-balanced sharding benchmark; no production gate change or functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-sharding-benchmark.yml",
+      "change": "added",
+      "expected_current_sha": "70c7adc1c3474ff37361248282cc63fce0550394",
+      "reason": "Owner-approved MFX-only experimental CI duration-balanced sharding benchmark; no production gate change or functional credit."
+    },
+    {
+      "path": "docs/MFX_CI_SHARD_TIMINGS.json",
+      "change": "added",
+      "expected_current_sha": "ea07ddc2b45e1b1e642e20e8da82cd6ac7ad125d",
+      "reason": "Owner-approved MFX-only experimental CI duration-balanced sharding benchmark; no production gate change or functional credit."
     }
   ]
 }
