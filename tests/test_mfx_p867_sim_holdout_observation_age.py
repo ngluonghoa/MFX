@@ -111,3 +111,26 @@ class TestObservationAge(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P874_GROUP"):
             age._reconcile_groups(timeline, ())
 
+    def test_p875_nested_synthetic_age_binds_progress_and_observed_clock_without_trade_claims(self):
+        from mfx_research.p707_sim_fixed_holdout import seal_holdout_freeze, compute_holdout_evidence
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from test_mfx_p607_sim_m5_source import m5_source
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        old = TestHoldoutComparison()._actual()
+        window = replace(old[2], end=old[2].end + timedelta(minutes=5))
+        freeze = seal_holdout_freeze(window, *old[3:12])
+        evidence = compute_holdout_evidence(freeze, window, *old[3:12], m5_source(319), old[13])
+        new = (evidence, freeze, window, *old[3:12], m5_source(319), old[13])
+        args = (old, new)
+        artifacts = tuple(run_validation_artifact(MfxMode.VALIDATION, *item) for item in args)
+        report = age.compare_holdout_observation_age(MfxMode.VALIDATION, artifacts, args)
+        timeline = report["timelines"]["memberships"]
+        self.assertEqual(timeline["observed_duration_us"], 300000000)
+        final = new[0].holdout_report
+        self.assertEqual(timeline["cutoffs"][-1]["summary"]["pending"], sum(len(r.unresolved) for r in final.cohorts))
+        for event in final.events:
+            self.assertNotIn(event.event_id, str(report))
+        self.assertEqual(report["action"], "NO_SIGNAL")
+        self.assertFalse(report["market_oos_verified"] or report["release_ready"]
+                         or report["parameter_selection_authorized"])
+
