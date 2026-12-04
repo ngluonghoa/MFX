@@ -4740,8 +4740,8 @@
     {
       "path": "mfx_research/p527_sim_catalog_suite.py",
       "change": "added",
-      "expected_current_sha": "f55c5c2c8979c49aad76207ad1cf51bf1bc93dfa",
-      "reason": "P527–P536 actual offline SIM 11-family catalog suite, exact input/receipt/case history; no source approval, live signal, order or release."
+      "expected_current_sha": "d0190158ff6c43b3aec5c6d88ec30d040769b115",
+      "reason": "P527–P536 actual offline SIM 11-family catalog suite, exact input/receipt/case history; no source approval, live signal, order or release.; owner-approved experimental exact typed canonical primitive fast paths; original byte oracle and paired regression, no acceptance or runtime release."
     },
     {
       "path": "tests/test_mfx_p527_sim_catalog_suite.py",
@@ -5330,6 +5330,24 @@
       "change": "added",
       "expected_current_sha": "34d97c35c6d92fbcb3e381f99a233c62710267a0",
       "reason": "Owner-approved targeted one-runner CPU diagnostic of unchanged P647 test module and exact rolling-profile module weight ranking; no production, acceptance, or regression waiver."
+    },
+    {
+      "path": "tests/test_mfx_ci_canonical_performance.py",
+      "change": "added",
+      "expected_current_sha": "e8268d2eaa8cca3afba306de87ec02bc3fc463b3",
+      "reason": "Owner-approved isolated exact P528 canonical byte parity and same-runner performance benchmark; no functional credit."
+    },
+    {
+      "path": "tools/mfx_ci_canonical_benchmark.py",
+      "change": "added",
+      "expected_current_sha": "db4dc988aefe3c11f6a11d99cb3b7d1d09f42134",
+      "reason": "Owner-approved isolated exact P528 canonical byte parity and same-runner performance benchmark; no functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-canonical-benchmark.yml",
+      "change": "added",
+      "expected_current_sha": "064a8770df274fc10583e5b026e82f2d4c5cf376",
+      "reason": "Owner-approved isolated exact P528 canonical byte parity and same-runner performance benchmark; no functional credit."
     }
   ]
 }
