@@ -900,8 +900,8 @@
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "f0558e903f6d327dc9dfa1e144c6fb0c11a8eead",
-      "reason": "P827–P836 ordered synthetic Validation series: independently rebuild each supplied run once, bind ordered artifact/scope, explicit recurrence, reconciled adjacent comparisons, missing-aware support/caveats, exact endpoint conservation and bounded independently verified export; no market OOS, ranking, source admission or release."
+      "expected_current_sha": "3da08c11aaaa76c7025ab1dadcde299ce046fc46",
+      "reason": "P827–P836 ordered synthetic Validation series: independently rebuild each supplied run once, bind ordered artifact/scope, explicit recurrence, reconciled adjacent comparisons, missing-aware support/caveats, exact endpoint conservation and bounded independently verified export; no market OOS, ranking, source admission or release.; MFX scoped maturation replay performance: rebuild each snapshot once per invocation, preserve every transition/prefix gate, exact public receipts and full existing regressions; no functional checkpoint credit."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4908,14 +4908,14 @@
     {
       "path": "mfx_research/p667_sim_multi_horizon_study.py",
       "change": "added",
-      "expected_current_sha": "58536d64733208b216ff02c9fdba4418ee5cdbdc",
-      "reason": "P677–P686 append-only synthetic multi-horizon maturation, immutable completed observations and detector decisions, frozen chronological split and disjoint cohorts, linked study history and exact rebuild; no market OOS, source admission or release authority"
+      "expected_current_sha": "79bdf79f694f3ce44aa286327a6a10f4b9062b0e",
+      "reason": "P677–P686 append-only synthetic multi-horizon maturation, immutable completed observations and detector decisions, frozen chronological split and disjoint cohorts, linked study history and exact rebuild; no market OOS, source admission or release authority; MFX scoped maturation replay performance: rebuild each snapshot once per invocation, preserve every transition/prefix gate, exact public receipts and full existing regressions; no functional checkpoint credit."
     },
     {
       "path": "tests/test_mfx_p667_sim_multi_horizon_study.py",
       "change": "added",
-      "expected_current_sha": "1297b4822cdb15e373c69286b1e2e4deffb2adab",
-      "reason": "P677–P686 append-only synthetic multi-horizon maturation, immutable completed observations and detector decisions, frozen chronological split and disjoint cohorts, linked study history and exact rebuild; no market OOS, source admission or release authority"
+      "expected_current_sha": "ce309ece793c7ab3c2921d7828c900e74a5a5261",
+      "reason": "P677–P686 append-only synthetic multi-horizon maturation, immutable completed observations and detector decisions, frozen chronological split and disjoint cohorts, linked study history and exact rebuild; no market OOS, source admission or release authority; MFX scoped maturation replay performance: rebuild each snapshot once per invocation, preserve every transition/prefix gate, exact public receipts and full existing regressions; no functional checkpoint credit."
     },
     {
       "path": "mfx_research/p687_sim_walk_forward.py",
