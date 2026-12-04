@@ -49,3 +49,16 @@ def _age_summary(rows: tuple) -> dict:
             "left_censored_members": sum(row["members"] for row in rows
                                          if row["initial_left_censored"])}
 
+def _completion_windows(paths: dict, times: tuple) -> tuple:
+    progress._stock(paths, 0, len(times))
+    counts = Counter((first, done) for first, done in paths.values() if done is not None)
+    rows = []
+    for (first, done), count in sorted(counts.items()):
+        upper = None if first == 0 else _elapsed(times[first - 1], times[done])
+        lower = 0 if done == first else _elapsed(times[first], times[done - 1])
+        rows.append({"first_selected_position": first, "first_complete_position": done,
+                     "members": count, "elapsed_lower_bound_us": lower,
+                     "elapsed_upper_bound_us": upper,
+                     "initial_left_censored": first == 0})
+    return tuple(rows)
+
