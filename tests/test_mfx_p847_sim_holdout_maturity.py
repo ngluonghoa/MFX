@@ -138,3 +138,22 @@ class TestHoldoutMaturity(unittest.TestCase):
         self.assertEqual(result["action"],"NO_SIGNAL")
         self.assertFalse(result["human_nonexposure_verified"] or result["market_oos_verified"]
                          or result["release_ready"] or result["parameter_selection_authorized"])
+
+
+    def test_p856_maturity_export_requires_independent_exact_bounded_rebuild(self):
+        report={"action":"NO_SIGNAL","market_oos_verified":False,
+                "member_totals":{"ever_selected":3,"ever_observed_complete":1}}
+        args=(MfxMode.VALIDATION,(b"a",b"b"),((),()))
+        expected=maturity._encode_maturity(report)
+        with patch.object(maturity,"compare_holdout_maturity",return_value=report) as build:
+            self.assertEqual(maturity.verify_holdout_maturity(expected,*args),expected)
+            build.assert_called_once_with(*args)
+            for bad in (expected+b" ",expected.replace(b"false",b"true"),
+                        expected.replace(b'"ever_selected":3',b'"ever_selected":4')):
+                with self.assertRaisesRegex(ValueError,"P856_EXACT"):
+                    maturity.verify_holdout_maturity(bad,*args)
+            for bad in (b"",bytearray(expected),b"x"*(maturity._MAX_MATURITY_BYTES+1)):
+                with self.assertRaisesRegex(ValueError,"P856_BOUNDED"):
+                    maturity.verify_holdout_maturity(bad,*args)
+        with self.assertRaisesRegex(ValueError,"P856_MATURITY_TOO_LARGE"):
+            maturity._encode_maturity({"x":"a"*maturity._MAX_MATURITY_BYTES})
