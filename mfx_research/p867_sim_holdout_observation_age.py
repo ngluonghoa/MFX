@@ -38,3 +38,14 @@ def _pending_ages(paths: dict, times: tuple, position: int) -> tuple:
                   "members": count, "initial_left_censored": first == 0}
                  for first, count in sorted(counts.items()))
 
+def _age_summary(rows: tuple) -> dict:
+    count = sum(row["members"] for row in rows)
+    total = sum(row["members"] * row["observed_pending_age_us"] for row in rows)
+    oldest = max((row["observed_pending_age_us"] for row in rows), default=None)
+    return {"pending": count, "total_observed_age_us": total,
+            "oldest_observed_age_us": oldest,
+            "mean_observed_age_us": None if not count else {
+                "numerator": total, "denominator": count},
+            "left_censored_members": sum(row["members"] for row in rows
+                                         if row["initial_left_censored"])}
+
