@@ -129,3 +129,17 @@ def _path_totals(paths: dict) -> dict:
     complete = sum(done is not None for _,done in paths.values())
     return {"ever_selected":len(paths),"ever_observed_complete":complete,
             "unresolved_at_end":len(paths)-complete}
+
+
+def _edge_reconciliation(paths: dict, events: dict, links: tuple) -> tuple:
+    rows = []
+    for position,link in enumerate(links,1):
+        members = {key for key,(_,done) in paths.items() if done == position}
+        changed = {(key[0],key[3]) for key in members}
+        first = sum(done == position for _,done in events.values())
+        expected = {"new_complete_memberships":len(members),
+                    "new_complete_unique_events":len(changed)}
+        if link["cohorts"] != expected or first > len(changed):
+            raise ValueError("P854_EDGE_COMPLETION_RECONCILIATION")
+        rows.append({"position":position,**expected,"first_complete_unique_events":first})
+    return tuple(rows)
