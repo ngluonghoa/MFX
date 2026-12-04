@@ -1,0 +1,29 @@
+"""Elapsed observation time of nested synthetic holdout cohorts, never fill time."""
+from __future__ import annotations
+
+from collections import Counter
+from datetime import datetime, timedelta
+import hashlib
+import json
+
+from mfx_research import p847_sim_holdout_maturity as maturity
+from mfx_research import p857_sim_holdout_progress as progress
+
+
+def _cutoffs(values: tuple) -> tuple:
+    if not 2 <= len(values) <= 8:
+        raise ValueError("P867_CUTOFF_COUNT")
+    for value in values:
+        if not isinstance(value, datetime) or value.utcoffset() != timedelta(0):
+            raise ValueError("P867_UTC_CUTOFF")
+    if any(a >= b for a, b in zip(values, values[1:])):
+        raise ValueError("P867_CUTOFF_ORDER")
+    return values
+
+
+def _elapsed(left: datetime, right: datetime) -> int:
+    delta = right - left
+    if delta < timedelta(0):
+        raise ValueError("P867_NEGATIVE_ELAPSED")
+    return (delta.days * 86400 + delta.seconds) * 1000000 + delta.microseconds
+

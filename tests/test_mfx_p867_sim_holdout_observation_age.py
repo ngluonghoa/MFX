@@ -1,0 +1,28 @@
+"""Elapsed observation-time evidence on synthetic nested cutoffs."""
+from dataclasses import replace
+from datetime import datetime, timedelta, timezone
+import unittest
+from unittest.mock import patch
+
+from mfx_research import p867_sim_holdout_observation_age as age
+from mfx_research.unified_modes import MfxMode
+
+
+def _clock(*minutes):
+    start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    return tuple(start + timedelta(minutes=i) for i in minutes)
+
+
+class TestObservationAge(unittest.TestCase):
+    def test_p867_irregular_utc_cutoffs_and_exact_microseconds(self):
+        times = _clock(0, 3, 12)
+        self.assertEqual(age._cutoffs(times), times)
+        self.assertEqual(age._elapsed(times[0], times[2]), 720000000)
+        self.assertEqual(age._elapsed(times[0], times[0] + timedelta(microseconds=1)), 1)
+        for bad in (times[:1], (times[0], times[0]), tuple(reversed(times)),
+                    (times[0], times[1].replace(tzinfo=None))):
+            with self.assertRaisesRegex(ValueError, "P867"):
+                age._cutoffs(bad)
+        with self.assertRaisesRegex(ValueError, "P867"):
+            age._elapsed(times[2], times[0])
+
