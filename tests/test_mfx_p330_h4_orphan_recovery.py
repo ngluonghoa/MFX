@@ -100,5 +100,33 @@ class P330Tests(unittest.TestCase):
             auth.assert_not_called()
 
 
+
+class P887Tests(unittest.TestCase):
+    def test_p887_exact_review_is_read_only_and_rejects_wrong_fingerprint(self) -> None:
+        from tools import mfx_p887_h4_incident_review as review
+        from tools.run_mfx_native_htf_cache_audit import h4_orphan_review_fingerprint
+        store = Store(94)
+        before = copy.deepcopy(store.objects)
+        fingerprint = h4_orphan_review_fingerprint(
+            store, review._audit(store), now_utc=NOW)
+        self.assertIsNotNone(fingerprint)
+        self.assertNotEqual(fingerprint, review.INCIDENT_FINGERPRINT)
+        with self.assertRaisesRegex(ValueError, "P887_INCIDENT_FINGERPRINT_MISMATCH"):
+            review.review_incident(store, now_utc=NOW)
+        with patch.object(review, "INCIDENT_FINGERPRINT", fingerprint):
+            result = review.review_incident(store, now_utc=NOW)
+            self.assertFalse(result["recovery_authorized"])
+            self.assertFalse(result["source_admitted"])
+            self.assertEqual(result["fingerprint_sha256"], fingerprint)
+            self.assertEqual(result["manifest_count"], 94)
+            self.assertEqual(result["chunk_count"], 95)
+            with self.assertRaisesRegex(ValueError, "P887_INCIDENT_FINGERPRINT_MISMATCH"):
+                review.review_incident(store, now_utc=ROOT)
+            with self.assertRaisesRegex(ValueError, "P887_INCIDENT_STATE_CHANGED"):
+                review.review_incident(Store(93), now_utc=NOW)
+        self.assertEqual(store.objects, before)
+        self.assertEqual(store.writes, [])
+
+
 if __name__ == "__main__":
     unittest.main()
