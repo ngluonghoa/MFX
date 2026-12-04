@@ -13,7 +13,8 @@ import os
 import re
 from typing import Any, Callable, Mapping
 
-from tools.mfx_cep002_batch import MAIN_JOBS, DIAGNOSTIC_JOB, WORKFLOW
+from tools.mfx_cep002_batch import (MAIN_JOBS, SHARDED_MAIN_JOBS, DIAGNOSTIC_JOB,
+                                    WORKFLOW, expected_main_jobs)
 
 REPO = "ngluonghoa/MFX"
 API_HOST = "api.github.com"
@@ -42,7 +43,7 @@ def checked_main_sha(value: object) -> str:
 
 def summarize_push_evidence(
     sha: str, runs_doc: object, job_doc: object,
-    statuses_doc: object,
+    statuses_doc: object, expected_jobs: frozenset[str] = MAIN_JOBS,
 ) -> dict[str, object]:
     """Return an observable status, NEVER invent success for missing runs."""
     checked_main_sha(sha)
@@ -89,8 +90,8 @@ def summarize_push_evidence(
     verified = bool(
         runs and runs[0]["status"] == "completed"
         and runs[0]["conclusion"] == "success"
-        and job_doc.get("total_count") == len(jobs) == len(MAIN_JOBS)
-        and {j.get("name") for j in jobs} == MAIN_JOBS
+        and job_doc.get("total_count") == len(jobs) == len(expected_jobs)
+        and {j.get("name") for j in jobs} == expected_jobs
         and all(type(j.get("id")) is int and j["id"] > 0 for j in jobs)
         and len({j["id"] for j in jobs}) == len(jobs)
         and all(j.get("run_id") == selected_id and j.get("head_sha") == sha
@@ -104,7 +105,7 @@ def summarize_push_evidence(
     )
     return {
         "main_sha": sha, "matching_push_runs": runs[:3],
-        "selected_run_jobs": jobs[:8],
+        "selected_run_jobs": jobs[:len(SHARDED_MAIN_JOBS)],
         "native_statuses": contexts[:3],
         "push_jobs_and_native_status_verified": verified,
     }
@@ -195,7 +196,15 @@ def inspect_main_push(
     jobs = (fetch(f"/repos/{REPO}/actions/runs/{candidate['id']}/jobs?per_page=100")
             if candidate else {"jobs": []})
     statuses = fetch(f"/repos/{REPO}/commits/{sha}/statuses?per_page=100")
-    return summarize_push_evidence(sha, runs_doc, jobs, statuses)
+    expected_jobs = MAIN_JOBS
+    if {j.get("name") for j in jobs["jobs"]} == SHARDED_MAIN_JOBS:
+        try:
+            expected_jobs = expected_main_jobs(
+                lambda path: fetch(f"/repos/{REPO}" + path), sha, jobs["jobs"])
+        except ValueError:
+            # Unknown workflow identity cannot be reported as verified.
+            expected_jobs = MAIN_JOBS
+    return summarize_push_evidence(sha, runs_doc, jobs, statuses, expected_jobs)
 
 
 def main() -> None:
