@@ -147,6 +147,7 @@
     "mfx_research/p847_sim_holdout_maturity.py",
     "mfx_research/p857_sim_holdout_progress.py",
     "mfx_research/p867_sim_holdout_observation_age.py",
+    "mfx_research/p877_sim_holdout_deadline_bounds.py",
     "mfx_research/pullback_pilot.py",
     "mfx_research/sealed_multibar_private_features.py",
     "mfx_research/sealed_private_m15_microbreak.py",
