@@ -112,3 +112,28 @@ def _group_age(paths: dict, times: tuple, group_progress: tuple) -> tuple:
                      "interval_exposure": timeline["interval_exposure"]})
     return tuple(rows)
 
+def _reconcile_axis(timeline: dict, flows: tuple, axis: str) -> None:
+    for row, flow in zip(timeline["cutoffs"], flows, strict=True):
+        if row["position"] != flow["position"] or row["summary"]["pending"] != flow[axis]["stock"]["pending"]:
+            raise ValueError("P874_PENDING_RECONCILIATION")
+    for interval, flow in zip(timeline["interval_exposure"], flows[1:], strict=True):
+        stock = flow[axis]
+        if (interval["previous_pending_completed"] != stock["prior_completed"]
+                or interval["retained_pending"] + stock["prior_completed"] != stock["prior_pending"]
+                or interval["new_selections"] != stock["new_immediate"] + stock["new_pending"]):
+            raise ValueError("P874_INTERVAL_RECONCILIATION")
+    if sum(r["members"] for r in timeline["completion_windows"]) != flows[-1][axis]["stock"]["complete"]:
+        raise ValueError("P874_COMPLETION_RECONCILIATION")
+
+
+def _reconcile_groups(timeline: dict, groups: tuple) -> None:
+    for i, row in enumerate(timeline["cutoffs"]):
+        summaries = [g["observations"][i]["summary"] for g in groups if g["observations"][i]["present"]]
+        for field in ("pending", "total_observed_age_us", "left_censored_members"):
+            if sum(s[field] for s in summaries) != row["summary"][field]:
+                raise ValueError("P874_GROUP_RECONCILIATION")
+    for i, interval in enumerate(timeline["interval_exposure"]):
+        for field in ("exposure_lower_member_us", "exposure_upper_member_us"):
+            if sum(g["interval_exposure"][i][field] for g in groups) != interval[field]:
+                raise ValueError("P874_GROUP_EXPOSURE_RECONCILIATION")
+
