@@ -516,12 +516,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--issue", required=True, type=int)
     parser.add_argument("--turn-id", help="Latest registered foreground functional turn")
+    parser.add_argument("--hosted-full", action="store_true", help="Full live audit with immutable commit batching")
     args = parser.parse_args()
     try:
-        state, records, turns = ledger_snapshot(api, args.issue)
-        evidence = verify(api, state, records)
-        result = (native_review(evidence) if "native_activation" in state
-                  else turn_review(evidence, turns, args.turn_id))
+        if args.hosted_full:
+            from tools.mfx_cep002_hosted import full_audit
+            require(args.turn_id is None, "HOSTED_NO_LEGACY_TURN")
+            result = full_audit(api, args.issue, ledger_snapshot, verify, native_review)
+        else:
+            state, records, turns = ledger_snapshot(api, args.issue)
+            evidence = verify(api, state, records)
+            result = (native_review(evidence) if "native_activation" in state
+                      else turn_review(evidence, turns, args.turn_id))
     except (ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
         print(json.dumps({"bcg": "UNVERIFIED", "turn_gate": "UNVERIFIED", "pre_end": "NOT_MET", "error": str(exc)}))
         return 2
