@@ -158,3 +158,20 @@ def compare_holdout_deadline_bounds(mode, artifacts: tuple, arguments: tuple,
             "human_nonexposure_verified": False, "market_oos_verified": False,
             "action": "NO_SIGNAL", "release_ready": False,
             "parameter_selection_authorized": False}
+
+
+_MAX_DEADLINE_BYTES = 262144
+
+
+def _encode_deadline_bounds(report: dict) -> bytes:
+    data = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=True, allow_nan=False).encode("ascii")
+    if len(data) > _MAX_DEADLINE_BYTES:
+        raise ValueError("P885_DEADLINE_REPORT_TOO_LARGE")
+    return data
+
+
+def export_holdout_deadline_bounds(mode, artifacts: tuple, arguments: tuple,
+                                   horizons_us: tuple) -> bytes:
+    return _encode_deadline_bounds(
+        compare_holdout_deadline_bounds(mode, artifacts, arguments, horizons_us))
