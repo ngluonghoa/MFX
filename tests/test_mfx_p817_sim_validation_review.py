@@ -59,3 +59,10 @@ class TestValidationReview(unittest.TestCase):
                "overlap_rates": {"holdout": {"previous": {"completion": (1, 2)},
                                              "current": {"completion": None}}}}
         self.assertIn("| holdout | completion | 1/2 | N/A |", review._rate_section(agg))
+
+    def test_p822_caveat_review_does_not_translate_absence_into_resolution(self):
+        agg = {"caveat_changes": {"A": {"previous": 2, "current": 0, "delta": -2,
+                                       "status": "RESOLVED"}}}
+        lines = review._caveat_section(agg)
+        self.assertIn("| A | 2 | 0 | -2 | ABSENT_NOW |", lines)
+        self.assertIn("An absent flag is not proof that a previously affected cohort or source risk is resolved.", lines)
