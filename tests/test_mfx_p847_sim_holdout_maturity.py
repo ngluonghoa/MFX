@@ -91,3 +91,14 @@ class TestHoldoutMaturity(unittest.TestCase):
                          [("B2",(0,1),1),("B3",(1,),0)])
         with self.assertRaisesRegex(ValueError,"P852"):
             maturity._group_summary({a:(0,1)},{},reports)
+
+
+    def test_p853_unique_event_completion_uses_first_label_completion_not_member_sum(self):
+        paths={(2,"B2",LONG,"a"):(0,2),(2,"B3",LONG,"a"):(1,1),
+               (2,"B2",LONG,"b"):(1,None),(3,"B2",LONG,"a"):(2,None)}
+        events=maturity._unique_event_paths(paths)
+        self.assertEqual(events,{(2,"a"):(0,1),(2,"b"):(1,None),(3,"a"):(2,None)})
+        self.assertEqual(maturity._path_totals(paths),{
+            "ever_selected":4,"ever_observed_complete":2,"unresolved_at_end":2})
+        self.assertEqual(maturity._path_totals(events),{
+            "ever_selected":3,"ever_observed_complete":1,"unresolved_at_end":2})
