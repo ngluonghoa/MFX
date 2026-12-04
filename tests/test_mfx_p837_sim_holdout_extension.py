@@ -61,3 +61,20 @@ class TestHoldoutExtension(unittest.TestCase):
                     _args(b[2].end, 2, inputs=(first, ns(decision=first.decision)))):
             with self.assertRaisesRegex(ValueError, "P839"):
                 extension._input_link(a, bad)
+
+
+    def test_p840_preserves_event_identity_and_complete_partition(self):
+        end = CLOCK+timedelta(hours=1)
+        def event(name, decision, partition):
+            return ns(fold_index=2, event_id=name, decision=decision, partition=partition)
+        a = event("a", CLOCK, "VALIDATION")
+        b = event("b", CLOCK+timedelta(minutes=30), "PURGED_VALIDATION_BOUNDARY")
+        matured = event("b", b.decision, "VALIDATION")
+        c = event("c", end, "VALIDATION_UNRESOLVED")
+        old = ns(events=(a,b))
+        self.assertEqual(extension._event_link(old, ns(events=(a,matured,c)), end),
+                         ((a,a),(b,matured)))
+        for rows in ((a,), (b,a), (event("a", CLOCK, "VALIDATION_UNRESOLVED"), b),
+                     (a,b,event("c", CLOCK, "VALIDATION"))):
+            with self.assertRaisesRegex(ValueError, "P840"):
+                extension._event_link(old, ns(events=rows), end)
