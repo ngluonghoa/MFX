@@ -112,3 +112,20 @@ def _group_summary(paths: dict, classes: dict, reports: tuple) -> tuple:
                   "origin_outcomes":tuple({"origin":a,"outcome":b,"members":n}
                       for (a,b),n in sorted(counts.get(group,{}).items()))}
                  for group,positions in sorted(groups.items()))
+
+
+def _unique_event_paths(paths: dict) -> dict:
+    result = {}
+    for key,(selected,completed) in paths.items():
+        identity = (key[0],key[3])
+        first,done = result.get(identity,(selected,None))
+        if completed is not None:
+            done = completed if done is None else min(done,completed)
+        result[identity] = (min(first,selected),done)
+    return result
+
+
+def _path_totals(paths: dict) -> dict:
+    complete = sum(done is not None for _,done in paths.values())
+    return {"ever_selected":len(paths),"ever_observed_complete":complete,
+            "unresolved_at_end":len(paths)-complete}
