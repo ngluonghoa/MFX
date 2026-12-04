@@ -103,3 +103,27 @@ class TestDeadlineBounds(unittest.TestCase):
             bounds._check_monotone(bad)
         with self.assertRaisesRegex(ValueError, "P883_GROUP"):
             bounds._reconcile(axes, ())
+
+
+    def test_p884_actual_nested_sim_deadline_report_conserves_final_inventory(self):
+        from mfx_research.p707_sim_fixed_holdout import seal_holdout_freeze, compute_holdout_evidence
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from test_mfx_p607_sim_m5_source import m5_source
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        old = TestHoldoutComparison()._actual()
+        window = replace(old[2], end=old[2].end + timedelta(minutes=5))
+        freeze = seal_holdout_freeze(window, *old[3:12])
+        evidence = compute_holdout_evidence(freeze, window, *old[3:12], m5_source(319), old[13])
+        new = (evidence, freeze, window, *old[3:12], m5_source(319), old[13])
+        args = (old, new)
+        artifacts = tuple(run_validation_artifact(MfxMode.VALIDATION, *item) for item in args)
+        report = bounds.compare_holdout_deadline_bounds(MfxMode.VALIDATION, artifacts, args,
+                                                       (1, 300000000, 600000000))
+        final = new[0].holdout_report
+        expected = sum(len(row.completed) + len(row.unresolved) for row in final.cohorts)
+        self.assertEqual([r["selected"] for r in report["axes"]["memberships"]], [expected] * 3)
+        self.assertEqual(report["action"], "NO_SIGNAL")
+        self.assertFalse(report["market_oos_verified"] or report["release_ready"]
+                         or report["parameter_selection_authorized"])
+        for event in final.events:
+            self.assertNotIn(event.event_id, str(report))
