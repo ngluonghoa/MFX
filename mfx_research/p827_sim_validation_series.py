@@ -101,3 +101,32 @@ def _caveat_paths(maps: tuple) -> tuple:
                   "deletion_by_position": tuple(None if key not in index else
                                                 index[key].deletion_stability.status for index in maps)}
                  for key in keys)
+
+
+def _endpoint_counts(rebuilt: tuple, edges: tuple) -> dict:
+    if len(edges) != len(rebuilt) - 1:
+        raise ValueError("P834_EDGE_INVENTORY")
+    old, new = rebuilt[0][1], rebuilt[-1][1]
+    result = {}
+    for kind in ("support", "opportunities"):
+        result[kind] = {}
+        for period in _PERIODS:
+            left, right = old[period+"_"+kind], new[period+"_"+kind]
+            if left.keys() != right.keys():
+                raise ValueError("P834_ENDPOINT_COUNT_INVENTORY")
+            changes = {}
+            for name, start in sorted(left.items()):
+                end, cursor = right[name], start
+                for i, edge in enumerate(edges):
+                    if (edge["previous_position"], edge["current_position"]) != (i, i+1):
+                        raise ValueError("P834_EDGE_ORDER")
+                    field = "support_changes" if kind == "support" else "opportunity_changes"
+                    step = edge["aggregate"][field][period][name]
+                    if step["previous"] != cursor or step["delta"] != step["current"] - cursor:
+                        raise ValueError("P834_EDGE_COUNT_DISCONTINUITY")
+                    cursor = step["current"]
+                if cursor != end:
+                    raise ValueError("P834_ENDPOINT_COUNT_DISCONTINUITY")
+                changes[name] = {"first": start, "last": end, "delta": end-start}
+            result[kind][period] = changes
+    return result

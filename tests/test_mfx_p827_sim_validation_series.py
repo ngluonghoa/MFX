@@ -107,3 +107,26 @@ class TestValidationSeries(unittest.TestCase):
         paths = series._caveat_paths(({key: flagged}, {}, {key: empty}, {key: flagged}))
         self.assertEqual(paths, ({"key": key, "flags_by_position": (("LOW_SUPPORT",), None, (), ("LOW_SUPPORT",)),
                                  "deletion_by_position": ("UNRESOLVED", None, "STABLE", "UNRESOLVED")},))
+
+
+    def test_p834_endpoint_delta_refuses_discontinuity_and_is_not_pooled_count(self):
+        from copy import deepcopy
+        def manifest(n):
+            return {p+"_"+k: {"count": n} for p in series._PERIODS for k in ("support", "opportunities")}
+        def edge(i, start, end):
+            return {"previous_position": i, "current_position": i+1, "aggregate": {
+                field: {p: {"count": {"previous": start, "current": end, "delta": end-start}}
+                        for p in series._PERIODS}
+                for field in ("support_changes", "opportunity_changes")}}
+        rebuilt = tuple((None, manifest(n)) for n in (2, 7, 3))
+        edges = (edge(0, 2, 7), edge(1, 7, 3))
+        self.assertEqual(series._endpoint_counts(rebuilt, edges)["opportunities"]["holdout"]["count"],
+                         {"first": 2, "last": 3, "delta": 1})
+        for bad in ((edge(0, 2, 7), edge(1, 6, 3)), (edge(0, 2, 7), edge(1, 7, 4)),
+                    (edge(1, 2, 7), edge(0, 7, 3)), edges[:1]):
+            with self.assertRaisesRegex(ValueError, "P834"):
+                series._endpoint_counts(rebuilt, bad)
+        corrupt = deepcopy(edges)
+        corrupt[0]["aggregate"]["support_changes"]["holdout"]["count"]["delta"] = 99
+        with self.assertRaisesRegex(ValueError, "P834"):
+            series._endpoint_counts(rebuilt, corrupt)
