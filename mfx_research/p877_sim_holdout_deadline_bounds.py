@@ -1,0 +1,26 @@
+"""Bounded elapsed-deadline ascertainment for verified nested SIM holdouts.
+
+Counts describe conditional observation evidence, not fill latency or an
+estimated probability. No parameter selection, source admission or release.
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+
+from mfx_research import p847_sim_holdout_maturity as maturity
+from mfx_research import p867_sim_holdout_observation_age as age
+
+
+_MAX_HORIZON_US = 2**63 - 1
+
+
+def _horizons(values: tuple) -> tuple:
+    if type(values) is not tuple or not 1 <= len(values) <= 8:
+        raise ValueError("P877_BOUNDED_HORIZONS")
+    if any(type(value) is not int or not 0 < value <= _MAX_HORIZON_US
+           for value in values):
+        raise ValueError("P877_EXACT_POSITIVE_HORIZON")
+    if values != tuple(sorted(set(values))):
+        raise ValueError("P877_CANONICAL_HORIZONS")
+    return values

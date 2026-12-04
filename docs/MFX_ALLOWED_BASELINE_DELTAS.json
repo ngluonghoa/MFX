@@ -5146,6 +5146,18 @@
       "reason": "P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS."
     },
     {
+      "path": "mfx_research/p877_sim_holdout_deadline_bounds.py",
+      "change": "added",
+      "expected_current_sha": "ad049e3ad36a8b1023da394e1174b7cac6edb541",
+      "reason": "MFX-only P877–P886 verified nested SIM elapsed-deadline ascertainment; conservative completion/pending bounds, caller-declared horizons, no parameter selection, actual fill, market OOS, source admission or release."
+    },
+    {
+      "path": "tests/test_mfx_p877_sim_holdout_deadline_bounds.py",
+      "change": "added",
+      "expected_current_sha": "5cd7717f9492a9b79296224c18e3b6a9464fee8c",
+      "reason": "MFX-only P877–P886 verified nested SIM elapsed-deadline ascertainment; conservative completion/pending bounds, caller-declared horizons, no parameter selection, actual fill, market OOS, source admission or release."
+    },
+    {
       "path": "tests/test_mfx_ci_sharded_main_compatibility.py",
       "change": "added",
       "expected_current_sha": "fde0760f0dfdf9175b1c892bd77ac5eee788fc3b",
