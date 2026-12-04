@@ -54,3 +54,18 @@ class TestDeadlineBounds(unittest.TestCase):
         self.assertEqual(bounds._deadline_rows((), (), (10,))[0]["selected"], 0)
         with self.assertRaisesRegex(ValueError, "P880"):
             bounds._deadline_rows((dict(window, members=True),), (), (10,))
+
+
+    def test_p881_event_axis_is_not_a_sum_of_multiple_label_memberships(self):
+        start = datetime(2026, 1, 1, tzinfo=timezone.utc)
+        times = (start, start + timedelta(microseconds=10))
+        paths = {(2, "B2", "LONG", "a"): (0, 1),
+                 (2, "B3", "LONG", "a"): (0, 1)}
+        timelines = bounds.age._parallel_timeline(paths, times)
+        result = bounds._parallel_rows(timelines, (10,))
+        self.assertEqual(result["memberships"][0]["selected"], 2)
+        self.assertEqual(result["distinct_events"][0]["selected"], 1)
+        self.assertEqual(result["distinct_events"][0]["total"]["indeterminate"], 1)
+        timelines["memberships"]["cutoffs"][-1]["summary"]["pending"] = 1
+        with self.assertRaisesRegex(ValueError, "P881"):
+            bounds._parallel_rows(timelines, (10,))
