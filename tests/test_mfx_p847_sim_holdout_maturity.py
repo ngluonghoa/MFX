@@ -80,3 +80,14 @@ class TestHoldoutMaturity(unittest.TestCase):
         for bad in ((),("b","a"),("a","a"),("a",)):
             with self.assertRaisesRegex(ValueError,"P851"):
                 maturity._completion_windows(paths,bad)
+
+
+    def test_p852_empty_group_is_not_absence_and_categories_conserve_members(self):
+        a=(2,"B2",LONG,"a")
+        reports=(_report((_event("a"),),(_cohort("B2",("a",)),)),
+                 _report((_event("a"),),(_cohort("B2",("a",),("a",)),_cohort("B3",()))))
+        rows=maturity._group_summary({a:(0,1)},{a:("INITIAL_SELECTION","LATER_OBSERVED_COMPLETE")},reports)
+        self.assertEqual([(r["group"][1],r["present_positions"],r["members"]) for r in rows],
+                         [("B2",(0,1),1),("B3",(1,),0)])
+        with self.assertRaisesRegex(ValueError,"P852"):
+            maturity._group_summary({a:(0,1)},{},reports)
