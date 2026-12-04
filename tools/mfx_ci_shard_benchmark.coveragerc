@@ -1,0 +1,4 @@
+[run]
+branch = True
+source = src/forex_trading
+relative_files = True
