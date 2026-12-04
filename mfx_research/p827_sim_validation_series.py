@@ -38,3 +38,15 @@ def _nodes(artifacts: tuple, arguments: tuple, rebuilt: tuple) -> tuple:
                   "digests": dict(manifest["digests"]), "scope": _run_scope(args),
                   "key_count": manifest["key_count"]}
                  for i, (artifact, args, (_, manifest)) in enumerate(zip(artifacts, arguments, rebuilt)))
+
+
+def _recurrences(nodes: tuple) -> dict:
+    positions = {}
+    for node in nodes:
+        positions.setdefault(node["artifact_sha256"], []).append(node["position"])
+    return {"run_positions": len(nodes), "distinct_artifacts": len(positions),
+            "repeated_positions": len(nodes) - len(positions),
+            "repeated_artifacts": tuple({"sha256": digest, "positions": tuple(indices)}
+                                        for digest, indices in sorted(positions.items())
+                                        if len(indices) > 1),
+            "interpretation": "DISTINCT_ARTIFACTS_NOT_INDEPENDENT_SAMPLES"}
