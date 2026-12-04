@@ -5234,6 +5234,18 @@
       "change": "added",
       "expected_current_sha": "151a4cb596647951c9a421385ffa314b5ec0cbb3",
       "reason": "Owner-approved MFX-only adaptive CI experimental profiling, exact historical source receipts and coverage binding, version-specific measured weights, paired same-SHA benchmark and bounded runner concurrency; zero checkpoint credit, no official CI or publisher change."
+    },
+    {
+      "path": "tools/mfx_ci_adaptive_history.py",
+      "change": "added",
+      "expected_current_sha": "d16e6859039206b6938d1b75d29a8a29b7251a51",
+      "reason": "Owner-approved MFX-only adaptive CI rolling profile candidate, bounded verified historical receipt intake with exact identity and weight digests, per-version median and fallback, eight hermetic tests; no native status verification or publication authority, zero functional credit."
+    },
+    {
+      "path": "tests/test_mfx_ci_adaptive_history.py",
+      "change": "added",
+      "expected_current_sha": "e06c84372ee4e8d626c44d0dfefc38735944f418",
+      "reason": "Owner-approved MFX-only adaptive CI rolling profile candidate, bounded verified historical receipt intake with exact identity and weight digests, per-version median and fallback, eight hermetic tests; no native status verification or publication authority, zero functional credit."
     }
   ]
 }
