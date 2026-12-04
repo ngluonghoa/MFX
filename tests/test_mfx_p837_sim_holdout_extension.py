@@ -141,3 +141,26 @@ class TestHoldoutExtension(unittest.TestCase):
                 extension,"_link") as link, self.assertRaisesRegex(ValueError,"bad evidence"):
             extension._verified_links(mode,artifacts,args)
         link.assert_not_called()
+
+
+    def test_p845_real_nested_holdout_extension_binds_distinct_artifacts_and_keeps_no_signal(self):
+        from mfx_research.p707_sim_fixed_holdout import seal_holdout_freeze, compute_holdout_evidence
+        from mfx_research.p767_sim_validation_artifact import run_validation_artifact
+        from test_mfx_p607_sim_m5_source import m5_source
+        from test_mfx_p717_sim_holdout_comparison import TestHoldoutComparison
+        old=TestHoldoutComparison()._actual()
+        window=replace(old[2],end=old[2].end+timedelta(minutes=5))
+        freeze=seal_holdout_freeze(window,*old[3:12])
+        later=m5_source(319)
+        evidence=compute_holdout_evidence(freeze,window,*old[3:12],later,old[13])
+        new=(evidence,freeze,window,*old[3:12],later,old[13])
+        mode=MfxMode.VALIDATION
+        artifacts=tuple(run_validation_artifact(mode,*args) for args in (old,new))
+        report=extension.compare_holdout_extension(mode,artifacts,(old,new))
+        self.assertNotEqual(report["nodes"][0]["artifact_sha256"],report["nodes"][1]["artifact_sha256"])
+        self.assertEqual(report["links"][0]["previous_end_utc"],old[2].end.isoformat())
+        self.assertEqual(report["links"][0]["current_end_utc"],window.end.isoformat())
+        self.assertEqual(report["links"][0]["events"]["retained_events"],len(old[0].holdout_report.events))
+        self.assertEqual(report["action"],"NO_SIGNAL")
+        self.assertFalse(report["human_nonexposure_verified"] or report["market_oos_verified"]
+                         or report["release_ready"] or report["parameter_selection_authorized"])
