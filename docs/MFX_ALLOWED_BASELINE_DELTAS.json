@@ -5252,6 +5252,24 @@
       "change": "added",
       "expected_current_sha": "ef6cf2b03abee81f2b0d8712cda53a27feb38dbd",
       "reason": "Owner-approved MFX-only one-branch rolling history validation, 17 technical tests on both Python versions and 24 historical exact CI artifact receipts, no official workflow or publisher change, zero functional credit."
+    },
+    {
+      "path": "tools/mfx_ci_adaptive_consumer.py",
+      "change": "added",
+      "expected_current_sha": "1e366a4cf6d702872de2d0cd86f09b39f130e9c7",
+      "reason": "Owner-approved MFX-only experimental rolling CI profile consumer validation, exact pinned artifact, per-version conservative low-sample/static fallback and independently rebuilt full discovery plan; no official workflow, publisher, source or functional checkpoint changes."
+    },
+    {
+      "path": "tests/test_mfx_ci_adaptive_consumer.py",
+      "change": "added",
+      "expected_current_sha": "12362d66607d1eb8a136f609e1b42e97fefe4129",
+      "reason": "Owner-approved MFX-only experimental rolling CI profile consumer validation, exact pinned artifact, per-version conservative low-sample/static fallback and independently rebuilt full discovery plan; no official workflow, publisher, source or functional checkpoint changes."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-adaptive-consumer-validation.yml",
+      "change": "added",
+      "expected_current_sha": "3e3b1fe9a32bbb614eb98004f37df176e0ccf0f7",
+      "reason": "Owner-approved MFX-only experimental rolling CI profile consumer validation, exact pinned artifact, per-version conservative low-sample/static fallback and independently rebuilt full discovery plan; no official workflow, publisher, source or functional checkpoint changes."
     }
   ]
 }
