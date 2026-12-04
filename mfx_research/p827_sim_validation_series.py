@@ -50,3 +50,23 @@ def _recurrences(nodes: tuple) -> dict:
                                         for digest, indices in sorted(positions.items())
                                         if len(indices) > 1),
             "interpretation": "DISTINCT_ARTIFACTS_NOT_INDEPENDENT_SAMPLES"}
+
+
+def _edge(position: int, artifacts: tuple, arguments: tuple, rebuilt: tuple) -> dict:
+    left, lm = rebuilt[position]
+    right, rm = rebuilt[position+1]
+    la, ra = arguments[position:position+2]
+    aggregate = bundle._aggregate_view(lm, rm, artifacts[position] == artifacts[position+1])
+    keys = bundle._key_view(left, right, la, ra)
+    cohorts = bundle._cohort_view(left, right, la, ra)
+    bundle._check_views(aggregate, keys, cohorts)
+    bundle._check_support(aggregate, keys)
+    bundle._check_opportunities(aggregate, cohorts)
+    bundle._check_caveats(aggregate, keys)
+    # Exact view digest; not a claim that this compact edge is the full bundle.
+    view_bytes = bundle._encode_bundle({"aggregate": aggregate, "keys": keys, "cohorts": cohorts})
+    return {"previous_position": position, "current_position": position+1,
+            "view_sha256": sha256(view_bytes).hexdigest(), "aggregate": aggregate,
+            "same_schedule_namespace": cohorts["same_schedule_namespace"],
+            "changed_unique_opportunities": {
+                period: cohorts["periods"][period]["changed_unique_opportunities"] for period in _PERIODS}}
