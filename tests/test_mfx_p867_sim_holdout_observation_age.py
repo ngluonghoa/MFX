@@ -65,3 +65,15 @@ class TestObservationAge(unittest.TestCase):
         self.assertEqual(row["exposure_lower_member_us"], 180000000)
         self.assertEqual(row["exposure_upper_member_us"], 720000000)
 
+    def test_p872_event_age_and_exposure_are_not_double_counted_across_labels(self):
+        paths = {(2, "B2", "LONG", "a"): (0, 2),
+                 (2, "B3", "LONG", "a"): (0, 1),
+                 (3, "B2", "LONG", "a"): (1, None)}
+        report = age._parallel_timeline(paths, _clock(0, 3, 12))
+        members, events = report["memberships"], report["distinct_events"]
+        self.assertEqual(members["cutoffs"][1]["summary"]["pending"], 2)
+        self.assertEqual(events["cutoffs"][1]["summary"]["pending"], 1)
+        self.assertEqual(members["cutoffs"][1]["summary"]["total_observed_age_us"], 180000000)
+        self.assertEqual(events["cutoffs"][1]["summary"]["total_observed_age_us"], 0)
+        self.assertEqual(events["observed_duration_us"], 720000000)
+
