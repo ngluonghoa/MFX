@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "40898842e8720a40d2b2df74ea8b03d3348ce50b",
-      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority. P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS."
+      "expected_current_sha": "763ab6abafea9349fc663eaf6e919ca6db9e3a84",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority. P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS. P877–P886 new elapsed-deadline module, exact local AST metrics and provisional consumer counts pending hosted H2/H3."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "2958518af18abbf20bf65ace283427bf9a570edf",
-      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority. P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS."
+      "expected_current_sha": "05adb3735df4d4ee8da58524e64aacd37c04e05a",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority. P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS. P877–P886 new elapsed-deadline module, exact local AST metrics and provisional consumer counts pending hosted H2/H3."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5148,13 +5148,13 @@
     {
       "path": "mfx_research/p877_sim_holdout_deadline_bounds.py",
       "change": "added",
-      "expected_current_sha": "b41774062953a4f0610a40cbd313cf02a46032d9",
+      "expected_current_sha": "1569905524e0a376c7b8ef020c19e9f3421d0a1d",
       "reason": "MFX-only P877–P886 verified nested SIM elapsed-deadline ascertainment; conservative completion/pending bounds, caller-declared horizons, no parameter selection, actual fill, market OOS, source admission or release."
     },
     {
       "path": "tests/test_mfx_p877_sim_holdout_deadline_bounds.py",
       "change": "added",
-      "expected_current_sha": "06f28407ad19415dcd19b39cbd59a8b04d309d31",
+      "expected_current_sha": "be7226fc928077a0fa32c7a2e410a423b571da1b",
       "reason": "MFX-only P877–P886 verified nested SIM elapsed-deadline ascertainment; conservative completion/pending bounds, caller-declared horizons, no parameter selection, actual fill, market OOS, source admission or release."
     }
   ]
