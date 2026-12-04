@@ -14,6 +14,11 @@ PUBLISH_JOB = "Publish independently readable main-push CI status (NO release)"
 MAIN_JOBS = frozenset(("python-unittest (3.11)", "python-unittest (3.12)",
                        "Cross-Python wheel parity (3.11 / 3.12)", PUBLISH_JOB,
                        DIAGNOSTIC_JOB))
+# New CI schema is exact-content-bound; retain every historic five-job receipt.
+SHARDED_WORKFLOW_BLOB = "457e0bf15b985dcbf5f402773d047d51b9c89988"
+SHARDED_MAIN_JOBS = MAIN_JOBS | frozenset(
+    f"Regression shard ({version} / {part})"
+    for version in ("3.11", "3.12") for part in ("0", "1", "2", "3"))
 SHA = re.compile(r"[0-9a-f]{40}")
 FENCE = re.compile(r"```json\s*\n(.*?)\n```", re.S)
 RECORD_FIELDS = {"checkpoint", "pr", "pr_run", "main_run", "merge", "handoff_receipt"}
@@ -351,12 +356,25 @@ def successful_run(get, run_id, event, head):
         require(run.get("head_branch") == "main", "CEP002_MAIN_BRANCH")
 
 
+def expected_main_jobs(get, commit, jobs):
+    names = {j.get("name") for j in jobs}
+    if names == MAIN_JOBS:
+        return MAIN_JOBS
+    require(names == SHARDED_MAIN_JOBS, "CEP002_MAIN_JOB_SET")
+    require(sha(commit), "CEP002_SHARDED_COMMIT_SHA")
+    workflow = get("/contents/" + WORKFLOW + "?ref=" + commit)
+    require(workflow.get("sha") == SHARDED_WORKFLOW_BLOB,
+            "CEP002_SHARDED_WORKFLOW_IDENTITY")
+    return SHARDED_MAIN_JOBS
+
+
 def main_status(get, commit, run_id):
     """Bind the full main-push job set to native GitHub Actions evidence."""
     payload = get(f"/actions/runs/{run_id}/jobs?filter=latest&per_page=100")
     jobs = payload["jobs"]
-    require(payload["total_count"] == len(jobs) == len(MAIN_JOBS)
-            and {j["name"] for j in jobs} == MAIN_JOBS, "CEP002_MAIN_JOB_SET")
+    expected_jobs = expected_main_jobs(get, commit, jobs)
+    require(payload["total_count"] == len(jobs) == len(expected_jobs)
+            and {j["name"] for j in jobs} == expected_jobs, "CEP002_MAIN_JOB_SET")
     ids = set()
     for job in jobs:
         expected = "skipped" if job["name"] == DIAGNOSTIC_JOB else "success"
@@ -516,12 +534,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--issue", required=True, type=int)
     parser.add_argument("--turn-id", help="Latest registered foreground functional turn")
+    parser.add_argument("--hosted-full", action="store_true", help="Full live audit with immutable commit batching")
     args = parser.parse_args()
     try:
-        state, records, turns = ledger_snapshot(api, args.issue)
-        evidence = verify(api, state, records)
-        result = (native_review(evidence) if "native_activation" in state
-                  else turn_review(evidence, turns, args.turn_id))
+        if args.hosted_full:
+            from tools.mfx_cep002_hosted import full_audit
+            require(args.turn_id is None, "HOSTED_NO_LEGACY_TURN")
+            result = full_audit(api, args.issue, ledger_snapshot, verify, native_review)
+        else:
+            state, records, turns = ledger_snapshot(api, args.issue)
+            evidence = verify(api, state, records)
+            result = (native_review(evidence) if "native_activation" in state
+                      else turn_review(evidence, turns, args.turn_id))
     except (ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
         print(json.dumps({"bcg": "UNVERIFIED", "turn_gate": "UNVERIFIED", "pre_end": "NOT_MET", "error": str(exc)}))
         return 2

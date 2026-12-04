@@ -7,7 +7,42 @@ permissions:
   contents: read
 
 jobs:
+  regression-shard:
+    name: Regression shard (${{ matrix.python-version }} / ${{ matrix.part }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+        part: ["0", "1", "2", "3"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - name: Run exact regression shard with branch coverage
+        env:
+          PYTHONPATH: src
+          COVERAGE_FILE: benchmark-out/.coverage
+        run: |
+          mkdir -p benchmark-out
+          python -m coverage run --rcfile=tools/mfx_ci_shard_benchmark.coveragerc -m tools.mfx_ci_shard_benchmark run '${{ matrix.part }}'
+          python -m tools.mfx_ci_shard_benchmark seal
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-shadow-${{ github.run_attempt }}-${{ matrix.python-version }}-${{ matrix.part }}
+          path: benchmark-out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+
   python-unittest:
+    needs: regression-shard
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -26,12 +61,16 @@ jobs:
         run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
       - name: Bytecode compile
         run: python -m compileall -q src tests mfx_research tools/run_a04_p16_signal_demo.py tools/run_a04_p19_causal_context_demo.py tools/run_a04_p20_confirmed_swing_demo.py tools/run_a04_p21_policy_review_demo.py tools/run_a04_p22_casebook_demo.py tools/run_a04_p23_sensitivity_demo.py tools/run_a04_p24_structure_event_demo.py tools/run_a04_p25_mock_cloud_journal_demo.py
-      - name: Synthetic unit and negative tests with real source branch coverage (A03)
+      - name: Download all same-attempt regression shard evidence (A03)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: mfx-shadow-${{ github.run_attempt }}-${{ matrix.python-version }}-*
+          path: benchmark-input
+      - name: Independently verify exact discovery, outcomes, branch coverage and identity (A03)
         env:
+          COVERAGE_RCFILE: tools/mfx_ci_shard_benchmark.coveragerc
           PYTHONPATH: src
-        run: |
-          python -m coverage run --branch --source=src/forex_trading -m unittest discover -s tests -v
-          python -m coverage json -o .ci-a03-coverage.json
+        run: python -m tools.mfx_ci_shard_shadow '${{ matrix.python-version }}' benchmark-input
       - name: Validate 30-source-module measured line/branch coverage report (A03)
         run: python tools/check_a03_coverage.py
       - name: Preserve exact measured coverage evidence (NO release)
