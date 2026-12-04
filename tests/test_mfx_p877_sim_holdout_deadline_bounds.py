@@ -39,3 +39,18 @@ class TestDeadlineBounds(unittest.TestCase):
                          "definite_not_by")
         with self.assertRaisesRegex(ValueError, "P879"):
             bounds._pending_state(dict(row, observed_pending_age_us=True), 10)
+
+
+    def test_p880_counts_keep_pending_distinct_and_conserve_multiplicities(self):
+        window = {"elapsed_lower_bound_us": 0, "elapsed_upper_bound_us": 10,
+                  "initial_left_censored": False, "members": 2}
+        bucket = {"observed_pending_age_us": 20, "initial_left_censored": False,
+                  "members": 3}
+        row = bounds._deadline_rows((window,), (bucket,), (10,))[0]
+        self.assertEqual(row["selected"], 5)
+        self.assertEqual(row["total"], {"definite_by": 2, "definite_not_by": 3,
+                                        "indeterminate": 0})
+        self.assertEqual(row["pending_observations"]["definite_by"], 0)
+        self.assertEqual(bounds._deadline_rows((), (), (10,))[0]["selected"], 0)
+        with self.assertRaisesRegex(ValueError, "P880"):
+            bounds._deadline_rows((dict(window, members=True),), (), (10,))
