@@ -20,3 +20,13 @@ class TestHoldoutProgress(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "P857"):
                 progress._stock(bad, 0, 3)
 
+    def test_p858_flow_separates_new_selection_from_prior_pending_completion(self):
+        paths = {"a": (0, 1), "b": (0, 0), "c": (1, 1), "d": (1, None)}
+        first, second = [progress._flow(paths, i, 2) for i in range(2)]
+        self.assertTrue(first["initial_left_censored"])
+        self.assertEqual([first[k] for k in ("new_immediate", "new_pending", "prior_completed")],
+                         [1, 1, 0])
+        self.assertEqual([second[k] for k in ("prior_pending", "new_immediate",
+                         "new_pending", "prior_completed")], [1, 1, 1, 1])
+        self.assertEqual(second["stock"], {"selected": 4, "complete": 3, "pending": 1})
+
