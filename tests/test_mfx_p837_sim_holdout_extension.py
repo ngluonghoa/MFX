@@ -28,3 +28,22 @@ class TestHoldoutExtension(unittest.TestCase):
                     _args(b[2].end, scope="changed"), (*b[:3], "changed", *b[4:])):
             with self.assertRaisesRegex(ValueError, "P837"):
                 extension._fixed_scope(a, bad)
+
+
+    def test_p838_requires_exact_append_and_matching_cutoffs(self):
+        a = _args(CLOCK+timedelta(hours=1))
+        b = _args(CLOCK+timedelta(hours=2))
+        old = ns(decision=a[2].end, bars=(1,))
+        new = ns(decision=b[2].end, bars=(1, 2))
+        with patch.object(extension, "_seal_archive", side_effect=(old, new)), patch.object(
+                extension, "_require_archive_extension") as gate:
+            extension._archive_link(a, b)
+        gate.assert_called_once_with(old, new)
+        for bad in (ns(decision=b[2].end, bars=(1,)), ns(decision=a[2].end, bars=(1, 2))):
+            with patch.object(extension, "_seal_archive", side_effect=(old, bad)), patch.object(
+                    extension, "_require_archive_extension"), self.assertRaisesRegex(ValueError, "P838"):
+                extension._archive_link(a, b)
+        with patch.object(extension, "_seal_archive", side_effect=(old, new)), patch.object(
+                extension, "_require_archive_extension", side_effect=ValueError("P636_ARCHIVE_PREFIX_CHANGED")):
+            with self.assertRaisesRegex(ValueError, "P636"):
+                extension._archive_link(a, b)
