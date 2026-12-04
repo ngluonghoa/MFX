@@ -26,3 +26,11 @@ class TestObservationAge(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P867"):
             age._elapsed(times[2], times[0])
 
+    def test_p868_pending_age_uses_actual_elapsed_time_and_keeps_initial_censoring(self):
+        paths = {"a": (0, None), "b": (1, 2), "c": (1, None), "d": (2, None)}
+        rows = age._pending_ages(paths, _clock(0, 3, 12), 2)
+        self.assertEqual([(r["observed_pending_age_us"], r["members"]) for r in rows],
+                         [(720000000, 1), (540000000, 1), (0, 1)])
+        self.assertEqual([r["initial_left_censored"] for r in rows], [True, False, False])
+        self.assertEqual(age._pending_ages({}, _clock(0, 3), 1), ())
+
