@@ -137,3 +137,23 @@ def _reconcile_groups(timeline: dict, groups: tuple) -> None:
             if sum(g["interval_exposure"][i][field] for g in groups) != interval[field]:
                 raise ValueError("P874_GROUP_EXPOSURE_RECONCILIATION")
 
+def compare_holdout_observation_age(mode, artifacts: tuple, arguments: tuple) -> dict:
+    prior = progress.compare_holdout_progress(mode, artifacts, arguments)
+    times = _cutoffs(tuple(args[2].end for args in arguments))
+    reports = tuple(args[0].holdout_report for args in arguments)
+    paths = maturity._member_paths(tuple(maturity._member_index(report) for report in reports))
+    timelines = _parallel_timeline(paths, times)
+    groups = _group_age(paths, times, prior["group_progress"])
+    for axis, timeline in timelines.items():
+        _reconcile_axis(timeline, prior["cutoff_flows"], axis)
+    _reconcile_groups(timelines["memberships"], groups)
+    return {"schema": "mfx.sim.holdout-observation-age.v1",
+            "progress_sha256": hashlib.sha256(progress._encode_progress(prior)).hexdigest(),
+            "nodes": prior["nodes"], "timelines": timelines, "groups": groups,
+            "elapsed_unit": "INTEGER_MICROSECONDS",
+            "interpretation": "OBSERVED_AGE_AND_CONDITIONAL_MONOTONE_PATH_BOUNDS_NOT_ACTUAL_LATENCY",
+            "exposure_interpretation": "SYNTHETIC_MEMBER_TIME_NOT_CAPITAL_OR_MARKET_EXPOSURE",
+            "human_nonexposure_verified": False, "action": "NO_SIGNAL",
+            "market_oos_verified": False, "release_ready": False,
+            "parameter_selection_authorized": False}
+
