@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 from collections import Counter
-from hashlib import sha256
 import json
 
 from mfx_research.p035_owner_proposal_intake import _same_typed_receipt
@@ -136,3 +135,27 @@ def compare_holdout_extension(mode, artifacts: tuple, arguments: tuple) -> dict:
             "human_nonexposure_verified": False, "action": "NO_SIGNAL",
             "market_oos_verified": False, "release_ready": False,
             "parameter_selection_authorized": False}
+
+
+_MAX_EXTENSION_BYTES = 262144
+
+
+def _encode_extension(report: dict) -> bytes:
+    payload = json.dumps(report,sort_keys=True,separators=(",",":"),
+                         ensure_ascii=True,allow_nan=False).encode("ascii")
+    if len(payload)>_MAX_EXTENSION_BYTES:
+        raise ValueError("P846_EXTENSION_TOO_LARGE")
+    return payload
+
+
+def export_holdout_extension(mode, artifacts: tuple, arguments: tuple) -> bytes:
+    return _encode_extension(compare_holdout_extension(mode,artifacts,arguments))
+
+
+def verify_holdout_extension(candidate: bytes, mode, artifacts: tuple, arguments: tuple) -> bytes:
+    if type(candidate) is not bytes or not 0<len(candidate)<=_MAX_EXTENSION_BYTES:
+        raise ValueError("P846_BOUNDED_EXACT_EXTENSION")
+    expected=export_holdout_extension(mode,artifacts,arguments)
+    if candidate!=expected:
+        raise ValueError("P846_EXACT_EXTENSION_REBUILD")
+    return expected

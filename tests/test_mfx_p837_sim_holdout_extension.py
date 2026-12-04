@@ -164,3 +164,22 @@ class TestHoldoutExtension(unittest.TestCase):
         self.assertEqual(report["action"],"NO_SIGNAL")
         self.assertFalse(report["human_nonexposure_verified"] or report["market_oos_verified"]
                          or report["release_ready"] or report["parameter_selection_authorized"])
+
+
+    def test_p846_canonical_extension_rebuild_rejects_forged_clock_and_authority(self):
+        report={"action":"NO_SIGNAL","human_nonexposure_verified":False,
+                "links":[{"previous_end_utc":"a","current_end_utc":"b"}]}
+        args=(MfxMode.VALIDATION,(b"a",b"b"),((),()))
+        expected=extension._encode_extension(report)
+        with patch.object(extension,"compare_holdout_extension",return_value=report) as build:
+            self.assertEqual(extension.verify_holdout_extension(expected,*args),expected)
+            build.assert_called_once_with(*args)
+            for bad in (expected+b" ",expected.replace(b"false",b"true"),
+                        expected.replace(b'"current_end_utc":"b"',b'"current_end_utc":"a"')):
+                with self.assertRaisesRegex(ValueError,"P846_EXACT"):
+                    extension.verify_holdout_extension(bad,*args)
+            for bad in (b"",bytearray(expected),b"x"*(extension._MAX_EXTENSION_BYTES+1)):
+                with self.assertRaisesRegex(ValueError,"P846_BOUNDED"):
+                    extension.verify_holdout_extension(bad,*args)
+        with self.assertRaisesRegex(ValueError,"P846_EXTENSION_TOO_LARGE"):
+            extension._encode_extension({"x":"a"*extension._MAX_EXTENSION_BYTES})
