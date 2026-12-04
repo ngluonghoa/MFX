@@ -5348,6 +5348,24 @@
       "change": "added",
       "expected_current_sha": "064a8770df274fc10583e5b026e82f2d4c5cf376",
       "reason": "Owner-approved isolated exact P528 canonical byte parity and same-runner performance benchmark; no functional credit."
+    },
+    {
+      "path": "tools/mfx_ci_canonical_reverse_benchmark.py",
+      "change": "added",
+      "expected_current_sha": "d61159406639da4e96726b3d60acad46b40133f9",
+      "reason": "Owner-approved CI engineering diagnostic: independent Python 3.12 candidate-first exact paired canonical regression and drift guards. Isolated branch only; no acceptance authority or official CI changes."
+    },
+    {
+      "path": "tests/test_mfx_ci_canonical_reverse_benchmark.py",
+      "change": "added",
+      "expected_current_sha": "2ca9d8d503d094de8c93537357ab5e963128e0ed",
+      "reason": "Owner-approved CI engineering diagnostic: independent Python 3.12 candidate-first exact paired canonical regression and drift guards. Isolated branch only; no acceptance authority or official CI changes."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-canonical-reverse-benchmark.yml",
+      "change": "added",
+      "expected_current_sha": "a6839dd90fbe3a7168424648d6e3b82ad8c0b10d",
+      "reason": "Owner-approved CI engineering diagnostic: independent Python 3.12 candidate-first exact paired canonical regression and drift guards. Isolated branch only; no acceptance authority or official CI changes."
     }
   ]
 }

@@ -1,0 +1,41 @@
+name: MFX canonical Python 3.12 reverse paired diagnostic (no acceptance)
+on:
+  push:
+    branches: [mfx-ci-scaling-runner-profile-v1]
+    paths:
+      - 'tools/mfx_ci_canonical_reverse_benchmark.py'
+      - 'tests/test_mfx_ci_canonical_reverse_benchmark.py'
+      - '.github/workflows/mfx-ci-canonical-reverse-benchmark.yml'
+permissions:
+  contents: read
+jobs:
+  reverse-paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        module: [test_mfx_p647_sim_rolling_schedule_plan, test_mfx_p667_sim_multi_horizon_study]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - name: Exact canonical byte oracle and reverse pairing tests
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p 'test_mfx_ci_canonical*performance.py' -v && python -m unittest discover -s tests -p 'test_mfx_ci_canonical_reverse_benchmark.py' -v
+      - name: Same runner candidate-first and reference regression
+        env:
+          PYTHONPATH: src
+        run: python -m tools.mfx_ci_canonical_reverse_benchmark '${{ matrix.module }}' paired.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-canonical-reverse-paired-${{ github.run_attempt }}-${{ matrix.module }}
+          path: paired.json
+          if-no-files-found: error
+          retention-days: 14
