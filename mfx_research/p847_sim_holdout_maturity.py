@@ -95,3 +95,20 @@ def _completion_windows(paths: dict, cutoffs: tuple) -> tuple:
     return (*rows,{"position":None,"previous_cutoff_utc":cutoffs[-1],
                    "observed_by_utc":None,"members":counts[None],
                    "interpretation":"UNRESOLVED_AT_LAST_OBSERVATION"})
+
+
+def _group_summary(paths: dict, classes: dict, reports: tuple) -> tuple:
+    groups, counts = {}, {}
+    for position, report in enumerate(reports):
+        for row in report.cohorts:
+            group = (row.fold_index,row.label,row.role)
+            groups.setdefault(group, []).append(position)
+    for key, category in classes.items():
+        counts.setdefault(key[:3],Counter())[category] += 1
+    if paths.keys() != classes.keys() or not counts.keys() <= groups.keys():
+        raise ValueError("P852_GROUP_INVENTORY")
+    return tuple({"group":group,"present_positions":tuple(positions),
+                  "members":sum(counts.get(group,{}).values()),
+                  "origin_outcomes":tuple({"origin":a,"outcome":b,"members":n}
+                      for (a,b),n in sorted(counts.get(group,{}).items()))}
+                 for group,positions in sorted(groups.items()))
