@@ -1,5 +1,4 @@
 """Single-rebuild bundle and cross-view reconciliation regressions."""
-from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -116,3 +115,17 @@ class TestValidationBundle(unittest.TestCase):
         self.assertTrue(report["cohorts"]["same_schedule_namespace"])
         self.assertEqual(report["action"], "NO_SIGNAL")
         self.assertFalse(report["market_oos_verified"] or report["release_ready"])
+
+    def test_p816_bounded_exact_bundle_rebuild_rejects_modified_view(self):
+        report = {"action": "NO_SIGNAL", "aggregate": {"same_artifact": False}}
+        args = (MfxMode.VALIDATION, b"a", b"b", (), ())
+        expected = bundle._encode_bundle(report)
+        with patch.object(bundle, "compare_validation_bundle", return_value=report) as build:
+            self.assertEqual(bundle.verify_validation_bundle(expected, *args), expected)
+            build.assert_called_once_with(*args)
+            with self.assertRaisesRegex(ValueError, "P816_EXACT"):
+                bundle.verify_validation_bundle(expected.replace(b"false", b"true"), *args)
+            with self.assertRaisesRegex(ValueError, "P816_BOUNDED"):
+                bundle.verify_validation_bundle(bytearray(expected), *args)
+        with self.assertRaisesRegex(ValueError, "P816_BUNDLE"):
+            bundle._encode_bundle({"x": "a"*786432})
