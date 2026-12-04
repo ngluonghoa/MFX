@@ -29,3 +29,13 @@ class TestDeadlineBounds(unittest.TestCase):
         self.assertEqual(state(11, None, 10), "definite_not_by")
         with self.assertRaisesRegex(ValueError, "P878"):
             state(5, 4, 10)
+
+
+    def test_p879_pending_is_not_assumed_complete_and_exact_age_can_rule_out_deadline(self):
+        row = {"observed_pending_age_us": 10, "initial_left_censored": False}
+        self.assertEqual(bounds._pending_state(row, 10), "definite_not_by")
+        self.assertEqual(bounds._pending_state(row, 11), "indeterminate")
+        self.assertEqual(bounds._pending_state(dict(row, initial_left_censored=True), 5),
+                         "definite_not_by")
+        with self.assertRaisesRegex(ValueError, "P879"):
+            bounds._pending_state(dict(row, observed_pending_age_us=True), 10)
