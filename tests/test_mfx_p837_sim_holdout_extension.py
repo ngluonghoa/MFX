@@ -111,3 +111,15 @@ class TestHoldoutExtension(unittest.TestCase):
                 extension._cohort_link(old,bad)
         with self.assertRaisesRegex(ValueError,"P842"):
             extension._cohort_link(new,old)
+
+
+    def test_p843_partition_summary_counts_retained_maturation_and_new_events_separately(self):
+        a=ns(partition="PURGED_VALIDATION_BOUNDARY")
+        b=ns(partition="VALIDATION")
+        c=ns(partition="VALIDATION_UNRESOLVED")
+        result=extension._partition_summary(((a,b),(b,b)),(c,))
+        self.assertEqual(result,{"retained_events":2,"appended_events":1,
+            "partition_transitions":(
+                {"before":"PURGED_VALIDATION_BOUNDARY","after":"VALIDATION","count":1},
+                {"before":"VALIDATION","after":"VALIDATION","count":1}),
+            "appended_partitions":{"VALIDATION_UNRESOLVED":1}})
