@@ -40,3 +40,10 @@ class TestHoldoutProgress(unittest.TestCase):
         self.assertEqual(rows[2]["memberships"]["prior_completed"], 1)
         self.assertEqual(rows[2]["distinct_events"]["stock"]["selected"], 2)
 
+    def test_p860_vintages_keep_empty_selections_and_no_preselection_observation(self):
+        rows = progress._vintages({"a": (0, 2), "b": (2, None)}, 3)
+        self.assertEqual([r["members"] for r in rows], [1, 0, 1])
+        self.assertEqual([o["position"] for o in rows[2]["observations"]], [2])
+        self.assertEqual([o["complete"] for o in rows[0]["observations"]], [0, 0, 1])
+        self.assertEqual(rows[1]["observations"][0]["selected"], 0)
+
