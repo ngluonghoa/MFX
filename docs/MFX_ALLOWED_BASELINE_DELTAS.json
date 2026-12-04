@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "982148a39b2c8c0c50bacc00ad6c0317394c7dd4",
-      "reason": "P817–P826 verified human-readable SIM comparison review, exact source bundle identity, explicit support and unique opportunity census, rational denominators, caveat absence, key/period detail and cohort namespace limits, canonical bounded Markdown and independent rebuild; no source admission, strategy ranking or release."
+      "expected_current_sha": "16ab1edc0a22829f9ece1dc042be2f4a9d125fa0",
+      "reason": "P827–P836 ordered synthetic Validation series: independently rebuild each supplied run once, bind ordered artifact/scope, explicit recurrence, reconciled adjacent comparisons, missing-aware support/caveats, exact endpoint conservation and bounded independently verified export; no market OOS, ranking, source admission or release."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "de119b71ed7ac13c5a4c642acfebb843b97fe2b4",
-      "reason": "P817–P826 verified human-readable SIM comparison review, exact source bundle identity, explicit support and unique opportunity census, rational denominators, caveat absence, key/period detail and cohort namespace limits, canonical bounded Markdown and independent rebuild; no source admission, strategy ranking or release."
+      "expected_current_sha": "f0558e903f6d327dc9dfa1e144c6fb0c11a8eead",
+      "reason": "P827–P836 ordered synthetic Validation series: independently rebuild each supplied run once, bind ordered artifact/scope, explicit recurrence, reconciled adjacent comparisons, missing-aware support/caveats, exact endpoint conservation and bounded independently verified export; no market OOS, ranking, source admission or release."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5084,6 +5084,18 @@
       "change": "added",
       "expected_current_sha": "a9aff9cb8489751851bc2eb24465f6bbf18942f0",
       "reason": "P817–P826 verified human-readable SIM comparison review, exact source bundle identity, explicit support and unique opportunity census, rational denominators, caveat absence, key/period detail and cohort namespace limits, canonical bounded Markdown and independent rebuild; no source admission, strategy ranking or release."
+    },
+    {
+      "path": "mfx_research/p827_sim_validation_series.py",
+      "change": "added",
+      "expected_current_sha": "681f071e672d017979f026c14ad58ee11df6ddf9",
+      "reason": "P827–P836 ordered synthetic Validation series: independently rebuild each supplied run once, bind ordered artifact/scope, explicit recurrence, reconciled adjacent comparisons, missing-aware support/caveats, exact endpoint conservation and bounded independently verified export; no market OOS, ranking, source admission or release."
+    },
+    {
+      "path": "tests/test_mfx_p827_sim_validation_series.py",
+      "change": "added",
+      "expected_current_sha": "ba4ea2d2326e66ead9e63776907f1f3ecc815532",
+      "reason": "P827–P836 ordered synthetic Validation series: independently rebuild each supplied run once, bind ordered artifact/scope, explicit recurrence, reconciled adjacent comparisons, missing-aware support/caveats, exact endpoint conservation and bounded independently verified export; no market OOS, ranking, source admission or release."
     }
   ]
 }

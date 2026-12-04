@@ -159,3 +159,21 @@ class TestValidationSeries(unittest.TestCase):
         self.assertEqual(report["action"], "NO_SIGNAL")
         self.assertFalse(report["market_oos_verified"] or report["release_ready"]
                          or report["parameter_selection_authorized"])
+
+
+    def test_p836_bounded_canonical_series_rebuild_rejects_reorder_or_authority(self):
+        report = {"action": "NO_SIGNAL", "nodes": [{"position": 0}, {"position": 1}], "release_ready": False}
+        args = (MfxMode.VALIDATION, (b"a", b"b"), (ARGS, ARGS))
+        expected = series._encode_series(report)
+        with patch.object(series, "compare_validation_series", return_value=report) as build:
+            self.assertEqual(series.verify_validation_series(expected, *args), expected)
+            build.assert_called_once_with(*args)
+            for bad in (expected+b" ", expected.replace(b"false", b"true"),
+                        expected.replace(b'"position":0', b'"position":2')):
+                with self.assertRaisesRegex(ValueError, "P836_EXACT"):
+                    series.verify_validation_series(bad, *args)
+            for bad in (bytearray(expected), b"", b"x"*(series._MAX_SERIES_BYTES+1)):
+                with self.assertRaisesRegex(ValueError, "P836_BOUNDED"):
+                    series.verify_validation_series(bad, *args)
+        with self.assertRaisesRegex(ValueError, "P836_SERIES_TOO_LARGE"):
+            series._encode_series({"x": "a"*series._MAX_SERIES_BYTES})

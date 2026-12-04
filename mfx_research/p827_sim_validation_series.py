@@ -145,3 +145,27 @@ def compare_validation_series(mode, artifacts: tuple, arguments: tuple) -> dict:
             "caveat_interpretation": "MISSING_OR_ABSENT_FLAG_NOT_RESOLUTION",
             "action": "NO_SIGNAL", "market_oos_verified": False,
             "release_ready": False, "parameter_selection_authorized": False}
+
+
+_MAX_SERIES_BYTES = 1048576
+
+
+def _encode_series(report: dict) -> bytes:
+    encoded = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                         ensure_ascii=True, allow_nan=False).encode("ascii")
+    if len(encoded) > _MAX_SERIES_BYTES:
+        raise ValueError("P836_SERIES_TOO_LARGE")
+    return encoded
+
+
+def export_validation_series(mode, artifacts: tuple, arguments: tuple) -> bytes:
+    return _encode_series(compare_validation_series(mode, artifacts, arguments))
+
+
+def verify_validation_series(candidate: bytes, mode, artifacts: tuple, arguments: tuple) -> bytes:
+    if type(candidate) is not bytes or not 0 < len(candidate) <= _MAX_SERIES_BYTES:
+        raise ValueError("P836_BOUNDED_EXACT_SERIES_BYTES")
+    expected = export_validation_series(mode, artifacts, arguments)
+    if candidate != expected:
+        raise ValueError("P836_EXACT_SERIES_REBUILD")
+    return expected
