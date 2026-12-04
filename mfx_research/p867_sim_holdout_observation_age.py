@@ -62,3 +62,19 @@ def _completion_windows(paths: dict, times: tuple) -> tuple:
                      "initial_left_censored": first == 0})
     return tuple(rows)
 
+def _interval_exposure(paths: dict, times: tuple) -> tuple:
+    progress._stock(paths, 0, len(times))
+    rows = []
+    for i in range(1, len(times)):
+        duration = _elapsed(times[i - 1], times[i])
+        retained = sum(first < i and (done is None or done > i)
+                       for first, done in paths.values())
+        cleared = sum(first < i == done for first, done in paths.values())
+        incoming = sum(first == i for first, _ in paths.values())
+        rows.append({"position": i, "interval_us": duration,
+                     "retained_pending": retained, "previous_pending_completed": cleared,
+                     "new_selections": incoming,
+                     "exposure_lower_member_us": retained * duration,
+                     "exposure_upper_member_us": (retained + cleared + incoming) * duration})
+    return tuple(rows)
+

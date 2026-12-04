@@ -56,3 +56,12 @@ class TestObservationAge(unittest.TestCase):
         self.assertEqual(indexed[1, 1]["elapsed_upper_bound_us"], 180000000)
         self.assertEqual(sum(r["members"] for r in rows), 4)
 
+    def test_p871_interval_exposure_bounds_account_for_unknown_interior_transition_time(self):
+        paths = {"a": (0, None), "b": (0, 1), "c": (1, 1), "d": (1, None)}
+        row = age._interval_exposure(paths, _clock(0, 3))[0]
+        self.assertEqual(row["retained_pending"], 1)
+        self.assertEqual(row["previous_pending_completed"], 1)
+        self.assertEqual(row["new_selections"], 2)
+        self.assertEqual(row["exposure_lower_member_us"], 180000000)
+        self.assertEqual(row["exposure_upper_member_us"], 720000000)
+
