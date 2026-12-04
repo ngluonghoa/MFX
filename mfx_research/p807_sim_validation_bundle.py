@@ -75,3 +75,23 @@ def _check_caveats(aggregate: dict, keys: dict) -> None:
                          for flag in (row["caveats"][side] or ()))
         if set(counts)-set(inventory) or any(counts[k] != v[side] for k, v in inventory.items()):
             raise ValueError("P814_CAVEAT_CENSUS_DRIFT")
+
+
+def compare_validation_bundle(mode, previous: bytes, current: bytes,
+                              previous_args: tuple, current_args: tuple) -> dict:
+    left, right, old_manifest, new_manifest = _verified_pair(
+        mode, previous, current, previous_args, current_args)
+    aggregate = _aggregate_view(old_manifest, new_manifest, previous == current)
+    keys = _key_view(left, right, previous_args, current_args)
+    cohorts = _cohort_view(left, right, previous_args, current_args)
+    _check_views(aggregate, keys, cohorts)
+    _check_support(aggregate, keys)
+    _check_opportunities(aggregate, cohorts)
+    _check_caveats(aggregate, keys)
+    return {
+        "schema": "mfx.sim.validation-comparison-bundle.v1",
+        "aggregate": aggregate, "keys": keys, "cohorts": cohorts,
+        "interpretation": "SYNTHETIC_DESCRIPTIVE_ONLY_NO_PAIRED_PERFORMANCE",
+        "action": "NO_SIGNAL", "market_oos_verified": False, "release_ready": False,
+        "parameter_selection_authorized": False,
+    }
