@@ -1,5 +1,6 @@
 """CI benchmark accounting negative tests; zero functional checkpoint credit."""
 from copy import deepcopy
+import io
 import unittest
 
 from tools import mfx_ci_shard_benchmark as bench
@@ -66,3 +67,21 @@ class TestShardBenchmark(unittest.TestCase):
         changed["meta"]["branch_coverage"] = False
         with self.assertRaisesRegex(ValueError, "COVERAGE_IDENTITY"):
             bench.coverage_signature(changed)
+
+    def test_discovery_occurrences_preserve_repeated_raw_test_ids(self):
+        class Example(unittest.TestCase):
+            def test_same(self):
+                pass
+        one, two = Example("test_same"), Example("test_same")
+        inventory, groups = bench.enumerate_occurrences([one, two])
+        keys = list(inventory)
+        self.assertEqual(keys, [one.id() + "#1", one.id() + "#2"])
+        self.assertEqual(list(groups.values()), [keys])
+        expected = list(inventory.items())
+        result = unittest.TextTestRunner(
+            stream=io.StringIO(),
+            resultclass=lambda *args: bench.RecordedResult(*args, expected=expected),
+        ).run(unittest.TestSuite([one, two]))
+        self.assertTrue(result.wasSuccessful())
+        self.assertEqual(result.testsRun, 2)
+        self.assertEqual(result.outcomes, {key: ["PASS", ""] for key in keys})

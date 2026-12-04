@@ -5124,13 +5124,13 @@
     {
       "path": "tools/mfx_ci_shard_benchmark.py",
       "change": "added",
-      "expected_current_sha": "7ace079cdea493c430e79364f47e0ae581f4e37c",
+      "expected_current_sha": "b9f84329eee79bdfd2e8c43c7f5a809978e5fe55",
       "reason": "Owner-approved MFX-only experimental CI duration-balanced sharding benchmark; no production gate change or functional credit."
     },
     {
       "path": "tests/test_mfx_ci_shard_benchmark.py",
       "change": "added",
-      "expected_current_sha": "188ed8deca7bb1442990589447e86e7114717550",
+      "expected_current_sha": "2e8e757c25412bdd76f0e27d78f1123adfea1a54",
       "reason": "Owner-approved MFX-only experimental CI duration-balanced sharding benchmark; no production gate change or functional credit."
     },
     {

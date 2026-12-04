@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import argparse
-from collections import defaultdict
+from collections import Counter, defaultdict
 import hashlib
 import json
 import os
@@ -47,41 +47,62 @@ def plan(groups, weights):
     return bins, loads
 
 
+def enumerate_occurrences(tests):
+    """Preserve every existing discovery occurrence, including imported test classes."""
+    groups = defaultdict(list)
+    counts = Counter()
+    inventory = {}
+    for test in tests:
+        raw = test.id()
+        counts[raw] += 1
+        key = f"{raw}#{counts[raw]}"
+        require(key not in inventory, "OCCURRENCE_COLLISION:" + key)
+        inventory[key] = test
+        groups[test.__class__.__module__].append(key)
+    return inventory, dict(groups)
+
+
 def discover():
     loader = unittest.TestLoader()
     tests = list(flatten(loader.discover("tests")))
     require(not loader.errors and tests, "DISCOVERY_FAILED")
-    groups = defaultdict(list)
-    inventory = {}
-    for test in tests:
-        identity = test.id()
-        require(identity not in inventory, "DUPLICATE_TEST_ID:" + identity)
-        inventory[identity] = test
-        groups[test.__class__.__module__].append(identity)
-    return inventory, dict(groups)
+    return enumerate_occurrences(tests)
 
 
 class RecordedResult(unittest.TextTestResult):
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, expected, **kwargs):
         super().__init__(*args, **kwargs)
         self.outcomes = {}
         self.elapsed = {}
         self.started = {}
+        self.expected = iter(expected)
+        self.active = None
 
     def startTest(self, test):
-        identity = test.id()
-        require(identity not in self.started, "DUPLICATE_EXECUTION:" + identity)
-        self.started[identity] = time.perf_counter()
+        require(self.active is None, "CONCURRENT_TEST_IN_SERIAL_SHARD")
+        item = next(self.expected, None)
+        require(item is not None and item[1] is test, "DISCOVERY_EXECUTION_ORDER_DRIFT")
+        key = item[0]
+        require(key not in self.started, "DUPLICATE_OCCURRENCE_EXECUTION:" + key)
+        self.active = item
+        self.started[key] = time.perf_counter()
         super().startTest(test)
 
+    def active_key(self, test):
+        require(self.active is not None and self.active[1] is test,
+                "UNACCOUNTED_FIXTURE_OR_TEST_OUTCOME")
+        return self.active[0]
+
     def stopTest(self, test):
-        self.elapsed[test.id()] = round(time.perf_counter() - self.started[test.id()], 6)
+        key = self.active_key(test)
+        self.elapsed[key] = round(time.perf_counter() - self.started[key], 6)
+        self.active = None
         super().stopTest(test)
 
     def mark(self, test, status, detail=""):
-        identity = test.id()
-        require(identity not in self.outcomes, "DUPLICATE_OUTCOME:" + identity)
-        self.outcomes[identity] = [status, detail]
+        key = self.active_key(test)
+        require(key not in self.outcomes, "DUPLICATE_OUTCOME:" + key)
+        self.outcomes[key] = [status, detail]
 
     def addSuccess(self, test):
         self.mark(test, "PASS")
@@ -121,12 +142,15 @@ def run(part):
     inventory, groups = discover()
     weights = json.loads(WEIGHTS.read_text())["module_milliseconds"]
     bins, loads = plan(groups, weights)
-    selected = list(inventory) if part == "serial" else [
-        key for module, ids in groups.items() if module in bins[part] for key in ids]
+    assigned = set(inventory) if part == "serial" else {
+        key for module in bins[part] for key in groups[module]}
+    selected = [key for key in inventory if key in assigned]
     require(bool(selected), "EMPTY_PART")
+    expected = [(key, inventory[key]) for key in selected]
     started = time.perf_counter()
-    result = unittest.TextTestRunner(verbosity=2, resultclass=RecordedResult).run(
-        unittest.TestSuite(inventory[key] for key in selected))
+    result = unittest.TextTestRunner(
+        verbosity=2, resultclass=lambda *args: RecordedResult(*args, expected=expected)
+    ).run(unittest.TestSuite(test for _, test in expected))
     duration = time.perf_counter() - started
     require(result.wasSuccessful(), "REGRESSION_FAILED")
     require(set(result.outcomes) == set(selected) == set(result.started),
@@ -156,6 +180,9 @@ def validate(serial, shards, expected):
     require(len(inventory) == len(set(inventory)) and set(inventory) == set(serial["outcomes"]),
             "BASELINE_INVENTORY")
     groups, bins = serial["groups"], serial["bins"]
+    grouped = [key for ids in groups.values() for key in ids]
+    require(len(grouped) == len(inventory) and set(grouped) == set(inventory)
+            and len(grouped) == len(set(grouped)), "GROUP_OCCURRENCE_INVENTORY")
     require(serial["plan_sha256"] == digest([groups, bins]), "BASELINE_PLAN_DIGEST")
     require(len([m for part in bins.values() for m in part]) == len(groups)
             and set(m for part in bins.values() for m in part) == set(groups), "MODULE_PARTITION")
