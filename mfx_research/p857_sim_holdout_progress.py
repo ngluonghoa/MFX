@@ -175,3 +175,25 @@ def compare_holdout_progress(mode, artifacts: tuple, arguments: tuple) -> dict:
             "market_oos_verified": False, "release_ready": False,
             "parameter_selection_authorized": False}
 
+_MAX_PROGRESS_BYTES = 262144
+
+
+def _encode_progress(report: dict) -> bytes:
+    data = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=True, allow_nan=False).encode("ascii")
+    if len(data) > _MAX_PROGRESS_BYTES:
+        raise ValueError("P866_PROGRESS_TOO_LARGE")
+    return data
+
+
+def export_holdout_progress(mode, artifacts: tuple, arguments: tuple) -> bytes:
+    return _encode_progress(compare_holdout_progress(mode, artifacts, arguments))
+
+
+def verify_holdout_progress(candidate: bytes, mode, artifacts: tuple, arguments: tuple) -> bytes:
+    if type(candidate) is not bytes or not 0 < len(candidate) <= _MAX_PROGRESS_BYTES:
+        raise ValueError("P866_BOUNDED_EXACT_PROGRESS")
+    expected = export_holdout_progress(mode, artifacts, arguments)
+    if candidate != expected:
+        raise ValueError("P866_EXACT_PROGRESS_REBUILD")
+    return expected
