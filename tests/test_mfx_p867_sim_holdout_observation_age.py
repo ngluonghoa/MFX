@@ -134,3 +134,19 @@ class TestObservationAge(unittest.TestCase):
         self.assertFalse(report["market_oos_verified"] or report["release_ready"]
                          or report["parameter_selection_authorized"])
 
+    def test_p876_bounded_canonical_age_verification_rebuilds_and_rejects_changed_evidence(self):
+        report = {"action": "NO_SIGNAL", "release_ready": False, "elapsed_us": 300000000}
+        args = (MfxMode.VALIDATION, (b"a", b"b"), ((), ()))
+        expected = age._encode_observation_age(report)
+        with patch.object(age, "compare_holdout_observation_age", return_value=report) as build:
+            self.assertEqual(age.verify_holdout_observation_age(expected, *args), expected)
+            build.assert_called_once_with(*args)
+            for bad in (expected + b" ", expected.replace(b"false", b"true"),
+                        expected.replace(b"300000000", b"1")):
+                with self.assertRaisesRegex(ValueError, "P876_EXACT"):
+                    age.verify_holdout_observation_age(bad, *args)
+            for bad in (b"", bytearray(expected), b"x" * (age._MAX_AGE_BYTES + 1)):
+                with self.assertRaisesRegex(ValueError, "P876_BOUNDED"):
+                    age.verify_holdout_observation_age(bad, *args)
+        with self.assertRaisesRegex(ValueError, "P876_OBSERVATION_AGE_TOO_LARGE"):
+            age._encode_observation_age({"x": "a" * age._MAX_AGE_BYTES})

@@ -157,3 +157,25 @@ def compare_holdout_observation_age(mode, artifacts: tuple, arguments: tuple) ->
             "market_oos_verified": False, "release_ready": False,
             "parameter_selection_authorized": False}
 
+_MAX_AGE_BYTES = 262144
+
+
+def _encode_observation_age(report: dict) -> bytes:
+    data = json.dumps(report, sort_keys=True, separators=(",", ":"),
+                      ensure_ascii=True, allow_nan=False).encode("ascii")
+    if len(data) > _MAX_AGE_BYTES:
+        raise ValueError("P876_OBSERVATION_AGE_TOO_LARGE")
+    return data
+
+
+def export_holdout_observation_age(mode, artifacts: tuple, arguments: tuple) -> bytes:
+    return _encode_observation_age(compare_holdout_observation_age(mode, artifacts, arguments))
+
+
+def verify_holdout_observation_age(candidate: bytes, mode, artifacts: tuple, arguments: tuple) -> bytes:
+    if type(candidate) is not bytes or not 0 < len(candidate) <= _MAX_AGE_BYTES:
+        raise ValueError("P876_BOUNDED_EXACT_AGE")
+    expected = export_holdout_observation_age(mode, artifacts, arguments)
+    if candidate != expected:
+        raise ValueError("P876_EXACT_AGE_REBUILD")
+    return expected

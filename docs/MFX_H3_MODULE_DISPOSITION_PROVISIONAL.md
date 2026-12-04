@@ -180,8 +180,9 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p817_sim_validation_review | mfx_research | 170 | 6 | 25 | 0 | KEEP | none |
 | mfx_research.p827_sim_validation_series | mfx_research | 171 | 12 | 27 | 1 | KEEP | none |
 | mfx_research.p837_sim_holdout_extension | mfx_research | 161 | 8 | 20 | 1 | KEEP | none |
-| mfx_research.p847_sim_holdout_maturity | mfx_research | 193 | 10 | 22 | 1 | KEEP | none |
-| mfx_research.p857_sim_holdout_progress | mfx_research | 199 | 14 | 28 | 0 | KEEP | none |
+| mfx_research.p847_sim_holdout_maturity | mfx_research | 193 | 10 | 22 | 2 | KEEP | none |
+| mfx_research.p857_sim_holdout_progress | mfx_research | 199 | 14 | 28 | 1 | KEEP | none |
+| mfx_research.p867_sim_holdout_observation_age | mfx_research | 181 | 9 | 19 | 0 | KEEP | none |
 | mfx_research.pullback_pilot | mfx_research | 221 | 23 | 91 | 8 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.sealed_multibar_private_features | mfx_research | 289 | 28 | 93 | 10 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.sealed_private_m15_microbreak | mfx_research | 196 | 33 | 62 | 5 | IMPROVE | HIGH_BRANCH_SCORE |

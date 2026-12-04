@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "e046e06d9f9d14fddae360bd13eff356c121db48",
-      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority."
+      "expected_current_sha": "40898842e8720a40d2b2df74ea8b03d3348ce50b",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority. P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "bc8e669742a79fd9636cac62032fda7224436e34",
-      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority."
+      "expected_current_sha": "2958518af18abbf20bf65ace283427bf9a570edf",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority. P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5132,6 +5132,18 @@
       "change": "added",
       "expected_current_sha": "9e5d1b27bcc1860515d5c6f8707dbeca2454f067",
       "reason": "P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority."
+    },
+    {
+      "path": "mfx_research/p867_sim_holdout_observation_age.py",
+      "change": "added",
+      "expected_current_sha": "4d0fa937d3d573498f89c2004d8a72b9f5c2731e",
+      "reason": "P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS."
+    },
+    {
+      "path": "tests/test_mfx_p867_sim_holdout_observation_age.py",
+      "change": "added",
+      "expected_current_sha": "f81a43cfc9b7b139d0ebc8717cf8df04251376be",
+      "reason": "P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS."
     },
     {
       "path": "tests/test_mfx_ci_sharded_main_compatibility.py",
