@@ -45,3 +45,14 @@ class TestObservationAge(unittest.TestCase):
         self.assertEqual(age._age_summary(age._pending_ages({"x": (2, None)}, times, 2))
                          ["oldest_observed_age_us"], 0)
 
+    def test_p870_completion_bounds_use_observation_intervals_and_left_censoring(self):
+        paths = {"a": (0, 0), "b": (0, 2), "c": (1, 2), "d": (1, 1), "e": (2, None)}
+        rows = age._completion_windows(paths, _clock(0, 3, 12))
+        indexed = {(r["first_selected_position"], r["first_complete_position"]): r for r in rows}
+        self.assertIsNone(indexed[0, 0]["elapsed_upper_bound_us"])
+        self.assertEqual(indexed[0, 2]["elapsed_lower_bound_us"], 180000000)
+        self.assertEqual(indexed[1, 2]["elapsed_lower_bound_us"], 0)
+        self.assertEqual(indexed[1, 2]["elapsed_upper_bound_us"], 720000000)
+        self.assertEqual(indexed[1, 1]["elapsed_upper_bound_us"], 180000000)
+        self.assertEqual(sum(r["members"] for r in rows), 4)
+
