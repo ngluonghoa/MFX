@@ -5216,6 +5216,24 @@
       "change": "added",
       "expected_current_sha": "b105b97f9799efeac1994bfe64e96758897dd367",
       "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate. Exact integrated PR preflight branch guard; manual main only after cutover.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit."
+    },
+    {
+      "path": "tools/mfx_ci_adaptive_profile.py",
+      "change": "added",
+      "expected_current_sha": "cf4236b98cba2ce2764bab6df41bf9e5d845a3f2",
+      "reason": "Owner-approved MFX-only adaptive CI experimental profiling, exact historical source receipts and coverage binding, version-specific measured weights, paired same-SHA benchmark and bounded runner concurrency; zero checkpoint credit, no official CI or publisher change."
+    },
+    {
+      "path": "tests/test_mfx_ci_adaptive_profile.py",
+      "change": "added",
+      "expected_current_sha": "28d704c9bd9160b9fcb6eaf98e90f25e74b9f78d",
+      "reason": "Owner-approved MFX-only adaptive CI experimental profiling, exact historical source receipts and coverage binding, version-specific measured weights, paired same-SHA benchmark and bounded runner concurrency; zero checkpoint credit, no official CI or publisher change."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-adaptive-benchmark.yml",
+      "change": "added",
+      "expected_current_sha": "151a4cb596647951c9a421385ffa314b5ec0cbb3",
+      "reason": "Owner-approved MFX-only adaptive CI experimental profiling, exact historical source receipts and coverage binding, version-specific measured weights, paired same-SHA benchmark and bounded runner concurrency; zero checkpoint credit, no official CI or publisher change."
     }
   ]
 }
