@@ -16,6 +16,14 @@ MAIN_JOBS = frozenset(("python-unittest (3.11)", "python-unittest (3.12)",
                        DIAGNOSTIC_JOB))
 # New CI schema is exact-content-bound; retain every historic five-job receipt.
 SHARDED_WORKFLOW_BLOB = "457e0bf15b985dcbf5f402773d047d51b9c89988"
+# Exact historical serial workflow blobs from the two MFX CEP-002 ledger chains.
+SERIAL_WORKFLOW_BLOBS = frozenset((
+    "f292c3ae2f39b6c3f8781cc5ad7fb7448838415c",
+    "ed4750b5b8452ea5a6a7ca4af0b9d2ea5ad68670",
+    "11e653412594556d6f1d2a85e8a3dde17136a5f0",
+    "ae47a765a10363acd2a2079033c5dfb14334a386",
+    "d8a80e6cf276ae834728edfe38e4b139deaf8667",
+))
 SHARDED_MAIN_JOBS = MAIN_JOBS | frozenset(
     f"Regression shard ({version} / {part})"
     for version in ("3.11", "3.12") for part in ("0", "1", "2", "3"))
@@ -368,16 +376,32 @@ def expected_main_jobs(get, commit, jobs):
     return SHARDED_MAIN_JOBS
 
 
-def main_status(get, commit, run_id):
-    """Bind the full main-push job set to native GitHub Actions evidence."""
+def workflow_schema(get, commit):
+    require(sha(commit), "CEP002_WORKFLOW_COMMIT")
+    blob = get("/contents/" + WORKFLOW + "?ref=" + commit).get("sha")
+    if blob in SERIAL_WORKFLOW_BLOBS:
+        return "SERIAL"
+    require(blob == SHARDED_WORKFLOW_BLOB, "CEP002_WORKFLOW_IDENTITY")
+    return "SHARDED"
+
+
+def native_job_status(get, commit, run_id, schema, event):
+    """Bind exact native checks to the selected run, never to another attempt."""
+    require(schema in ("SERIAL", "SHARDED") and event in ("push", "pull_request"),
+            "CEP002_NATIVE_SCHEMA_EVENT")
     payload = get(f"/actions/runs/{run_id}/jobs?filter=latest&per_page=100")
     jobs = payload["jobs"]
-    expected_jobs = expected_main_jobs(get, commit, jobs)
+    expected_jobs = SHARDED_MAIN_JOBS if schema == "SHARDED" else MAIN_JOBS
+    if schema == "SHARDED":
+        attempt = get(f"/actions/runs/{run_id}")["run_attempt"]
+        require(positive(attempt) and all(type(j.get("run_attempt")) is int
+                and j["run_attempt"] == attempt for j in jobs),
+                "CEP002_MIXED_RUN_ATTEMPT")
     require(payload["total_count"] == len(jobs) == len(expected_jobs)
             and {j["name"] for j in jobs} == expected_jobs, "CEP002_MAIN_JOB_SET")
     ids = set()
     for job in jobs:
-        expected = "skipped" if job["name"] == DIAGNOSTIC_JOB else "success"
+        expected = "skipped" if job["name"] == (DIAGNOSTIC_JOB if event == "push" else PUBLISH_JOB) else "success"
         require(positive(job.get("id")) and job["id"] not in ids
                 and job.get("run_id") == run_id and job.get("head_sha") == commit
                 and job.get("status") == "completed" and job.get("conclusion") == expected,
@@ -406,12 +430,19 @@ def main_status(get, commit, run_id):
                 and check.get("conclusion") == job["conclusion"]
                 and check.get("app", {}).get("slug") == "github-actions"
                 and check.get("details_url") == target, "CEP002_NATIVE_MAIN_STATUS")
-    statuses = get("/commits/" + commit + "/status")["statuses"]
-    matches = [s for s in statuses if s.get("context") == CONTEXT]
-    target = f"https://github.com/{REPO}/actions/runs/{run_id}"
-    require(len(matches) == 1 and matches[0].get("state") == "success"
-            and matches[0].get("target_url") == target,
-            "CEP002_EXACT_MAIN_PUBLISHER_STATUS")
+    if event == "push":
+        statuses = get("/commits/" + commit + "/status")["statuses"]
+        matches = [s for s in statuses if s.get("context") == CONTEXT]
+        target = f"https://github.com/{REPO}/actions/runs/{run_id}"
+        require(len(matches) == 1 and matches[0].get("state") == "success"
+                and matches[0].get("target_url") == target,
+                "CEP002_EXACT_MAIN_PUBLISHER_STATUS")
+
+
+def main_status(get, commit, run_id):
+    schema = workflow_schema(get, commit)
+    native_job_status(get, commit, run_id, schema, "push")
+    return schema
 
 
 def verify(get, state, records):
@@ -485,7 +516,9 @@ def verify(get, state, records):
             require(comparison.get("status") == "ahead"
                     and comparison["merge_base_commit"]["sha"] == previous,
                     "CEP002_CHAIN_ANCESTRY")
-        main_status(get, merge, main_run)
+        if main_status(get, merge, main_run) == "SHARDED":
+            require(workflow_schema(get, head) == "SHARDED", "CEP002_PR_WORKFLOW_SCHEMA")
+            native_job_status(get, head, pr_run, "SHARDED", "pull_request")
         previous = merge
         seen_pr.add(pr_id)
         seen_runs.update((pr_run, main_run))

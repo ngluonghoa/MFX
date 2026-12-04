@@ -6,7 +6,8 @@ import unittest
 
 from tools.mfx_cep002_batch import (MAIN_JOBS, SHARDED_MAIN_JOBS,
                                     SHARDED_WORKFLOW_BLOB, expected_main_jobs,
-                                    main_status)
+                                    main_status, native_job_status, workflow_schema,
+                                    SERIAL_WORKFLOW_BLOBS, DIAGNOSTIC_JOB, PUBLISH_JOB)
 from tools.read_main_push_ci_diagnostic import inspect_main_push
 from test_mfx_cep002_batch import fixture
 from test_a04_p37_main_push_diagnostics import data, env
@@ -50,6 +51,9 @@ class ShardedMainCompatibilityTests(unittest.TestCase):
             checks.append({**j, "app": {"slug": "github-actions"},
                            "details_url": f"https://github.com/ngluonghoa/MFX/actions/runs/2000/job/{i}"})
         jobs["total_count"] = 13
+        rows["/actions/runs/2000"]["run_attempt"] = 1
+        for job in jobs["jobs"]:
+            job["run_attempt"] = 1
         rows[f"/contents/.github/workflows/ci.yml?ref={sha}"] = {"sha": SHARDED_WORKFLOW_BLOB}
         main_status(rows.__getitem__, sha, 2000)
         for field, bad in (("conclusion", "failure"), ("head_sha", "f"*40), ("run_id", 42)):
@@ -81,3 +85,34 @@ class ShardedMainCompatibilityTests(unittest.TestCase):
         self.assertTrue(inspect_main_push(env(), get)["push_jobs_and_native_status_verified"])
         pin = "f"*40
         self.assertFalse(inspect_main_push(env(), get)["push_jobs_and_native_status_verified"])
+
+    def test_workflow_schema_is_pinned_even_for_serial_inventory(self):
+        sha = "a"*40
+        for pin in SERIAL_WORKFLOW_BLOBS:
+            self.assertEqual(workflow_schema(lambda _: {"sha": pin}, sha), "SERIAL")
+        self.assertEqual(workflow_schema(lambda _: {"sha": SHARDED_WORKFLOW_BLOB}, sha), "SHARDED")
+        with self.assertRaisesRegex(ValueError, "CEP002_WORKFLOW_IDENTITY"):
+            workflow_schema(lambda _: {"sha": "f"*40}, sha)
+
+    def test_sharded_pr_native_checks_reject_mixed_attempt_and_publisher(self):
+        sha, run = "a"*40, 123
+        path = f"/actions/runs/{run}"
+        jobs = [{"id": n, "name": name, "run_id": run, "head_sha": sha,
+                 "run_attempt": 2, "status": "completed",
+                 "conclusion": "skipped" if name == PUBLISH_JOB else "success"}
+                for n, name in enumerate(sorted(SHARDED_MAIN_JOBS), 100)]
+        checks = [{**j, "app": {"slug": "github-actions"},
+                   "details_url": f"https://github.com/ngluonghoa/MFX/actions/runs/{run}/job/{j['id']}"}
+                  for j in jobs]
+        rows = {path: {"run_attempt": 2},
+                path + "/jobs?filter=latest&per_page=100": {"total_count": 13, "jobs": jobs},
+                f"/commits/{sha}/check-runs?filter=all&per_page=100&page=1": {"check_runs": checks}}
+        native_job_status(rows.__getitem__, sha, run, "SHARDED", "pull_request")
+        for bad in (1, True, None):
+            changed = deepcopy(rows)
+            changed[path + "/jobs?filter=latest&per_page=100"]["jobs"][0]["run_attempt"] = bad
+            with self.assertRaisesRegex(ValueError, "CEP002_MIXED_RUN_ATTEMPT"):
+                native_job_status(changed.__getitem__, sha, run, "SHARDED", "pull_request")
+        next(j for j in jobs if j["name"] == PUBLISH_JOB)["conclusion"] = "success"
+        with self.assertRaisesRegex(ValueError, "CEP002_MAIN_JOB_EVIDENCE"):
+            native_job_status(rows.__getitem__, sha, run, "SHARDED", "pull_request")

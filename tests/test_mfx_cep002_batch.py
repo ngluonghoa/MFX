@@ -6,6 +6,7 @@ from unittest.mock import patch, MagicMock
 
 from tools.mfx_cep002_batch import (
     api, ledger, ledger_snapshot, verify, MAIN_JOBS, DIAGNOSTIC_JOB,
+    SERIAL_WORKFLOW_BLOBS,
     turn_review, TURN_START, TURN_END, TURN_LEGACY_RECEIPTS,
     native_review, NATIVE_START, GROUP_RECEIPT,
 )
@@ -29,6 +30,7 @@ def fixture(count):
                                             "path": ".github/workflows/ci.yml",
                                             "status": "completed", "conclusion": "success",
                                             "head_branch": "main"}
+        data[f"/contents/.github/workflows/ci.yml?ref={merge}"] = {"sha": sorted(SERIAL_WORKFLOW_BLOBS)[0]}
         data[f"/commits/{merge}"] = {"sha": merge, "parents": [{"sha": previous}],
                                     "commit": {"tree": {"sha": tree}}}
         data[f"/commits/{head}"] = {"sha": head, "commit": {"tree": {"sha": tree}}}
@@ -327,7 +329,8 @@ class TestBatchNative(unittest.TestCase):
         governance = g["merge"]
         data.update({k: v for k, v in gdata.items() if (
             k.startswith(f"/actions/runs/{g['main_run']}")
-            or k.startswith(f"/commits/{governance}"))})
+            or k.startswith(f"/commits/{governance}")
+            or k == f"/contents/.github/workflows/ci.yml?ref={governance}")})
         data[f"/compare/{base}...{governance}"] = {
             "status": "ahead", "merge_base_commit": {"sha": base}}
         state["native_activation"] = {"batch_id": "test", "start_completed": 1,
