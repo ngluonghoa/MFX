@@ -37,3 +37,14 @@ def _flow(paths: dict, position: int, positions: int) -> dict:
             "prior_completed": prior_completed, "stock": current,
             "initial_left_censored": position == 0}
 
+def _parallel_flows(paths: dict, positions: int) -> tuple:
+    events = maturity._unique_event_paths(paths)
+    rows = []
+    for i in range(positions):
+        members, distinct = _flow(paths, i, positions), _flow(events, i, positions)
+        if any(distinct["stock"][key] > members["stock"][key]
+               for key in ("selected", "complete", "pending")):
+            raise ValueError("P859_DISTINCT_STOCK")
+        rows.append({"position": i, "memberships": members, "distinct_events": distinct})
+    return tuple(rows)
+
