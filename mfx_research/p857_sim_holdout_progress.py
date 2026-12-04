@@ -75,3 +75,25 @@ def _descriptive_rates(flow: dict) -> dict:
                 flow["new_immediate"], flow["new_immediate"] + flow["new_pending"]),
             "cumulative_observed_completion": _fraction(stock["complete"], stock["selected"])}
 
+def _group_rows(paths: dict, reports: tuple) -> tuple:
+    present = []
+    for report in reports:
+        groups = [(r.fold_index, r.label, r.role) for r in report.cohorts]
+        if len(groups) != len(set(groups)) or (present and not present[-1] <= set(groups)):
+            raise ValueError("P862_GROUP_PRESENCE")
+        present.append(set(groups))
+    if not present or not {key[:3] for key in paths} <= present[-1]:
+        raise ValueError("P862_FOREIGN_GROUP")
+    rows = []
+    for group in sorted(present[-1]):
+        subset = {key: path for key, path in paths.items() if key[:3] == group}
+        observations = []
+        for i, groups in enumerate(present):
+            flow = _flow(subset, i, len(present))
+            if group not in groups and flow["stock"]["selected"]:
+                raise ValueError("P862_SELECTION_IN_ABSENT_GROUP")
+            observations.append({"position": i, "present": group in groups,
+                                 "flow": flow if group in groups else None})
+        rows.append({"group": group, "observations": tuple(observations)})
+    return tuple(rows)
+
