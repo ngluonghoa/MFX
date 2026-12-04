@@ -5148,13 +5148,13 @@
     {
       "path": "mfx_research/p877_sim_holdout_deadline_bounds.py",
       "change": "added",
-      "expected_current_sha": "74a0b9d8d953beb84488189ae27d295d4b089db8",
+      "expected_current_sha": "355a45f934aafaca8f7db117225c71f72320c67c",
       "reason": "MFX-only P877–P886 verified nested SIM elapsed-deadline ascertainment; conservative completion/pending bounds, caller-declared horizons, no parameter selection, actual fill, market OOS, source admission or release."
     },
     {
       "path": "tests/test_mfx_p877_sim_holdout_deadline_bounds.py",
       "change": "added",
-      "expected_current_sha": "3c47cc1aa5150b039d55ad6e13efc0982802a292",
+      "expected_current_sha": "7dc3a9edf44828bbd81b6f28c4dbcb36abea3777",
       "reason": "MFX-only P877–P886 verified nested SIM elapsed-deadline ascertainment; conservative completion/pending bounds, caller-declared horizons, no parameter selection, actual fill, market OOS, source admission or release."
     },
     {
