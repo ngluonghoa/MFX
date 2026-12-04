@@ -11,3 +11,10 @@ def _verified_pair(mode, previous: bytes, current: bytes,
     left = _verified_run(mode, previous, previous_args)
     right = _verified_run(mode, current, current_args)
     return left, right, _manifest(left), _manifest(right)
+
+ 
+from mfx_research.p777_sim_validation_transition import _compare_verified_artifacts
+
+
+def _aggregate_view(left: dict, right: dict, same: bool) -> dict:
+    return _compare_verified_artifacts(left, right, same)
