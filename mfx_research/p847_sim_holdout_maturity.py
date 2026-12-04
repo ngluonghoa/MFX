@@ -45,3 +45,19 @@ def _member_index(report) -> dict:
                 raise ValueError("P848_FOREIGN_EVENT")
             result[(*group,event)] = event in complete
     return result
+
+
+def _member_paths(inventories: tuple) -> dict:
+    paths, prior = {}, {}
+    for position, current in enumerate(inventories):
+        if not prior.keys() <= current.keys():
+            raise ValueError("P849_REMOVED_SELECTION")
+        for key, complete in current.items():
+            if type(complete) is not bool or (prior.get(key) is True and not complete):
+                raise ValueError("P849_COMPLETION_REGRESSION")
+            selected_at, completed_at = paths.get(key, (position,None))
+            if complete and completed_at is None:
+                completed_at = position
+            paths[key] = (selected_at,completed_at)
+        prior = current
+    return paths
