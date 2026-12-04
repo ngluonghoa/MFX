@@ -78,3 +78,20 @@ def _interval_exposure(paths: dict, times: tuple) -> tuple:
                      "exposure_upper_member_us": (retained + cleared + incoming) * duration})
     return tuple(rows)
 
+def _timeline(paths: dict, times: tuple) -> dict:
+    rows = tuple({"position": i, "cutoff_utc": clock.isoformat(),
+                  "age_buckets": buckets, "summary": _age_summary(buckets)}
+                 for i, clock in enumerate(times)
+                 for buckets in (_pending_ages(paths, times, i),))
+    intervals = _interval_exposure(paths, times)
+    return {"cutoffs": rows, "completion_windows": _completion_windows(paths, times),
+            "interval_exposure": intervals,
+            "total_exposure_lower_member_us": sum(r["exposure_lower_member_us"] for r in intervals),
+            "total_exposure_upper_member_us": sum(r["exposure_upper_member_us"] for r in intervals),
+            "observed_duration_us": _elapsed(times[0], times[-1])}
+
+
+def _parallel_timeline(paths: dict, times: tuple) -> dict:
+    return {"memberships": _timeline(paths, times),
+            "distinct_events": _timeline(maturity._unique_event_paths(paths), times)}
+
