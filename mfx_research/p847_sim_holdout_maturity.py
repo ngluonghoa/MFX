@@ -167,3 +167,27 @@ def compare_holdout_maturity(mode, artifacts: tuple, arguments: tuple) -> dict:
             "count_interpretation":"NESTED_MEMBERS_AND_DISTINCT_EVENTS_NOT_INDEPENDENT_SAMPLES",
             "human_nonexposure_verified":False,"action":"NO_SIGNAL",
             "market_oos_verified":False,"release_ready":False,"parameter_selection_authorized":False}
+
+
+_MAX_MATURITY_BYTES = 262144
+
+
+def _encode_maturity(report: dict) -> bytes:
+    payload = json.dumps(report,sort_keys=True,separators=(",",":"),
+                         ensure_ascii=True,allow_nan=False).encode("ascii")
+    if len(payload) > _MAX_MATURITY_BYTES:
+        raise ValueError("P856_MATURITY_TOO_LARGE")
+    return payload
+
+
+def export_holdout_maturity(mode, artifacts: tuple, arguments: tuple) -> bytes:
+    return _encode_maturity(compare_holdout_maturity(mode,artifacts,arguments))
+
+
+def verify_holdout_maturity(candidate: bytes, mode, artifacts: tuple, arguments: tuple) -> bytes:
+    if type(candidate) is not bytes or not 0 < len(candidate) <= _MAX_MATURITY_BYTES:
+        raise ValueError("P856_BOUNDED_EXACT_MATURITY")
+    expected = export_holdout_maturity(mode,artifacts,arguments)
+    if candidate != expected:
+        raise ValueError("P856_EXACT_MATURITY_REBUILD")
+    return expected
