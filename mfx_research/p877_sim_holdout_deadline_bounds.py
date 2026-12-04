@@ -46,3 +46,28 @@ def _pending_state(row: dict, horizon: int) -> str:
         raise ValueError("P879_INVALID_PENDING_AGE")
     # Still pending at the final observed cutoff: completion, if any, is later.
     return "definite_not_by" if elapsed >= horizon else "indeterminate"
+
+
+_STATES = ("definite_by", "definite_not_by", "indeterminate")
+
+
+def _state_counts(rows: tuple, horizon: int, classify) -> dict:
+    result = dict.fromkeys(_STATES, 0)
+    for row in rows:
+        count = row["members"]
+        if type(count) is not int or count <= 0:
+            raise ValueError("P880_INVALID_MULTIPLICITY")
+        result[classify(row, horizon)] += count
+    return result
+
+
+def _deadline_rows(windows: tuple, buckets: tuple, horizons: tuple) -> tuple:
+    result = []
+    for horizon in horizons:
+        completed = _state_counts(windows, horizon, _complete_state)
+        pending = _state_counts(buckets, horizon, _pending_state)
+        total = {key: completed[key] + pending[key] for key in _STATES}
+        result.append({"horizon_us": horizon, "completed_observations": completed,
+                       "pending_observations": pending, "total": total,
+                       "selected": sum(total.values())})
+    return tuple(result)
