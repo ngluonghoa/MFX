@@ -125,3 +125,14 @@ def _verified_links(mode, artifacts: tuple, arguments: tuple) -> tuple:
     nodes = series._nodes(artifacts, arguments, rebuilt)
     links = tuple(_link(left, right) for left, right in zip(arguments, arguments[1:]))
     return nodes, links
+
+
+def compare_holdout_extension(mode, artifacts: tuple, arguments: tuple) -> dict:
+    """Require a strictly growing fixed-origin synthetic holdout, not arbitrary comparisons."""
+    nodes, links = _verified_links(mode, artifacts, arguments)
+    return {"schema": "mfx.sim.holdout-extension.v1", "nodes": nodes, "links": links,
+            "clock_interpretation": "VERIFIED_SYNTHETIC_NESTED_CUTOFFS_ONLY",
+            "count_interpretation": "EDGE_LOCAL_COUNTS_NOT_POOLED_INDEPENDENT_SAMPLES",
+            "human_nonexposure_verified": False, "action": "NO_SIGNAL",
+            "market_oos_verified": False, "release_ready": False,
+            "parameter_selection_authorized": False}
