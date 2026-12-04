@@ -38,3 +38,17 @@ def _input_link(left: tuple, right: tuple) -> None:
         raise ValueError("P839_EXACT_HOLDOUT_INPUT_PREFIX")
     if any(item.decision < left[2].end for item in new[len(old):]):
         raise ValueError("P839_RETROACTIVE_HOLDOUT_INPUT")
+
+
+def _event_link(old, new, previous_end) -> tuple:
+    prior, current = old.events, new.events
+    if len(current) < len(prior):
+        raise ValueError("P840_EVENT_CENSUS_REMOVED")
+    for a, b in zip(prior, current):
+        if (a.fold_index, a.event_id, a.decision) != (b.fold_index, b.event_id, b.decision):
+            raise ValueError("P840_EVENT_IDENTITY_DRIFT")
+        if a.partition == "VALIDATION" and b.partition != "VALIDATION":
+            raise ValueError("P840_COMPLETE_EVENT_REGRESSION")
+    if any(row.decision < previous_end for row in current[len(prior):]):
+        raise ValueError("P840_RETROACTIVE_EVENT")
+    return tuple(zip(prior, current))
