@@ -56,7 +56,7 @@ class HostedControllerTests(unittest.TestCase):
         self.assertEqual(len(report["ledger_fingerprint"]), 64)
         def changed(get, st, rec):
             records.append({"checkpoint": 2})
-            return verify(get, st, records)
+            return {"main_sha": "a"*40, "bcg": "PASS"}
         with self.assertRaisesRegex(ValueError, "HOSTED_LEDGER_CHANGED"):
             full_audit(api, 304, snapshot, changed, lambda x: x)
 
