@@ -47,3 +47,13 @@ class TestHoldoutProgress(unittest.TestCase):
         self.assertEqual([o["complete"] for o in rows[0]["observations"]], [0, 0, 1])
         self.assertEqual(rows[1]["observations"][0]["selected"], 0)
 
+    def test_p861_exact_rates_keep_undefined_denominators_and_no_rounding(self):
+        first = progress._flow({"a": (0, 1), "b": (0, 0), "c": (0, None)}, 0, 2)
+        rates = progress._descriptive_rates(first)
+        self.assertIsNone(rates["prior_pending_observed_completion"])
+        self.assertEqual(rates["new_selection_already_complete"],
+                         {"numerator": 1, "denominator": 3})
+        self.assertEqual(progress._fraction(0, 4), {"numerator": 0, "denominator": 4})
+        with self.assertRaisesRegex(ValueError, "P861"):
+            progress._fraction(3, 2)
+
