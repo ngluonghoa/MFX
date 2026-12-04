@@ -57,3 +57,14 @@ class TestHoldoutProgress(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P861"):
             progress._fraction(3, 2)
 
+    def test_p862_group_absence_differs_from_empty_group_and_cannot_hide_members(self):
+        a, b = ns(fold_index=2, label="B2", role="LONG"), ns(fold_index=2, label="B3", role="LONG")
+        reports = (ns(cohorts=(a,)), ns(cohorts=(a, b)))
+        rows = progress._group_rows({(2, "B2", "LONG", "a"): (0, 1)}, reports)
+        self.assertIsNone(rows[1]["observations"][0]["flow"])
+        self.assertEqual(rows[1]["observations"][1]["flow"]["stock"]["selected"], 0)
+        with self.assertRaisesRegex(ValueError, "P862"):
+            progress._group_rows({(2, "B3", "LONG", "a"): (0, 1)}, reports)
+        with self.assertRaisesRegex(ValueError, "P862"):
+            progress._group_rows({}, tuple(reversed(reports)))
+
