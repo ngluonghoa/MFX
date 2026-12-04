@@ -29,3 +29,12 @@ def _rebuild_series(mode, artifacts: tuple, arguments: tuple) -> tuple:
     return tuple((report, _manifest(report))
                  for artifact, args in zip(artifacts, arguments)
                  for report in (_verified_run(mode, artifact, args),))
+
+
+def _nodes(artifacts: tuple, arguments: tuple, rebuilt: tuple) -> tuple:
+    if not len(artifacts) == len(arguments) == len(rebuilt):
+        raise ValueError("P829_NODE_INVENTORY")
+    return tuple({"position": i, "artifact_sha256": sha256(artifact).hexdigest(),
+                  "digests": dict(manifest["digests"]), "scope": _run_scope(args),
+                  "key_count": manifest["key_count"]}
+                 for i, (artifact, args, (_, manifest)) in enumerate(zip(artifacts, arguments, rebuilt)))
