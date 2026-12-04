@@ -61,3 +61,21 @@ def _member_paths(inventories: tuple) -> dict:
             paths[key] = (selected_at,completed_at)
         prior = current
     return paths
+
+
+def _origin_classes(paths: dict, origins: dict) -> dict:
+    classes = {}
+    for key,(selected,completed) in paths.items():
+        event_at = origins[(key[0],key[3])]
+        if event_at > selected:
+            raise ValueError("P850_SELECTION_BEFORE_EVENT")
+        if selected == 0:
+            origin = "INITIAL_SELECTION"
+        elif event_at == selected:
+            origin = "NEW_EVENT_SELECTION"
+        else:
+            origin = "PREVIOUS_EVENT_LATER_SELECTION"
+        outcome = "UNRESOLVED_AT_END" if completed is None else (
+            "COMPLETE_AT_FIRST_SELECTION" if selected == completed else "LATER_OBSERVED_COMPLETE")
+        classes[key] = (origin,outcome)
+    return classes
