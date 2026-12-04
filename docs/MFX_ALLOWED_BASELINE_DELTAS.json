@@ -5300,6 +5300,30 @@
       "change": "added",
       "expected_current_sha": "ebc32f0c37d3c044d6ae8838408bc32521d05cff",
       "reason": "Owner-approved MFX-only adaptive CI: isolated same-checkout static versus verified three-run rolling profile paired benchmark; exact independent discovery, occurrence outcomes, line/branch coverage, profile and timing binding; no official CI activation, publication authority, or functional checkpoint credit."
+    },
+    {
+      "path": "tools/mfx_ci_adaptive_scaling.py",
+      "change": "added",
+      "expected_current_sha": "639bec50084e28b8d0d68a2ec4cdd29b8be7ba31",
+      "reason": "Owner-approved MFX-only shard scaling, runner-aware scenario modeling and regression CPU diagnostics; isolated experimental validation, no QA waiver or official publication."
+    },
+    {
+      "path": "tools/mfx_ci_regression_profile.py",
+      "change": "added",
+      "expected_current_sha": "9d87e94dbe511d610a9885b280ded3368815800b",
+      "reason": "Owner-approved MFX-only shard scaling, runner-aware scenario modeling and regression CPU diagnostics; isolated experimental validation, no QA waiver or official publication."
+    },
+    {
+      "path": "tests/test_mfx_ci_adaptive_scaling.py",
+      "change": "added",
+      "expected_current_sha": "4b2565a4970dcfd23c76448dd37d4019ac6b52f0",
+      "reason": "Owner-approved MFX-only shard scaling, runner-aware scenario modeling and regression CPU diagnostics; isolated experimental validation, no QA waiver or official publication."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-scaling-validation.yml",
+      "change": "added",
+      "expected_current_sha": "a04ada100e72bc9a0223fa8a50d060ce545bf2b8",
+      "reason": "Owner-approved MFX-only shard scaling, runner-aware scenario modeling and regression CPU diagnostics; isolated experimental validation, no QA waiver or official publication."
     }
   ]
 }
