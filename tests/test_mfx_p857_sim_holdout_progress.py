@@ -82,3 +82,24 @@ class TestHoldoutProgress(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "P863"):
             progress._event_origin_rows(paths, {(2, "a"): 0}, 2)
 
+    def test_p864_snapshot_group_edge_and_final_totals_must_reconcile(self):
+        a = (2, "B2", "LONG", "a")
+        paths = {a: (0, 1)}
+        inventories = ({a: False}, {a: True})
+        group = ns(fold_index=2, label="B2", role="LONG")
+        reports = (ns(cohorts=(group,)), ns(cohorts=(group,)))
+        flows = progress._parallel_flows(paths, 2)
+        groups = progress._group_rows(paths, reports)
+        totals = {"ever_selected": 1, "ever_observed_complete": 1, "unresolved_at_end": 0}
+        previous = {"member_totals": totals, "unique_event_totals": totals,
+                    "edge_reconciliation": ({"position": 1, "new_complete_memberships": 1,
+                                             "first_complete_unique_events": 1},)}
+        progress._reconcile(flows, groups, inventories, previous)
+        with self.assertRaisesRegex(ValueError, "P864_SNAPSHOT"):
+            progress._reconcile(flows, groups, ({}, inventories[1]), previous)
+        with self.assertRaisesRegex(ValueError, "P864_GROUP"):
+            progress._reconcile(flows, (), inventories, previous)
+        with self.assertRaisesRegex(ValueError, "P864_EDGE"):
+            progress._reconcile(flows, groups, inventories, {**previous, "edge_reconciliation":
+                ({"position": 1, "new_complete_memberships": 0, "first_complete_unique_events": 1},)})
+
