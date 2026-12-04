@@ -5324,6 +5324,12 @@
       "change": "added",
       "expected_current_sha": "a04ada100e72bc9a0223fa8a50d060ce545bf2b8",
       "reason": "Owner-approved MFX-only shard scaling, runner-aware scenario modeling and regression CPU diagnostics; isolated experimental validation, no QA waiver or official publication."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-regression-profile.yml",
+      "change": "added",
+      "expected_current_sha": "34d97c35c6d92fbcb3e381f99a233c62710267a0",
+      "reason": "Owner-approved targeted one-runner CPU diagnostic of unchanged P647 test module and exact rolling-profile module weight ranking; no production, acceptance, or regression waiver."
     }
   ]
 }

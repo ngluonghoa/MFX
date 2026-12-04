@@ -1,0 +1,51 @@
+name: MFX targeted regression CPU diagnostic (no acceptance)
+on:
+  push:
+    branches: [mfx-ci-scaling-runner-profile-v1]
+    paths:
+      - '.github/workflows/mfx-ci-regression-profile.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.11"
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47402597299
+          name: mfx-rolling-profile-candidate-1
+          path: profile
+      - name: Locate indivisible weighted module bottlenecks
+        env:
+          PYTHONPATH: src
+        run: |
+          python - <<'PY'
+          import json
+          from tools import mfx_ci_adaptive_rolling_benchmark as r
+          inventory, groups, identity, fallback, digest = r.inputs()
+          for version in ("3.11", "3.12"):
+              plan = r.make_plan("rolling", inventory, groups, dict(identity, python=version), fallback, digest)
+              ranked = sorted(plan["weights"].items(), key=lambda x: (-x[1], x[0]))[:10]
+              print("MFX_SCALE_MODULE_BOTTLENECK " + json.dumps({"python": version, "weights_ms": ranked, "acceptance_authority": False}))
+          PY
+      - name: Profile one observed slow module without changing its tests
+        env:
+          PYTHONPATH: src
+        run: python -m tools.mfx_ci_regression_profile regression-profile.json test_mfx_p647_sim_rolling_schedule_plan
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-regression-cpu-profile-${{ github.run_attempt }}
+          path: regression-profile.json
+          if-no-files-found: error
+          retention-days: 14
