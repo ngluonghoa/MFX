@@ -30,3 +30,11 @@ class TestValidationReview(unittest.TestCase):
         self.assertIn("| scope | template | c | c | UNCHANGED |", rows)
         with self.assertRaisesRegex(ValueError, "P818_UNSAFE"):
             review._token("a|<script>")
+
+    def test_p819_support_review_preserves_zero_and_absent_inventory(self):
+        agg = {"support_changes": {"holdout": {
+            "ABSENT": {"previous": 1, "current": 0, "delta": -1},
+            "EMPTY": {"previous": 0, "current": 0, "delta": 0}}}}
+        lines = review._support_section(agg)
+        self.assertIn("| holdout | ABSENT | 1 | 0 | -1 |", lines)
+        self.assertIn("| holdout | EMPTY | 0 | 0 | 0 |", lines)
