@@ -141,3 +141,20 @@ def _cohort_section(cohorts: dict) -> list[str]:
             (_token(r["label"]), _token(r["role"]), _token(status), count)
             for r in row["label_counts"] for status, count in sorted(r["counts"].items()))))
     return lines + ["Identity overlap is not proof of identical raw market data."]
+
+
+def render_validation_review(candidate: bytes, mode, previous: bytes, current: bytes,
+                             previous_args: tuple, current_args: tuple) -> bytes:
+    report = _verified_bundle(candidate, mode, previous, current, previous_args, current_args)
+    aggregate, keys, cohorts = report["aggregate"], report["keys"], report["cohorts"]
+    sections = (
+        ["# MFX SIM Validation review", "Action: NO_SIGNAL",
+         "Synthetic descriptive evidence only. Real OOS, parameter selection and release are NOT approved.",
+         "Verified bundle SHA256: " + sha256(candidate).hexdigest()],
+        _identity_section(aggregate, keys), _support_section(aggregate),
+        _opportunity_section(aggregate), _rate_section(aggregate), _caveat_section(aggregate),
+        _key_section(keys), _cohort_section(cohorts))
+    payload = ("\n\n".join("\n".join(section) for section in sections) + "\n").encode("ascii")
+    if len(payload) > 786432:
+        raise ValueError("P825_REVIEW_TOO_LARGE")
+    return payload
