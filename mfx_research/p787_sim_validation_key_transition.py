@@ -126,6 +126,10 @@ def compare_validation_keys(mode, previous: bytes, current: bytes,
                             previous_args: tuple, current_args: tuple) -> dict:
     left = _verified_run(mode, previous, previous_args)
     right = _verified_run(mode, current, current_args)
+    return _compare_verified_keys(left, right, previous_args, current_args)
+
+
+def _compare_verified_keys(left, right, previous_args: tuple, current_args: tuple) -> dict:
     rows = []
     for key, old, new in _key_pairs(left.key_rows, right.key_rows):
         rows.append({"key": (key.label, key.role, key.horizon),

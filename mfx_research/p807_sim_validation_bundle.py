@@ -18,3 +18,10 @@ from mfx_research.p777_sim_validation_transition import _compare_verified_artifa
 
 def _aggregate_view(left: dict, right: dict, same: bool) -> dict:
     return _compare_verified_artifacts(left, right, same)
+
+
+from mfx_research.p787_sim_validation_key_transition import _compare_verified_keys
+
+
+def _key_view(left, right, previous_args: tuple, current_args: tuple) -> dict:
+    return _compare_verified_keys(left, right, previous_args, current_args)
