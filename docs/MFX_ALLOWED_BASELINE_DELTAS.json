@@ -894,14 +894,14 @@
     {
       "path": "docs/MFX_H2_MODULE_SCOPE.json",
       "change": "added",
-      "expected_current_sha": "087b67196c06764a430cd3f297ecfd5ecc88104d",
-      "reason": "P837–P846 strict nested synthetic holdout extension continuity: fixed development scope, exact archive/input/event/label/cohort history, independent artifact rebuild, local partition counts and bounded canonical export; no human nonexposure, market OOS, source or release authority."
+      "expected_current_sha": "8537e7d25902824943a66d7ae364a416fa0a1482",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority."
     },
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "cc868521f886cc4baa33b876a228e00d4d97878e",
-      "reason": "P837–P846 strict nested synthetic holdout extension continuity: fixed development scope, exact archive/input/event/label/cohort history, independent artifact rebuild, local partition counts and bounded canonical export; no human nonexposure, market OOS, source or release authority."
+      "expected_current_sha": "60600d7c3fe2a3d4c29e03ed2e3fb7018253cf58",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -5108,6 +5108,18 @@
       "change": "added",
       "expected_current_sha": "bb030b7d9632a07c9ed95b7321d1d1c10bff7c13",
       "reason": "P837–P846 strict nested synthetic holdout extension continuity: fixed development scope, exact archive/input/event/label/cohort history, independent artifact rebuild, local partition counts and bounded canonical export; no human nonexposure, market OOS, source or release authority."
+    },
+    {
+      "path": "mfx_research/p847_sim_holdout_maturity.py",
+      "change": "added",
+      "expected_current_sha": "72cd3f85a7aecd721b1d05f4dd11eee163aef3da",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority."
+    },
+    {
+      "path": "tests/test_mfx_p847_sim_holdout_maturity.py",
+      "change": "added",
+      "expected_current_sha": "3a6b1f2db5fac1603e47eafa99125d8a7e287aca",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority."
     },
     {
       "path": "tests/test_mfx_ci_sharded_main_compatibility.py",
