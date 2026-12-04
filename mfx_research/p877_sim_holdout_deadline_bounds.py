@@ -107,3 +107,33 @@ def _group_rows(groups: tuple, paths: dict, times: tuple, horizons: tuple) -> tu
         result.append({"group": key, "present_at_final_cutoff": final["present"],
                        "historical_selected": len(subset), "horizons": rows})
     return tuple(result)
+
+
+_COUNT_AXES = ("completed_observations", "pending_observations", "total")
+
+
+def _check_monotone(rows: tuple) -> None:
+    for earlier, later in zip(rows, rows[1:]):
+        if earlier["selected"] != later["selected"] or earlier["horizon_us"] >= later["horizon_us"]:
+            raise ValueError("P883_HORIZON_INVENTORY")
+        for axis in _COUNT_AXES:
+            a, b = earlier[axis], later[axis]
+            if (a["definite_by"] > b["definite_by"]
+                    or a["definite_not_by"] < b["definite_not_by"]
+                    or sum(a.values()) != sum(b.values())):
+                raise ValueError("P883_HORIZON_MONOTONICITY")
+
+
+def _reconcile(axes: dict, groups: tuple) -> None:
+    for rows in axes.values():
+        _check_monotone(rows)
+    for group in groups:
+        _check_monotone(group["horizons"])
+    for i, row in enumerate(axes["memberships"]):
+        group_rows = tuple(g["horizons"][i] for g in groups)
+        if any(g["horizon_us"] != row["horizon_us"] for g in group_rows):
+            raise ValueError("P883_GROUP_HORIZON")
+        for axis in _COUNT_AXES:
+            for status in _STATES:
+                if sum(g[axis][status] for g in group_rows) != row[axis][status]:
+                    raise ValueError("P883_GROUP_RECONCILIATION")
