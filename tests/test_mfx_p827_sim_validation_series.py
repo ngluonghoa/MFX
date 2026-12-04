@@ -80,3 +80,20 @@ class TestValidationSeries(unittest.TestCase):
         self.assertEqual(edge["view_sha256"], sha256(b._encode_bundle(
             {"aggregate": aggregate, "keys": keys, "cohorts": cohorts})).hexdigest())
         self.assertEqual(edge["changed_unique_opportunities"], {"development": None, "holdout": None})
+
+
+    def test_p832_support_paths_keep_nonadjacent_missing_and_reject_role_drift(self):
+        from types import SimpleNamespace as ns
+        def row(role, status):
+            return ns(key=ns(label="B2", role=role, horizon=3),
+                      support=ns(development_status=status, holdout_status="EMPTY"))
+        a, b = row("BUY", "MATCHED"), row("BUY", "ABSENT")
+        maps = series._key_maps(((ns(key_rows=(a,)), {}), (ns(key_rows=()), {}),
+                                 (ns(key_rows=(b,)), {})))
+        self.assertEqual(series._support_paths(maps), ({"key": ("B2", "BUY", 3), "periods": {
+            "development": ("MATCHED", "NOT_IN_RUN", "ABSENT"),
+            "holdout": ("EMPTY", "NOT_IN_RUN", "EMPTY")}},))
+        for bad in ((a, a), (row("SELL", "MATCHED"),)):
+            with self.assertRaisesRegex(ValueError, "P832"):
+                series._key_maps(((ns(key_rows=(a,)), {}), (ns(key_rows=()), {}),
+                                  (ns(key_rows=bad), {})))
