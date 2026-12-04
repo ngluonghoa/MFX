@@ -68,3 +68,15 @@ class TestHoldoutMaturity(unittest.TestCase):
             d:("INITIAL_SELECTION","COMPLETE_AT_FIRST_SELECTION")})
         with self.assertRaisesRegex(ValueError,"P850"):
             maturity._origin_classes(paths,{**origins,(2,"a"):1})
+
+
+    def test_p851_completion_windows_are_observation_bounds_not_exact_fill_times(self):
+        paths={1:(0,0),2:(0,1),3:(1,None)}
+        rows=maturity._completion_windows(paths,("2026-01-01T01:00Z","2026-01-01T02:00Z"))
+        self.assertEqual([row["members"] for row in rows],[1,1,1])
+        self.assertIsNone(rows[0]["previous_cutoff_utc"])
+        self.assertIsNone(rows[-1]["observed_by_utc"])
+        self.assertEqual(rows[1]["interpretation"],"FIRST_OBSERVED_IN_SERIES")
+        for bad in ((),("b","a"),("a","a"),("a",)):
+            with self.assertRaisesRegex(ValueError,"P851"):
+                maturity._completion_windows(paths,bad)

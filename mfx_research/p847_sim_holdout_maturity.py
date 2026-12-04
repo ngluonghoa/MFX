@@ -79,3 +79,19 @@ def _origin_classes(paths: dict, origins: dict) -> dict:
             "COMPLETE_AT_FIRST_SELECTION" if selected == completed else "LATER_OBSERVED_COMPLETE")
         classes[key] = (origin,outcome)
     return classes
+
+
+def _completion_windows(paths: dict, cutoffs: tuple) -> tuple:
+    if not cutoffs or any(a >= b for a,b in zip(cutoffs,cutoffs[1:])):
+        raise ValueError("P851_STRICT_CUTOFFS")
+    counts = Counter(completed for _,completed in paths.values())
+    if any(i is not None and not 0 <= i < len(cutoffs) for i in counts):
+        raise ValueError("P851_COMPLETION_POSITION")
+    rows = []
+    for i, cutoff in enumerate(cutoffs):
+        rows.append({"position":i,"previous_cutoff_utc":None if i==0 else cutoffs[i-1],
+                     "observed_by_utc":cutoff,"members":counts[i],
+                     "interpretation":"INITIAL_LEFT_CENSORED" if i==0 else "FIRST_OBSERVED_IN_SERIES"})
+    return (*rows,{"position":None,"previous_cutoff_utc":cutoffs[-1],
+                   "observed_by_utc":None,"members":counts[None],
+                   "interpretation":"UNRESOLVED_AT_LAST_OBSERVATION"})
