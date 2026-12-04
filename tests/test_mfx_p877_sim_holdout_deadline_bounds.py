@@ -127,3 +127,14 @@ class TestDeadlineBounds(unittest.TestCase):
                          or report["parameter_selection_authorized"])
         for event in final.events:
             self.assertNotIn(event.event_id, str(report))
+
+
+    def test_p885_export_is_bounded_canonical_and_binds_exact_horizon_order(self):
+        args = (MfxMode.VALIDATION, (b"a", b"b"), ((), ()), (10, 20))
+        report = {"action": "NO_SIGNAL", "release_ready": False, "horizons_us": (10, 20)}
+        with patch.object(bounds, "compare_holdout_deadline_bounds", return_value=report) as build:
+            self.assertEqual(bounds.export_holdout_deadline_bounds(*args),
+                             b'{"action":"NO_SIGNAL","horizons_us":[10,20],"release_ready":false}')
+            build.assert_called_once_with(*args)
+        with self.assertRaisesRegex(ValueError, "P885"):
+            bounds._encode_deadline_bounds({"x": "a" * bounds._MAX_DEADLINE_BYTES})
