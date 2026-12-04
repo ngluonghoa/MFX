@@ -77,3 +77,14 @@ class TestObservationAge(unittest.TestCase):
         self.assertEqual(events["cutoffs"][1]["summary"]["total_observed_age_us"], 0)
         self.assertEqual(events["observed_duration_us"], 720000000)
 
+    def test_p873_group_age_distinguishes_absence_empty_and_observed_backlog(self):
+        a, b = (2, "B2", "LONG"), (2, "B3", "LONG")
+        groups = ({"group": a, "observations": ({"present": True}, {"present": True})},
+                  {"group": b, "observations": ({"present": False}, {"present": True})})
+        rows = age._group_age({(*a, "a"): (0, None)}, _clock(0, 3), groups)
+        self.assertEqual(rows[0]["observations"][1]["summary"]["pending"], 1)
+        self.assertIsNone(rows[1]["observations"][0]["summary"])
+        self.assertEqual(rows[1]["observations"][1]["summary"]["pending"], 0)
+        with self.assertRaisesRegex(ValueError, "P873"):
+            age._group_age({(*b, "b"): (0, None)}, _clock(0, 3), groups)
+
