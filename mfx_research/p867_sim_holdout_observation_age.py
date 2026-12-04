@@ -95,3 +95,20 @@ def _parallel_timeline(paths: dict, times: tuple) -> dict:
     return {"memberships": _timeline(paths, times),
             "distinct_events": _timeline(maturity._unique_event_paths(paths), times)}
 
+def _group_age(paths: dict, times: tuple, group_progress: tuple) -> tuple:
+    rows = []
+    for group in group_progress:
+        key = group["group"]
+        subset = {member: path for member, path in paths.items() if member[:3] == key}
+        timeline = _timeline(subset, times)
+        observations = []
+        for row, state in zip(timeline["cutoffs"], group["observations"], strict=True):
+            if not state["present"] and row["summary"]["pending"]:
+                raise ValueError("P873_ABSENT_GROUP_PENDING")
+            observations.append({"position": row["position"], "present": state["present"],
+                                 "summary": row["summary"] if state["present"] else None})
+        rows.append({"group": key, "observations": tuple(observations),
+                     "completion_windows": timeline["completion_windows"],
+                     "interval_exposure": timeline["interval_exposure"]})
+    return tuple(rows)
+
