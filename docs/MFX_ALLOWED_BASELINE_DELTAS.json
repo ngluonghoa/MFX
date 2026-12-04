@@ -5304,7 +5304,7 @@
     {
       "path": "tools/mfx_ci_adaptive_scaling.py",
       "change": "added",
-      "expected_current_sha": "639bec50084e28b8d0d68a2ec4cdd29b8be7ba31",
+      "expected_current_sha": "034a93323b8b70db2053d95b203e4eb113b46f87",
       "reason": "Owner-approved MFX-only shard scaling, runner-aware scenario modeling and regression CPU diagnostics; isolated experimental validation, no QA waiver or official publication."
     },
     {
@@ -5316,7 +5316,7 @@
     {
       "path": "tests/test_mfx_ci_adaptive_scaling.py",
       "change": "added",
-      "expected_current_sha": "4b2565a4970dcfd23c76448dd37d4019ac6b52f0",
+      "expected_current_sha": "be5d10352a2d3fa889a4ec7bca034aa2e21fa54a",
       "reason": "Owner-approved MFX-only shard scaling, runner-aware scenario modeling and regression CPU diagnostics; isolated experimental validation, no QA waiver or official publication."
     },
     {

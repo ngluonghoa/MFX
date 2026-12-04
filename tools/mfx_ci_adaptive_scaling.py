@@ -122,7 +122,7 @@ def main():
                                     dict(identity, python=version), fallback, digest)
             weights[version] = plan["weights"]
         scenarios = [evaluate(groups, weights, cap, occupied)
-                     for cap, occupied in ((4, 0), (6, 0), (8, 0), (8, 4), (4, 4))]
+                     for cap, occupied in ((4, 0), (6, 0), (8, 0), (12, 0), (16, 0), (8, 4), (4, 4))]
         output = {"identity": identity, "profile_sha256": rolling.PROFILE_DIGEST,
                   "discovery_sha256": bench.digest(inventory), "count": len(inventory),
                   "scenarios": scenarios, "acceptance_authority": False}

@@ -18,8 +18,11 @@ class ScalingTests(unittest.TestCase):
         result = self.model(4, 0)
         self.assertEqual(result["selected_count"], 4)
 
-    def test_eight_slots_can_choose_eight(self):
-        result = self.model(8, 0)
+    def test_eight_slots_do_not_imply_eight_shards_per_version(self):
+        self.assertEqual(self.model(8, 0)["selected_count"], 4)
+
+    def test_sixteen_slots_can_choose_eight_per_version(self):
+        result = self.model(16, 0)
         self.assertEqual(result["selected_count"], 8)
         self.assertLess(result["candidates"]["8"]["makespan_ms"],
                         result["candidates"]["4"]["makespan_ms"])
