@@ -88,3 +88,34 @@ def _caveat_section(aggregate: dict) -> list[str]:
                  for flag, item in sorted(aggregate["caveat_changes"].items()))
     return ["## Support caveats", *_table(("Flag", "Previous", "Current", "Delta", "Status"), rows),
             "An absent flag is not proof that a previously affected cohort or source risk is resolved."]
+
+
+def _count_value(value, name: str) -> str:
+    return "N/A" if value is None else str(value[name])
+
+
+def _key_section(keys: dict) -> list[str]:
+    rows = []
+    for row in keys["rows"]:
+        label, role, horizon = row["key"]
+        for period, counts in sorted(row["counts"].items()):
+            support = row["support"][period]
+            rows.append((_token(label), _token(role), horizon, period,
+                         _token(support["previous"]), _token(support["current"]),
+                         _count_value(counts["previous"], "selected"),
+                         _count_value(counts["current"], "selected"),
+                         _count_value(counts["previous"], "matched"),
+                         _count_value(counts["current"], "matched")))
+    contrasts = tuple((_token(r["key"][0]), _token(r["key"][1]), r["key"][2],
+                       _ratio(r["frequency"]["previous"]), _ratio(r["frequency"]["current"]),
+                       _ratio(r["magnitude"]["mean_delta"]["previous"]),
+                       _ratio(r["magnitude"]["mean_delta"]["current"]),
+                       _ratio(r["magnitude"]["median_delta"]["previous"]),
+                       _ratio(r["magnitude"]["median_delta"]["current"])) for r in keys["rows"])
+    return ["## Key support detail", *_table(("Label", "Role", "M5 horizon", "Period",
+            "Old support", "New support", "Old selected", "New selected", "Old matched",
+            "New matched"), tuple(rows)), "", "## Key contrasts",
+            *_table(("Label", "Role", "M5 horizon", "Old frequency contrast",
+                     "New frequency contrast", "Old mean MID contrast", "New mean MID contrast",
+                     "Old median MID contrast", "New median MID contrast"), contrasts),
+            "Contrasts are descriptive, not paired performance, PnL or strategy ranking."]

@@ -66,3 +66,14 @@ class TestValidationReview(unittest.TestCase):
         lines = review._caveat_section(agg)
         self.assertIn("| A | 2 | 0 | -2 | ABSENT_NOW |", lines)
         self.assertIn("An absent flag is not proof that a previously affected cohort or source risk is resolved.", lines)
+
+    def test_p823_key_detail_preserves_absent_and_zero_and_signed_contrasts(self):
+        row = {"key": ("B4", "ENTRY_LONG_CANDIDATE", 3),
+               "support": {"holdout": {"previous": "NOT_IN_RUN", "current": "EMPTY"}},
+               "counts": {"holdout": {"previous": None, "current": {"selected": 0, "matched": 0}}},
+               "frequency": {"previous": None, "current": (-1, 3)},
+               "magnitude": {"mean_delta": {"previous": None, "current": (0, 1)},
+                             "median_delta": {"previous": None, "current": None}}}
+        lines = review._key_section({"rows": (row,)})
+        self.assertIn("| B4 | ENTRY_LONG_CANDIDATE | 3 | holdout | NOT_IN_RUN | EMPTY | N/A | 0 | N/A | 0 |", lines)
+        self.assertIn("| B4 | ENTRY_LONG_CANDIDATE | 3 | N/A | -1/3 | N/A | 0/1 | N/A | N/A |", lines)
