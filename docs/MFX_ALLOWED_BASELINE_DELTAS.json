@@ -5420,6 +5420,30 @@
       "change": "added",
       "expected_current_sha": "45679116cc465afc6d337a730ee75ab0c9c35d79",
       "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+    },
+    {
+      "path": "tools/mfx_cep002_baseline_review.py",
+      "change": "added",
+      "expected_current_sha": "b827c99bf5feaa334c602023d7bb03cc11603f3b",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+    },
+    {
+      "path": "tools/mfx_cep002_runtime.py",
+      "change": "added",
+      "expected_current_sha": "8902f7a34271ec02f8ffc3735de9664254f21d72",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+    },
+    {
+      "path": "tests/test_mfx_cep002_baseline_review.py",
+      "change": "added",
+      "expected_current_sha": "d41c2f5e749019743f404bb7a1916896b5e873c8",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+    },
+    {
+      "path": "tests/test_mfx_cep002_runtime.py",
+      "change": "added",
+      "expected_current_sha": "dc0e962ce2658f03850c130e6b62ee468d1c339e",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
     }
   ]
 }
