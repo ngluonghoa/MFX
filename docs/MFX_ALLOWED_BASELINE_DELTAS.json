@@ -5300,6 +5300,18 @@
       "change": "added",
       "expected_current_sha": "50d56e959d7c7421f17df69bed586bf890ef47ce",
       "reason": "Owner-approved V2 isolated same-runner one-versus-two process worker benchmark, exact pinned P667 subset outcome/coverage comparison and technical preflight on each Python; one concurrent experimental job to limit runner contention. No production or functional credit."
+    },
+    {
+      "path": "tools/mfx_ci_v2_capacity.py",
+      "change": "added",
+      "expected_current_sha": "4f94fcf243cd2a260bf929ee102c397d4a507e9d",
+      "reason": "Owner-approved Adaptive CI V2 measured capacity advisory model; 5 local exact-blob regression tests passed; verified paired report shape, work-conserving bounds, explicit capacity assumptions and conservative fallback. No dispatch or acceptance authority."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_capacity.py",
+      "change": "added",
+      "expected_current_sha": "556f27aafd83cbf7ece5007c48800d4b5e6500d5",
+      "reason": "Owner-approved Adaptive CI V2 measured capacity advisory model; 5 local exact-blob regression tests passed; verified paired report shape, work-conserving bounds, explicit capacity assumptions and conservative fallback. No dispatch or acceptance authority."
     }
   ]
 }
