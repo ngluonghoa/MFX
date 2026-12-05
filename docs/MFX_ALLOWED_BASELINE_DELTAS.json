@@ -5502,14 +5502,20 @@
     {
       "path": "tests/test_mfx_ci_v2_canonical_full.py",
       "change": "added",
-      "expected_current_sha": "fb294c25b6ea1e91b36d242e6b26b9110b72d31f",
-      "reason": "Owner-approved V2 isolated full-suite canonical stream comparison; exact source pin, alias inventory, independent full occurrence/outcome/coverage verifier; inert workflow until short preflight and runner capacity; not production integration or functional credit."
+      "expected_current_sha": "8976920e423937ee5a2226ac210abc6fa8f70aa8",
+      "reason": "Owner-approved V2 isolated full-suite canonical stream comparison; exact source pin, alias inventory, independent full occurrence/outcome/coverage verifier; inert workflow until short preflight and runner capacity; not production integration or functional credit.; correct ambiguous lambda assignment before native lint."
     },
     {
       "path": "tools/mfx_ci_v2_canonical_full_workflow.yml",
       "change": "added",
       "expected_current_sha": "e8cd2ac6674bb8c829e154babc340bbf807627b9",
       "reason": "Owner-approved V2 isolated full-suite canonical stream comparison; exact source pin, alias inventory, independent full occurrence/outcome/coverage verifier; inert workflow until short preflight and runner capacity; not production integration or functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-canonical-full-preflight.yml",
+      "change": "added",
+      "expected_current_sha": "5820e4a9c2a374421617b2e9dc17c754d06af45a",
+      "reason": "Short isolated canonical full comparison preflight on both supported Python versions; verify exact fresh discovery and alias inventory; no acceptance authority."
     }
   ]
 }

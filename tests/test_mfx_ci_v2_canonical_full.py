@@ -11,7 +11,8 @@ class CanonicalFullTests(unittest.TestCase):
         a = ModuleType("mfx_research.a")
         b = ModuleType("test_b")
         c = ModuleType("unrelated")
-        original = lambda: None
+        def original():
+            return None
         a.fn = original
         b.other = original
         c.fn = original
