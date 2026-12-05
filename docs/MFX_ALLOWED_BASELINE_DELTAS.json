@@ -900,8 +900,8 @@
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "159337b3d7a58f0404d4a18c63b94d90f9b7bca1",
-      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority. P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS. P877–P886 new elapsed-deadline module, exact local AST metrics and provisional consumer counts pending hosted H2/H3. CI engineering PR #447: exact regenerated H3 matrix one-row P527 metrics reconciliation from run 47476734265 job 145542034008; KEEP/HIGH_FAN_IN unchanged, no QA waiver."
+      "expected_current_sha": "d20b23c0abb67367b9e2783792639e7ec4e7d80c",
+      "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority. P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS. P877–P886 new elapsed-deadline module, exact local AST metrics and provisional consumer counts pending hosted H2/H3. CI engineering PR #447: exact regenerated H3 matrix one-row P527 metrics reconciliation from run 47476734265 job 145542034008; KEEP/HIGH_FAN_IN unchanged, no QA waiver. Owner-approved Adaptive CI V2 canonical stream candidate, paired native benchmark 47495813640 both versions exact 5249 outcomes and branch coverage, 22 aliases, all eight shards faster, no functional credit or source/release approval. Preserve original typed canonical oracle; pending exact H3 regeneration, protected PR and independent main CI."
     },
     {
       "path": "docs/MFX_IDENTITY_ISOLATION.md",
@@ -4740,8 +4740,8 @@
     {
       "path": "mfx_research/p527_sim_catalog_suite.py",
       "change": "added",
-      "expected_current_sha": "d0190158ff6c43b3aec5c6d88ec30d040769b115",
-      "reason": "P527–P536 actual offline SIM 11-family catalog suite, exact input/receipt/case history; no source approval, live signal, order or release. Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
+      "expected_current_sha": "9c0de39a955c6e1b96c4bb72728aa9b29f064d6b",
+      "reason": "P527–P536 actual offline SIM 11-family catalog suite, exact input/receipt/case history; no source approval, live signal, order or release. Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged. Owner-approved Adaptive CI V2 canonical stream candidate, paired native benchmark 47495813640 both versions exact 5249 outcomes and branch coverage, 22 aliases, all eight shards faster, no functional credit or source/release approval. Preserve original typed canonical oracle; pending exact H3 regeneration, protected PR and independent main CI."
     },
     {
       "path": "tests/test_mfx_p527_sim_catalog_suite.py",
@@ -5378,6 +5378,12 @@
       "change": "added",
       "expected_current_sha": "8f805be89daffdb01e04bc608979b67c02863d36",
       "reason": "Stage persistent V2 execution adapter, preserve V1 fallback before execution, CPU-aware sequential lanes, exact independent child/parent coverage, all-test occurrence and existing A03 report gates; no official workflow activation yet.; integrate measured verified rebalanced runner candidate, official QA acceptance pending."
+    },
+    {
+      "path": "tests/test_mfx_ci_canonical_stream_integration.py",
+      "change": "added",
+      "expected_current_sha": "40392b83890bf8f786682a81c34a23c733b2d404",
+      "reason": "Owner-approved Adaptive CI V2 canonical stream candidate, paired native benchmark 47495813640 both versions exact 5249 outcomes and branch coverage, 22 aliases, all eight shards faster, no functional credit or source/release approval. Preserve original typed canonical oracle; pending exact H3 regeneration, protected PR and independent main CI."
     }
   ]
 }
