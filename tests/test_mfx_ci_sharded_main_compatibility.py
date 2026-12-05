@@ -5,7 +5,7 @@ import hashlib
 import unittest
 
 from tools.mfx_cep002_batch import (MAIN_JOBS, SHARDED_MAIN_JOBS,
-                                    SHARDED_WORKFLOW_BLOB, expected_main_jobs,
+                                    SHARDED_WORKFLOW_BLOB, SHARDED_WORKFLOW_BLOBS, expected_main_jobs,
                                     main_status, native_job_status, workflow_schema,
                                     SERIAL_WORKFLOW_BLOBS, DIAGNOSTIC_JOB, PUBLISH_JOB)
 from tools.read_main_push_ci_diagnostic import inspect_main_push
@@ -22,7 +22,8 @@ class ShardedMainCompatibilityTests(unittest.TestCase):
         self.assertIn("python-unittest:\n    needs: regression-shard", text)
         self.assertIn("needs: [python-unittest, cross-python-wheel-parity]", text)
         self.assertIn('part: ["0", "1", "2", "3"]', text)
-        self.assertIn("mfx_ci_shard_shadow", text)
+        self.assertIn("mfx_ci_v2_profile_runner run", text)
+        self.assertIn("mfx_ci_v2_profile_runner verify", text)
         self.assertIn("python tools/check_a03_coverage.py", text)
 
     def test_legacy_and_sharded_exact_job_inventory(self):
@@ -90,7 +91,11 @@ class ShardedMainCompatibilityTests(unittest.TestCase):
         sha = "a"*40
         for pin in SERIAL_WORKFLOW_BLOBS:
             self.assertEqual(workflow_schema(lambda _: {"sha": pin}, sha), "SERIAL")
-        self.assertEqual(workflow_schema(lambda _: {"sha": SHARDED_WORKFLOW_BLOB}, sha), "SHARDED")
+        self.assertEqual(len(SHARDED_WORKFLOW_BLOBS), 2)
+        for pin in SHARDED_WORKFLOW_BLOBS:
+            self.assertEqual(workflow_schema(lambda _: {"sha": pin}, sha), "SHARDED")
+            self.assertEqual(expected_main_jobs(lambda _: {"sha": pin}, sha,
+                                               [{"name": n} for n in SHARDED_MAIN_JOBS]), SHARDED_MAIN_JOBS)
         with self.assertRaisesRegex(ValueError, "CEP002_WORKFLOW_IDENTITY"):
             workflow_schema(lambda _: {"sha": "f"*40}, sha)
 

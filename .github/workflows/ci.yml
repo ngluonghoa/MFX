@@ -28,11 +28,7 @@ jobs:
       - name: Run exact regression shard with branch coverage
         env:
           PYTHONPATH: src
-          COVERAGE_FILE: benchmark-out/.coverage
-        run: |
-          mkdir -p benchmark-out
-          python -m coverage run --rcfile=tools/mfx_ci_shard_benchmark.coveragerc -m tools.mfx_ci_shard_benchmark run '${{ matrix.part }}'
-          python -m tools.mfx_ci_shard_benchmark seal
+        run: python -m tools.mfx_ci_v2_profile_runner run '${{ matrix.part }}'
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: mfx-shadow-${{ github.run_attempt }}-${{ matrix.python-version }}-${{ matrix.part }}
@@ -70,7 +66,7 @@ jobs:
         env:
           COVERAGE_RCFILE: tools/mfx_ci_shard_benchmark.coveragerc
           PYTHONPATH: src
-        run: python -m tools.mfx_ci_shard_shadow '${{ matrix.python-version }}' benchmark-input
+        run: python -m tools.mfx_ci_v2_profile_runner verify '${{ matrix.python-version }}' benchmark-input
       - name: Validate 30-source-module measured line/branch coverage report (A03)
         run: python tools/check_a03_coverage.py
       - name: Preserve exact measured coverage evidence (NO release)
