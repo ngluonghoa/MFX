@@ -5492,6 +5492,24 @@
       "change": "added",
       "expected_current_sha": "fa3f3c86c952f6d05eb6abf7d68a5f29cdf0e48e",
       "reason": "V2 isolated paired benchmark; exact pinned template after fresh native two-Python runner preflight PASS 47493479950; no acceptance/dispatch authority"
+    },
+    {
+      "path": "tools/mfx_ci_v2_canonical_full.py",
+      "change": "added",
+      "expected_current_sha": "9be9d3bb86328e2541231f946d245146a437811a",
+      "reason": "Owner-approved V2 isolated full-suite canonical stream comparison; exact source pin, alias inventory, independent full occurrence/outcome/coverage verifier; inert workflow until short preflight and runner capacity; not production integration or functional credit."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_canonical_full.py",
+      "change": "added",
+      "expected_current_sha": "fb294c25b6ea1e91b36d242e6b26b9110b72d31f",
+      "reason": "Owner-approved V2 isolated full-suite canonical stream comparison; exact source pin, alias inventory, independent full occurrence/outcome/coverage verifier; inert workflow until short preflight and runner capacity; not production integration or functional credit."
+    },
+    {
+      "path": "tools/mfx_ci_v2_canonical_full_workflow.yml",
+      "change": "added",
+      "expected_current_sha": "e8cd2ac6674bb8c829e154babc340bbf807627b9",
+      "reason": "Owner-approved V2 isolated full-suite canonical stream comparison; exact source pin, alias inventory, independent full occurrence/outcome/coverage verifier; inert workflow until short preflight and runner capacity; not production integration or functional credit."
     }
   ]
 }
