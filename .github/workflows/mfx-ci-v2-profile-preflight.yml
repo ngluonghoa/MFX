@@ -1,0 +1,33 @@
+name: MFX V2 persistent measured profile preflight (NO acceptance)
+on:
+  push:
+    branches: [mfx-ci-v2-selective-sharding-p888]
+    paths:
+      - '.github/workflows/mfx-ci-v2-profile-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4 ruff==0.13.0
+      - name: Exact profile source, lint and regression guards
+        env:
+          PYTHONPATH: src
+        run: |
+          ruff check --select E9,F63,F7,F82,E4,E7 tools/mfx_ci_v2_profile.py tests/test_mfx_ci_v2_profile.py
+          python -m unittest discover -s tests -p 'test_mfx_ci_v2_profile.py' -v
+          python -m tools.mfx_ci_v2_profile
+          git diff --exit-code

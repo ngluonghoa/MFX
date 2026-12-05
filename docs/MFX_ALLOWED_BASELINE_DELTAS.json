@@ -5534,6 +5534,24 @@
       "change": "added",
       "expected_current_sha": "df775b1118e41f5a539269085345309c82e9acd6",
       "reason": "Compact scheduling-only measured profile from all 8 independently verified exact baseline ZIPs run47485626576; Git blob independently calculated df775b1118e41f5a539269085345309c82e9acd6, canonical digest60fbab7d8b2e50ed8149235700a052a977488f798dda9b26d19c895e4eb1c66d; no test or coverage authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_profile.py",
+      "change": "added",
+      "expected_current_sha": "ea90e2886231a96c9f7a40213b86176ae078b693",
+      "reason": "Isolated persistent measured profile consumer and native preflight; exact digest, hot fixture guard, full occurrence partition and deterministic original V1 fallback; timing hints only, no coverage or acceptance authority."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_profile.py",
+      "change": "added",
+      "expected_current_sha": "cdd33991624ce0216dc33136719ebb657cecfd2d",
+      "reason": "Isolated persistent measured profile consumer and native preflight; exact digest, hot fixture guard, full occurrence partition and deterministic original V1 fallback; timing hints only, no coverage or acceptance authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-profile-preflight.yml",
+      "change": "added",
+      "expected_current_sha": "1952cb27af051503d0c6a73cf02bd50918c0b349",
+      "reason": "Isolated persistent measured profile consumer and native preflight; exact digest, hot fixture guard, full occurrence partition and deterministic original V1 fallback; timing hints only, no coverage or acceptance authority."
     }
   ]
 }
