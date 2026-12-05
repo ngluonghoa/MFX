@@ -5552,6 +5552,18 @@
       "change": "added",
       "expected_current_sha": "1952cb27af051503d0c6a73cf02bd50918c0b349",
       "reason": "Isolated persistent measured profile consumer and native preflight; exact digest, hot fixture guard, full occurrence partition and deterministic original V1 fallback; timing hints only, no coverage or acceptance authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_profile_runner.py",
+      "change": "added",
+      "expected_current_sha": "c83f36896cb670003477bb4b306e64edfed937b9",
+      "reason": "Stage persistent V2 execution adapter, preserve V1 fallback before execution, CPU-aware sequential lanes, exact independent child/parent coverage, all-test occurrence and existing A03 report gates; no official workflow activation yet."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_profile_runner.py",
+      "change": "added",
+      "expected_current_sha": "8f805be89daffdb01e04bc608979b67c02863d36",
+      "reason": "Stage persistent V2 execution adapter, preserve V1 fallback before execution, CPU-aware sequential lanes, exact independent child/parent coverage, all-test occurrence and existing A03 report gates; no official workflow activation yet."
     }
   ]
 }
