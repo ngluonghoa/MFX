@@ -5396,6 +5396,12 @@
       "change": "added",
       "expected_current_sha": "4dd1c0059c632aceac2983e519ea97f35dc91838",
       "reason": "Owner-approved MFX-only Adaptive CI V2 multilane planning advisory. Based on held-out #450 main timing to #451 PR exact test occurrences; no native speed claim, no active CI or QA change. Native regression and paired equivalence benchmark required before integration; zero functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-multilane-advisory.yml",
+      "change": "added",
+      "expected_current_sha": "61ed3ff300038baeedbdeda348af3b06e9a259da",
+      "reason": "Isolated branch-only preflight; exact source and advisory regression only, no official CI activation or functional credit."
     }
   ]
 }
