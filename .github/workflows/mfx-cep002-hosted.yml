@@ -1,4 +1,4 @@
-name: MFX CEP-002 hosted full read-only audit (NO acceptance)
+name: MFX CEP-002 hosted read-only audit (NO acceptance)
 on:
   workflow_dispatch:
   issue_comment:
@@ -10,6 +10,15 @@ on:
       - tools/mfx_cep002_hosted.py
       - tools/mfx_cep002_batch.py
       - tests/test_mfx_cep002_hosted.py
+      - tools/mfx_cep002_runtime.py
+      - tools/mfx_cep002_incremental.py
+      - tools/mfx_cep002_baseline_review.py
+      - tools/mfx_cep002_transport.py
+      - tools/mfx_cep002_compare.py
+      - docs/MFX_CEP002_BASELINE_REVIEW_CANDIDATE.json
+      - tests/test_mfx_cep002_runtime.py
+      - tests/test_mfx_cep002_incremental.py
+      - tests/test_mfx_cep002_baseline_review.py
 permissions:
   contents: read
   issues: read
@@ -23,7 +32,7 @@ jobs:
       github.repository == 'ngluonghoa/MFX' &&
       ((github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
        (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
-        (github.head_ref == 'mfx-ci-hosted-integrated-p836' || github.head_ref == 'mfx-cep002-hosted-owner-trigger-v2')) ||
+        (github.head_ref == 'mfx-ci-hosted-integrated-p836' || github.head_ref == 'mfx-cep002-hosted-owner-trigger-v2' || github.head_ref == 'mfx-cep002-incremental-integrated-p888')) ||
        (github.event_name == 'issue_comment' && github.ref == 'refs/heads/main' &&
         github.event.action == 'created' && github.event.issue.number == 304 &&
         !github.event.issue.pull_request && github.event.issue.state == 'open' &&
@@ -49,11 +58,20 @@ jobs:
       - name: Execute actual CLI Controller with live GitHub read-only token
         env:
           GH_TOKEN: ${{ github.token }}
+          AUDIT_EVENT: ${{ github.event_name }}
+          AUDIT_HEAD: ${{ github.head_ref }}
         run: |
           set -o pipefail
           echo "MFX_HOSTED_CHECKOUT=$(git rev-parse HEAD)"
           echo "MFX_HOSTED_TREE=$(git rev-parse 'HEAD^{tree}')"
-          python -m tools.mfx_cep002_batch --issue 304 --hosted-full | tee mfx-hosted-audit.json
+          if [ "$AUDIT_EVENT" = issue_comment ] || [ "$AUDIT_HEAD" = mfx-cep002-incremental-integrated-p888 ]; then
+            python -m tools.mfx_cep002_runtime --issue 304 | tee mfx-hosted-audit.json
+          else
+            python -m tools.mfx_cep002_batch --issue 304 --hosted-full | tee mfx-hosted-audit.json
+          fi
+          if [ "$AUDIT_EVENT" = pull_request ] && [ "$AUDIT_HEAD" = mfx-cep002-incremental-integrated-p888 ]; then
+            python -c 'import json; r=json.load(open("mfx-hosted-audit.json")); assert r["audit_mode"]=="INCREMENTAL_IMMUTABLE_CANDIDATE" and r["runtime_review_revalidated"] is True and r["all_mutable_receipt_checks_live"] is True and r["bcg"]=="PASS" and r["acceptance_authority"] is False'
+          fi
       - name: Preserve exact audit result without acceptance authority
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02

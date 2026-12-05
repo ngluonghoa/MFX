@@ -32,6 +32,39 @@ class TransportRetryTests(unittest.TestCase):
             get.assert_called_once()
             sleep.assert_not_called()
 
+    def test_exact_gateway_errors_retry_same_live_path(self):
+        for status in (502, 503, 504):
+            with self.subTest(status=status):
+                get = Mock(side_effect=[ValueError(f"CEP002_GITHUB_HTTP_{status}"), {"fresh": True}])
+                sleep = Mock()
+                self.assertEqual(retry_get(get, "/actions/runs/1", sleep=sleep), {"fresh": True})
+                self.assertEqual(get.call_count, 2)
+                self.assertTrue(all(c.args == ("/actions/runs/1",) for c in get.call_args_list))
+                sleep.assert_called_once_with(0.25)
+
+    def test_gateway_exhaustion_propagates_last_error(self):
+        err = ValueError("CEP002_GITHUB_HTTP_504")
+        get = Mock(side_effect=[ValueError("CEP002_GITHUB_HTTP_502"),
+                                ValueError("CEP002_GITHUB_HTTP_503"), err])
+        sleep = Mock()
+        with self.assertRaises(ValueError) as caught:
+            retry_get(get, "/actions/runs/1", sleep=sleep)
+        self.assertIs(caught.exception, err)
+        self.assertEqual(get.call_count, 3)
+        self.assertEqual([c.args[0] for c in sleep.call_args_list], [0.25, 0.5])
+
+    def test_other_status_and_similar_validation_errors_fail_closed(self):
+        for error in [ValueError(f"CEP002_GITHUB_HTTP_{n}") for n in (400, 401, 403, 404, 429, 500)] + [
+                ValueError("CEP002_GITHUB_HTTP_502 drift"), ValueError("CEP002_GITHUB_HTTP_502", "extra"),
+                ValueError([]), ValueError("CEP002_LEDGER_CHANGED")]:
+            with self.subTest(error=error):
+                get, sleep = Mock(side_effect=error), Mock()
+                with self.assertRaises(ValueError) as caught:
+                    retry_get(get, "/actions/runs/1", sleep=sleep)
+                self.assertIs(caught.exception, error)
+                get.assert_called_once()
+                sleep.assert_not_called()
+
     def test_hosted_reader_counts_attempts_and_reads_mutable_path_again(self):
         from tools.mfx_cep002_hosted import BulkCommitRead
         get = Mock(side_effect=[RemoteDisconnected("closed"), {"state": 1}, {"state": 2}])

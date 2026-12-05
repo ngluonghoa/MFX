@@ -5214,8 +5214,8 @@
     {
       "path": ".github/workflows/mfx-cep002-hosted.yml",
       "change": "added",
-      "expected_current_sha": "b105b97f9799efeac1994bfe64e96758897dd367",
-      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate. Exact integrated PR preflight branch guard; manual main only after cutover.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit."
+      "expected_current_sha": "5f02c95bfae18097a3a06fc644cd4ecf0493ee70",
+      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate. Exact integrated PR preflight branch guard; manual main only after cutover.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
     },
     {
       "path": "tools/mfx_p887_h4_incident_review.py",
@@ -5262,14 +5262,14 @@
     {
       "path": "tools/mfx_cep002_transport.py",
       "change": "added",
-      "expected_current_sha": "7023eb8f65302a2b55a9a69bc5735f9789f69ee3",
-      "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged."
+      "expected_current_sha": "09006981e773461d6e1ce3227c5b07e852eefa58",
+      "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged. Observed native export run47541448116 HTTP502; exact bounded gateway retry and regression/progress evidence, candidate only."
     },
     {
       "path": "tests/test_mfx_cep002_transport.py",
       "change": "added",
-      "expected_current_sha": "e7632541a6d825d9a327ef4d8022d47bdd81a897",
-      "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged."
+      "expected_current_sha": "8404bda40ded19e66d5ba4061d16c4db61e48bb7",
+      "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged. Observed native export run47541448116 HTTP502; exact bounded gateway retry and regression/progress evidence, candidate only."
     },
     {
       "path": "docs/MFX_CI_REBALANCE_PROFILE.json",
@@ -5384,6 +5384,66 @@
       "change": "added",
       "expected_current_sha": "40392b83890bf8f786682a81c34a23c733b2d404",
       "reason": "Owner-approved Adaptive CI V2 canonical stream candidate, paired native benchmark 47495813640 both versions exact 5249 outcomes and branch coverage, 22 aliases, all eight shards faster, no functional credit or source/release approval. Preserve original typed canonical oracle; pending exact H3 regeneration, protected PR and independent main CI."
+    },
+    {
+      "path": "tools/mfx_cep002_incremental.py",
+      "change": "added",
+      "expected_current_sha": "ba4c3f8497fce7acc55e099ec22907fc0d66832b",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+    },
+    {
+      "path": "tools/mfx_cep002_compare.py",
+      "change": "added",
+      "expected_current_sha": "75895b286461268260db36ca977abbca65ad5939",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+    },
+    {
+      "path": "tests/test_mfx_cep002_incremental.py",
+      "change": "added",
+      "expected_current_sha": "4402823be6da2d3af9e42b67e03ae593fb8edcb4",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+    },
+    {
+      "path": "tests/test_mfx_cep002_compare.py",
+      "change": "added",
+      "expected_current_sha": "e6f4438b49a931c503550628a4151ab77714f57e",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+    },
+    {
+      "path": "tools/mfx_cep002_baseline_review.py",
+      "change": "added",
+      "expected_current_sha": "b827c99bf5feaa334c602023d7bb03cc11603f3b",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+    },
+    {
+      "path": "tools/mfx_cep002_runtime.py",
+      "change": "added",
+      "expected_current_sha": "f538b6851c50ab665aced63afbc94c2cefe46e93",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
+    },
+    {
+      "path": "tests/test_mfx_cep002_baseline_review.py",
+      "change": "added",
+      "expected_current_sha": "d41c2f5e749019743f404bb7a1916896b5e873c8",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+    },
+    {
+      "path": "tests/test_mfx_cep002_runtime.py",
+      "change": "added",
+      "expected_current_sha": "dc0e962ce2658f03850c130e6b62ee468d1c339e",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+    },
+    {
+      "path": "docs/MFX_CEP002_BASELINE_REVIEW_CANDIDATE.json",
+      "change": "added",
+      "expected_current_sha": "a7f4e83033eb74088953235c3e2e62f6b2ae9c70",
+      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
+    },
+    {
+      "path": "tests/test_mfx_cep002_runtime_integration.py",
+      "change": "added",
+      "expected_current_sha": "9d1920f6df70220b1bf57d2ad67c74593f295bd9",
+      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
     }
   ]
 }
