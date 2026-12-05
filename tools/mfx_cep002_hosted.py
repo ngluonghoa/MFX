@@ -4,6 +4,8 @@ import hashlib
 import json
 import re
 
+from tools.mfx_cep002_transport import retry_get
+
 
 def digest(value):
     return hashlib.sha256(json.dumps(value, sort_keys=True, separators=(",", ":"),
@@ -20,8 +22,10 @@ class BulkCommitRead:
         self.hits = 0
 
     def request(self, path):
-        self.calls += 1
-        return self.get(path)
+        def attempt(target):
+            self.calls += 1
+            return self.get(target)
+        return retry_get(attempt, path)
 
     @staticmethod
     def commit_fields(row):

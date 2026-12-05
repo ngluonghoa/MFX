@@ -5202,8 +5202,8 @@
     {
       "path": "tools/mfx_cep002_hosted.py",
       "change": "added",
-      "expected_current_sha": "5d2c28f38df61c31d3321911c0fc27f71c25b0d0",
-      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit."
+      "expected_current_sha": "f578668fc7677c0603d9432d5af946f744cd6bb1",
+      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit.; Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged."
     },
     {
       "path": "tests/test_mfx_cep002_hosted.py",
@@ -5258,6 +5258,18 @@
       "change": "added",
       "expected_current_sha": "2b09ccbc6cbd11b61aa92ce6c92c2b43514e4220",
       "reason": "Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
+    },
+    {
+      "path": "tools/mfx_cep002_transport.py",
+      "change": "added",
+      "expected_current_sha": "7023eb8f65302a2b55a9a69bc5735f9789f69ee3",
+      "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged."
+    },
+    {
+      "path": "tests/test_mfx_cep002_transport.py",
+      "change": "added",
+      "expected_current_sha": "e7632541a6d825d9a327ef4d8022d47bdd81a897",
+      "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged."
     }
   ]
 }
