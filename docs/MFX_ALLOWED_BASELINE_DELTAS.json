@@ -5522,6 +5522,12 @@
       "change": "added",
       "expected_current_sha": "20b0079c4c740f7352c3c5907f62f256274453fb",
       "reason": "Exact 76 steps from isolated parallel QA independent lane; native retry after E741 fix with one runner at a time; no regression shard duplication, coverage/wheel-cross/publisher gate or acceptance authority waived."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-canonical-full.yml",
+      "change": "added",
+      "expected_current_sha": "bfe300be359ef69673f0d28fd761c6c15f47d2b2",
+      "reason": "Activate exact canonical full-suite paired experiment after native preflight 47495087224 passed both Pythons; limit max-parallel to four rather than eight while exact main and rebalance runs finish; same-runner phase alternation and independent exact verifier retained, no acceptance authority."
     }
   ]
 }
