@@ -149,7 +149,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p495_sim_position_protection | mfx_research | 436 | 12 | 24 | 3 | KEEP | none |
 | mfx_research.p506_sim_exhaustion_protection | mfx_research | 419 | 11 | 22 | 2 | KEEP | none |
 | mfx_research.p517_sim_family_composition | mfx_research | 230 | 3 | 6 | 1 | KEEP | none |
-| mfx_research.p527_sim_catalog_suite | mfx_research | 437 | 12 | 29 | 22 | KEEP | HIGH_FAN_IN |
+| mfx_research.p527_sim_catalog_suite | mfx_research | 494 | 17 | 49 | 22 | KEEP | HIGH_FAN_IN |
 | mfx_research.p537_sim_catalog_history | mfx_research | 179 | 21 | 57 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p547_sim_common_event | mfx_research | 326 | 14 | 30 | 8 | KEEP | none |
 | mfx_research.p557_sim_event_windows | mfx_research | 237 | 11 | 24 | 9 | KEEP | none |
