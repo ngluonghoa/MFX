@@ -157,3 +157,33 @@ evidence. Software cannot independently attest Docs, remaining scope, or stop
 reason. No automatic closure, hard per-chat minimum, Single Writer/Handover
 or background execution. Governance earns zero functional credit. No workflow,
 source/cache, provider, ruleset, trading, release or MST changes.
+
+## Hosted-first operational policy — owner approved 2026-12-06 ICT
+
+DEC-MFX-HOSTED-FIRST-002 is ACTIVE in the canonical MFX Master Handoff and
+supersedes every earlier mandatory or conditional local Controller invocation.
+On "Làm tiếp", reconcile actual main, Ledger #304, current mutable evidence,
+and any eligible in-flight audit. Reuse verified matching evidence only after
+exact snapshot reconciliation; otherwise request one fresh native audit with
+the existing exact owner-only issue comment `MFX-CEP-002 AUDIT REQUEST`.
+Authorized native manual dispatch remains an alternative; equivalent live
+Connector Audit is the fallback when hosted execution is unavailable, fails
+or is insufficient. Continue other eligible work rather than wait idly.
+Never attempt, install, troubleshoot or require local CLI as an operational
+prerequisite, fallback or gate. Missing local tooling is not a blocker.
+Preserve Controller modules, CLI entrypoint, hosted workflow, tests and full
+verifier for hosted execution. Optional developer-local unit tests are not
+operational audit evidence. Accepted hosted Full Audit remains the default
+until #452 receives exact protected integration acceptance; then approved
+Incremental Verification becomes the default owner-trigger runtime. Explicit
+manual Full Audit and automatic live Full Audit fallback remain intact.
+Verify exact event, SHA/tree, run/attempt/jobs/checks/logs/artifact provenance,
+current mutable receipt/PR/CI evidence and independently read back guarded Docs.
+Avoid duplicate requests and ledger mutations during live snapshot verification.
+Preserve Batch-native, atomic Group Receipts, exact QA, coverage, protected main,
+rollback, BCG, consistency-only PRE-END and measurement-only Per-Turn Gate.
+No gate is permission to stop; no extra turn receipt or governance gate.
+Historical evidence and approved draft dispositions remain intact. No Single
+Writer, Controller Handover, background task, functional credit, provider/cache/
+source admission, release/trading or MST change. This documentation-only
+synchronization still requires normal protected CI and independent Main CI.
