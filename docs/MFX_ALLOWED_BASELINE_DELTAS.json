@@ -5384,6 +5384,18 @@
       "change": "added",
       "expected_current_sha": "40392b83890bf8f786682a81c34a23c733b2d404",
       "reason": "Owner-approved Adaptive CI V2 canonical stream candidate, paired native benchmark 47495813640 both versions exact 5249 outcomes and branch coverage, 22 aliases, all eight shards faster, no functional credit or source/release approval. Preserve original typed canonical oracle; pending exact H3 regeneration, protected PR and independent main CI."
+    },
+    {
+      "path": "tools/mfx_ci_v2_multilane_advisory.py",
+      "change": "added",
+      "expected_current_sha": "b2b918f2e96d5fec0feaad732c708491d26e359f",
+      "reason": "Owner-approved MFX-only Adaptive CI V2 multilane planning advisory. Based on held-out #450 main timing to #451 PR exact test occurrences; no native speed claim, no active CI or QA change. Native regression and paired equivalence benchmark required before integration; zero functional credit."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_multilane_advisory.py",
+      "change": "added",
+      "expected_current_sha": "4dd1c0059c632aceac2983e519ea97f35dc91838",
+      "reason": "Owner-approved MFX-only Adaptive CI V2 multilane planning advisory. Based on held-out #450 main timing to #451 PR exact test occurrences; no native speed claim, no active CI or QA change. Native regression and paired equivalence benchmark required before integration; zero functional credit."
     }
   ]
 }
