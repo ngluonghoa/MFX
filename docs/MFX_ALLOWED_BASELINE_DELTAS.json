@@ -5312,6 +5312,18 @@
       "change": "added",
       "expected_current_sha": "556f27aafd83cbf7ece5007c48800d4b5e6500d5",
       "reason": "Owner-approved Adaptive CI V2 measured capacity advisory model; 5 local exact-blob regression tests passed; verified paired report shape, work-conserving bounds, explicit capacity assumptions and conservative fallback. No dispatch or acceptance authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_hybrid_plan.py",
+      "change": "added",
+      "expected_current_sha": "448f2f153d03217faf42b3a5b7d843e766ed9bd8",
+      "reason": "Owner-approved V2 hybrid four outer shards and selective two inner workers planner following exact P667 same-runner 3.11 result. Five exact-blob local regression tests passed; no execution/dispatch authority, CPU quota uncertainty and pinned module/fixture guards preserved."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_hybrid_plan.py",
+      "change": "added",
+      "expected_current_sha": "7467c89c5cd34c7aedda2eb869df90018362d439",
+      "reason": "Owner-approved V2 hybrid four outer shards and selective two inner workers planner following exact P667 same-runner 3.11 result. Five exact-blob local regression tests passed; no execution/dispatch authority, CPU quota uncertainty and pinned module/fixture guards preserved."
     }
   ]
 }
