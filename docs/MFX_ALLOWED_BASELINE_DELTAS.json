@@ -5414,6 +5414,12 @@
       "change": "added",
       "expected_current_sha": "8c8184d25df8033488155f10728343dce07b55f5",
       "reason": "Isolated short native regression of observed transport fault and measured hybrid rebalance guards on both supported Pythons, max one runner, no actual audit, no full regression benchmark or acceptance authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-parallel-qa.yml",
+      "change": "added",
+      "expected_current_sha": "542ee9ff1b59c5ba4a8cdaebcacb22c2bee58aa0",
+      "reason": "Owner-approved V2 isolated parallel QA shadow; exact staged template activated after paired hybrid comparator completed successfully; preserves all original QA commands, no acceptance authority or publisher."
     }
   ]
 }
