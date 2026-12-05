@@ -1,0 +1,42 @@
+name: MFX V2 hybrid full-inventory preflight (NO acceptance)
+on:
+  push:
+    branches: [mfx-ci-v2-selective-sharding-p888]
+    paths:
+      - '.github/workflows/mfx-ci-v2-hybrid-preflight.yml'
+      - 'tools/mfx_ci_v2_hybrid_*.py'
+      - 'tests/test_mfx_ci_v2_hybrid_*.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  hybrid-preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47478206634
+          pattern: mfx-shadow-1-${{ matrix.python }}-*
+          path: historical
+      - name: Verify actual pinned source and full inventory with hybrid technical regressions
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -p 'test_mfx_ci_v2_*.py' -v
+          python -m py_compile tools/mfx_ci_v2_hybrid_runner.py
+          python -c 'from pathlib import Path; import json; from tools import mfx_ci_v2_hybrid_runner as h; i,g,identity,outer,loads,p=h.inputs(Path("historical")); print("MFX_V2_HYBRID_PREFLIGHT",json.dumps({"identity":identity,"test_count":len(i),"module_count":len(g),"discovery_sha256":h.bench.digest(list(i)),"plan_sha256":p["plan_sha256"],"hot_part":p["hot_part"],"outer_loads_ms":loads,"inner_loads_ms":{k:v["estimated_ms"] for k,v in p["workers"].items()},"worker_counts":{k:len(v["bins"]) for k,v in p["workers"].items()},"acceptance_authority":False},sort_keys=True))'

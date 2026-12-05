@@ -5342,6 +5342,12 @@
       "change": "added",
       "expected_current_sha": "3af28f14f7dfef1cb9b114bbfce060154565b76e",
       "reason": "Owner-approved V2 isolated full-suite hybrid runner and exact child/parent receipt aggregation. Four local synthetic regression methods passed and runner compiled, full native benchmark pending; exact original outcomes and coverage, no acceptance/publisher authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-hybrid-preflight.yml",
+      "change": "added",
+      "expected_current_sha": "809d8ffe6e4c5632171dc9183b62a27694195c97",
+      "reason": "Owner-approved Adaptive CI V2 exact full-inventory hybrid planner/runner preflight, actual pinned history and fixture validation on both Python versions. Max one short diagnostic runner; no full benchmark, official CI or acceptance authority."
     }
   ]
 }
