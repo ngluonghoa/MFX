@@ -5408,6 +5408,12 @@
       "change": "added",
       "expected_current_sha": "e7632541a6d825d9a327ef4d8022d47bdd81a897",
       "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-transport-rebalance-preflight.yml",
+      "change": "added",
+      "expected_current_sha": "8c8184d25df8033488155f10728343dce07b55f5",
+      "reason": "Isolated short native regression of observed transport fault and measured hybrid rebalance guards on both supported Pythons, max one runner, no actual audit, no full regression benchmark or acceptance authority."
     }
   ]
 }

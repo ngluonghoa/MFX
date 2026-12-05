@@ -1,0 +1,37 @@
+name: MFX V2 short transport and rebalance preflight (NO acceptance)
+on:
+  push:
+    branches: [mfx-ci-v2-selective-sharding-p888]
+    paths:
+      - '.github/workflows/mfx-ci-v2-transport-rebalance-preflight.yml'
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Exact checkout and complete Controller synthetic regressions
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          echo "MFX_PREFLIGHT_TREE=$(git rev-parse 'HEAD^{tree}')"
+          python -m unittest discover -s tests -p 'test_mfx_cep002*.py' -v
+      - name: Exact rebalance replay guard regressions
+        run: python -m unittest discover -s tests -p 'test_mfx_ci_v2_rebalance.py' -v
+      - name: Compile and ensure tracked source is unchanged
+        run: |
+          python -m py_compile tools/mfx_cep002_hosted.py tools/mfx_cep002_transport.py tools/mfx_ci_v2_rebalance.py
+          git diff --exit-code
+          git diff --cached --exit-code
