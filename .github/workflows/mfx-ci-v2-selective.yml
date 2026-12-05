@@ -1,0 +1,145 @@
+name: MFX V2 selective six-shard paired benchmark (NO acceptance)
+on:
+  push:
+    branches: [mfx-ci-v2-selective-sharding-p888]
+    paths:
+      - 'tools/mfx_ci_v2_selective.py'
+      - 'tests/test_mfx_ci_v2_selective.py'
+      - '.github/workflows/mfx-ci-v2-selective.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47478206634
+          pattern: mfx-shadow-1-${{ matrix.python }}-*
+          path: historical
+      - name: Verify regressions, source pins and split eligibility
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -p test_mfx_ci_v2_selective.py -v
+          python -c 'from pathlib import Path; from tools import mfx_ci_v2_selective as v; from tools import mfx_ci_shard_benchmark as b; i,g=b.discover(); v.check_split_eligibility(i,g); print("V2_SOURCE_AND_PLAN",len(i),len(v.historical_weights(Path("historical"),b.identity()["python"])),v.plan_for("selective",i,g,b.identity(),Path("historical"))[1])'
+  baseline:
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        python: ["3.11", "3.12"]
+        part: ["0", "1", "2", "3"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - name: Exact baseline shard
+        env:
+          PYTHONPATH: src
+          COVERAGE_FILE: benchmark-out/.coverage
+        run: |
+          mkdir -p benchmark-out
+          python -m coverage run --rcfile=tools/mfx_ci_shard_benchmark.coveragerc -m tools.mfx_ci_v2_selective run baseline '${{ matrix.part }}' historical
+          python -m tools.mfx_ci_shard_benchmark seal
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-v2-baseline-${{ github.run_attempt }}-${{ matrix.python }}-${{ matrix.part }}
+          path: benchmark-out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+  selective:
+    needs: baseline
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix:
+        python: ["3.11", "3.12"]
+        part: ["0", "1", "2", "3", "4", "5"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47478206634
+          pattern: mfx-shadow-1-${{ matrix.python }}-*
+          path: historical
+      - name: Exact selective shard
+        env:
+          PYTHONPATH: src
+          COVERAGE_FILE: benchmark-out/.coverage
+        run: |
+          mkdir -p benchmark-out
+          python -m coverage run --rcfile=tools/mfx_ci_shard_benchmark.coveragerc -m tools.mfx_ci_v2_selective run selective '${{ matrix.part }}' historical
+          python -m tools.mfx_ci_shard_benchmark seal
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-v2-selective-${{ github.run_attempt }}-${{ matrix.python }}-${{ matrix.part }}
+          path: benchmark-out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    needs: selective
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47478206634
+          pattern: mfx-shadow-1-${{ matrix.python }}-*
+          path: historical
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: mfx-v2-*-${{ github.run_attempt }}-${{ matrix.python }}-*
+          path: paired
+      - name: Independently verify exact discovery, outcomes, coverage and measured durations
+        env:
+          PYTHONPATH: src
+          COVERAGE_RCFILE: tools/mfx_ci_shard_benchmark.coveragerc
+        run: python -m tools.mfx_ci_v2_selective compare '${{ matrix.python }}' historical paired

@@ -5258,6 +5258,24 @@
       "change": "added",
       "expected_current_sha": "2b09ccbc6cbd11b61aa92ce6c92c2b43514e4220",
       "reason": "Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
+    },
+    {
+      "path": "tools/mfx_ci_v2_selective.py",
+      "change": "added",
+      "expected_current_sha": "20ab57d5ec3c159d1c2727a7e758dc6e91112bc5",
+      "reason": "Owner-approved Adaptive CI V2 isolated selective six-shard paired experiment; only pinned P667 test methods eligible, exact historical PR447 receipt pins, same-checkout outcome and coverage comparisons; no production CI or functional acceptance authority."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_selective.py",
+      "change": "added",
+      "expected_current_sha": "327ede09e08cd811b364be69ac5bd580eb525540",
+      "reason": "Owner-approved Adaptive CI V2 isolated selective six-shard paired experiment; only pinned P667 test methods eligible, exact historical PR447 receipt pins, same-checkout outcome and coverage comparisons; no production CI or functional acceptance authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-selective.yml",
+      "change": "added",
+      "expected_current_sha": "12b071c45faef170960524f8141e35733cae1f89",
+      "reason": "Owner-approved Adaptive CI V2 isolated selective six-shard paired experiment; only pinned P667 test methods eligible, exact historical PR447 receipt pins, same-checkout outcome and coverage comparisons; no production CI or functional acceptance authority."
     }
   ]
 }
