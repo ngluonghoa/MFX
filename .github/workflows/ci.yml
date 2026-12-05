@@ -37,8 +37,7 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  python-unittest:
-    needs: regression-shard
+  qa-independent:
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     strategy:
@@ -46,7 +45,6 @@ jobs:
       matrix:
         python-version: ["3.11", "3.12"]
     steps:
-      # Explicit immutable commits verified against official actions/* refs.
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0 # full local refs for historical scanner
@@ -57,26 +55,6 @@ jobs:
         run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
       - name: Bytecode compile
         run: python -m compileall -q src tests mfx_research tools/run_a04_p16_signal_demo.py tools/run_a04_p19_causal_context_demo.py tools/run_a04_p20_confirmed_swing_demo.py tools/run_a04_p21_policy_review_demo.py tools/run_a04_p22_casebook_demo.py tools/run_a04_p23_sensitivity_demo.py tools/run_a04_p24_structure_event_demo.py tools/run_a04_p25_mock_cloud_journal_demo.py
-      - name: Download all same-attempt regression shard evidence (A03)
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
-        with:
-          pattern: mfx-shadow-${{ github.run_attempt }}-${{ matrix.python-version }}-*
-          path: benchmark-input
-      - name: Independently verify exact discovery, outcomes, branch coverage and identity (A03)
-        env:
-          COVERAGE_RCFILE: tools/mfx_ci_shard_benchmark.coveragerc
-          PYTHONPATH: src
-        run: python -m tools.mfx_ci_v2_profile_runner verify '${{ matrix.python-version }}' benchmark-input
-      - name: Validate 30-source-module measured line/branch coverage report (A03)
-        run: python tools/check_a03_coverage.py
-      - name: Preserve exact measured coverage evidence (NO release)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2 pinned
-        with:
-          name: mfx-ci-coverage-${{ matrix.python-version }}
-          path: .ci-a03-coverage.json
-          if-no-files-found: error
-          include-hidden-files: true
-          retention-days: 1
       - name: H2 audit every MFX domain module and static dependency boundary
         if: matrix.python-version == '3.12'
         run: python -m tools.mfx_h2_architecture_audit --check --json-out /tmp/mfx-h2.json
@@ -100,8 +78,6 @@ jobs:
       - name: Require exact committed H3 matrix matches regenerated evidence
         if: matrix.python-version == '3.12'
         run: diff -u docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md /tmp/mfx-h3-matrix.md
-      - name: A03/P0.5 report actual remaining branch arcs in five weak modules
-        run: python tools/report_a03_p05_gaps.py
       - name: A03/P0.5b deterministic synthetic arc-feedback mutation campaign
         env:
           PYTHONPATH: src
@@ -382,9 +358,49 @@ jobs:
           include-hidden-files: true
           retention-days: 1
 
+  python-unittest:
+    needs: regression-shard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0 # full local refs for historical scanner
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install pinned A03 CI-only coverage and shrinkable fuzz tools
+        run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - name: Download all same-attempt regression shard evidence (A03)
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: mfx-shadow-${{ github.run_attempt }}-${{ matrix.python-version }}-*
+          path: benchmark-input
+      - name: Independently verify exact discovery, outcomes, branch coverage and identity (A03)
+        env:
+          COVERAGE_RCFILE: tools/mfx_ci_shard_benchmark.coveragerc
+          PYTHONPATH: src
+        run: python -m tools.mfx_ci_v2_profile_runner verify '${{ matrix.python-version }}' benchmark-input
+      - name: Validate 30-source-module measured line/branch coverage report (A03)
+        run: python tools/check_a03_coverage.py
+      - name: Preserve exact measured coverage evidence (NO release)
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2 pinned
+        with:
+          name: mfx-ci-coverage-${{ matrix.python-version }}
+          path: .ci-a03-coverage.json
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 1
+      - name: A03/P0.5 report actual remaining branch arcs in five weak modules
+        run: python tools/report_a03_p05_gaps.py
+
   cross-python-wheel-parity:
     name: Cross-Python wheel parity (3.11 / 3.12)
-    needs: python-unittest
+    needs: [qa-independent, python-unittest]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

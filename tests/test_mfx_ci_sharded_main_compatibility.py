@@ -6,6 +6,7 @@ import unittest
 
 from tools.mfx_cep002_batch import (MAIN_JOBS, SHARDED_MAIN_JOBS,
                                     SHARDED_WORKFLOW_BLOB, SHARDED_WORKFLOW_BLOBS, expected_main_jobs,
+                                    PARALLEL_WORKFLOW_BLOB, PARALLEL_MAIN_JOBS,
                                     main_status, native_job_status, workflow_schema,
                                     SERIAL_WORKFLOW_BLOBS, DIAGNOSTIC_JOB, PUBLISH_JOB)
 from tools.read_main_push_ci_diagnostic import inspect_main_push
@@ -17,10 +18,12 @@ class ShardedMainCompatibilityTests(unittest.TestCase):
     def test_workflow_blob_pin_and_transitive_required_checks(self):
         raw = Path(".github/workflows/ci.yml").read_bytes()
         self.assertEqual(hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
-                         SHARDED_WORKFLOW_BLOB)
+                         PARALLEL_WORKFLOW_BLOB)
         text = raw.decode()
         self.assertIn("python-unittest:\n    needs: regression-shard", text)
         self.assertIn("needs: [python-unittest, cross-python-wheel-parity]", text)
+        self.assertIn("needs: [qa-independent, python-unittest]", text)
+        self.assertIn("  qa-independent:\n    runs-on:", text)
         self.assertIn('part: ["0", "1", "2", "3"]', text)
         self.assertIn("mfx_ci_v2_profile_runner run", text)
         self.assertIn("mfx_ci_v2_profile_runner verify", text)
@@ -121,3 +124,38 @@ class ShardedMainCompatibilityTests(unittest.TestCase):
         next(j for j in jobs if j["name"] == PUBLISH_JOB)["conclusion"] = "success"
         with self.assertRaisesRegex(ValueError, "CEP002_MAIN_JOB_EVIDENCE"):
             native_job_status(rows.__getitem__, sha, run, "SHARDED", "pull_request")
+
+    def test_parallel_schema_pinned_and_exact_inventory(self):
+        sha = "a"*40
+        self.assertEqual(len(PARALLEL_MAIN_JOBS), 15)
+        names = [{"name": n} for n in PARALLEL_MAIN_JOBS]
+        self.assertEqual(workflow_schema(lambda _: {"sha": PARALLEL_WORKFLOW_BLOB}, sha), "PARALLEL")
+        self.assertEqual(expected_main_jobs(lambda _: {"sha": PARALLEL_WORKFLOW_BLOB}, sha, names),
+                         PARALLEL_MAIN_JOBS)
+        with self.assertRaisesRegex(ValueError, "CEP002_PARALLEL_WORKFLOW_IDENTITY"):
+            expected_main_jobs(lambda _: {"sha": SHARDED_WORKFLOW_BLOB}, sha, names)
+        with self.assertRaises(ValueError):
+            expected_main_jobs(lambda _: {"sha": PARALLEL_WORKFLOW_BLOB}, sha, names[:-1])
+
+    def test_parallel_native_rejects_missing_qa_or_mixed_attempt(self):
+        sha, run = "a"*40, 123
+        path = f"/actions/runs/{run}"
+        jobs = [{"id": n, "name": name, "run_id": run, "head_sha": sha,
+                 "run_attempt": 1, "status": "completed",
+                 "conclusion": "skipped" if name == PUBLISH_JOB else "success"}
+                for n, name in enumerate(sorted(PARALLEL_MAIN_JOBS), 100)]
+        checks = [{**j, "app": {"slug": "github-actions"},
+                   "details_url": f"https://github.com/ngluonghoa/MFX/actions/runs/{run}/job/{j['id']}"}
+                  for j in jobs]
+        rows = {path: {"run_attempt": 1},
+                path + "/jobs?filter=latest&per_page=100": {"total_count": 15, "jobs": jobs},
+                f"/commits/{sha}/check-runs?filter=all&per_page=100&page=1": {"check_runs": checks}}
+        native_job_status(rows.__getitem__, sha, run, "PARALLEL", "pull_request")
+        qa = next(j for j in jobs if j["name"] == "qa-independent (3.11)")
+        qa["run_attempt"] = 2
+        with self.assertRaisesRegex(ValueError, "CEP002_MIXED_RUN_ATTEMPT"):
+            native_job_status(rows.__getitem__, sha, run, "PARALLEL", "pull_request")
+        qa["run_attempt"] = 1
+        qa["conclusion"] = "failure"
+        with self.assertRaisesRegex(ValueError, "CEP002_MAIN_JOB_EVIDENCE"):
+            native_job_status(rows.__getitem__, sha, run, "PARALLEL", "pull_request")
