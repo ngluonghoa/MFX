@@ -15,7 +15,9 @@ MAIN_JOBS = frozenset(("python-unittest (3.11)", "python-unittest (3.12)",
                        "Cross-Python wheel parity (3.11 / 3.12)", PUBLISH_JOB,
                        DIAGNOSTIC_JOB))
 # New CI schema is exact-content-bound; retain every historic five-job receipt.
-SHARDED_WORKFLOW_BLOB = "457e0bf15b985dcbf5f402773d047d51b9c89988"
+SHARDED_WORKFLOW_BLOB = "3a00bc23bb6543975e68a0023419647395db2744"
+# Keep exact historical V1 job-schema evidence; no wildcard workflow acceptance.
+SHARDED_WORKFLOW_BLOBS = frozenset((SHARDED_WORKFLOW_BLOB, "457e0bf15b985dcbf5f402773d047d51b9c89988"))
 # Exact historical serial workflow blobs from the two MFX CEP-002 ledger chains.
 SERIAL_WORKFLOW_BLOBS = frozenset((
     "f292c3ae2f39b6c3f8781cc5ad7fb7448838415c",
@@ -371,7 +373,7 @@ def expected_main_jobs(get, commit, jobs):
     require(names == SHARDED_MAIN_JOBS, "CEP002_MAIN_JOB_SET")
     require(sha(commit), "CEP002_SHARDED_COMMIT_SHA")
     workflow = get("/contents/" + WORKFLOW + "?ref=" + commit)
-    require(workflow.get("sha") == SHARDED_WORKFLOW_BLOB,
+    require(workflow.get("sha") in SHARDED_WORKFLOW_BLOBS,
             "CEP002_SHARDED_WORKFLOW_IDENTITY")
     return SHARDED_MAIN_JOBS
 
@@ -381,7 +383,7 @@ def workflow_schema(get, commit):
     blob = get("/contents/" + WORKFLOW + "?ref=" + commit).get("sha")
     if blob in SERIAL_WORKFLOW_BLOBS:
         return "SERIAL"
-    require(blob == SHARDED_WORKFLOW_BLOB, "CEP002_WORKFLOW_IDENTITY")
+    require(blob in SHARDED_WORKFLOW_BLOBS, "CEP002_WORKFLOW_IDENTITY")
     return "SHARDED"
 
 
