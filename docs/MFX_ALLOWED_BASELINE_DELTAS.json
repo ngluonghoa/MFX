@@ -5528,6 +5528,12 @@
       "change": "added",
       "expected_current_sha": "bfe300be359ef69673f0d28fd761c6c15f47d2b2",
       "reason": "Activate exact canonical full-suite paired experiment after native preflight 47495087224 passed both Pythons; limit max-parallel to four rather than eight while exact main and rebalance runs finish; same-runner phase alternation and independent exact verifier retained, no acceptance authority."
+    },
+    {
+      "path": "docs/MFX_CI_REBALANCE_PROFILE.json",
+      "change": "added",
+      "expected_current_sha": "df775b1118e41f5a539269085345309c82e9acd6",
+      "reason": "Compact scheduling-only measured profile from all 8 independently verified exact baseline ZIPs run47485626576; Git blob independently calculated df775b1118e41f5a539269085345309c82e9acd6, canonical digest60fbab7d8b2e50ed8149235700a052a977488f798dda9b26d19c895e4eb1c66d; no test or coverage authority."
     }
   ]
 }
