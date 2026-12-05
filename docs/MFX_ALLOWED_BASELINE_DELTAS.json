@@ -5324,6 +5324,24 @@
       "change": "added",
       "expected_current_sha": "7467c89c5cd34c7aedda2eb869df90018362d439",
       "reason": "Owner-approved V2 hybrid four outer shards and selective two inner workers planner following exact P667 same-runner 3.11 result. Five exact-blob local regression tests passed; no execution/dispatch authority, CPU quota uncertainty and pinned module/fixture guards preserved."
+    },
+    {
+      "path": "tools/mfx_ci_v2_hybrid_receipts.py",
+      "change": "added",
+      "expected_current_sha": "cadca616a04fcd667f045512de5b61a68338e5dd",
+      "reason": "Owner-approved V2 isolated full-suite hybrid runner and exact child/parent receipt aggregation. Four local synthetic regression methods passed and runner compiled, full native benchmark pending; exact original outcomes and coverage, no acceptance/publisher authority."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_hybrid_receipts.py",
+      "change": "added",
+      "expected_current_sha": "8c3c59d0b7d088d0feefcdeff4d5d26c0daf2d09",
+      "reason": "Owner-approved V2 isolated full-suite hybrid runner and exact child/parent receipt aggregation. Four local synthetic regression methods passed and runner compiled, full native benchmark pending; exact original outcomes and coverage, no acceptance/publisher authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_hybrid_runner.py",
+      "change": "added",
+      "expected_current_sha": "3af28f14f7dfef1cb9b114bbfce060154565b76e",
+      "reason": "Owner-approved V2 isolated full-suite hybrid runner and exact child/parent receipt aggregation. Four local synthetic regression methods passed and runner compiled, full native benchmark pending; exact original outcomes and coverage, no acceptance/publisher authority."
     }
   ]
 }
