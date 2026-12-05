@@ -1,0 +1,42 @@
+name: MFX CEP-002 isolated runtime preflight (NO activation)
+on:
+  push:
+    branches: [mfx-cep002-incremental-runtime-staging-p888]
+    paths:
+      - .github/workflows/mfx-cep002-incremental-runtime-preflight.yml
+      - tools/mfx_cep002_baseline_review.py
+      - tools/mfx_cep002_runtime.py
+      - tests/test_mfx_cep002_baseline_review.py
+      - tests/test_mfx_cep002_runtime.py
+permissions:
+  contents: read
+jobs:
+  preflight:
+    if: github.repository == 'ngluonghoa/MFX' && github.ref == 'refs/heads/mfx-cep002-incremental-runtime-staging-p888'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.11'
+      - name: Exact staged source and Python 3.11 regression
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          echo "MFX_RUNTIME_CHECKOUT=$(git rev-parse HEAD)"
+          echo "MFX_RUNTIME_TREE=$(git rev-parse 'HEAD^{tree}')"
+          python tools/verify_frozen_source_baseline.py
+          python -m unittest discover -s tests -p 'test_mfx_cep002*.py' -v
+          python -c 'from tools.mfx_cep002_runtime import REVIEW_PIN; assert REVIEW_PIN is None'
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - name: Python 3.12 runtime regression
+        run: |
+          python -m unittest discover -s tests -p 'test_mfx_cep002*.py' -v
+          python -c 'from tools.mfx_cep002_runtime import REVIEW_PIN; assert REVIEW_PIN is None'

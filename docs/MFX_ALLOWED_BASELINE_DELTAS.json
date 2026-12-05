@@ -5444,6 +5444,12 @@
       "change": "added",
       "expected_current_sha": "dc0e962ce2658f03850c130e6b62ee468d1c339e",
       "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-cep002-incremental-runtime-preflight.yml",
+      "change": "added",
+      "expected_current_sha": "7bb608e4c5d4ba7867d813f93a3580be5acb37a3",
+      "reason": "Isolated MFX-only exact runtime preflight, both Python versions, no live calls, no trusted pin, no functional credit; remove branch-only workflow from official integration."
     }
   ]
 }
