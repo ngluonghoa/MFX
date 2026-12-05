@@ -4,6 +4,9 @@ on:
     branches: [mfx-cep002-incremental-runtime-staging-p888]
     paths:
       - .github/workflows/mfx-cep002-incremental-runtime-preflight.yml
+      - tools/mfx_cep002_transport.py
+      - tests/test_mfx_cep002_transport.py
+      - tools/mfx_cep002_incremental_proof.py
       - tools/mfx_cep002_baseline_review.py
       - tools/mfx_cep002_runtime.py
       - tests/test_mfx_cep002_baseline_review.py

@@ -17,8 +17,10 @@ def main():
     verifier_sha = subprocess.check_output(
         ['git', 'hash-object', '--stdin'], input=identities).decode().strip()
     full = full_audit(api, 304, ledger_snapshot, verify, native_review)
+    print('MFX_INCREMENTAL_FULL_AUDIT_COMPLETE', flush=True)
     raw = export_candidate(api, 304, verifier_sha,
         'CANDIDATE ONLY: independent official Docs revision and operator provenance review pending')
+    print('MFX_INCREMENTAL_BASELINE_EXPORTED', flush=True)
     pin = sha256(raw).hexdigest()
     incremental = incremental_candidate(api, 304, raw, pin, verifier_sha)
     comparison = compare_reports(full, incremental)
