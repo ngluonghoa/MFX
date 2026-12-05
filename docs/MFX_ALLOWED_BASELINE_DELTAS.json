@@ -5444,6 +5444,30 @@
       "change": "added",
       "expected_current_sha": "b902bbdc7ee424f30b1caeceab8c0ad1f7f2c479",
       "reason": "Isolated V2 fresh rebalance preflight: reconstruct exact pinned historical baseline ZIPs, reject inventory removal/order/regrouping, explicitly estimate new tests, verify fixture and partition, advisory only; no full CI dispatch or acceptance authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_canonical_stream.py",
+      "change": "added",
+      "expected_current_sha": "782d426c994a55a76962826daa706c1daed96f88",
+      "reason": "Isolated candidate typed JSON byte streaming after exact P686 CPU profiling; no value cache or tracked research change; exact differential and same-runner paired single occurrence, no full-suite or acceptance authority."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_canonical_stream.py",
+      "change": "added",
+      "expected_current_sha": "10e02284bad3c64f80725771a5ffe9983513ffc4",
+      "reason": "Isolated candidate typed JSON byte streaming after exact P686 CPU profiling; no value cache or tracked research change; exact differential and same-runner paired single occurrence, no full-suite or acceptance authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_canonical_stream_probe.py",
+      "change": "added",
+      "expected_current_sha": "02e9e4546e13cf1bce3d086c6285c5bc434a1859",
+      "reason": "Isolated candidate typed JSON byte streaming after exact P686 CPU profiling; no value cache or tracked research change; exact differential and same-runner paired single occurrence, no full-suite or acceptance authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-canonical-stream.yml",
+      "change": "added",
+      "expected_current_sha": "de3048cc607d3837432beea3958f20127ea65d20",
+      "reason": "Isolated candidate typed JSON byte streaming after exact P686 CPU profiling; no value cache or tracked research change; exact differential and same-runner paired single occurrence, no full-suite or acceptance authority."
     }
   ]
 }
