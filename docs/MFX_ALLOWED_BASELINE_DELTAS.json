@@ -5282,6 +5282,18 @@
       "change": "added",
       "expected_current_sha": "f256c70cf85241ef57aa3b7fbced4b841b58fdda",
       "reason": "Owner-approved Adaptive CI V2 independent reverse-order equal-cap paired control following run 47482450493. Both phases capped at eight jobs, same exact discovery/outcome/coverage verifier and pinned P667 source; diagnostic runner CPU readback only. No functional or production acceptance authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_workers.py",
+      "change": "added",
+      "expected_current_sha": "8fb2ada3aae2e129cc4640a8cbe321b4542ad61d",
+      "reason": "Owner-approved V2 isolated same-runner subprocess worker candidate for exact pinned P667 twenty occurrences; worker-local coverage, identity and exact partition/result comparison, three technical regressions, pending native benchmark. No production or functional credit."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_workers.py",
+      "change": "added",
+      "expected_current_sha": "3cca00f69ac48703acef87b7a0e70f3fcda4dc77",
+      "reason": "Owner-approved V2 isolated same-runner subprocess worker candidate for exact pinned P667 twenty occurrences; worker-local coverage, identity and exact partition/result comparison, three technical regressions, pending native benchmark. No production or functional credit."
     }
   ]
 }
