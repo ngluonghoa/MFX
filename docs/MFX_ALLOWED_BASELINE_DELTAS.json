@@ -5402,6 +5402,24 @@
       "change": "added",
       "expected_current_sha": "61ed3ff300038baeedbdeda348af3b06e9a259da",
       "reason": "Isolated branch-only preflight; exact source and advisory regression only, no official CI activation or functional credit."
+    },
+    {
+      "path": "tools/mfx_ci_v2_multilane_benchmark.py",
+      "change": "added",
+      "expected_current_sha": "96a461f43f68d3ebf009f04c9a78a14fad4e788d",
+      "reason": "Owner-approved MFX-only runner-aware paired diagnostic: exact accepted five-lane baseline versus eight-lane candidate, same checkout and same runner per pair, counterbalanced order, full discovery/outcomes/parent-child coverage and raw SQLite arc parity. No official workflow activation or functional credit."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_multilane_benchmark.py",
+      "change": "added",
+      "expected_current_sha": "796d1ea303bf714c739e8302d59968c6584dc388",
+      "reason": "Owner-approved MFX-only runner-aware paired diagnostic: exact accepted five-lane baseline versus eight-lane candidate, same checkout and same runner per pair, counterbalanced order, full discovery/outcomes/parent-child coverage and raw SQLite arc parity. No official workflow activation or functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-multilane-paired.yml",
+      "change": "added",
+      "expected_current_sha": "ced2b9e464bdda2528591eca363e837e9e471395",
+      "reason": "Owner-approved MFX-only runner-aware paired diagnostic: exact accepted five-lane baseline versus eight-lane candidate, same checkout and same runner per pair, counterbalanced order, full discovery/outcomes/parent-child coverage and raw SQLite arc parity. No official workflow activation or functional credit."
     }
   ]
 }

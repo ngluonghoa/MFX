@@ -1,0 +1,66 @@
+name: MFX isolated multilane paired benchmark (NO acceptance)
+on:
+  push:
+    branches: [mfx-ci-v2-multilane-paired-p888]
+permissions:
+  contents: read
+jobs:
+  pair:
+    if: github.repository == 'ngluonghoa/MFX' && github.ref == 'refs/heads/mfx-ci-v2-multilane-paired-p888'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+        part: ['0', '1', '2', '3']
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - run: python tools/verify_frozen_source_baseline.py
+      - run: python -m unittest discover -s tests -p 'test_mfx_ci_v2_multilane*.py' -v
+      - run: python -m tools.mfx_ci_v2_multilane_benchmark preflight
+      - run: python -m tools.mfx_ci_v2_multilane_benchmark pair ${{ matrix.part }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-multilane-pair-${{ github.run_attempt }}-${{ matrix.python }}-${{ matrix.part }}
+          path: |
+            multilane-pair-out/
+            multilane-pair-out/**/.coverage
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 30
+  compare:
+    needs: pair
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: mfx-multilane-pair-${{ github.run_attempt }}-${{ matrix.python }}-*
+          path: pair-artifacts
+      - run: python -m tools.mfx_ci_v2_multilane_benchmark compare ${{ matrix.python }} pair-artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-multilane-comparison-${{ github.run_attempt }}-${{ matrix.python }}
+          path: multilane-comparison.json
+          if-no-files-found: error
+          retention-days: 30
