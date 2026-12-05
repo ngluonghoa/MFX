@@ -93,7 +93,7 @@ def plan(inventory, groups, timings, module_blob, fixture_verified, inner_penalt
             "REBALANCE_LANE_PARTITION")
     require(all(any(set(ids) <= set(keys) for keys in lanes.values())
                 for m, ids in groups.items() if m != MODULE), "REBALANCE_MODULE_DRIFT")
-    outer = {str(i): sorted([k for l, ids in lanes.items() if l.startswith(f"{i}:") for k in ids],
+    outer = {str(i): sorted([k for lane, ids in lanes.items() if lane.startswith(f"{i}:") for k in ids],
                             key=position.__getitem__) for i in range(4)}
     result = {"lanes": lanes, "outer": outer, "loads_ms": loads, "estimated_makespan_ms": max(loads.values()),
               "inner_penalty_bps": inner_penalty_bps, "dispatch_authority": False, "acceptance_authority": False}

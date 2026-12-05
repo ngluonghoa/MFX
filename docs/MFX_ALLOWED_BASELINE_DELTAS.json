@@ -5388,8 +5388,8 @@
     {
       "path": "tools/mfx_ci_v2_rebalance.py",
       "change": "added",
-      "expected_current_sha": "f6d9c7495647484016543f811144f233bcd7c685",
-      "reason": "Owner-approved V2 offline measured rebalance replay; eight exact baseline artifacts verified, four outer jobs/five inner lanes, pinned P667 fixture guard, explicit 10% inner penalty assumption, four actual local unit tests PASS. No dispatch/acceptance authority."
+      "expected_current_sha": "6f9c16ee5de8b7374929fe789ad049881a45c7b9",
+      "reason": "Owner-approved V2 offline measured rebalance replay; eight exact baseline artifacts verified, four outer jobs/five inner lanes, pinned P667 fixture guard, explicit 10% inner penalty assumption, four actual local unit tests PASS. No dispatch/acceptance authority.; fix E741 observed exact native parallel QA run47492347476 without behavior change."
     },
     {
       "path": "tests/test_mfx_ci_v2_rebalance.py",
