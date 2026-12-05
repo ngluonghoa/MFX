@@ -1,0 +1,39 @@
+name: MFX V2 exact P686 CPU profile (NO acceptance)
+on:
+  push:
+    branches: [mfx-ci-v2-selective-sharding-p888]
+    paths:
+      - '.github/workflows/mfx-ci-v2-deep-profile.yml'
+permissions:
+  contents: read
+jobs:
+  profile:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - name: Exact isolated profiler regressions
+        env:
+          PYTHONPATH: src
+        run: python -m unittest discover -s tests -p 'test_mfx_ci_v2_deep_profile.py' -v
+      - name: Profile exact pinned P686 occurrence
+        env:
+          PYTHONPATH: src
+        run: python -m tools.mfx_ci_v2_deep_profile deep-profile.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-v2-deep-profile-${{ github.run_attempt }}-${{ matrix.python }}
+          path: deep-profile.json
+          if-no-files-found: error
+          retention-days: 14

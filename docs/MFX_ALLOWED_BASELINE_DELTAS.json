@@ -5420,6 +5420,12 @@
       "change": "added",
       "expected_current_sha": "542ee9ff1b59c5ba4a8cdaebcacb22c2bee58aa0",
       "reason": "Owner-approved V2 isolated parallel QA shadow; exact staged template activated after paired hybrid comparator completed successfully; preserves all original QA commands, no acceptance authority or publisher."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-deep-profile.yml",
+      "change": "added",
+      "expected_current_sha": "aeb4f9233bb12d845b74e446065869d52aed569e",
+      "reason": "Activate isolated exact P686 CPU profile after hybrid proof; one runner at a time, no acceptance authority; no production or provider access."
     }
   ]
 }
