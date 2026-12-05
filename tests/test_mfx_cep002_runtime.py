@@ -33,7 +33,8 @@ class RuntimeAuditTests(unittest.TestCase):
                                       'acceptance_authority': False, 'api_requests': 1059})
 
     def review_archive(self, get, *args):
-        get('/actions/runs/13'); get('/actions/artifacts/12')
+        get('/actions/runs/13')
+        get('/actions/artifacts/12')
         return self.baseline, self.raw
 
     def run_audit(self, **kwargs):
@@ -66,7 +67,8 @@ class RuntimeAuditTests(unittest.TestCase):
 
     def test_bad_protected_pin_no_download(self):
         self.assert_fallback(self.run_audit(protected_pin='0'*64), 'RUNTIME_PROTECTED_REVIEW_PIN')
-        self.download.assert_not_called(); self.review.assert_not_called()
+        self.download.assert_not_called()
+        self.review.assert_not_called()
 
     def test_missing_review(self):
         self.read.side_effect = FileNotFoundError('review missing')

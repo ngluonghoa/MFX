@@ -5430,8 +5430,8 @@
     {
       "path": "tests/test_mfx_cep002_runtime.py",
       "change": "added",
-      "expected_current_sha": "dc0e962ce2658f03850c130e6b62ee468d1c339e",
-      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+      "expected_current_sha": "93b9006009496919cc340ecb6510e9c16c2175f9",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Ruff E702 test-only formatting; no semantic or verifier change."
     },
     {
       "path": "docs/MFX_CEP002_BASELINE_REVIEW_CANDIDATE.json",
