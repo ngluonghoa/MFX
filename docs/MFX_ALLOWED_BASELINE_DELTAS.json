@@ -5384,6 +5384,42 @@
       "change": "added",
       "expected_current_sha": "40392b83890bf8f786682a81c34a23c733b2d404",
       "reason": "Owner-approved Adaptive CI V2 canonical stream candidate, paired native benchmark 47495813640 both versions exact 5249 outcomes and branch coverage, 22 aliases, all eight shards faster, no functional credit or source/release approval. Preserve original typed canonical oracle; pending exact H3 regeneration, protected PR and independent main CI."
+    },
+    {
+      "path": "tools/mfx_cep002_incremental.py",
+      "change": "added",
+      "expected_current_sha": "ba4c3f8497fce7acc55e099ec22907fc0d66832b",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+    },
+    {
+      "path": "tools/mfx_cep002_compare.py",
+      "change": "added",
+      "expected_current_sha": "75895b286461268260db36ca977abbca65ad5939",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+    },
+    {
+      "path": "tests/test_mfx_cep002_incremental.py",
+      "change": "added",
+      "expected_current_sha": "4402823be6da2d3af9e42b67e03ae593fb8edcb4",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+    },
+    {
+      "path": "tests/test_mfx_cep002_compare.py",
+      "change": "added",
+      "expected_current_sha": "e6f4438b49a931c503550628a4151ab77714f57e",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+    },
+    {
+      "path": "tools/mfx_cep002_incremental_proof.py",
+      "change": "added",
+      "expected_current_sha": "1f66fee39a9672b504c3f7e39f1df538c3f2a31e",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+    },
+    {
+      "path": ".github/workflows/mfx-cep002-incremental-proof.yml",
+      "change": "added",
+      "expected_current_sha": "45679116cc465afc6d337a730ee75ab0c9c35d79",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
     }
   ]
 }
