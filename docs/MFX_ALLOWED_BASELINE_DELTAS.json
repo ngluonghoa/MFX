@@ -5348,6 +5348,12 @@
       "change": "added",
       "expected_current_sha": "809d8ffe6e4c5632171dc9183b62a27694195c97",
       "reason": "Owner-approved Adaptive CI V2 exact full-inventory hybrid planner/runner preflight, actual pinned history and fixture validation on both Python versions. Max one short diagnostic runner; no full benchmark, official CI or acceptance authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_hybrid_paired_workflow.yml",
+      "change": "added",
+      "expected_current_sha": "bf6f876bb0ee246c335b98c46a953f393e1c205d",
+      "reason": "Owner-approved V2 hybrid full-suite paired same-runner workflow template; inert outside .github/workflows until active comparator completes, locally validated YAML, bash syntax, exact paths and read-only permissions. No production acceptance authority."
     }
   ]
 }

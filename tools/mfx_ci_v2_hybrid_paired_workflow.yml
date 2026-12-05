@@ -1,0 +1,122 @@
+name: MFX V2 hybrid same-runner full-suite paired benchmark (NO acceptance)
+on:
+  push:
+    branches: [mfx-ci-v2-selective-sharding-p888]
+    paths:
+      - '.github/workflows/mfx-ci-v2-hybrid-paired.yml'
+      - 'tools/mfx_ci_v2_hybrid_runner.py'
+      - 'tools/mfx_ci_v2_hybrid_receipts.py'
+      - 'tools/mfx_ci_v2_hybrid_plan.py'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        python: ["3.11", "3.12"]
+        part: ["0", "1", "2", "3"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          path: baseline-src
+          persist-credentials: false
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          path: hybrid-src
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47478206634
+          pattern: mfx-shadow-1-${{ matrix.python }}-*
+          path: historical
+      - name: Verify both checkout identities and measure paired shards on one runner
+        env:
+          PYTHONPATH: src
+          PART: ${{ matrix.part }}
+          VERSION: ${{ matrix.python }}
+        run: |
+          set -euo pipefail
+          history="$GITHUB_WORKSPACE/historical"
+          if [[ "$VERSION" == '3.11' ]]; then offset=0; else offset=1; fi
+          if (( (PART + offset) % 2 == 0 )); then phases=(baseline hybrid); else phases=(hybrid baseline); fi
+          nproc
+          lscpu
+          if [ -r /sys/fs/cgroup/cpu.max ]; then cat /sys/fs/cgroup/cpu.max; fi
+          for phase in "${phases[@]}"; do
+            (
+              cd "$GITHUB_WORKSPACE/$phase-src"
+              test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+              echo "MFX_HYBRID_PHASE=$phase PART=$PART PYTHON=$VERSION TREE=$(git rev-parse 'HEAD^{tree}')"
+              python -m unittest discover -s tests -p 'test_mfx_ci_v2_*.py' -v
+              mkdir -p benchmark-out
+              if [[ "$phase" == baseline ]]; then
+                export COVERAGE_FILE=benchmark-out/.coverage
+                python -m coverage run --rcfile=tools/mfx_ci_shard_benchmark.coveragerc -m tools.mfx_ci_v2_selective run baseline "$PART" "$history"
+                python -m tools.mfx_ci_shard_benchmark seal
+              else
+                python -m tools.mfx_ci_v2_hybrid_runner run "$PART" "$history"
+              fi
+              git diff --exit-code
+              git diff --cached --exit-code
+            )
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-v2-hybrid-baseline-${{ github.run_attempt }}-${{ matrix.python }}-${{ matrix.part }}
+          path: baseline-src/benchmark-out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-v2-hybrid-hybrid-${{ github.run_attempt }}-${{ matrix.python }}-${{ matrix.part }}
+          path: hybrid-src/benchmark-out/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
+  compare:
+    needs: paired
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47478206634
+          pattern: mfx-shadow-1-${{ matrix.python }}-*
+          path: historical
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: mfx-v2-hybrid-*-${{ github.run_attempt }}-${{ matrix.python }}-*
+          path: paired
+      - name: Independently reconstruct all outer and child outcomes and coverage
+        env:
+          PYTHONPATH: src
+          COVERAGE_RCFILE: tools/mfx_ci_shard_benchmark.coveragerc
+        run: python -m tools.mfx_ci_v2_hybrid_runner compare '${{ matrix.python }}' historical paired
