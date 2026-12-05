@@ -5276,6 +5276,12 @@
       "change": "added",
       "expected_current_sha": "12b071c45faef170960524f8141e35733cae1f89",
       "reason": "Owner-approved Adaptive CI V2 isolated selective six-shard paired experiment; only pinned P667 test methods eligible, exact historical PR447 receipt pins, same-checkout outcome and coverage comparisons; no production CI or functional acceptance authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-selective-equal-cap.yml",
+      "change": "added",
+      "expected_current_sha": "f256c70cf85241ef57aa3b7fbced4b841b58fdda",
+      "reason": "Owner-approved Adaptive CI V2 independent reverse-order equal-cap paired control following run 47482450493. Both phases capped at eight jobs, same exact discovery/outcome/coverage verifier and pinned P667 source; diagnostic runner CPU readback only. No functional or production acceptance authority."
     }
   ]
 }
