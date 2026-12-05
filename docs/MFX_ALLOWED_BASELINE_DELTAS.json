@@ -5366,6 +5366,24 @@
       "change": "added",
       "expected_current_sha": "542ee9ff1b59c5ba4a8cdaebcacb22c2bee58aa0",
       "reason": "Owner-approved isolated Parallel QA shadow template, exact 81-step official python-unittest partition (76 independent incl setup, 5 regression-dependent coverage; 3 setup steps repeated in late lane), source main 6d9d97f, unchanged original regression and wheel checks, wheel waits both lanes. Inert outside .github/workflows; no publisher or acceptance authority; dependency review and native experiment required."
+    },
+    {
+      "path": "tools/mfx_ci_v2_deep_profile.py",
+      "change": "added",
+      "expected_current_sha": "cf3cf482cba9868ba18fab7e884cffb3905ab7bc",
+      "reason": "Owner-approved deeper canonical CPU diagnostic, exact current P527 source and P667 test pins, target P686 selected from verified equal-cap baseline timing artifacts. Three exact-blob local synthetic tests PASS on Python3.13.5; native profiling not yet run; workflow template inert, no acceptance authority."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_deep_profile.py",
+      "change": "added",
+      "expected_current_sha": "77aaa3214c9a537f074f492ff650b75e58d70112",
+      "reason": "Owner-approved deeper canonical CPU diagnostic, exact current P527 source and P667 test pins, target P686 selected from verified equal-cap baseline timing artifacts. Three exact-blob local synthetic tests PASS on Python3.13.5; native profiling not yet run; workflow template inert, no acceptance authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_deep_profile_workflow.yml",
+      "change": "added",
+      "expected_current_sha": "aeb4f9233bb12d845b74e446065869d52aed569e",
+      "reason": "Owner-approved deeper canonical CPU diagnostic, exact current P527 source and P667 test pins, target P686 selected from verified equal-cap baseline timing artifacts. Three exact-blob local synthetic tests PASS on Python3.13.5; native profiling not yet run; workflow template inert, no acceptance authority."
     }
   ]
 }
