@@ -5570,6 +5570,12 @@
       "change": "added",
       "expected_current_sha": "02e70c58d5f9303a68b77e8ef36da5276a581c15",
       "reason": "Isolated short native preflight of exact staged parallel QA integration commit, full focused controller and profile regressions, frozen source guard, no official CI or publisher authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-canonical-integration-preflight.yml",
+      "change": "added",
+      "expected_current_sha": "bc1fb26b99713de95a98781aae9ce12668fa3988",
+      "reason": "Isolated native exact staged canonical byte-stream integration preflight; both Python versions, focused regression, H2/H3 exact regenerated matrix and frozen source, no official CI activation or acceptance."
     }
   ]
 }
