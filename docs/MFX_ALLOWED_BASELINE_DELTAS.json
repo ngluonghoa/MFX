@@ -5354,6 +5354,12 @@
       "change": "added",
       "expected_current_sha": "bf6f876bb0ee246c335b98c46a953f393e1c205d",
       "reason": "Owner-approved V2 hybrid full-suite paired same-runner workflow template; inert outside .github/workflows until active comparator completes, locally validated YAML, bash syntax, exact paths and read-only permissions. No production acceptance authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-hybrid-paired.yml",
+      "change": "added",
+      "expected_current_sha": "bf6f876bb0ee246c335b98c46a953f393e1c205d",
+      "reason": "Owner-approved isolated V2 hybrid same-runner full-suite paired benchmark; exact previously preflighted template activated after equal-cap run47485626576 success. No acceptance or official CI authority."
     }
   ]
 }
