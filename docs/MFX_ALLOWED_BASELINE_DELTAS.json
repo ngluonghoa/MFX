@@ -5442,8 +5442,8 @@
     {
       "path": ".github/workflows/mfx-ci-v2-rebalance-fresh-preflight.yml",
       "change": "added",
-      "expected_current_sha": "b902bbdc7ee424f30b1caeceab8c0ad1f7f2c479",
-      "reason": "Isolated V2 fresh rebalance preflight: reconstruct exact pinned historical baseline ZIPs, reject inventory removal/order/regrouping, explicitly estimate new tests, verify fixture and partition, advisory only; no full CI dispatch or acceptance authority."
+      "expected_current_sha": "0e2f725b7b7ce1d11f54ea46f75e3bb1bf32861d",
+      "reason": "Isolated V2 fresh rebalance preflight: reconstruct exact pinned historical baseline ZIPs, reject inventory removal/order/regrouping, explicitly estimate new tests, verify fixture and partition, advisory only; no full CI dispatch or acceptance authority.; verify exact newly staged runner translation with both supported Pythons."
     },
     {
       "path": "tools/mfx_ci_v2_canonical_stream.py",

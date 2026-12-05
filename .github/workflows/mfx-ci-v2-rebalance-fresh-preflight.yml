@@ -55,4 +55,5 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           python -m tools.mfx_ci_v2_rebalance_preflight history
+          python -m tools.mfx_ci_v2_rebalanced_runner preflight history
           git diff --exit-code
