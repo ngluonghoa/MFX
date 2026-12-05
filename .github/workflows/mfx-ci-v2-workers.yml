@@ -1,0 +1,61 @@
+name: MFX V2 P667 same-runner worker pair (NO acceptance)
+on:
+  push:
+    branches: [mfx-ci-v2-selective-sharding-p888]
+    paths:
+      - 'tools/mfx_ci_v2_workers.py'
+      - 'tests/test_mfx_ci_v2_workers.py'
+      - '.github/workflows/mfx-ci-v2-workers.yml'
+permissions:
+  contents: read
+  actions: read
+jobs:
+  worker-pair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - python: "3.11"
+            first: serial
+          - python: "3.12"
+            first: parallel
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          github-token: ${{ github.token }}
+          repository: ngluonghoa/MFX
+          run-id: 47478206634
+          pattern: mfx-shadow-1-${{ matrix.python }}-*
+          path: historical
+      - name: Exact worker and selective regression preflight
+        env:
+          PYTHONPATH: src
+        run: |
+          python -m unittest discover -s tests -p test_mfx_ci_v2_selective.py -v
+          python -m unittest discover -s tests -p test_mfx_ci_v2_workers.py -v
+          nproc
+          lscpu
+          if [ -r /sys/fs/cgroup/cpu.max ]; then cat /sys/fs/cgroup/cpu.max; fi
+      - name: Exact same-runner paired P667 process experiment
+        env:
+          PYTHONPATH: src
+          COVERAGE_RCFILE: tools/mfx_ci_shard_benchmark.coveragerc
+        run: python -m tools.mfx_ci_v2_workers paired historical worker-out '${{ matrix.first }}'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: mfx-v2-worker-pair-${{ github.run_attempt }}-${{ matrix.python }}
+          path: worker-out/
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 14

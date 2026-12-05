@@ -5294,6 +5294,12 @@
       "change": "added",
       "expected_current_sha": "3cca00f69ac48703acef87b7a0e70f3fcda4dc77",
       "reason": "Owner-approved V2 isolated same-runner subprocess worker candidate for exact pinned P667 twenty occurrences; worker-local coverage, identity and exact partition/result comparison, three technical regressions, pending native benchmark. No production or functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-workers.yml",
+      "change": "added",
+      "expected_current_sha": "50d56e959d7c7421f17df69bed586bf890ef47ce",
+      "reason": "Owner-approved V2 isolated same-runner one-versus-two process worker benchmark, exact pinned P667 subset outcome/coverage comparison and technical preflight on each Python; one concurrent experimental job to limit runner contention. No production or functional credit."
     }
   ]
 }
