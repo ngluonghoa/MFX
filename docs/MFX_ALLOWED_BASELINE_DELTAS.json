@@ -5384,6 +5384,18 @@
       "change": "added",
       "expected_current_sha": "aeb4f9233bb12d845b74e446065869d52aed569e",
       "reason": "Owner-approved deeper canonical CPU diagnostic, exact current P527 source and P667 test pins, target P686 selected from verified equal-cap baseline timing artifacts. Three exact-blob local synthetic tests PASS on Python3.13.5; native profiling not yet run; workflow template inert, no acceptance authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_rebalance.py",
+      "change": "added",
+      "expected_current_sha": "f6d9c7495647484016543f811144f233bcd7c685",
+      "reason": "Owner-approved V2 offline measured rebalance replay; eight exact baseline artifacts verified, four outer jobs/five inner lanes, pinned P667 fixture guard, explicit 10% inner penalty assumption, four actual local unit tests PASS. No dispatch/acceptance authority."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_rebalance.py",
+      "change": "added",
+      "expected_current_sha": "8d1011718c038a8de366bd4a953b66937599abe6",
+      "reason": "Owner-approved V2 offline measured rebalance replay; eight exact baseline artifacts verified, four outer jobs/five inner lanes, pinned P667 fixture guard, explicit 10% inner penalty assumption, four actual local unit tests PASS. No dispatch/acceptance authority."
     }
   ]
 }
