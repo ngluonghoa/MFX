@@ -5468,6 +5468,24 @@
       "change": "added",
       "expected_current_sha": "de3048cc607d3837432beea3958f20127ea65d20",
       "reason": "Isolated candidate typed JSON byte streaming after exact P686 CPU profiling; no value cache or tracked research change; exact differential and same-runner paired single occurrence, no full-suite or acceptance authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_rebalanced_runner.py",
+      "change": "added",
+      "expected_current_sha": "79bb880e702df26274b7aeb30bab9c9d7d75efe1",
+      "reason": "Isolated measured rebalance full-suite runner with exact child/parent receipts, pinned historical ZIPs, independent outcome/coverage compare and two distinct schedules. Inert paired workflow template until preflight and capacity verification. No acceptance authority."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_rebalanced_runner.py",
+      "change": "added",
+      "expected_current_sha": "0cce5ee084e97bdf68a9e24767d7c31c91e8316b",
+      "reason": "Isolated measured rebalance full-suite runner with exact child/parent receipts, pinned historical ZIPs, independent outcome/coverage compare and two distinct schedules. Inert paired workflow template until preflight and capacity verification. No acceptance authority."
+    },
+    {
+      "path": "tools/mfx_ci_v2_rebalanced_paired_workflow.yml",
+      "change": "added",
+      "expected_current_sha": "fa3f3c86c952f6d05eb6abf7d68a5f29cdf0e48e",
+      "reason": "Isolated measured rebalance full-suite runner with exact child/parent receipts, pinned historical ZIPs, independent outcome/coverage compare and two distinct schedules. Inert paired workflow template until preflight and capacity verification. No acceptance authority."
     }
   ]
 }
