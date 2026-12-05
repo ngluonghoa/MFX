@@ -4740,8 +4740,8 @@
     {
       "path": "mfx_research/p527_sim_catalog_suite.py",
       "change": "added",
-      "expected_current_sha": "f55c5c2c8979c49aad76207ad1cf51bf1bc93dfa",
-      "reason": "P527–P536 actual offline SIM 11-family catalog suite, exact input/receipt/case history; no source approval, live signal, order or release."
+      "expected_current_sha": "d0190158ff6c43b3aec5c6d88ec30d040769b115",
+      "reason": "P527–P536 actual offline SIM 11-family catalog suite, exact input/receipt/case history; no source approval, live signal, order or release. Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
     },
     {
       "path": "tests/test_mfx_p527_sim_catalog_suite.py",
@@ -5166,8 +5166,8 @@
     {
       "path": "tools/mfx_ci_shard_shadow.py",
       "change": "added",
-      "expected_current_sha": "d6e1d319c7043c35a552738be4bc928bfb945275",
-      "reason": "MFX-only engineering: sharded-only shadow CI independent discovery and exact coverage floor verification; no official workflow/publisher/controller or functional credit."
+      "expected_current_sha": "68386b7eb7c37d1df42824df86f18639179a7c2a",
+      "reason": "MFX-only engineering: sharded-only shadow CI independent discovery and exact coverage floor verification; no official workflow/publisher/controller or functional credit. Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
     },
     {
       "path": "tests/test_mfx_ci_shard_shadow.py",
@@ -5178,8 +5178,8 @@
     {
       "path": "tools/mfx_ci_shard_benchmark.py",
       "change": "added",
-      "expected_current_sha": "b9f84329eee79bdfd2e8c43c7f5a809978e5fe55",
-      "reason": "Owner-approved MFX-only experimental CI duration-balanced sharding benchmark; no production gate change or functional credit."
+      "expected_current_sha": "504ad0c957627636bc55451d8c7f63578df032f1",
+      "reason": "Owner-approved MFX-only experimental CI duration-balanced sharding benchmark; no production gate change or functional credit. Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
     },
     {
       "path": "tools/mfx_ci_shard_benchmark.coveragerc",
@@ -5228,6 +5228,36 @@
       "change": "added",
       "expected_current_sha": "1591054d4a8c78c63ee260b55b1b60feac075371",
       "reason": "P888 isolated exact second H4 incident manifest-only recovery candidate; one possible manifest create, no retry, hermetic tests, no runtime workflow or operational authorization."
+    },
+    {
+      "path": "tools/mfx_ci_adaptive_consumer.py",
+      "change": "added",
+      "expected_current_sha": "1e366a4cf6d702872de2d0cd86f09b39f130e9c7",
+      "reason": "Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
+    },
+    {
+      "path": "tests/test_mfx_ci_adaptive_consumer.py",
+      "change": "added",
+      "expected_current_sha": "12362d66607d1eb8a136f609e1b42e97fefe4129",
+      "reason": "Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
+    },
+    {
+      "path": "tests/test_mfx_ci_canonical_performance.py",
+      "change": "added",
+      "expected_current_sha": "72b409ed0041830fca3ee1d549d6db8c312e7435",
+      "reason": "Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
+    },
+    {
+      "path": "docs/MFX_CI_ROLLING_PROFILE.json",
+      "change": "added",
+      "expected_current_sha": "9a85990b8655a18a5caf743b1f58611b5066fa16",
+      "reason": "Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
+    },
+    {
+      "path": "tests/test_mfx_ci_pinned_schedule_integration.py",
+      "change": "added",
+      "expected_current_sha": "2b09ccbc6cbd11b61aa92ce6c92c2b43514e4220",
+      "reason": "Owner-approved CI performance integration, measured paired exact evidence 47410758623 / 47415080832 / 47416805844; pinned three-main-run version-specific scheduling and exact primitive canonical byte parity, no test or coverage waiver, no functional credit, official job graph and status publisher unchanged."
     }
   ]
 }

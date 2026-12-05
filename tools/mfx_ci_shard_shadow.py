@@ -54,7 +54,8 @@ def verify(version, root):
     expected = bench.identity()
     bench.require(expected["python"] == version, "PYTHON_IDENTITY")
     discovered, groups = bench.discover()
-    weights = json.loads(bench.WEIGHTS.read_text())["module_milliseconds"]
+    schedule = bench.scheduling_plan(discovered, groups, expected)
+    weights = schedule["weights"]
     receipts, paths = {}, {}
     for part in bench.PARTS:
         folder = root / f"mfx-shadow-{expected['attempt']}-{version}-{part}"
@@ -62,6 +63,9 @@ def verify(version, root):
         data = folder / ".coverage"
         bench.require(hashlib.sha256(data.read_bytes()).hexdigest()
                       == receipt["coverage_sha256"], "COVERAGE_HASH")
+        bench.require(receipt.get("schedule") == bench.schedule_evidence(schedule)
+                      and receipt.get("estimated_ms") == schedule["loads_ms"],
+                      "SCHEDULE_RECEIPT_DRIFT")
         receipts[part], paths[part] = receipt, data
     outcomes = validate_shards(list(discovered), groups, weights, receipts, expected)
     env = os.environ.copy()
@@ -79,6 +83,7 @@ def verify(version, root):
         "outcomes_sha256": bench.digest(outcomes),
         "discovery_sha256": bench.digest(list(discovered)),
         "coverage_floor_verified": True, "independent_discovery_verified": True,
+        "schedule": bench.schedule_evidence(schedule),
         "serial_equivalence_in_this_run": False, "acceptance_authority": False,
     }, sort_keys=True))
 

@@ -61,22 +61,33 @@ def compute_b2s2_family(
 
 
 def _canonical(value: object) -> object:
-    """Typed canonical SIM input; never serialize unknown object repr."""
-    tag = type(value).__module__ + "." + type(value).__qualname__
+    """Typed canonical SIM input; exact immutable builtins avoid reflection.
+
+    Keep the original dataclass/Enum precedence for all other types.
+    No object-value cache, no skipped validation, no fingerprint format change.
+    """
+    kind = type(value)
+    if kind is str:
+        return ["builtins.str", value]
+    if kind is int:
+        return ["builtins.int", value]
+    if kind is bool:
+        return ["builtins.bool", value]
+    if value is None:
+        return ["builtins.NoneType", None]
+    if kind is tuple:
+        return ["builtins.tuple", [_canonical(item) for item in value]]
+    if kind is datetime:
+        return ["datetime.datetime", value.isoformat(), value.fold]
+    if kind is timedelta:
+        return ["datetime.timedelta", value.days, value.seconds, value.microseconds]
+    if kind is Decimal:
+        return ["decimal.Decimal", str(value)]
+    tag = kind.__module__ + "." + kind.__qualname__
     if is_dataclass(value) and not isinstance(value, type):
         return [tag, [[f.name, _canonical(getattr(value, f.name))] for f in fields(value)]]
     if isinstance(value, Enum):
         return [tag, _canonical(value.value)]
-    if type(value) is tuple:
-        return [tag, [_canonical(item) for item in value]]
-    if type(value) is datetime:
-        return [tag, value.isoformat(), value.fold]
-    if type(value) is timedelta:
-        return [tag, value.days, value.seconds, value.microseconds]
-    if type(value) is Decimal:
-        return [tag, str(value)]
-    if value is None or type(value) in (str, int, bool):
-        return [tag, value]
     raise TypeError("P528_UNSUPPORTED_TYPED_SIM_VALUE:" + tag)
 
 
