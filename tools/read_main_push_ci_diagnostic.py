@@ -13,7 +13,7 @@ import os
 import re
 from typing import Any, Callable, Mapping
 
-from tools.mfx_cep002_batch import (MAIN_JOBS, SHARDED_MAIN_JOBS, DIAGNOSTIC_JOB,
+from tools.mfx_cep002_batch import (MAIN_JOBS, SHARDED_MAIN_JOBS, PARALLEL_MAIN_JOBS, DIAGNOSTIC_JOB,
                                     WORKFLOW, expected_main_jobs)
 
 REPO = "ngluonghoa/MFX"
@@ -105,7 +105,7 @@ def summarize_push_evidence(
     )
     return {
         "main_sha": sha, "matching_push_runs": runs[:3],
-        "selected_run_jobs": jobs[:len(SHARDED_MAIN_JOBS)],
+        "selected_run_jobs": jobs[:len(PARALLEL_MAIN_JOBS)],
         "native_statuses": contexts[:3],
         "push_jobs_and_native_status_verified": verified,
     }
@@ -197,7 +197,7 @@ def inspect_main_push(
             if candidate else {"jobs": []})
     statuses = fetch(f"/repos/{REPO}/commits/{sha}/statuses?per_page=100")
     expected_jobs = MAIN_JOBS
-    if {j.get("name") for j in jobs["jobs"]} == SHARDED_MAIN_JOBS:
+    if {j.get("name") for j in jobs["jobs"]} in (SHARDED_MAIN_JOBS, PARALLEL_MAIN_JOBS):
         try:
             expected_jobs = expected_main_jobs(
                 lambda path: fetch(f"/repos/{REPO}" + path), sha, jobs["jobs"])
