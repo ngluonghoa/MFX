@@ -5262,14 +5262,14 @@
     {
       "path": "tools/mfx_cep002_transport.py",
       "change": "added",
-      "expected_current_sha": "7023eb8f65302a2b55a9a69bc5735f9789f69ee3",
-      "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged."
+      "expected_current_sha": "09006981e773461d6e1ce3227c5b07e852eefa58",
+      "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged. Observed native export run47541448116 HTTP502; exact bounded gateway retry and regression/progress evidence, candidate only."
     },
     {
       "path": "tests/test_mfx_cep002_transport.py",
       "change": "added",
-      "expected_current_sha": "e7632541a6d825d9a327ef4d8022d47bdd81a897",
-      "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged."
+      "expected_current_sha": "8404bda40ded19e66d5ba4061d16c4db61e48bb7",
+      "reason": "Observed hosted read-only audit run47490301576 transport disconnect. Bounded retry for transient GET errors only, max three attempts, 0.25/0.5s, actual attempts counted, mutable evidence always fetched live; validation errors propagate. Four actual exact-source local regressions PASS; isolated candidate, official main unchanged. Observed native export run47541448116 HTTP502; exact bounded gateway retry and regression/progress evidence, candidate only."
     },
     {
       "path": "docs/MFX_CI_REBALANCE_PROFILE.json",
@@ -5412,8 +5412,8 @@
     {
       "path": "tools/mfx_cep002_incremental_proof.py",
       "change": "added",
-      "expected_current_sha": "1f66fee39a9672b504c3f7e39f1df538c3f2a31e",
-      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending."
+      "expected_current_sha": "3da93fe8347ceb18eb0be75bcd5bf492882f9a38",
+      "reason": "Owner approved MFX-only Incremental Verification continuation 2026-12-05 ICT; isolated candidate only, all mutable evidence live, full fallback, no baseline authority or functional credit; native comparison and independent Docs/provenance review pending. Observed native export run47541448116 HTTP502; exact bounded gateway retry and regression/progress evidence, candidate only."
     },
     {
       "path": ".github/workflows/mfx-cep002-incremental-proof.yml",
