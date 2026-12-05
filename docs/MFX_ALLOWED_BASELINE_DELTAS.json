@@ -5426,6 +5426,24 @@
       "change": "added",
       "expected_current_sha": "aeb4f9233bb12d845b74e446065869d52aed569e",
       "reason": "Activate isolated exact P686 CPU profile after hybrid proof; one runner at a time, no acceptance authority; no production or provider access."
+    },
+    {
+      "path": "tools/mfx_ci_v2_rebalance_preflight.py",
+      "change": "added",
+      "expected_current_sha": "4cff140a924be663c67734ec3f2d0737d9f9f2e5",
+      "reason": "Isolated V2 fresh rebalance preflight: reconstruct exact pinned historical baseline ZIPs, reject inventory removal/order/regrouping, explicitly estimate new tests, verify fixture and partition, advisory only; no full CI dispatch or acceptance authority."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_rebalance_preflight.py",
+      "change": "added",
+      "expected_current_sha": "bb1add92a1b6b4e35740b12987a5dda17cd86ce8",
+      "reason": "Isolated V2 fresh rebalance preflight: reconstruct exact pinned historical baseline ZIPs, reject inventory removal/order/regrouping, explicitly estimate new tests, verify fixture and partition, advisory only; no full CI dispatch or acceptance authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-rebalance-fresh-preflight.yml",
+      "change": "added",
+      "expected_current_sha": "b902bbdc7ee424f30b1caeceab8c0ad1f7f2c479",
+      "reason": "Isolated V2 fresh rebalance preflight: reconstruct exact pinned historical baseline ZIPs, reject inventory removal/order/regrouping, explicitly estimate new tests, verify fixture and partition, advisory only; no full CI dispatch or acceptance authority."
     }
   ]
 }
