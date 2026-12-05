@@ -15,6 +15,9 @@ import unittest
 PARTS = ("0", "1", "2", "3")
 WEIGHTS = Path("docs/MFX_CI_SHARD_TIMINGS.json")
 OUT = Path("benchmark-out")
+ROLLING_PROFILE = Path("docs/MFX_CI_ROLLING_PROFILE.json")
+ROLLING_DIGEST = "268f2272c212008dee3b3703a195dffa9ea35424e8117283d54b44ff4496eb21"
+STATIC_DIGEST = "103d88e87c5f8b5a0853fc176f26ba3f20a68011bb66c3636dc42963c9555049"
 
 
 def require(condition, reason):
@@ -138,10 +141,26 @@ def identity():
             "python": f"{sys.version_info.major}.{sys.version_info.minor}"}
 
 
+def scheduling_plan(inventory, groups, expected):
+    """Independent, checkout-bound scheduling hint; never changes QA authority."""
+    from tools.mfx_ci_adaptive_consumer import prepare_plan, unique_json
+    fallback = json.loads(WEIGHTS.read_text(), object_pairs_hook=unique_json)["module_milliseconds"]
+    return prepare_plan(list(inventory), groups, expected, fallback, STATIC_DIGEST,
+                        candidate_path=ROLLING_PROFILE, expected_digest=ROLLING_DIGEST)
+
+
+def schedule_evidence(schedule):
+    return {"mode": schedule["mode"], "profile_sha256": schedule["profile_sha256"],
+            "selection_reason": schedule["selection_reason"],
+            "plan_receipt_sha256": digest(schedule),
+            "weights_sha256": digest(schedule["weights"])}
+
+
 def run(part):
     inventory, groups = discover()
-    weights = json.loads(WEIGHTS.read_text())["module_milliseconds"]
-    bins, loads = plan(groups, weights)
+    expected_identity = identity()
+    schedule = scheduling_plan(inventory, groups, expected_identity)
+    bins, loads = schedule["bins"], schedule["loads_ms"]
     assigned = set(inventory) if part == "serial" else {
         key for module in bins[part] for key in groups[module]}
     selected = [key for key in inventory if key in assigned]
@@ -157,7 +176,9 @@ def run(part):
             "MISSING_OR_EXTRA_TEST_OUTCOME")
     require(result.testsRun == len(selected), "TEST_COUNT_MISMATCH")
     OUT.mkdir(exist_ok=True)
-    receipt = {"identity": identity(), "part": part, "inventory": list(inventory),
+    require(identity() == expected_identity, "SCHEDULING_IDENTITY_DRIFT")
+    receipt = {"identity": expected_identity, "part": part, "inventory": list(inventory),
+               "schedule": schedule_evidence(schedule),
                "groups": groups, "bins": bins, "estimated_ms": loads,
                "plan_sha256": digest([groups, bins]), "selected": selected,
                "outcomes": result.outcomes, "elapsed_seconds": duration,
