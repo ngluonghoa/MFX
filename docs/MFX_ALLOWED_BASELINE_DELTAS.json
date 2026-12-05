@@ -5516,6 +5516,12 @@
       "change": "added",
       "expected_current_sha": "5820e4a9c2a374421617b2e9dc17c754d06af45a",
       "reason": "Short isolated canonical full comparison preflight on both supported Python versions; verify exact fresh discovery and alias inventory; no acceptance authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-v2-parallel-qa-lane-preflight.yml",
+      "change": "added",
+      "expected_current_sha": "20b0079c4c740f7352c3c5907f62f256274453fb",
+      "reason": "Exact 76 steps from isolated parallel QA independent lane; native retry after E741 fix with one runner at a time; no regression shard duplication, coverage/wheel-cross/publisher gate or acceptance authority waived."
     }
   ]
 }
