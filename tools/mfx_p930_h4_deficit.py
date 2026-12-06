@@ -131,3 +131,37 @@ def joint_blocker_matrix(commits, history) -> dict[str, Any]:
         raise ValueError("P934_PARTITION")
     return {"setups": len(commits), "matrix": dict(sorted(matrix.items())),
             "action": "NO_SIGNAL", "source_admission": False}
+
+
+def _structure_at(history, *, cutoff: datetime, decision: datetime) -> str:
+    from mfx_research.p228_pretrigger_native import calculate_pretrigger_native
+    visible = tuple((known, bars) for known, bars in history if known <= cutoff)
+    r = calculate_pretrigger_native(visible, (), cutoff=cutoff, decision=decision)
+    if (r.action != "NO_SIGNAL" or r.may_trade or r.may_publish_buy_sell
+            or r.numeric_policy_approved or r.publisher_first_known_verified):
+        raise ValueError("P935_AUTHORITY_DRIFT")
+    states = {"NO_PRETRIGGER_H4_ARCHIVE": "NO_ARCHIVE",
+              "PRETRIGGER_H4_STALE": "STALE",
+              "PRETRIGGER_H4_PIVOTS_INSUFFICIENT": "PIVOTS_INSUFFICIENT",
+              "PRETRIGGER_H4_DRAFT_STRUCTURE_COMPUTED": "DRAFT_STRUCTURE"}
+    if r.h4_status not in states or (r.h4_status.endswith("COMPUTED")
+                                    and not r.h4_context_sha256):
+        raise ValueError("P935_H4_STATUS")
+    return states[r.h4_status]
+
+
+def probe_recovery(commits, history) -> dict[str, Any]:
+    """Separate later draft recovery from immutable original readiness."""
+    original = pretrigger_structure(commits, history)
+    counts: Counter[str] = Counter()
+    for (decision, end), state in zip(commits, original):
+        if state == "DRAFT_STRUCTURE":
+            continue
+        first = _structure_at(history, cutoff=end - 2 * M15, decision=decision)
+        second = _structure_at(history, cutoff=end - M15, decision=decision)
+        counts["|".join((state, first, second))] += 1
+    if sum(counts.values()) != len(original) - original.count("DRAFT_STRUCTURE"):
+        raise ValueError("P935_RECOVERY_DENOMINATOR")
+    return {"original_deficient": sum(counts.values()),
+            "transitions": dict(sorted(counts.items())),
+            "original_eligibility_changed": False}

@@ -51,3 +51,17 @@ class H4DeficitTests(TestCase):
         self.assertEqual(result["setups"], 8)
         self.assertEqual(sum(result["matrix"].values()), 8)
         self.assertFalse(result["source_admission"])
+
+    def test_p935_probe_recovery_is_separate_from_original_context(self):
+        from tools.mfx_p930_h4_deficit import probe_recovery
+        from unittest.mock import patch
+        commits = m5_clocks(1)
+        with patch("tools.mfx_p930_h4_deficit.pretrigger_structure", return_value=("STALE",)), patch(
+            "tools.mfx_p930_h4_deficit._structure_at",
+            side_effect=("DRAFT_STRUCTURE", "STALE"),
+        ) as observe:
+            result = probe_recovery(commits, ())
+        self.assertEqual(result["transitions"], {"STALE|DRAFT_STRUCTURE|STALE": 1})
+        self.assertFalse(result["original_eligibility_changed"])
+        self.assertEqual(observe.call_args_list[0].kwargs["cutoff"], START + HOUR / 2)
+        self.assertEqual(observe.call_args_list[1].kwargs["cutoff"], START + HOUR * 3 / 4)
