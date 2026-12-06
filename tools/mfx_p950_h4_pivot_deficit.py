@@ -92,9 +92,9 @@ def scarcity_partition(cohort):
 def tie_obstruction(prices):
     """Count equality-blocked extrema only when neither neighbor is stronger."""
     result = dict.fromkeys(("high_tie_only", "low_tie_only", "both_tie_only"), 0)
-    for (lh, ll), (h, l), (rh, rl) in zip(prices, prices[1:], prices[2:]):
+    for (lh, ll), (h, center_low), (rh, rl) in zip(prices, prices[1:], prices[2:]):
         high = h >= lh and h >= rh and (h == lh or h == rh)
-        low = l <= ll and l <= rl and (l == ll or l == rl)
+        low = center_low <= ll and center_low <= rl and (center_low == ll or center_low == rl)
         result["high_tie_only"] += int(high)
         result["low_tie_only"] += int(low)
         result["both_tie_only"] += int(high and low)
@@ -115,8 +115,8 @@ def tie_exposure(cohort):
 
 def outside_bar_obstruction(prices):
     """Shared P273 suppresses a candle which is simultaneously strict high and low."""
-    both = sum(h > lh and h > rh and l < ll and l < rl
-               for (lh, ll), (h, l), (rh, rl) in zip(prices, prices[1:], prices[2:]))
+    both = sum(h > lh and h > rh and center_low < ll and center_low < rl
+               for (lh, ll), (h, center_low), (rh, rl) in zip(prices, prices[1:], prices[2:]))
     highs, lows = _strict_counts(prices)
     return {"suppressed_outside": both,
             "actual_highs": highs, "actual_lows": lows,
@@ -242,3 +242,103 @@ def decision_pivot_transition(cohort, history):
             "gained_pivot_exposures", "lost_pivot_exposures", "decision_capacity_only")
     return {"setups": len(cohort), **{k: counts[k] for k in keys},
             "original_setup_reclassified": False}
+
+
+def read_pivot_deficit(session: Any, *, now: datetime, m5_pins=None, h4_pin=None):
+    """Independently verify exact rooted archives and aggregate private scarcity only."""
+    from tools.mfx_private_observed_replay_drive import _metadata
+    from tools.mfx_p901_m5_full_evidence import (
+        MetadataBoundStore, full_pinned_archive, commit_clocks, OBSERVED_PINS,
+    )
+    from tools.mfx_p910_full_m5_readiness import _validate_raw
+    from tools.mfx_p920_full_h4_readiness import (
+        H4MetadataStore, H4_ROLLBACK_PIN, full_native_history,
+    )
+    from tools.mfx_p930_h4_deficit import pivot_input_deficit
+
+    scopes = ("m5_manifests", "m5_chunks", "h4_manifests", "h4_chunks")
+
+    def capture():
+        return {key: _metadata(session, key) for key in scopes}
+
+    before = capture()
+    ids = [ident for entries in before.values() for ident, _ in entries]
+    if len(ids) != len(set(ids)):
+        raise ValueError("P959_CROSS_SCOPE_ID_DRIFT")
+    m5 = MetadataBoundStore(session, {"manifest": before["m5_manifests"],
+                                     "chunk": before["m5_chunks"]})
+    h4 = H4MetadataStore(session, {"manifest": before["h4_manifests"],
+                                 "chunk": before["h4_chunks"]})
+    raw, proof = full_pinned_archive(m5, now=now,
+                                     pins=OBSERVED_PINS if m5_pins is None else m5_pins)
+    commits = commit_clocks(m5, now=now)
+    _validate_raw(raw, commits)
+    history = full_native_history(h4, now=now,
+                                  pin=H4_ROLLBACK_PIN if h4_pin is None else h4_pin)
+    baseline = pivot_input_deficit(commits, history)
+    cohort = causal_deficit_inputs(commits, history)
+    rebuilt = dict.fromkeys(("tail_has_gap", "short_contiguous_history",
+                            "full_contiguous_input"), 0)
+    for row in cohort:
+        key = ("tail_has_gap" if row.tail_has_gap else
+               "short_contiguous_history" if row.tail_count < 16 else
+               "full_contiguous_input")
+        rebuilt[key] += 1
+    if rebuilt != baseline or sum(rebuilt.values()) != len(cohort):
+        raise ValueError("P959_P933_COHORT_DRIFT")
+    groups = {
+        "scarcity": scarcity_partition(cohort),
+        "ties": tie_exposure(cohort),
+        "outside": outside_exposure(cohort),
+        "boundaries": edge_exposure(cohort),
+        "witnesses": pivot_witness_exposure(cohort),
+        "repetition": repeated_window_exposure(cohort),
+        "width_sensitivity": width_sensitivity(cohort),
+        "decision_transition": decision_pivot_transition(cohort, history),
+    }
+    if (any(x["setups"] != len(cohort) for x in groups.values())
+            or groups["witnesses"]["confirmed_high_exposures"] != groups["width_sensitivity"]["one_one_highs"]
+            or groups["witnesses"]["confirmed_low_exposures"] != groups["width_sensitivity"]["one_one_lows"]):
+        raise ValueError("P959_AGGREGATE_RECONCILIATION")
+    if capture() != before:
+        raise ValueError("P959_LIVE_METADATA_CHANGED")
+    return {
+        "status": "FULL_ROOTED_H4_PIVOT_SCARCITY_RESEARCH_NO_SOURCE_ADMISSION",
+        "m5_pairs": proof["m5_manifest_chunk_pairs_full_sha_verified"],
+        "m5_rows": len(raw), "native_h4_pairs": len(history),
+        "native_h4_rows": sum(len(bars) for _, bars in history),
+        "all_setups": len(commits), "insufficient_pivot_setups": len(cohort),
+        "p933_input_partition": rebuilt, **groups,
+        "publisher_first_known_verified": False, "source_admission": False,
+        "native_h4_replacement_authorized": False, "numeric_policy_approved": False,
+        "historical_oos_qualified": False, "may_publish_buy_sell": False,
+        "may_trade": False, "action": "NO_SIGNAL",
+        "provider_price_requests": 0, "drive_writes": 0, "broker_orders": 0,
+    }
+
+
+def main() -> None:
+    import json
+    import os
+    from tools.mfx_p920_full_h4_readiness import authorized
+    from tools.run_a04_p45_cloud_twelve_data_cache import (
+        _drive_auth_info, _require_oauth_cache_folders, _session,
+    )
+    from tools.run_mfx_v1_manual_drive_six_tf import GetOnlyDriveSession
+    if not authorized(dict(os.environ)):
+        raise SystemExit("P959_HOSTED_READONLY_GATE_DENIED")
+    try:
+        auth = _drive_auth_info()
+        _require_oauth_cache_folders(auth)
+        session = GetOnlyDriveSession(_session(auth))
+        report = read_pivot_deficit(session, now=datetime.now(UTC))
+        report["drive_gets"] = session.get_count
+        encoded = json.dumps(report, sort_keys=True)
+    except Exception:
+        raise RuntimeError("P959_H4_PIVOT_SCARCITY_AUDIT_FAILED_CLOSED") from None
+    print("MFX_P959_FULL_H4_PIVOT_SCARCITY_READONLY_RESULT")
+    print(encoded)
+
+
+if __name__ == "__main__":
+    main()
