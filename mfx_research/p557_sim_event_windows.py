@@ -31,7 +31,10 @@ _EPOCH = datetime(1970, 1, 1, tzinfo=timezone.utc)
 
 
 def _grid(value: datetime, span: timedelta) -> None:
-    if type(value) is not datetime or value.utcoffset() != timedelta(0):
+    # Exact builtin UTC avoids a redundant offset lookup; all other inputs
+    # retain the original validation, including custom tzinfo exceptions.
+    if type(value) is not datetime or (value.tzinfo is not timezone.utc
+                                      and value.utcoffset() != timedelta(0)):
         raise ValueError("P557_UTC_BOUNDARY")
     if (value - _EPOCH) % span:
         raise ValueError("P557_GRID_BOUNDARY")

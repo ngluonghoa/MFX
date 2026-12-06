@@ -150,3 +150,73 @@ class SimEventWindowTests(unittest.TestCase):
         self.assertEqual(derive_break_retest_event_bars(packet, plan, policy), data)
         with self.assertRaises(ValueError):
             derive_break_retest_event_bars(packet, replace(plan, h1_count=1), policy)
+
+
+class UTCGridFastPathTests(unittest.TestCase):
+    """Independent old predicate oracle; timing is diagnostic, never a gate."""
+
+    @staticmethod
+    def old_grid(value, span):
+        from datetime import datetime, timedelta, timezone
+
+        if type(value) is not datetime or value.utcoffset() != timedelta(0):
+            raise ValueError("P557_UTC_BOUNDARY")
+        if (value - datetime(1970, 1, 1, tzinfo=timezone.utc)) % span:
+            raise ValueError("P557_GRID_BOUNDARY")
+
+    def test_exact_old_grid_outcomes_and_custom_timezone(self):
+        from datetime import datetime, timezone, tzinfo
+        from mfx_research.p557_sim_event_windows import _grid
+
+        class Custom(tzinfo):
+            def __init__(self, offset):
+                self.offset = offset
+
+            def utcoffset(self, dt):
+                if self.offset == "raise":
+                    raise RuntimeError("custom timezone")
+                return self.offset
+
+        class Derived(datetime):
+            def utcoffset(self):
+                raise AssertionError("subclass must not be inspected")
+
+        zones = (None, timezone.utc, timezone(timedelta(0), "alias"),
+                 timezone(timedelta(hours=1)), Custom(timedelta(0)),
+                 Custom(None), Custom("raise"))
+        values = [datetime(y, 1, 1, minute=minute, tzinfo=zone, fold=fold)
+                  for y in (1, 1970, 2026, 9999)
+                  for minute in (0, 1, 5) for zone in zones for fold in (0, 1)]
+        values.extend((Derived(2026, 1, 1, tzinfo=timezone.utc), None, "UTC"))
+
+        def outcome(fn, value, span):
+            try:
+                return ("RETURN", fn(value, span))
+            except Exception as exc:
+                return (type(exc), str(exc))
+
+        for value in values:
+            for span in (timedelta(minutes=5), timedelta(hours=1), timedelta(0)):
+                self.assertEqual(outcome(_grid, value, span),
+                                 outcome(self.old_grid, value, span))
+
+    def test_custom_zero_offset_not_bypassed(self):
+        from datetime import datetime, timezone, tzinfo
+        from mfx_research.p557_sim_event_windows import _grid
+
+        class CountingZone(tzinfo):
+            calls = 0
+
+            def utcoffset(self, dt):
+                self.calls += 1
+                return timedelta(0)
+
+        span = timedelta(minutes=5)
+        baseline_zone, candidate_zone = CountingZone(), CountingZone()
+        for fn, zone in ((self.old_grid, baseline_zone), (_grid, candidate_zone)):
+            value = datetime(2026, 1, 1, tzinfo=zone)
+            for _ in range(4):
+                fn(value, span)
+        self.assertGreater(baseline_zone.calls, 0)
+        self.assertEqual(baseline_zone.calls, candidate_zone.calls)
+        self.assertIsNone(_grid(datetime(2026, 1, 1, tzinfo=timezone.utc), span))
