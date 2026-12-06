@@ -37,3 +37,24 @@ class FullM5Tests(TestCase):
             full_pinned_archive(store, now=NOW, pins=pins[:2]+((33, pins[-1][1], "0"*64),))
         with self.assertRaisesRegex(ValueError, "P901_THREE"):
             full_pinned_archive(store, now=NOW)
+
+    def test_p902_exact_metadata_ids_and_get_only_store(self):
+        from unittest.mock import patch
+        from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+        from mfx_cache.v2_batch_commit import CHUNK_PREFIX, MANIFEST_PREFIX
+        from tools.mfx_p901_m5_full_evidence import MetadataBoundStore
+        a = ObservedObjectTime(MANIFEST_PREFIX+"a", NOW, NOW)
+        b = ObservedObjectTime(CHUNK_PREFIX+"b", NOW, NOW)
+        metadata = {"manifest": (("manifest-id", a),), "chunk": (("chunk-id", b),)}
+        store = MetadataBoundStore(None, metadata)
+        self.assertFalse(hasattr(store, "put_if_absent"))
+        with patch("tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=[{"v": 1}, {"v": 2}]) as read:
+            self.assertEqual(store.read("manifest", a.name), {"v": 1})
+            read.assert_called_with(None, "manifest-id")
+            with self.assertRaisesRegex(ValueError, "P902_REPEATED"):
+                store.read("manifest", a.name)
+        with self.assertRaisesRegex(ValueError, "P902_OBJECT"):
+            store.read("chunk", "unlisted")
+        with self.assertRaisesRegex(ValueError, "P902_METADATA_ID"):
+            MetadataBoundStore(None, {"manifest": (("same", a),), "chunk": (("same", b),)})

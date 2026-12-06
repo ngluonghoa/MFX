@@ -62,3 +62,53 @@ def full_pinned_archive(store: Any, *, now: datetime,
     if digest(store.read("manifest", names[-1])) != receipt["m5_latest_manifest_sha256"]:
         raise ValueError("P901_TIP_CHANGED_DURING_SCAN")
     return raw, receipt
+
+
+class MetadataBoundStore:
+    """GET-only read by exact enumerated object ID; no live writer interface."""
+
+    def __init__(self, session: Any, before: dict[str, tuple[Any, ...]]) -> None:
+        from mfx_cache.v2_batch_commit import CHUNK_PREFIX, MANIFEST_PREFIX
+        from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+        if type(before) is not dict or set(before) != {"manifest", "chunk"}:
+            raise ValueError("P902_EXACT_METADATA_SCOPES_REQUIRED")
+        self._session = session
+        self.metadata = before.copy()
+        self._ids: dict[tuple[str, str], str] = {}
+        self.manifests: dict[str, dict[str, Any]] = {}
+        all_ids: set[str] = set()
+        for bucket, prefix in (("manifest", MANIFEST_PREFIX), ("chunk", CHUNK_PREFIX)):
+            entries = before[bucket]
+            if type(entries) is not tuple or len(entries) > MAX_ROOTED_MANIFESTS:
+                raise ValueError("P902_BOUNDED_METADATA_REQUIRED")
+            names: list[str] = []
+            for item in entries:
+                if type(item) is not tuple or len(item) != 2:
+                    raise ValueError("P902_EXACT_METADATA_PAIR_REQUIRED")
+                ident, meta = item
+                if (type(ident) is not str or not ident
+                        or ident in all_ids or type(meta) is not ObservedObjectTime
+                        or not meta.name.startswith(prefix)):
+                    raise ValueError("P902_METADATA_ID_OR_SCOPE_DRIFT")
+                all_ids.add(ident)
+                names.append(meta.name)
+                self._ids[(bucket, meta.name)] = ident
+            if names != sorted(set(names)):
+                raise ValueError("P902_METADATA_NAME_DRIFT")
+
+    def list_names(self, bucket: str) -> tuple[str, ...]:
+        if bucket not in self.metadata:
+            raise ValueError("P902_BUCKET_DENIED")
+        return tuple(meta.name for _, meta in self.metadata[bucket])
+
+    def read(self, bucket: str, name: str) -> dict[str, Any]:
+        from tools.run_a04_p45_cloud_twelve_data_cache import _drive_get
+        if (bucket, name) not in self._ids:
+            raise ValueError("P902_OBJECT_NOT_ENUMERATED")
+        value = _drive_get(self._session, self._ids[(bucket, name)])
+        if bucket == "manifest":
+            previous = self.manifests.get(name)
+            if previous is not None and digest(previous) != digest(value):
+                raise ValueError("P902_REPEATED_MANIFEST_DRIFT")
+            self.manifests[name] = value
+        return value
