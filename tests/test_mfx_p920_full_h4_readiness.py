@@ -68,3 +68,14 @@ class FullH4Tests(TestCase):
         r=full_grid(shadow,h)
         self.assertEqual((r["slots"],r["both"],r["native_only"]),(3,2,1))
         self.assertFalse(r["weekend_gaps_waived"])
+
+    def test_p923_old_history_not_hidden_by_rolling_tail(self):
+        from tools.mfx_p920_full_h4_readiness import full_parity,tail_comparison
+        raw=raw_hours(260)
+        h=h4_history(65)
+        from datetime import timedelta
+        now=NOW+timedelta(days=2)
+        _,report=full_parity(raw,h,now=now)
+        r=tail_comparison(raw,h,report,now=now)
+        self.assertEqual((r["full_windows"],r["tail_windows"],r["additional_matches"]),(65,64,1))
+        self.assertTrue(r["common_window_exact_equal"])

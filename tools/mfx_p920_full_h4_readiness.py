@@ -119,3 +119,18 @@ def full_grid(shadow, history) -> dict[str, int | bool]:
             "dual_absent_weekend_candidates":sum(x.weekday()>=5 for x in neither),
             "native_outside_comparison_span":len(right-set(grid)),
             "market_session_calendar_verified":False,"weekend_gaps_waived":False}
+
+
+def tail_comparison(raw, history, full_report, *, now: datetime) -> dict[str,int|bool]:
+    """Reconcile exact common windows; do not substitute tail boundary partials."""
+    _,tail=full_parity(raw[-256*12:],history,now=now)
+    indexed={r.start_utc:r for r in full_report.rows}
+    if len(indexed)!=len(full_report.rows) or any(indexed.get(r.start_utc)!=r for r in tail.rows):
+        raise ValueError("P923_COMMON_WINDOW_DRIFT")
+    shared={r.start_utc for r in tail.rows}
+    older=tuple(r for r in full_report.rows if r.start_utc not in shared)
+    return {"tail_windows":len(tail.rows),"full_windows":len(full_report.rows),
+            "additional_windows":len(older),"additional_matches":sum(r.status=="MATCH" for r in older),
+            "additional_mismatches":sum(r.status=="MISMATCH" for r in older),
+            "additional_native_missing":sum(r.status=="NATIVE_MISSING" for r in older),
+            "common_window_exact_equal":True}
