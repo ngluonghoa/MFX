@@ -5582,6 +5582,24 @@
       "change": "added",
       "expected_current_sha": "3313e06355bc7803f5a62c3a595eb01a8c40456c",
       "reason": "P939: independent protected full native H4/M5 deficit read-only evidence, exact four-scope metadata reconciliation, existing shared lock, no source admission, provider calls or schedule."
+    },
+    {
+      "path": "tools/mfx_ci_admission.py",
+      "change": "added",
+      "expected_current_sha": "49af9da774ff5e5634011ac8792c74d2f5cfd6be",
+      "reason": "Owner-approved MFX-only CI admission/queue advisory candidate; zero functional checkpoint credit, no workflow changes or cancellation authority; exact CI and source integrity preserved."
+    },
+    {
+      "path": "tests/test_mfx_ci_admission.py",
+      "change": "added",
+      "expected_current_sha": "8e2efda939186e71fbe91029fade6479795e83df",
+      "reason": "Owner-approved MFX-only CI admission/queue advisory candidate; zero functional checkpoint credit, no workflow changes or cancellation authority; exact CI and source integrity preserved."
+    },
+    {
+      "path": "docs/MFX_CI_ADMISSION_QUEUE_POLICY.md",
+      "change": "added",
+      "expected_current_sha": "e02b0a135daccf20bcb11625ed39b592886fbf11",
+      "reason": "Owner-approved MFX-only CI admission/queue advisory candidate; zero functional checkpoint credit, no workflow changes or cancellation authority; exact CI and source integrity preserved."
     }
   ]
 }
