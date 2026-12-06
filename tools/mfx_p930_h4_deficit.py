@@ -47,3 +47,36 @@ def late_due_partition(commits, history) -> dict[str, int]:
     if sum(result.values()) != sum(row[2] == "LATE" for row in rows):
         raise ValueError("P931_LATE_PARTITION")
     return result
+
+
+def anchor_rows(commits, history):
+    """Retain private anchors, with due-grid distance and actual age, not a session SLA."""
+    due = expected_slot_states(commits, history)
+    native = native_visibility(history)
+    rows = []
+    for (_, end), (expected, _, _) in zip(commits, due):
+        cutoff = end - 3 * M15
+        visible = [start for start, known in native.items()
+                   if known <= cutoff and start <= expected]
+        anchor = max(visible, default=None)
+        if anchor is None:
+            rows.append((None, None, None))
+            continue
+        distance = expected - anchor
+        if distance < timedelta(0) or distance % H4:
+            raise ValueError("P932_ANCHOR_GRID")
+        age = cutoff - anchor - H4
+        if age < GRACE:
+            raise ValueError("P932_ANCHOR_BEFORE_SETTLEMENT")
+        rows.append((anchor, distance // H4, age // timedelta(seconds=1)))
+    return tuple(rows)
+
+
+def anchor_age_summary(commits, history) -> dict[str, int]:
+    rows = anchor_rows(commits, history)
+    present = [(gap, age) for anchor, gap, age in rows if anchor is not None]
+    return {"no_anchor": len(rows) - len(present),
+            "anchors_with_due_gap": sum(gap > 0 for gap, _ in present),
+            "total_due_gap_slots": sum(gap for gap, _ in present),
+            "max_due_gap_slots": max((gap for gap, _ in present), default=0),
+            "max_anchor_age_seconds": max((age for _, age in present), default=0)}

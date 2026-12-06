@@ -24,3 +24,13 @@ class H4DeficitTests(TestCase):
         result = late_due_partition(m5_clocks(8), history)
         self.assertEqual(result["first_probe"], 1)
         self.assertEqual(sum(result.values()), 1)
+
+    def test_p932_anchor_grid_age_keeps_missing_due_slots(self):
+        from tools.mfx_p930_h4_deficit import anchor_rows, anchor_age_summary
+        commits = m5_clocks(13)
+        history = h4_history(1)
+        rows = anchor_rows(commits, history)
+        self.assertEqual(rows[0], (None, None, None))
+        self.assertEqual(rows[4], (START, 0, 900))
+        self.assertEqual(rows[8], (START, 1, 15300))
+        self.assertGreater(anchor_age_summary(commits, history)["total_due_gap_slots"], 0)
