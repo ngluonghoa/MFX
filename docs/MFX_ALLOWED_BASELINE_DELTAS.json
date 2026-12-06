@@ -5502,14 +5502,14 @@
     {
       "path": "tools/mfx_p890_d1_live_evidence.py",
       "change": "added",
-      "expected_current_sha": "5436b903b3d60d9d2720544e02237eab9a9ef80f",
-      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission. P893 Quantify archive arrival lag independently of publisher time; no source admission. P894 Track disappearance and reinstatement of previously available D1 labels; no source admission. P895 Measure repeated revision and exact prior-variant reversions; no source admission."
+      "expected_current_sha": "cde365da5e5a96b3d4c7c338b320b6f0f3ea96b2",
+      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission. P893 Quantify archive arrival lag independently of publisher time; no source admission. P894 Track disappearance and reinstatement of previously available D1 labels; no source admission. P895 Measure repeated revision and exact prior-variant reversions; no source admission. P896 Measure revision-free observed follow-up with explicit censoring; no source admission."
     },
     {
       "path": "tests/test_mfx_p890_d1_live_evidence.py",
       "change": "added",
-      "expected_current_sha": "db949113ff2bf94f87f5c2171143719618edf563",
-      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission. P893 Quantify archive arrival lag independently of publisher time; no source admission. P894 Track disappearance and reinstatement of previously available D1 labels; no source admission. P895 Measure repeated revision and exact prior-variant reversions; no source admission."
+      "expected_current_sha": "4b930a64d1dae4e2dd3afe45627e9b3b55c860de",
+      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission. P893 Quantify archive arrival lag independently of publisher time; no source admission. P894 Track disappearance and reinstatement of previously available D1 labels; no source admission. P895 Measure repeated revision and exact prior-variant reversions; no source admission. P896 Measure revision-free observed follow-up with explicit censoring; no source admission."
     }
   ]
 }

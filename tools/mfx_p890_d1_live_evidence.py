@@ -115,3 +115,27 @@ def variant_churn(active: History) -> dict[str, int]:
             "labels_changed_more_than_once": sum(v>1 for v in changes.values()),
             "return_to_previously_observed_variant_events": reversions,
             "distinct_label_variant_pairs": sum(map(len, variants.values()))}
+
+
+def stable_followup(active: History) -> dict[str, int | None]:
+    """Observed unchanged spans only; no extrapolation past last witness."""
+    last: dict[str, tuple[str, datetime, datetime]] = {}
+    seen: set[str] = set()
+    for clock, snap in active:
+        current: dict[str, tuple[str, datetime, datetime]] = {}
+        for r in snap.rows:
+            label, sha = r.native_open_label, r.sha256()
+            prior = last.get(label)
+            start = prior[1] if prior is not None and prior[0] == sha else clock
+            current[label] = (sha, start, clock)
+            seen.add(label)
+        last = current
+    durations = sorted((end-start)//timedelta(seconds=1)
+                       for _, start, end in last.values())
+    positive = [d for d in durations if d > 0]
+    return {"latest_labels": len(durations),
+            "latest_labels_without_unchanged_followup": len(durations)-len(positive),
+            "latest_labels_with_unchanged_followup": len(positive),
+            "previously_seen_labels_absent": len(seen)-len(last),
+            "minimum_positive_followup_seconds": positive[0] if positive else None,
+            "maximum_observed_followup_seconds": durations[-1] if durations else None}

@@ -72,3 +72,13 @@ class LiveD1Tests(TestCase):
                               "labels_changed_more_than_once": 1,
                               "return_to_previously_observed_variant_events": 1,
                               "distinct_label_variant_pairs": 2})
+
+    def test_p896_missing_row_resets_observed_followup(self):
+        a = snap(BASE, (row(18), row(19)))
+        b = snap(BASE+H, (row(18),))
+        c = snap(BASE+2*H, (row(18), row(19)))
+        out = live.stable_followup(((BASE, a), (BASE+H, b), (BASE+2*H, c)))
+        self.assertEqual(out["latest_labels_without_unchanged_followup"], 1)
+        self.assertEqual(out["latest_labels_with_unchanged_followup"], 1)
+        self.assertEqual(out["maximum_observed_followup_seconds"], 7200)
+        self.assertEqual(out["minimum_positive_followup_seconds"], 7200)
