@@ -17,6 +17,7 @@ EXPECTED = frozenset((
     "mfx-native-htf-manual-probe.yml",
     "mfx-oauth-drive-bootstrap.yml",
     "mfx-p330-h4-orphan-recovery.yml",
+    "mfx-p889-h4-orphan-recovery.yml",
     "mfx-v1-manual-drive-six-tf-readonly.yml",
     "mfx-warm-promotion.yml",
     "twelve-data-cache.yml",
