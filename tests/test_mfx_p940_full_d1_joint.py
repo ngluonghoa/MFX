@@ -46,3 +46,11 @@ class FullD1JointTests(TestCase):
         self.assertEqual(result["one_one_full"], 2)
         self.assertEqual(result["one_one_lost"], 2)
         self.assertFalse(result["d1_trend_qualified"])
+
+    def test_p944_newly_visible_d1_is_not_original_context(self):
+        from tools.mfx_p940_full_d1_joint import decision_transitions
+        a = snap(BASE, (row(25),))
+        result = decision_transitions(clocks(), ((BASE + timedelta(minutes=30), a),))
+        self.assertEqual(result["transitions"],
+                         {"NO_ARCHIVE|HISTORY_INSUFFICIENT|newly_visible": 1})
+        self.assertFalse(result["frozen_setup_replaced"])

@@ -91,3 +91,19 @@ def setup_capacity_exposure(commits, history) -> dict[str, int | bool]:
             result[name + "_lost"] += int(before and not after)
     return {**result, "terminal_exclusion_policy_selected": False,
             "d1_trend_qualified": False}
+
+
+def decision_transitions(commits, history) -> dict[str, Any]:
+    """Compare real setup and decision clocks without replacing frozen context."""
+    counts: Counter[str] = Counter()
+    for (decision, end), (a, b) in zip(commits, vintage_pairs(commits, history)):
+        if a is not None and (b is None or b.observed < a.observed):
+            raise ValueError("P944_ACTIVE_VINTAGE_REGRESSION")
+        kind = ("no_archive" if b is None else "newly_visible" if a is None else
+                "same_vintage" if a == b else "new_vintage")
+        counts["|".join((d1_state(a, cutoff=end - 3 * M15),
+                         d1_state(b, cutoff=decision), kind))] += 1
+    if sum(counts.values()) != len(commits):
+        raise ValueError("P944_TRANSITION_DENOMINATOR")
+    return {"setups": len(commits), "transitions": dict(sorted(counts.items())),
+            "frozen_setup_replaced": False}
