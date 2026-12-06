@@ -5418,8 +5418,8 @@
     {
       "path": ".github/workflows/mfx-ci-v2-multilane-paired.yml",
       "change": "added",
-      "expected_current_sha": "ced2b9e464bdda2528591eca363e837e9e471395",
-      "reason": "Owner-approved MFX-only runner-aware paired diagnostic: exact accepted five-lane baseline versus eight-lane candidate, same checkout and same runner per pair, counterbalanced order, full discovery/outcomes/parent-child coverage and raw SQLite arc parity. No official workflow activation or functional credit."
+      "expected_current_sha": "86e0d7d59704a99c7c5a5231094da08a4631a8d4",
+      "reason": "Owner-approved MFX-only runner-aware paired diagnostic: exact accepted five-lane baseline versus eight-lane candidate, same checkout and same runner per pair, counterbalanced order, full discovery/outcomes/parent-child coverage and raw SQLite arc parity. No official workflow activation or functional credit. Native 47551776405 failed discovery; align isolated workflow PYTHONPATH with official src:. for all pair/compare jobs; no acceptance or parity relaxation."
     }
   ]
 }

@@ -4,6 +4,8 @@ on:
     branches: [mfx-ci-v2-multilane-paired-p888]
 permissions:
   contents: read
+env:
+  PYTHONPATH: src:.
 jobs:
   pair:
     if: github.repository == 'ngluonghoa/MFX' && github.ref == 'refs/heads/mfx-ci-v2-multilane-paired-p888'
