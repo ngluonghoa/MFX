@@ -26,7 +26,9 @@ class RuntimeIntegrationTests(unittest.TestCase):
         for required in (
             'github.event.comment.author_association == \'OWNER\'',
             'github.event.comment.body == \'MFX-CEP-002 AUDIT REQUEST\'',
-            'if [ "$AUDIT_EVENT" = issue_comment ] || [ "$AUDIT_HEAD" = mfx-cep002-incremental-integrated-p888 ]',
+            'if [ "$AUDIT_EVENT" = issue_comment ] || { [ "$AUDIT_HEAD" = mfx-cep002-incremental-integrated-p888 ]',
+            'github.head_ref == \'mfx-ci-admission-queue-policy-p939\'',
+            '[ "$AUDIT_HEAD" = mfx-ci-admission-queue-policy-p939 ]',
             'python -m tools.mfx_cep002_runtime --issue 304',
             'python -m tools.mfx_cep002_batch --issue 304 --hosted-full',
             'r["runtime_review_revalidated"] is True',
