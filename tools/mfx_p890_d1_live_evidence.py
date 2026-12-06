@@ -23,3 +23,23 @@ def read_history(store: Any, *, original: Any, now: datetime,
     if metadata() != before:
         raise ValueError("P890_METADATA_DRIFT")
     return history
+
+
+def active_history(history: History, *, cutoff: datetime) -> History:
+    """Only archive-visible P254 active transitions, never backdated."""
+    select_private_d1_research_vintage(history, cutoff=cutoff)
+    active: list[tuple[datetime, PrivateSnapshot]] = []
+    for clock in sorted({created for created, _ in history if created <= cutoff}):
+        chosen = select_private_d1_research_vintage(history, cutoff=clock)
+        if chosen is None:
+            raise ValueError("P891_VISIBLE_VINTAGE_REQUIRED")
+        if not active or chosen != active[-1][1]:
+            active.append((clock, chosen))
+    return tuple(active)
+
+
+def availability(history: History, *, cutoff: datetime) -> dict[str, int]:
+    active = active_history(history, cutoff=cutoff)
+    visible = sum(created <= cutoff for created, _ in history)
+    return {"visible_objects": visible, "active_transitions": len(active),
+            "visible_objects_never_active": visible-len(active)}

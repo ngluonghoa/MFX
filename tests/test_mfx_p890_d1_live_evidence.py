@@ -24,3 +24,14 @@ class LiveD1Tests(TestCase):
             meta.return_value = ()
             with self.assertRaises(ValueError):
                 live.read_history(None, original=None, now=BASE+H, metadata=meta)
+
+    def test_p891_late_older_object_never_becomes_active(self):
+        a = snap(BASE, (row(18),))
+        b = snap(BASE+H, (row(18), row(19)))
+        hist = ((BASE+2*H, a), (BASE+H, b))
+        self.assertEqual(live.active_history(hist, cutoff=BASE+2*H),
+                         ((BASE+H, b),))
+        self.assertEqual(live.availability(hist, cutoff=BASE+2*H),
+                         {"visible_objects": 2, "active_transitions": 1,
+                          "visible_objects_never_active": 1})
+        self.assertEqual(live.active_history(hist, cutoff=BASE), ())
