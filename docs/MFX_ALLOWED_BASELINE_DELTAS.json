@@ -3558,8 +3558,8 @@
     {
       "path": "tests/test_mfx_p248_shared_cache_queue.py",
       "change": "added",
-      "expected_current_sha": "958553e60258557bf74d6ef6f77251a53aa42d66",
-      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write. P929: protected full native H4 and M5 independent causal evidence with exact four-scope metadata readback; existing owner-approved read-only gates, shared lock, no new schedule or trading authority."
+      "expected_current_sha": "c8a12ff3daab37b46b1eeca6761639543b441dfc",
+      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write. P929: protected full native H4 and M5 independent causal evidence with exact four-scope metadata readback; existing owner-approved read-only gates, shared lock, no new schedule or trading authority. P939: independent protected full native H4/M5 deficit read-only evidence, exact four-scope metadata reconciliation, existing shared lock, no source admission, provider calls or schedule."
     },
     {
       "path": "tests/test_mfx_p249_b2s2_sim_profile.py",
@@ -5564,6 +5564,24 @@
       "change": "added",
       "expected_current_sha": "add75d491019f151f6c5885a5806778be2a793c3",
       "reason": "P929: protected full native H4 and M5 independent causal evidence with exact four-scope metadata readback; existing owner-approved read-only gates, shared lock, no new schedule or trading authority."
+    },
+    {
+      "path": "tools/mfx_p930_h4_deficit.py",
+      "change": "added",
+      "expected_current_sha": "dc6248f949e61bd2b882abc6aae266ca9492c412",
+      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority. P932: measure exact native anchor age and missing settled H4 grid distance; read-only research, no source or signal authority. P933: attribute native pivot-input scarcity to observed tail gaps and short history; read-only research, no source or signal authority. P934: reconcile full precursor/decision/H4/EMA blocker intersection without denominator drift; read-only research, no source or signal authority. P935: inspect later H4 draft readiness only at the original observed probe-close clocks; read-only research, no source or signal authority. P936: distinguish retrospective H4 parity from paired native/M5 anchor availability at setup; read-only research, no source or signal authority. P937: verify actual numeric EMA observations in exact joint H4/M5/seed cohort; read-only research, no source or signal authority. P938: verify full original H4 draft cohort follow-up grid at actual archive decision; read-only research, no source or signal authority. P939: independent protected full native H4/M5 deficit read-only evidence, exact four-scope metadata reconciliation, existing shared lock, no source admission, provider calls or schedule."
+    },
+    {
+      "path": "tests/test_mfx_p930_h4_deficit.py",
+      "change": "added",
+      "expected_current_sha": "98f13e94961938b040482fe7d692bc0c0aee577a",
+      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority. P932: measure exact native anchor age and missing settled H4 grid distance; read-only research, no source or signal authority. P933: attribute native pivot-input scarcity to observed tail gaps and short history; read-only research, no source or signal authority. P934: reconcile full precursor/decision/H4/EMA blocker intersection without denominator drift; read-only research, no source or signal authority. P935: inspect later H4 draft readiness only at the original observed probe-close clocks; read-only research, no source or signal authority. P936: distinguish retrospective H4 parity from paired native/M5 anchor availability at setup; read-only research, no source or signal authority. P937: verify actual numeric EMA observations in exact joint H4/M5/seed cohort; read-only research, no source or signal authority. P938: verify full original H4 draft cohort follow-up grid at actual archive decision; read-only research, no source or signal authority. P939: independent protected full native H4/M5 deficit read-only evidence, exact four-scope metadata reconciliation, existing shared lock, no source admission, provider calls or schedule."
+    },
+    {
+      "path": ".github/workflows/mfx-p939-h4-deficit.yml",
+      "change": "added",
+      "expected_current_sha": "3313e06355bc7803f5a62c3a595eb01a8c40456c",
+      "reason": "P939: independent protected full native H4/M5 deficit read-only evidence, exact four-scope metadata reconciliation, existing shared lock, no source admission, provider calls or schedule."
     }
   ]
 }
