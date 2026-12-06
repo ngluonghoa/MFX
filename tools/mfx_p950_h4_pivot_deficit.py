@@ -136,3 +136,22 @@ def outside_exposure(cohort):
     return {"setups": len(cohort), "outside_bar_exposures": n,
             "affected_setups": affected, "hypothetical_capacity_only": hypothetical,
             "dual_extremum_policy_selected": False}
+
+
+def edge_obstruction(prices):
+    """One-sided edge candidates are not confirmed pivots."""
+    if len(prices) < 2:
+        return {"first_high": False, "first_low": False, "last_high": False, "last_low": False}
+    return {"first_high": prices[0][0] > prices[1][0],
+            "first_low": prices[0][1] < prices[1][1],
+            "last_high": prices[-1][0] > prices[-2][0],
+            "last_low": prices[-1][1] < prices[-2][1]}
+
+
+def edge_exposure(cohort):
+    counts = Counter()
+    for row in cohort:
+        counts.update({k: int(v) for k, v in edge_obstruction(_tail_prices(row.rows)).items()})
+    return {"setups": len(cohort),
+            **{k: counts[k] for k in ("first_high", "first_low", "last_high", "last_low")},
+            "boundary_pivots_promoted": False}
