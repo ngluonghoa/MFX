@@ -64,3 +64,13 @@ class FullD1JointTests(TestCase):
         self.assertEqual((result["overlap_rows"], result["changed_rows"]), (2, 2))
         self.assertEqual((result["terminal_changed_rows"], result["older_changed_rows"]), (1, 1))
         self.assertEqual((result["added_rows"], result["removed_rows"]), (1, 1))
+
+    def test_p946_second_probe_arrival_is_not_original_visibility(self):
+        from tools.mfx_p940_full_d1_joint import probe_d1_transitions
+        a = snap(BASE, (row(25),))
+        result = probe_d1_transitions(clocks(), ((BASE + timedelta(minutes=40), a),))
+        self.assertEqual(result["state_transitions"],
+                         {"NO_ARCHIVE|NO_ARCHIVE|HISTORY_INSUFFICIENT": 1})
+        self.assertEqual(result["first_probe_vintage_changes"], 0)
+        self.assertEqual(result["second_probe_vintage_changes"], 1)
+        self.assertFalse(result["original_context_replaced"])

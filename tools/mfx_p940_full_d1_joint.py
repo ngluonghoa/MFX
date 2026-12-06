@@ -134,3 +134,31 @@ def setup_decision_revision_exposure(commits, history) -> dict[str, int]:
             or result["changed_rows"] > result["overlap_rows"]):
         raise ValueError("P945_REVISION_PARTITION")
     return result
+
+
+def probe_d1_transitions(commits, history) -> dict[str, Any]:
+    """Use actual probe-clock availability, never reassign the original setup."""
+    pairs = vintage_pairs(commits, history)
+    states: Counter[str] = Counter()
+    first_changed = second_changed = later_changed = 0
+    for (_, end), (original, decision) in zip(commits, pairs):
+        cutoff = end - 3 * M15
+        first_clock, second_clock = end - 2 * M15, end - M15
+        first = select_private_d1_research_vintage(history, cutoff=first_clock)
+        second = select_private_d1_research_vintage(history, cutoff=second_clock)
+        observed = [s.observed for s in (original, first, second, decision) if s is not None]
+        if observed != sorted(observed):
+            raise ValueError("P946_VINTAGE_ORDER")
+        states["|".join((d1_state(original, cutoff=cutoff),
+                         d1_state(first, cutoff=first_clock),
+                         d1_state(second, cutoff=second_clock)))] += 1
+        first_changed += int(first != original)
+        second_changed += int(second != first)
+        later_changed += int(decision != second)
+    if sum(states.values()) != len(commits):
+        raise ValueError("P946_PROBE_DENOMINATOR")
+    return {"setups": len(commits), "state_transitions": dict(sorted(states.items())),
+            "first_probe_vintage_changes": first_changed,
+            "second_probe_vintage_changes": second_changed,
+            "later_before_decision_changes": later_changed,
+            "original_context_replaced": False}
