@@ -5322,8 +5322,8 @@
     {
       "path": "tools/mfx_ci_v2_profile.py",
       "change": "added",
-      "expected_current_sha": "ea90e2886231a96c9f7a40213b86176ae078b693",
-      "reason": "Isolated persistent measured profile consumer and native preflight; exact digest, hot fixture guard, full occurrence partition and deterministic original V1 fallback; timing hints only, no coverage or acceptance authority.; integrate measured verified rebalanced runner candidate, official QA acceptance pending."
+      "expected_current_sha": "69b4e5e2e47f97441aba967fafc93f96eeaac19f",
+      "reason": "Isolated persistent measured profile consumer and native preflight; exact digest, hot fixture guard, full occurrence partition and deterministic original V1 fallback; timing hints only, no coverage or acceptance authority.; integrate measured verified rebalanced runner candidate, official QA acceptance pending. Owner-approved MFX-only eight-lane CI integration candidate; paired native 47602326888 10/10 and exact independent ZIP/outcome/coverage/raw-arc parity, retain existing QA, fixture and runtime CPU checks, modeled no-gain falls back to accepted V2 and existing V1 fallback. No functional credit or release authority; exact PR/main gates pending."
     },
     {
       "path": "tools/mfx_ci_v2_profile_runner.py",
@@ -5444,6 +5444,30 @@
       "change": "added",
       "expected_current_sha": "9d1920f6df70220b1bf57d2ad67c74593f295bd9",
       "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
+    },
+    {
+      "path": "tools/mfx_ci_v2_multilane_advisory.py",
+      "change": "added",
+      "expected_current_sha": "b2b918f2e96d5fec0feaad732c708491d26e359f",
+      "reason": "Owner-approved MFX-only eight-lane CI integration candidate; paired native 47602326888 10/10 and exact independent ZIP/outcome/coverage/raw-arc parity, retain existing QA, fixture and runtime CPU checks, modeled no-gain falls back to accepted V2 and existing V1 fallback. No functional credit or release authority; exact PR/main gates pending."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_multilane_advisory.py",
+      "change": "added",
+      "expected_current_sha": "4dd1c0059c632aceac2983e519ea97f35dc91838",
+      "reason": "Owner-approved MFX-only eight-lane CI integration candidate; paired native 47602326888 10/10 and exact independent ZIP/outcome/coverage/raw-arc parity, retain existing QA, fixture and runtime CPU checks, modeled no-gain falls back to accepted V2 and existing V1 fallback. No functional credit or release authority; exact PR/main gates pending."
+    },
+    {
+      "path": "tools/mfx_ci_v2_multilane_policy.py",
+      "change": "added",
+      "expected_current_sha": "16f5c9242e4aa1bd730e7e51b5008095e8fb62cd",
+      "reason": "Owner-approved MFX-only eight-lane CI integration candidate; paired native 47602326888 10/10 and exact independent ZIP/outcome/coverage/raw-arc parity, retain existing QA, fixture and runtime CPU checks, modeled no-gain falls back to accepted V2 and existing V1 fallback. No functional credit or release authority; exact PR/main gates pending."
+    },
+    {
+      "path": "tests/test_mfx_ci_v2_multilane_policy.py",
+      "change": "added",
+      "expected_current_sha": "b2c67287bc9129d81c606f68a4a8d16cbff34dea",
+      "reason": "Owner-approved MFX-only eight-lane CI integration candidate; paired native 47602326888 10/10 and exact independent ZIP/outcome/coverage/raw-arc parity, retain existing QA, fixture and runtime CPU checks, modeled no-gain falls back to accepted V2 and existing V1 fallback. No functional credit or release authority; exact PR/main gates pending."
     }
   ]
 }
