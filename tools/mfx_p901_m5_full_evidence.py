@@ -112,3 +112,38 @@ class MetadataBoundStore:
                 raise ValueError("P902_REPEATED_MANIFEST_DRIFT")
             self.manifests[name] = value
         return value
+
+
+def _utc(value: datetime) -> None:
+    if type(value) is not datetime or value.utcoffset() != timedelta(0):
+        raise ValueError("P903_EXACT_UTC_REQUIRED")
+
+
+def commit_clocks(store: MetadataBoundStore, *, now: datetime) -> tuple[tuple[datetime, datetime], ...]:
+    """Current metadata proxy for sealed hour availability, not first-known."""
+    _utc(now)
+    from mfx_research.p219_m5_archive_time_prefixes import _metadata_index
+    manifests = store.list_names("manifest")
+    chunks = store.list_names("chunk")
+    mt = _metadata_index(tuple(x[1] for x in store.metadata["manifest"]), manifests, now)
+    ct = _metadata_index(tuple(x[1] for x in store.metadata["chunk"]), chunks, now)
+    if set(store.manifests) != set(manifests):
+        raise ValueError("P903_FULL_MANIFEST_READ_REQUIRED")
+    seen: set[str] = set()
+    output: list[tuple[datetime, datetime]] = []
+    for name in manifests:
+        body = store.manifests[name]
+        hour = _validate_manifest(name, body)
+        end = datetime.fromisoformat(hour) + timedelta(hours=1)
+        ref = body["chunk_name"]
+        if ref not in ct or ref in seen:
+            raise ValueError("P903_METADATA_CHUNK_JOIN_DRIFT")
+        seen.add(ref)
+        created, sealed = ct[ref].created_utc, mt[name].created_utc
+        if (created < end or sealed < created or sealed > now
+                or (output and (end <= output[-1][1] or sealed < output[-1][0]))):
+            raise ValueError("P903_ARCHIVE_COMMIT_CLOCK_DRIFT")
+        output.append((sealed, end))
+    if seen != set(chunks):
+        raise ValueError("P903_UNJOINED_CHUNK_METADATA")
+    return tuple(output)

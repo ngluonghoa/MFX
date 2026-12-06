@@ -5514,14 +5514,14 @@
     {
       "path": "tests/test_mfx_p900_m5_full_source_evidence.py",
       "change": "added",
-      "expected_current_sha": "26d918af9ecb59cc84ad6d21e5c87b58cdd082df",
-      "reason": "P900 explicit independent bounded full raw M5 validation, previous 256 default preserved; no live source or release authority. P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission."
+      "expected_current_sha": "27245529d99e86e40d205221d2bb7b28e068730f",
+      "reason": "P900 explicit independent bounded full raw M5 validation, previous 256 default preserved; no live source or release authority. P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission."
     },
     {
       "path": "tools/mfx_p901_m5_full_evidence.py",
       "change": "added",
-      "expected_current_sha": "c44d30be1be079df55af4c42753565fc8f56a00b",
-      "reason": "P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission."
+      "expected_current_sha": "1ad5ec94d1d9d6bee97bbab33683589a316e4871",
+      "reason": "P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission."
     }
   ]
 }

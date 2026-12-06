@@ -58,3 +58,24 @@ class FullM5Tests(TestCase):
             store.read("chunk", "unlisted")
         with self.assertRaisesRegex(ValueError, "P902_METADATA_ID"):
             MetadataBoundStore(None, {"manifest": (("same", a),), "chunk": (("same", b),)})
+
+    def test_p903_full_clock_join_and_early_creation_rejected(self):
+        from tools.mfx_p901_m5_full_evidence import MetadataBoundStore, commit_clocks
+        from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+        source = ReadOnlyStore()
+        seed_m5(source, range(2))
+        end = START + timedelta(hours=1)
+        metadata = {}
+        for bucket in ("manifest", "chunk"):
+            metadata[bucket] = tuple(
+                (f"{bucket}-{i}", ObservedObjectTime(name, end+timedelta(hours=i),
+                                                    end+timedelta(hours=i)))
+                for i, name in enumerate(source.list_names(bucket)))
+        store = MetadataBoundStore(None, metadata)
+        store.manifests = source.records["manifest"].copy()
+        self.assertEqual(commit_clocks(store, now=NOW), ((end,end), (end+timedelta(hours=1),)*2))
+        ident, first = metadata["chunk"][0]
+        bad = ObservedObjectTime(first.name, START, START)
+        store.metadata["chunk"] = ((ident, bad), metadata["chunk"][1])
+        with self.assertRaisesRegex(ValueError, "P903_ARCHIVE_COMMIT_CLOCK"):
+            commit_clocks(store, now=NOW)
