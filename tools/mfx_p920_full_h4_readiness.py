@@ -207,3 +207,23 @@ def availability_order(rows) -> dict[str,int|bool]:
             "native_missing":missing,"joint_delay_at_least_one_hour":sum(d>=3600 for d in delays),
             "maximum_joint_delay_seconds":max(delays,default=0),
             "publisher_first_known_verified":False}
+
+
+def pretrigger_freshness(commits, history) -> tuple[str,...]:
+    """Causal H4 coverage on each original P232 setup clock, not today's archive."""
+    from mfx_research.p232_delayed_middle_pairs import middle_pair_clock_census,MAX_FULL_HOURS
+    from mfx_research.six_tf_readonly_context import GRACE,MAX_H4_AGE
+    middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS)
+    native=native_visibility(history)
+    output=[]
+    for _,end in commits:
+        cutoff=end-timedelta(minutes=45)
+        visible=tuple(t+H4 for t,known in native.items()
+                      if known<=cutoff and t+H4<=cutoff-GRACE)
+        if not visible:
+            output.append("NO_ARCHIVE")
+        elif cutoff-max(visible)>MAX_H4_AGE:
+            output.append("STALE")
+        else:
+            output.append("FRESH")
+    return tuple(output)

@@ -100,3 +100,11 @@ class FullH4Tests(TestCase):
         self.assertEqual((r["native_after_m5"],r["same_commit_clock"],r["native_missing"]),(1,1,1))
         self.assertEqual(r["joint_delay_at_least_one_hour"],1)
         self.assertFalse(r["publisher_first_known_verified"])
+
+    def test_p926_pretrigger_does_not_see_later_h4_seal(self):
+        from tools.mfx_p920_full_h4_readiness import pretrigger_freshness
+        h=h4_history(1)
+        states=pretrigger_freshness(m5_clocks(14),h)
+        self.assertEqual(states[:4],("NO_ARCHIVE",)*4)
+        self.assertEqual(states[4],"FRESH")
+        self.assertEqual(states[12],"STALE")
