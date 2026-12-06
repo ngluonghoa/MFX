@@ -29,11 +29,13 @@ class FullH4Tests(TestCase):
     def test_p920_exact_native_metadata_pin_and_chain(self):
         from tools.mfx_p920_full_h4_readiness import H4MetadataStore, full_native_history
         _,native=fixtures()
-        metadata={}; bodies={}
+        metadata={}
+        bodies={}
         for bucket in ("manifest","chunk"):
             entries=[]
             for i,name in enumerate(native.list_names(bucket)):
-                ident=f"{bucket}-{i}"; bodies[ident]=native.read(bucket,name)
+                ident=f"{bucket}-{i}"
+                bodies[ident]=native.read(bucket,name)
                 entries.append((ident,ObservedObjectTime(name,START+9*HOUR,START+9*HOUR)))
             metadata[bucket]=tuple(entries)
         pin=(1,digest(native.read("manifest",native.list_names("manifest")[0])))
@@ -58,6 +60,12 @@ class FullH4Tests(TestCase):
         self.assertEqual(r.mismatches,1)
         self.assertEqual(r.rows[0].differing_fields,("high",))
         self.assertFalse(r.fully_verified)
+        # Full bound is larger than generic P046 single-call row limit.
+        big=raw_hours(836)
+        _,large=full_parity(big,h4_history(209),now=NOW+timedelta(days=30))
+        self.assertEqual(large.matches,209)
+        with self.assertRaisesRegex(ValueError,"P921_ORDERED_M5"):
+            full_parity(big[:48]+(big[47],)+big[48:],h4_history(209),now=NOW+timedelta(days=30))
 
     def test_p922_full_grid_preserves_missing_interior_windows(self):
         from tools.mfx_p920_full_h4_readiness import full_parity,full_grid
@@ -124,3 +132,53 @@ class FullH4Tests(TestCase):
         self.assertEqual(r["m5_joint_without_h4_structure"],20)
         self.assertEqual(r["m5_joint_and_h4_structure"],0)
         self.assertFalse(r["d1_qualified"])
+
+    def test_p929_live_boundary_get_only_metadata_and_no_authority(self):
+        import json
+        from pathlib import Path
+        from datetime import datetime
+        from tools.mfx_p920_full_h4_readiness import read_full_h4_evidence,authorized
+        m5,h4=fixtures()
+        metadata={}
+        bodies={}
+        for prefix,store in (("m5",m5),("h4",h4)):
+            for bucket in ("manifest","chunk"):
+                entries=[]
+                for i,name in enumerate(store.list_names(bucket)):
+                    body=store.read(bucket,name)
+                    ident=f"{prefix}-{bucket}-{i}"
+                    bodies[ident]=body
+                    known=(datetime.fromisoformat(body["hour_utc"])+HOUR+timedelta(minutes=7)
+                           if prefix=="m5" else START+9*HOUR)
+                    entries.append((ident,ObservedObjectTime(name,known,known)))
+                metadata[f"{prefix}_{bucket}s"]=tuple(entries)
+        manifests=[m5.read("manifest",n) for n in m5.list_names("manifest")]
+        pins=tuple((i,manifests[i-1]["hour_utc"],digest(manifests[i-1])) for i in (1,4,8))
+        hpin=(1,digest(h4.read("manifest",h4.list_names("manifest")[0])))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=lambda session,key:metadata[key]),patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session,ident:bodies[ident]):
+            report=read_full_h4_evidence(None,now=NOW,m5_pins=pins,h4_pin=hpin)
+            self.assertEqual(report["matches"],2)
+            self.assertEqual(report["m5_pairs"],8)
+            self.assertFalse(report["may_trade"])
+            self.assertNotIn("1.10000",json.dumps(report))
+            self.assertNotIn("manifest-0",json.dumps(report))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=list(metadata.values())+list(metadata.values())[:-1]+[()]),patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session,ident:bodies[ident]):
+            with self.assertRaisesRegex(ValueError,"P929_LIVE_METADATA_CHANGED"):
+                read_full_h4_evidence(None,now=NOW,m5_pins=pins,h4_pin=hpin)
+        allowed={"GITHUB_REPOSITORY":"ngluonghoa/MFX","GITHUB_REF":"refs/heads/main",
+                 "GITHUB_EVENT_NAME":"push","MFX_REAL_CACHE_ENABLED":"true",
+                 "MFX_V2_BATCH_CACHE_ACCEPTED":"true","MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED":"true"}
+        self.assertTrue(authorized(allowed))
+        for key in allowed:
+            self.assertFalse(authorized({**allowed,key:"wrong"}))
+        workflow=(Path(__file__).resolve().parents[1]/".github/workflows/mfx-p929-full-h4-readiness.yml").read_text()
+        self.assertNotIn("\n  schedule:",workflow)
+        self.assertNotIn("TWELVE_DATA_API_KEY",workflow)
+        self.assertIn("persist-credentials: false",workflow)
+        self.assertIn("queue: max",workflow)

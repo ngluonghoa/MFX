@@ -84,7 +84,26 @@ def full_parity(raw: tuple[ClosedM5Bar, ...], history, *, now: datetime):
     if type(raw) is not tuple or not 0 < len(raw) <= 12*MAX_ROOTED_MANIFESTS:
         raise ValueError("P921_FULL_M5_BOUND")
     native=tuple(b for _,bars in history for b in bars)
-    shadow=derive_h4_shadow(raw,asof_utc=now)
+    # P046's generic maximum is 10,000 rows, below the rooted archive
+    # ceiling of 12,288. Partition only at UTC H4 boundaries, validate
+    # global strict order first, and run unchanged P065 per exact window.
+    from mfx_cache.v2_engine import DerivationReport
+    windows: dict[datetime, list[ClosedM5Bar]]={}
+    previous=None
+    for bar in raw:
+        if type(bar) is not ClosedM5Bar:
+            raise ValueError("P921_TYPED_M5")
+        stamp=datetime.fromisoformat(bar.start_utc)
+        if (stamp.utcoffset()!=timedelta(0) or stamp.isoformat()!=bar.start_utc
+                or previous is not None and stamp<=previous):
+            raise ValueError("P921_ORDERED_M5")
+        anchor=stamp.replace(hour=stamp.hour-stamp.hour%4,minute=0,second=0,microsecond=0)
+        windows.setdefault(anchor,[]).append(bar)
+        previous=stamp
+    parts=tuple(derive_h4_shadow(tuple(rows),asof_utc=now)
+                for rows in windows.values())
+    shadow=DerivationReport("H4",tuple(c for p in parts for c in p.candles),
+        tuple(v for p in parts for v in p.skipped_incomplete_windows),len(raw))
     report=compare_shadow_to_native(shadow,native)
     if (report.fully_verified or report.source_numeric_strategy_approved
             or report.matches+report.mismatches+report.missing_native != len(shadow.candles)):
@@ -277,3 +296,77 @@ def joint_structure_coverage(commits, history) -> dict[str,int|bool]:
             "m5_joint_without_h4_structure":len(joint-structure),
             "m5_joint_h4_structure_and_ema_seed":len(joint&structure&seed),
             "d1_qualified":False,"signal_eligibility_assessed":False}
+
+
+def read_full_h4_evidence(session: Any, *, now: datetime, m5_pins=None,
+                          h4_pin=H4_ROLLBACK_PIN) -> dict[str,Any]:
+    """Independent GET-only full M5 + H4 evidence; no D1 or provider request."""
+    from tools.mfx_private_observed_replay_drive import _metadata
+    from tools.mfx_p901_m5_full_evidence import (
+        MetadataBoundStore,full_pinned_archive,commit_clocks,OBSERVED_PINS)
+    from tools.mfx_p910_full_m5_readiness import _validate_raw
+    scopes=("m5_manifests","m5_chunks","h4_manifests","h4_chunks")
+    def capture():
+        return {key:_metadata(session,key) for key in scopes}
+    before=capture()
+    ids=[ident for items in before.values() for ident,_ in items]
+    if len(ids)!=len(set(ids)):
+        raise ValueError("P929_CROSS_SCOPE_ID_DRIFT")
+    m5=MetadataBoundStore(session,{"manifest":before["m5_manifests"],"chunk":before["m5_chunks"]})
+    h4=H4MetadataStore(session,{"manifest":before["h4_manifests"],"chunk":before["h4_chunks"]})
+    raw,proof=full_pinned_archive(m5,now=now,pins=OBSERVED_PINS if m5_pins is None else m5_pins)
+    clocks=commit_clocks(m5,now=now)
+    _validate_raw(raw,clocks)
+    history=full_native_history(h4,now=now,pin=h4_pin)
+    shadow,parity=full_parity(raw,history,now=now)
+    grid=full_grid(shadow,history)
+    if grid["both"]!=parity.matches+parity.mismatches or grid["m5_only"]!=parity.missing_native:
+        raise ValueError("P929_PARITY_GRID_DRIFT")
+    report={"status":"FULL_ROOTED_H4_M5_RESEARCH_NO_SOURCE_ADMISSION",
+            "m5_pairs":proof["m5_manifest_chunk_pairs_full_sha_verified"],
+            "m5_closed_rows":len(raw),"native_h4_pairs":len(history),
+            "native_h4_rows":sum(len(bars) for _,bars in history),
+            "matches":parity.matches,"mismatches":parity.mismatches,
+            "native_missing":parity.missing_native,"grid":grid,
+            "tail_comparison":tail_comparison(raw,history,parity,now=now),
+            "availability_order":availability_order(paired_availability(clocks,history,parity)),
+            "joint_structure":joint_structure_coverage(clocks,history),
+            "full_current_m5_raw_sha_verified":True,
+            "full_current_native_h4_raw_sha_verified":True,
+            "publisher_first_known_verified":False,"source_admission":False,
+            "native_h4_replacement_authorized":False,"historical_oos_qualified":False,
+            "may_publish_buy_sell":False,"may_trade":False,"action":"NO_SIGNAL",
+            "provider_price_requests":0,"drive_writes":0,"broker_orders":0}
+    if capture()!=before:
+        raise ValueError("P929_LIVE_METADATA_CHANGED")
+    return report
+
+
+def authorized(settings: dict[str,str]) -> bool:
+    from tools.run_mfx_p909_m5_full_evidence import authorized as m5_gate
+    return m5_gate(settings) and settings.get("MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED")=="true"
+
+
+def main() -> None:
+    import json
+    import os
+    from tools.run_a04_p45_cloud_twelve_data_cache import (
+        _drive_auth_info,_require_oauth_cache_folders,_session)
+    from tools.run_mfx_v1_manual_drive_six_tf import GetOnlyDriveSession
+    if not authorized(dict(os.environ)):
+        raise SystemExit("P929_HOSTED_READONLY_GATE_DENIED")
+    try:
+        auth=_drive_auth_info()
+        _require_oauth_cache_folders(auth)
+        session=GetOnlyDriveSession(_session(auth))
+        report=read_full_h4_evidence(session,now=datetime.now(UTC))
+        report["drive_gets"]=session.get_count
+        encoded=json.dumps(report,sort_keys=True)
+    except Exception:
+        raise RuntimeError("P929_FULL_H4_SOURCE_AUDIT_FAILED_CLOSED") from None
+    print("MFX_P929_FULL_NATIVE_H4_M5_READONLY_RESULT")
+    print(encoded)
+
+
+if __name__=="__main__":
+    main()
