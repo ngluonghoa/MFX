@@ -75,3 +75,18 @@ def full_native_history(store: H4MetadataStore, *, now: datetime,
     if len(history) != len(names):
         raise ValueError("P920_H4_COUNT")
     return history
+
+
+def full_parity(raw: tuple[ClosedM5Bar, ...], history, *, now: datetime):
+    """Reuse exact P065 decimal comparison across the entire rooted M5 archive."""
+    from mfx_cache.h4_shadow import derive_h4_shadow, compare_shadow_to_native
+    from tools.mfx_m5_rolling_manifest_audit import MAX_ROOTED_MANIFESTS
+    if type(raw) is not tuple or not 0 < len(raw) <= 12*MAX_ROOTED_MANIFESTS:
+        raise ValueError("P921_FULL_M5_BOUND")
+    native=tuple(b for _,bars in history for b in bars)
+    shadow=derive_h4_shadow(raw,asof_utc=now)
+    report=compare_shadow_to_native(shadow,native)
+    if (report.fully_verified or report.source_numeric_strategy_approved
+            or report.matches+report.mismatches+report.missing_native != len(shadow.candles)):
+        raise ValueError("P921_PARITY_RECONCILIATION")
+    return shadow,report

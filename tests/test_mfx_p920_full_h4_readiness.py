@@ -46,3 +46,15 @@ class FullH4Tests(TestCase):
                 full_native_history(store,now=NOW,pin=(1,"0"*64))
             with self.assertRaisesRegex(ValueError,"P920_H4_OBJECT"):
                 store.read("chunk","unlisted")
+
+    def test_p921_full_raw_parity_detects_exact_mismatch(self):
+        from dataclasses import replace
+        from tools.mfx_p920_full_h4_readiness import full_parity
+        h=h4_history()
+        shadow,report=full_parity(raw_hours(),h,now=NOW)
+        self.assertEqual(report.matches,2)
+        changed=((h[0][0],(replace(h[0][1][0],high="1.10101"),)),h[1])
+        _,r=full_parity(raw_hours(),changed,now=NOW)
+        self.assertEqual(r.mismatches,1)
+        self.assertEqual(r.rows[0].differing_fields,("high",))
+        self.assertFalse(r.fully_verified)
