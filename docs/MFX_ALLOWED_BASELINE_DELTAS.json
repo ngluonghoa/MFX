@@ -5160,8 +5160,8 @@
     {
       "path": "tests/test_mfx_ci_sharded_main_compatibility.py",
       "change": "added",
-      "expected_current_sha": "1122b1398754585a8fb9f706e19725e3ed40c2ff",
-      "reason": "Owner-approved CI sharding full-QA candidate; preserve every existing non-regression QA step and publisher dependencies, exact workflow-bound 13-job compatibility and historic five-job validation, no acceptance before exact independent CI.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance."
+      "expected_current_sha": "a3743fcff270803d3d574bc82916b2982ba718e1",
+      "reason": "Owner-approved CI sharding full-QA candidate; preserve every existing non-regression QA step and publisher dependencies, exact workflow-bound 13-job compatibility and historic five-job validation, no acceptance before exact independent CI.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance. Exact current 17-job workflow pin and transitive wheel dependency; preserve historical 15-job schema regression."
     },
     {
       "path": "tools/mfx_ci_shard_shadow.py",
