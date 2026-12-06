@@ -102,3 +102,66 @@ class FullD1JointTests(TestCase):
         self.assertEqual(result["terminal_with_followup"], 1)
         self.assertEqual(result["max_witness_seconds"], 3600)
         self.assertFalse(result["maturity_policy_selected"])
+
+    def test_p949_exact_full_readonly_boundary_and_original_root_drift(self):
+        import json
+        from datetime import datetime
+        from pathlib import Path
+        from unittest.mock import patch
+        from mfx_cache.td_m5_codec import digest
+        from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+        from test_a04_p66_readonly_m5_h4_live_parity import fixtures, NOW, START
+        from tools.mfx_p940_full_d1_joint import read_full_d1_joint, authorized, RevisedD1MetadataStore
+        from mfx_cache.p209_d1_revision_snapshot_cache import PREFIX
+        m5, h4 = fixtures()
+        metadata, bodies = {}, {}
+        for prefix, store in (("m5", m5), ("h4", h4)):
+            for bucket in ("manifest", "chunk"):
+                entries = []
+                for i, name in enumerate(store.list_names(bucket)):
+                    body = store.read(bucket, name)
+                    ident = f"{prefix}-{bucket}-{i}"
+                    bodies[ident] = body
+                    known = (datetime.fromisoformat(body["hour_utc"]) + H + timedelta(minutes=7)
+                             if prefix == "m5" else START + 9 * H)
+                    entries.append((ident, ObservedObjectTime(name, known, known)))
+                metadata[f"{prefix}_{bucket}s"] = tuple(entries)
+        metadata["revised_d1_times"] = ()
+        manifests = [m5.read("manifest", n) for n in m5.list_names("manifest")]
+        pins = tuple((i, manifests[i-1]["hour_utc"], digest(manifests[i-1])) for i in (1, 4, 8))
+        hpin = (1, digest(h4.read("manifest", h4.list_names("manifest")[0])))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=lambda session, key: metadata[key]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]), patch(
+                   "tools.mfx_p940_full_d1_joint._original_root", return_value=("root", None)), patch(
+                   "tools.mfx_p890_d1_live_evidence.audit_snapshot_records", return_value=()):
+            result = read_full_d1_joint(None, now=NOW, m5_pins=pins, h4_pin=hpin)
+        self.assertEqual(result["joint_d1_coverage"]["full"]["d1_states"], {"NO_ARCHIVE": 8})
+        self.assertFalse(result["may_trade"])
+        self.assertNotIn("1.10000", json.dumps(result))
+        self.assertNotIn("manifest-0", json.dumps(result))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=lambda session, key: metadata[key]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]), patch(
+                   "tools.mfx_p940_full_d1_joint._original_root",
+                   side_effect=[("root", None), ("changed", None)]), patch(
+                   "tools.mfx_p890_d1_live_evidence.audit_snapshot_records", return_value=()):
+            with self.assertRaisesRegex(ValueError, "P949_LIVE_CUSTODY_CHANGED"):
+                read_full_d1_joint(None, now=NOW, m5_pins=pins, h4_pin=hpin)
+        dname = PREFIX + "synthetic.json"
+        ds = RevisedD1MetadataStore(None, (("d1-id", ObservedObjectTime(dname, START, START)),))
+        with patch("tools.run_a04_p45_cloud_twelve_data_cache._drive_get", return_value={}) as read:
+            self.assertEqual(ds.read("chunk", dname), {})
+            read.assert_called_once_with(None, "d1-id")
+        settings = {"GITHUB_REPOSITORY": "ngluonghoa/MFX", "GITHUB_REF": "refs/heads/main",
+                    "GITHUB_EVENT_NAME": "push", "MFX_REAL_CACHE_ENABLED": "true",
+                    "MFX_V2_BATCH_CACHE_ACCEPTED": "true", "MFX_NATIVE_HTF_DRIVE_WRITE_ACCEPTED": "true",
+                    "MFX_D1_OWNER_CUTOFF_20261118": "true"}
+        self.assertTrue(authorized(settings))
+        self.assertFalse(authorized({**settings, "MFX_D1_OWNER_CUTOFF_20261118": "false"}))
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/mfx-p949-full-d1-joint.yml").read_text()
+        self.assertNotIn("\n  schedule:", workflow)
+        self.assertNotIn("TWELVE_DATA_API_KEY", workflow)
+        self.assertIn("queue: max", workflow)

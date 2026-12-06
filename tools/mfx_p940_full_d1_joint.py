@@ -230,3 +230,152 @@ def terminal_witness_exposure(commits, history) -> dict[str, int | bool]:
             or result["terminal_with_followup"] + result["terminal_without_followup"] != result["visible_setups"]):
         raise ValueError("P948_WITNESS_PARTITION")
     return {**result, "maturity_policy_selected": False}
+
+
+class RevisedD1MetadataStore:
+    """Read exact enumerated quarantine IDs without any writer capability."""
+
+    def __init__(self, session: Any, entries: tuple[Any, ...]) -> None:
+        from mfx_cache.p209_d1_revision_snapshot_cache import PREFIX
+        from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+        from tools.mfx_native_htf_drive_seal import MAX_NATIVE_FILES
+        if type(entries) is not tuple or len(entries) > MAX_NATIVE_FILES:
+            raise ValueError("P949_D1_METADATA_BOUND")
+        self.session = session
+        self.ids: dict[str, str] = {}
+        seen: set[str] = set()
+        for ident, item in entries:
+            if (type(ident) is not str or not ident or ident in seen
+                    or type(item) is not ObservedObjectTime or not item.name.startswith(PREFIX)
+                    or item.name in self.ids):
+                raise ValueError("P949_D1_METADATA_ID")
+            seen.add(ident)
+            self.ids[item.name] = ident
+        if list(self.ids) != sorted(self.ids):
+            raise ValueError("P949_D1_METADATA_ORDER")
+
+    def list_names(self, bucket: str) -> tuple[str, ...]:
+        if bucket != "chunk":
+            raise ValueError("P949_D1_BUCKET")
+        return tuple(self.ids)
+
+    def read(self, bucket: str, name: str) -> dict[str, Any]:
+        from tools.run_a04_p45_cloud_twelve_data_cache import _drive_get
+        if bucket != "chunk" or name not in self.ids:
+            raise ValueError("P949_D1_OBJECT")
+        body = _drive_get(self.session, self.ids[name])
+        if type(body) is not dict:
+            raise ValueError("P949_D1_BODY")
+        return body
+
+
+def _original_root(session):
+    from mfx_cache.native_d1_epoch_20261118 import PrivateD1FreshEpochStore, audit_fresh_epoch
+    from mfx_cache.td_m5_codec import digest
+    from tools.audit_mfx_p209_d1_private_cache import _parent
+    from tools.mfx_native_htf_drive_seal import PrivateNativeDriveStore, audit_native_archive
+    legacy = audit_native_archive(
+        PrivateNativeDriveStore(session, symbol="EUR/USD", interval="1day"),
+        symbol="EUR/USD", interval="1day",
+    )
+    if legacy.last_manifest is None or legacy.uncommitted_chunk_names:
+        raise ValueError("P949_LEGACY_D1_ROOT")
+    sha = digest(legacy.last_manifest)
+    original = audit_fresh_epoch(PrivateD1FreshEpochStore(session), origin_v1_sha=sha)
+    _parent(original)
+    return sha, original
+
+
+def read_full_d1_joint(session: Any, *, now: datetime, m5_pins=None, h4_pin=None) -> dict[str, Any]:
+    """Independently reconstruct all three private archives and recheck custody."""
+    from tools.mfx_private_observed_replay_drive import _metadata
+    from tools.mfx_p901_m5_full_evidence import (
+        MetadataBoundStore, full_pinned_archive, commit_clocks, OBSERVED_PINS,
+    )
+    from tools.mfx_p910_full_m5_readiness import _validate_raw
+    from tools.mfx_p920_full_h4_readiness import (
+        H4MetadataStore, H4_ROLLBACK_PIN, full_native_history, joint_structure_coverage,
+    )
+    from tools.mfx_p890_d1_live_evidence import read_history
+    scopes = ("m5_manifests", "m5_chunks", "h4_manifests", "h4_chunks", "revised_d1_times")
+
+    def capture():
+        return {key: _metadata(session, key) for key in scopes}
+
+    before = capture()
+    ids = [ident for items in before.values() for ident, _ in items]
+    if len(ids) != len(set(ids)):
+        raise ValueError("P949_CROSS_SCOPE_ID_DRIFT")
+    m5 = MetadataBoundStore(session, {"manifest": before["m5_manifests"],
+                                     "chunk": before["m5_chunks"]})
+    h4 = H4MetadataStore(session, {"manifest": before["h4_manifests"],
+                                 "chunk": before["h4_chunks"]})
+    root = _original_root(session)
+    raw, proof = full_pinned_archive(m5, now=now,
+                                     pins=OBSERVED_PINS if m5_pins is None else m5_pins)
+    commits = commit_clocks(m5, now=now)
+    _validate_raw(raw, commits)
+    native = full_native_history(h4, now=now,
+                                 pin=H4_ROLLBACK_PIN if h4_pin is None else h4_pin)
+    d1 = read_history(RevisedD1MetadataStore(session, before["revised_d1_times"]),
+                      original=root[1], now=now, metadata=lambda: _metadata(session, "revised_d1_times"))
+    baseline = joint_structure_coverage(commits, native)
+    joint = joint_d1_coverage(commits, native, d1)
+    if (joint["full"]["setups"] != baseline["setups"]
+            or joint["m5_joint"]["setups"] != baseline["m5_precursor_decision"]
+            or joint["h4_joint"]["setups"] != baseline["m5_joint_and_h4_structure"]
+            or joint["ema_joint"]["setups"] != baseline["m5_joint_h4_structure_and_ema_seed"]):
+        raise ValueError("P949_BASELINE_RECONCILIATION")
+    report = {
+        "status": "FULL_ROOTED_D1_H4_M5_RESEARCH_NO_SOURCE_ADMISSION",
+        "m5_pairs": proof["m5_manifest_chunk_pairs_full_sha_verified"],
+        "m5_rows": len(raw), "native_h4_pairs": len(native),
+        "native_h4_rows": sum(len(bars) for _, bars in native),
+        "d1_snapshot_objects": len(d1),
+        "setup_calendar_exposure": setup_calendar_exposure(commits, d1),
+        "setup_capacity_exposure": setup_capacity_exposure(commits, d1),
+        "decision_transitions": decision_transitions(commits, d1),
+        "revision_exposure": setup_decision_revision_exposure(commits, d1),
+        "probe_transitions": probe_d1_transitions(commits, d1),
+        "joint_d1_coverage": joint,
+        "terminal_witness_exposure": terminal_witness_exposure(commits, d1),
+        "publisher_first_known_verified": False, "source_admission": False,
+        "native_h4_replacement_authorized": False, "canonical_d1_revision_approved": False,
+        "numeric_policy_approved": False, "historical_oos_qualified": False,
+        "may_publish_buy_sell": False, "may_trade": False, "action": "NO_SIGNAL",
+        "provider_price_requests": 0, "drive_writes": 0, "broker_orders": 0,
+    }
+    if _original_root(session) != root or capture() != before:
+        raise ValueError("P949_LIVE_CUSTODY_CHANGED")
+    return report
+
+
+def authorized(settings: dict[str, str]) -> bool:
+    from tools.mfx_p920_full_h4_readiness import authorized as h4_gate
+    return h4_gate(settings) and settings.get("MFX_D1_OWNER_CUTOFF_20261118") == "true"
+
+
+def main() -> None:
+    import json
+    import os
+    from tools.run_a04_p45_cloud_twelve_data_cache import (
+        _drive_auth_info, _require_oauth_cache_folders, _session,
+    )
+    from tools.run_mfx_v1_manual_drive_six_tf import GetOnlyDriveSession
+    if not authorized(dict(os.environ)):
+        raise SystemExit("P949_HOSTED_READONLY_GATE_DENIED")
+    try:
+        auth = _drive_auth_info()
+        _require_oauth_cache_folders(auth)
+        session = GetOnlyDriveSession(_session(auth))
+        report = read_full_d1_joint(session, now=datetime.now(UTC))
+        report["drive_gets"] = session.get_count
+        encoded = json.dumps(report, sort_keys=True)
+    except Exception:
+        raise RuntimeError("P949_FULL_JOINT_D1_AUDIT_FAILED_CLOSED") from None
+    print("MFX_P949_FULL_D1_JOINT_READONLY_RESULT")
+    print(encoded)
+
+
+if __name__ == "__main__":
+    main()
