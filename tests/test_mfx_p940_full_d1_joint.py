@@ -17,3 +17,14 @@ class FullD1JointTests(TestCase):
         history = ((BASE, a), (BASE + timedelta(minutes=30), b))
         self.assertEqual(vintage_pairs(clocks(), history), ((a, b),))
         self.assertEqual(vintage_pairs(clocks(), history[1:]), ((None, b),))
+
+    def test_p941_stale_latest_is_not_replaced_by_older_long_history(self):
+        from tools.mfx_p940_full_d1_joint import setup_d1_states
+        long = snap(BASE - H, tuple(row(i) for i in range(21, 26)))
+        short = snap(BASE, (row(18),))
+        history = ((BASE - H, long), (BASE, short))
+        self.assertEqual(setup_d1_states(clocks(), history), ("STALE",))
+        self.assertEqual(setup_d1_states(clocks(), ((BASE, snap(BASE, (row(25),))),)),
+                         ("HISTORY_INSUFFICIENT",))
+        self.assertEqual(setup_d1_states(clocks(), history[:1]),
+                         ("VINTAGE_PRESENT_CALENDAR_UNQUALIFIED",))

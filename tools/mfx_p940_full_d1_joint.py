@@ -28,3 +28,23 @@ def vintage_pairs(commits, history):
     return tuple((select_private_d1_research_vintage(history, cutoff=end - 3 * M15),
                   select_private_d1_research_vintage(history, cutoff=decision))
                  for decision, end in commits)
+
+
+def d1_state(snap: PrivateSnapshot | None, *, cutoff: datetime) -> str:
+    """Exactly P228 civil-date proxy; a visible vintage is not a qualified D1."""
+    if snap is None:
+        return "NO_ARCHIVE"
+    _prices(snap)
+    today = cutoff.astimezone(ZoneInfo("Australia/Sydney")).date()
+    age = (today - date.fromisoformat(snap.rows[-1].native_open_label)).days
+    if not 1 <= age <= MAX_D1_SESSION_DATE_AGE:
+        return "STALE"
+    if len(snap.rows) < 5:
+        return "HISTORY_INSUFFICIENT"
+    return "VINTAGE_PRESENT_CALENDAR_UNQUALIFIED"
+
+
+def setup_d1_states(commits, history):
+    pairs = vintage_pairs(commits, history)
+    return tuple(d1_state(a, cutoff=end - 3 * M15)
+                 for (_, end), (a, _) in zip(commits, pairs))
