@@ -53,3 +53,12 @@ class LiveD1Tests(TestCase):
         self.assertEqual(out["maximum_seconds"], 3600)
         self.assertEqual(out["delayed_at_least_one_hour"], 1)
         self.assertIsNone(live.archive_delay(h, cutoff=BASE)["maximum_seconds"])
+
+    def test_p894_reinstatement_is_not_a_new_label(self):
+        a = snap(BASE, (row(18), row(19)))
+        b = snap(BASE+H, (row(18),))
+        c = snap(BASE+2*H, (row(18), row(19), row(20)))
+        out = live.label_continuity(((BASE, a), (BASE+H, b), (BASE+2*H, c)))
+        self.assertEqual(out["removal_events"], 1)
+        self.assertEqual(out["reinstatement_events"], 1)
+        self.assertEqual(out["previously_seen_labels_missing_in_latest"], 0)

@@ -71,3 +71,26 @@ def archive_delay(history: History, *, cutoff: datetime) -> dict[str, int | None
             "median_lower_seconds": delays[(n-1)//2] if n else None,
             "maximum_seconds": delays[-1] if n else None,
             "delayed_at_least_one_hour": sum(v >= 3600 for v in delays)}
+
+
+def label_continuity(active: History) -> dict[str, int]:
+    """Count missing/restored labels without treating gaps as market closures."""
+    seen: set[str] = set()
+    prior: set[str] = set()
+    removed: set[str] = set()
+    reinstated: set[str] = set()
+    removal_events = restore_events = 0
+    for _, snap in active:
+        labels = {r.native_open_label for r in snap.rows}
+        lost = prior-labels
+        restored = (labels-prior) & seen
+        removed.update(lost)
+        reinstated.update(restored)
+        removal_events += len(lost)
+        restore_events += len(restored)
+        seen.update(labels)
+        prior = labels
+    return {"labels_ever_removed": len(removed),
+            "labels_ever_reinstated": len(reinstated),
+            "removal_events": removal_events, "reinstatement_events": restore_events,
+            "previously_seen_labels_missing_in_latest": len(seen-prior)}
