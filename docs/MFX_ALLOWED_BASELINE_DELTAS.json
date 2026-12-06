@@ -3558,8 +3558,8 @@
     {
       "path": "tests/test_mfx_p248_shared_cache_queue.py",
       "change": "added",
-      "expected_current_sha": "55246f59ad83ef4c8c0de2c673320e0ac04598fc",
-      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required."
+      "expected_current_sha": "29b6250a1c3cb4123d69a40281e4c18661882ad1",
+      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write."
     },
     {
       "path": "tests/test_mfx_p249_b2s2_sim_profile.py",
@@ -5514,14 +5514,26 @@
     {
       "path": "tests/test_mfx_p900_m5_full_source_evidence.py",
       "change": "added",
-      "expected_current_sha": "bf2b9c088ee93782805466d157e08c2e107d64b5",
-      "reason": "P900 explicit independent bounded full raw M5 validation, previous 256 default preserved; no live source or release authority. P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission. P904 Measure full-history causal archive availability without including future commits; no source admission. P905 Quantify exact missing-hour gaps and contiguous source segments across all visible M5 history; no source admission. P906 Census complete UTC H4 and civil-day windows from full verified visible M5 hours; no source admission. P907 Measure observed source publication-to-archive delay over the full verified M5 history; no source admission. P908 Reconcile full raw M5 proof with current metadata before redacted runtime evidence; no source admission."
+      "expected_current_sha": "bf357bcaf1d0fc7c9a25b0cc4517cb7cad288c9a",
+      "reason": "P900 explicit independent bounded full raw M5 validation, previous 256 default preserved; no live source or release authority. P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission. P904 Measure full-history causal archive availability without including future commits; no source admission. P905 Quantify exact missing-hour gaps and contiguous source segments across all visible M5 history; no source admission. P906 Census complete UTC H4 and civil-day windows from full verified visible M5 hours; no source admission. P907 Measure observed source publication-to-archive delay over the full verified M5 history; no source admission. P908 Reconcile full raw M5 proof with current metadata before redacted runtime evidence; no source admission. P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write."
     },
     {
       "path": "tools/mfx_p901_m5_full_evidence.py",
       "change": "added",
       "expected_current_sha": "a3c6493f7da1c799a409b657cdaacfb8893c3860",
       "reason": "P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission. P904 Measure full-history causal archive availability without including future commits; no source admission. P905 Quantify exact missing-hour gaps and contiguous source segments across all visible M5 history; no source admission. P906 Census complete UTC H4 and civil-day windows from full verified visible M5 hours; no source admission. P907 Measure observed source publication-to-archive delay over the full verified M5 history; no source admission. P908 Reconcile full raw M5 proof with current metadata before redacted runtime evidence; no source admission."
+    },
+    {
+      "path": "tools/run_mfx_p909_m5_full_evidence.py",
+      "change": "added",
+      "expected_current_sha": "e0cabbf1e00e08a9cd4e81c0d5167b17a1db3fa1",
+      "reason": "P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write."
+    },
+    {
+      "path": ".github/workflows/mfx-p909-m5-full-evidence.yml",
+      "change": "added",
+      "expected_current_sha": "b156c96f2b5c9ae4a76f7b91bd02191a3ab52cdb",
+      "reason": "P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write."
     }
   ]
 }

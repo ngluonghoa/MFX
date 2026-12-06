@@ -177,3 +177,27 @@ class FullM5Tests(TestCase):
                    side_effect=lambda session, ident: bodies[ident]):
             with self.assertRaisesRegex(ValueError, "P908_LIVE_METADATA_CHANGED"):
                 read_full_evidence(None, now=NOW, pins=pins)
+
+    def test_p909_protected_readonly_runtime_without_schedule(self):
+        from pathlib import Path
+        from unittest.mock import patch
+        from tools import run_mfx_p909_m5_full_evidence as runner
+        allowed = {"GITHUB_REPOSITORY": "ngluonghoa/MFX",
+                   "GITHUB_REF": "refs/heads/main", "GITHUB_EVENT_NAME": "push",
+                   "MFX_REAL_CACHE_ENABLED": "true", "MFX_V2_BATCH_CACHE_ACCEPTED": "true"}
+        self.assertTrue(runner.authorized(allowed))
+        for key in allowed:
+            with self.subTest(key=key):
+                self.assertFalse(runner.authorized({**allowed, key: "wrong"}))
+        with patch.dict("os.environ", {}, clear=True), patch.object(runner, "_drive_auth_info") as auth:
+            with self.assertRaises(SystemExit):
+                runner.main()
+            auth.assert_not_called()
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/"
+                    "mfx-p909-m5-full-evidence.yml").read_text()
+        self.assertNotIn("\n  schedule:", workflow)
+        self.assertNotIn("TWELVE_DATA_API_KEY", workflow)
+        self.assertIn("group: mfx-twelvedata-private-cache", workflow)
+        self.assertIn("queue: max", workflow)
+        self.assertIn("branches: [main]", workflow)
+        self.assertIn("persist-credentials: false", workflow)
