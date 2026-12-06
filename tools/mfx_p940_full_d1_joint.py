@@ -71,3 +71,23 @@ def setup_calendar_exposure(commits, history) -> dict[str, int | bool]:
     result["distinct_vintages"] = len(seen)
     return {**result, "market_session_calendar_verified": False,
             "weekend_gap_waiver_selected": False}
+
+
+def setup_capacity_exposure(commits, history) -> dict[str, int | bool]:
+    """P278 ordinal capacity weighted by original setups, not directional decisions."""
+    result = dict.fromkeys(("visible_setups", "one_one_full", "one_one_without_terminal",
+                            "one_one_lost", "two_two_full", "two_two_without_terminal",
+                            "two_two_lost"), 0)
+    for selected, _ in vintage_pairs(commits, history):
+        if selected is None:
+            continue
+        result["visible_setups"] += 1
+        prices = _prices(selected)
+        for width, name in ((1, "one_one"), (2, "two_two")):
+            before = _capacity(prices, width)
+            after = _capacity(prices[:-1], width)
+            result[name + "_full"] += int(before)
+            result[name + "_without_terminal"] += int(after)
+            result[name + "_lost"] += int(before and not after)
+    return {**result, "terminal_exclusion_policy_selected": False,
+            "d1_trend_qualified": False}

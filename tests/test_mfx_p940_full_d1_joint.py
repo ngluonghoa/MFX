@@ -37,3 +37,12 @@ class FullD1JointTests(TestCase):
         self.assertEqual(result["row_exposures"], 4)
         self.assertEqual(result["missing_civil_date_exposures"], 2)
         self.assertFalse(result["market_session_calendar_verified"])
+
+    def test_p943_terminal_capacity_is_not_qualified_trend(self):
+        from tools.mfx_p940_full_d1_joint import setup_capacity_exposure
+        a = snap(BASE, (row(18), row(19, high="12"), row(20, low="8"),
+                        row(21, high="13"), row(22, low="7"), row(23)))
+        result = setup_capacity_exposure(clocks(2), ((BASE, a),))
+        self.assertEqual(result["one_one_full"], 2)
+        self.assertEqual(result["one_one_lost"], 2)
+        self.assertFalse(result["d1_trend_qualified"])
