@@ -44,3 +44,10 @@ class H4DeficitTests(TestCase):
             result = pivot_input_deficit(commits, h4_history(1))
         self.assertEqual(result["short_contiguous_history"], 1)
         self.assertEqual(sum(result.values()), 1)
+
+    def test_p934_blocker_matrix_preserves_all_setup_identities(self):
+        from tools.mfx_p930_h4_deficit import joint_blocker_matrix
+        result = joint_blocker_matrix(m5_clocks(8), h4_history(1))
+        self.assertEqual(result["setups"], 8)
+        self.assertEqual(sum(result["matrix"].values()), 8)
+        self.assertFalse(result["source_admission"])

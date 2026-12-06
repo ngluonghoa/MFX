@@ -5568,14 +5568,14 @@
     {
       "path": "tools/mfx_p930_h4_deficit.py",
       "change": "added",
-      "expected_current_sha": "092ab5d3ef283afa1b4252a927209fb03c7dbbad",
-      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority. P932: measure exact native anchor age and missing settled H4 grid distance; read-only research, no source or signal authority. P933: attribute native pivot-input scarcity to observed tail gaps and short history; read-only research, no source or signal authority."
+      "expected_current_sha": "b6ebcd292f5463d0903e6d7dc1000ecc6a4fe1aa",
+      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority. P932: measure exact native anchor age and missing settled H4 grid distance; read-only research, no source or signal authority. P933: attribute native pivot-input scarcity to observed tail gaps and short history; read-only research, no source or signal authority. P934: reconcile full precursor/decision/H4/EMA blocker intersection without denominator drift; read-only research, no source or signal authority."
     },
     {
       "path": "tests/test_mfx_p930_h4_deficit.py",
       "change": "added",
-      "expected_current_sha": "2caf38030ca21332b4c4339be0ef19a9b2fee7ab",
-      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority. P932: measure exact native anchor age and missing settled H4 grid distance; read-only research, no source or signal authority. P933: attribute native pivot-input scarcity to observed tail gaps and short history; read-only research, no source or signal authority."
+      "expected_current_sha": "7a5826c0e5caeed494b44ddec962958e57e7d020",
+      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority. P932: measure exact native anchor age and missing settled H4 grid distance; read-only research, no source or signal authority. P933: attribute native pivot-input scarcity to observed tail gaps and short history; read-only research, no source or signal authority. P934: reconcile full precursor/decision/H4/EMA blocker intersection without denominator drift; read-only research, no source or signal authority."
     }
   ]
 }

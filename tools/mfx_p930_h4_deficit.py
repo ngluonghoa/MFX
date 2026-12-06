@@ -106,3 +106,28 @@ def pivot_input_deficit(commits, history) -> dict[str, int]:
     if sum(result.values()) != states.count("PIVOTS_INSUFFICIENT"):
         raise ValueError("P933_PIVOT_PARTITION")
     return result
+
+
+def joint_blocker_matrix(commits, history) -> dict[str, Any]:
+    """All original setups, disjoint multidimensional coverage, no price ranking."""
+    from tools.mfx_p910_full_m5_readiness import seed_states
+    census = middle_pair_clock_census(commits, max_hours=MAX_FULL_HOURS)
+    census.public_summary()
+    decision = decision_clock_coverage(commits, max_hours=MAX_FULL_HOURS)
+    states = pretrigger_structure(commits, history)
+    seeds = seed_states(commits)
+    if not len(states) == len(seeds) == len(decision) == len(commits):
+        raise ValueError("P934_DENOMINATOR")
+    allowed = ("NO_ARCHIVE", "STALE", "PIVOTS_INSUFFICIENT", "DRAFT_STRUCTURE")
+    if any(s not in allowed for s in states):
+        raise ValueError("P934_H4_STATE")
+    matrix: Counter[str] = Counter()
+    for p, d, h, s in zip(census.private_precursor_states, decision, states, seeds):
+        decision_state = ("both_gaps" if d.interior_missing_slots and d.trailing_missing_slots
+                          else "interior_only" if d.interior_missing_slots
+                          else "trailing_only" if d.trailing_missing_slots else "complete")
+        matrix["|".join((p, decision_state, h, s))] += 1
+    if sum(matrix.values()) != len(commits):
+        raise ValueError("P934_PARTITION")
+    return {"setups": len(commits), "matrix": dict(sorted(matrix.items())),
+            "action": "NO_SIGNAL", "source_admission": False}
