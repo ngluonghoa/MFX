@@ -182,3 +182,44 @@ def calendar_coverage(active: History) -> dict[str, int | bool]:
             "missing_weekday_dates": sum(d.weekday()<5 for d in missing),
             "observed_weekend_dates": sum(d.weekday()>=5 for d in days),
             "market_session_calendar_verified": False}
+
+
+def current_evidence(history: History, *, cutoff: datetime) -> dict[str, Any]:
+    """Existing P278/P279 oracle plus new live evidence; redacted counts only."""
+    from mfx_research.p278_d1_vintage_research import study_native_vintages
+    active = active_history(history, cutoff=cutoff)
+    study = study_native_vintages(history, cutoff=cutoff)
+    exposure = age_exposure(active)
+    sensitivity = terminal_sensitivity(active)
+    continuity = label_continuity(active)
+    if (len(active) != study.distinct_active_vintages
+            or sum(exposure["overlap_exposures_by_age_bin"]) != study.overlap_comparisons
+            or sum(exposure["changed_overlaps_by_age_bin"]) != study.changed_overlap_rows
+            or tuple(exposure["changed_overlaps_by_age_bin"]) !=
+                study.revision_profile.observed_age_bins
+            or continuity["removal_events"] != study.removed_rows
+            or sensitivity["one_one_full_capacity"] != study.one_one_capacity_vintages
+            or sensitivity["two_two_full_capacity"] != study.two_two_capacity_vintages):
+        raise ValueError("P899_INDEPENDENT_VINTAGE_RECONCILIATION_FAILED")
+    return {
+        "status": "PRIVATE_D1_CURRENT_EVIDENCE_NO_SOURCE_ADMISSION",
+        "availability": availability(history, cutoff=cutoff),
+        "archive_delay": archive_delay(history, cutoff=cutoff),
+        "native_vintage_research": study.public_summary(),
+        "revision_age_exposure": exposure,
+        "age_bin_order": ["before_end", "0_to_lt3", "3_to_lt6", "6_to_lt12",
+                          "12_to_lt24", "24_or_more"],
+        "label_continuity": continuity,
+        "variant_churn": variant_churn(active),
+        "stable_followup": stable_followup(active),
+        "terminal_sensitivity": sensitivity,
+        "calendar_coverage": calendar_coverage(active),
+        "current_metadata_proxy_only": True,
+        "maturity_policy_selected": False,
+        "historical_oos_qualified": False,
+        "source_admission": False,
+        "publisher_first_known_verified": False,
+        "may_publish_buy_sell": False,
+        "action": "NO_SIGNAL",
+        "provider_price_requests": 0, "drive_writes": 0, "broker_orders": 0,
+    }

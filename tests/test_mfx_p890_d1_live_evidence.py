@@ -101,3 +101,29 @@ class LiveD1Tests(TestCase):
         self.assertEqual(out["missing_weekday_dates"], 1)
         self.assertEqual(out["observed_weekend_dates"], 1)
         self.assertFalse(out["market_session_calendar_verified"])
+
+    def test_p899_reconciled_redacted_output_and_empty_history(self):
+        import json
+        a = snap(BASE, (row(18), row(19)))
+        b = snap(BASE+H, (row(18, high="12"), row(19)))
+        result = live.current_evidence(((BASE, a), (BASE+H, b)), cutoff=BASE+H)
+        self.assertEqual(result["native_vintage_research"]["changed_overlap_rows"], 1)
+        self.assertFalse(result["source_admission"])
+        self.assertFalse(result["historical_oos_qualified"])
+        self.assertNotIn("2026-11-18", json.dumps(result))
+        self.assertNotIn(a.rows[0].sha256(), json.dumps(result))
+        self.assertEqual(live.current_evidence((), cutoff=BASE)["availability"]["visible_objects"], 0)
+        with patch.object(live, "age_exposure", return_value={
+            "overlap_exposures_by_age_bin": [0]*6, "changed_overlaps_by_age_bin": [0]*6,
+        }):
+            with self.assertRaisesRegex(ValueError, "P899_INDEPENDENT"):
+                live.current_evidence(((BASE, a), (BASE+H, b)), cutoff=BASE+H)
+
+    def test_p899_existing_p210_entrypoint_uses_get_only_evidence(self):
+        from pathlib import Path
+        from tools import audit_mfx_p209_d1_private_cache as p210
+        text = Path(p210.__file__).read_text(encoding="utf-8")
+        self.assertIn("history = read_history(", text)
+        self.assertIn("receipt[\"p899_live_d1_evidence\"] = current_evidence(", text)
+        self.assertIn("GetOnlyDriveSession(_session(auth))", text)
+        self.assertIn('_metadata(session, "revised_d1_times")', text)

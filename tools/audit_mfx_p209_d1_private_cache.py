@@ -139,6 +139,10 @@ def read_private_snapshots(
     if asof > now:
         raise ValueError("P210_ASOF_AFTER_AUDIT")
     snapshots = [snap for _, snap in audit_snapshot_records(store, original=original, now_utc=now)]
+    return _receipt_for_snapshots(snapshots, asof)
+
+
+def _receipt_for_snapshots(snapshots: list[PrivateSnapshot], asof: datetime) -> tuple[dict[str, Any], PrivateSnapshot | None]:
     eligible = [snapshot for snapshot in snapshots if snapshot.observed <= asof]
     selected = max(eligible, key=lambda x: x.observed) if eligible else None
     if selected is not None and sum(
@@ -200,7 +204,10 @@ def main() -> None:
     try:
         auth = _drive_auth_info()
         _require_oauth_cache_folders(auth)
-        session = _session(auth)
+        from tools.run_mfx_v1_manual_drive_six_tf import GetOnlyDriveSession
+        from tools.mfx_private_observed_replay_drive import _metadata
+        from tools.mfx_p890_d1_live_evidence import read_history, current_evidence
+        session = GetOnlyDriveSession(_session(auth))
         now = datetime.now(timezone.utc)
         legacy = audit_native_archive(
             PrivateNativeDriveStore(session, symbol="EUR/USD", interval="1day"),
@@ -211,9 +218,12 @@ def main() -> None:
         original = audit_fresh_epoch(
             PrivateD1FreshEpochStore(session), origin_v1_sha=digest(legacy.last_manifest),
         )
-        receipt, _ = read_private_snapshots(
-            PrivateP209D1Store(session), original=original, now_utc=now, asof_utc=now,
+        history = read_history(
+            PrivateP209D1Store(session), original=original, now=now,
+            metadata=lambda: _metadata(session, "revised_d1_times"),
         )
+        receipt, _ = _receipt_for_snapshots([snap for _, snap in history], now)
+        receipt["p899_live_d1_evidence"] = current_evidence(history, cutoff=now)
     except Exception:
         # Do not expose private raw rows, identities or OAuth exception bodies.
         raise RuntimeError("P210_PRIVATE_READONLY_AUDIT_FAILED") from None
