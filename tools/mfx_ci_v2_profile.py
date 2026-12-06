@@ -10,6 +10,7 @@ from tools import mfx_ci_adaptive_consumer as v1
 from tools import mfx_ci_v2_rebalance as replay
 from tools import mfx_ci_v2_selective as selective
 from tools import mfx_ci_v2_rebalanced_runner as runner
+from tools import mfx_ci_v2_multilane_policy as multilane
 
 PROFILE = Path("docs/MFX_CI_REBALANCE_PROFILE.json")
 PROFILE_DIGEST = "60fbab7d8b2e50ed8149235700a052a977488f798dda9b26d19c895e4eb1c66d"
@@ -70,6 +71,14 @@ def weights_for(inventory, groups, version, record):
     return weights, sorted(unknown)
 
 
+def multilane_candidate(inventory, groups, weights, plan):
+    """An optional scheduling choice only; never retry a failed regression."""
+    try:
+        return multilane.select(inventory, groups, weights, plan)
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
 def prepare(inventory, groups, identity, profile_path=PROFILE, expected_digest=PROFILE_DIGEST):
     """Rebuild deterministically. Unavailable hints or changed split eligibility select V1."""
     baseline, baseline_loads = selective.plan_for("baseline", inventory, groups, identity, Path("."))
@@ -90,7 +99,12 @@ def prepare(inventory, groups, identity, profile_path=PROFILE, expected_digest=P
                 "unknown_modules": unknown, "modeled_baseline_ms": modeled}
     advisory["preflight_sha256"] = bench.digest(advisory)
     plan = runner.worker_plan(list(inventory), groups, advisory)
-    return {"mode": "hybrid", "reason": "VERIFIED_MEASURED_PROFILE", "plan": plan,
+    candidate = multilane_candidate(list(inventory), groups, weights, plan)
+    reason = "VERIFIED_MEASURED_PROFILE"
+    if candidate is not None:
+        plan, _ = candidate
+        reason = "VERIFIED_MULTILANE_PROFILE"
+    return {"mode": "hybrid", "reason": reason, "plan": plan,
             "baseline": baseline, "baseline_loads": baseline_loads, "unknown_modules": unknown,
             "modeled_baseline_ms": modeled,
             "loads": [max(plan["workers"][p]["estimated_ms"]) for p in bench.PARTS]}
