@@ -79,3 +79,13 @@ class FullH4Tests(TestCase):
         r=tail_comparison(raw,h,report,now=now)
         self.assertEqual((r["full_windows"],r["tail_windows"],r["additional_matches"]),(65,64,1))
         self.assertTrue(r["common_window_exact_equal"])
+
+    def test_p924_pair_clock_requires_all_four_hour_seals(self):
+        from tools.mfx_p920_full_h4_readiness import full_parity,paired_availability
+        h=h4_history()
+        _,r=full_parity(raw_hours(),h,now=NOW)
+        c=m5_clocks()
+        rows=paired_availability(c,h,r)
+        self.assertEqual(rows[0],(START,c[3][0],h[0][0],"MATCH"))
+        with self.assertRaisesRegex(ValueError,"P924_M5_CLOCK_JOIN"):
+            paired_availability(c[:2]+c[3:],h,r)

@@ -134,3 +134,50 @@ def tail_comparison(raw, history, full_report, *, now: datetime) -> dict[str,int
             "additional_mismatches":sum(r.status=="MISMATCH" for r in older),
             "additional_native_missing":sum(r.status=="NATIVE_MISSING" for r in older),
             "common_window_exact_equal":True}
+
+
+def native_visibility(history) -> dict[datetime, datetime]:
+    """Every bar inherits the commit clock of its own native immutable batch."""
+    from tools.mfx_h4_source_coverage import _native_label
+    from mfx_cache.h4_shadow import _native_index
+    if type(history) is not tuple or len(history)>MAX_NATIVE_FILES:
+        raise ValueError("P924_NATIVE_HISTORY_BOUND")
+    index={}
+    previous=None
+    for known,bars in history:
+        if (type(known) is not datetime or known.utcoffset()!=timedelta(0)
+                or type(bars) is not tuple or not bars
+                or previous is not None and known<previous):
+            raise ValueError("P924_NATIVE_COMMIT_CLOCK")
+        for b in bars:
+            stamp=_native_label(b.native_open_label)
+            if stamp+H4>known or stamp in index:
+                raise ValueError("P924_NATIVE_BAR_CLOCK")
+            index[stamp]=known
+        previous=known
+    _native_index(tuple(b for _,bars in history for b in bars))
+    return index
+
+
+def paired_availability(commits, history, report):
+    """Join each matched or mismatched H4 to four exact M5 hour seals."""
+    from tools.mfx_p901_m5_full_evidence import visible_hours
+    from tools.mfx_h4_source_coverage import _shadow_label
+    if not commits:
+        if report.rows:
+            raise ValueError("P924_M5_CLOCK_JOIN")
+        return ()
+    visible_hours(commits,cutoff=commits[-1][0])
+    m5={end:known for known,end in commits}
+    native=native_visibility(history)
+    result=[]
+    for row in report.rows:
+        start=_shadow_label(row.start_utc)
+        targets=tuple(start+(i+1)*HOUR for i in range(4))
+        if any(t not in m5 for t in targets):
+            raise ValueError("P924_M5_CLOCK_JOIN")
+        n=native.get(start)
+        if (n is None)!=(row.status=="NATIVE_MISSING"):
+            raise ValueError("P924_NATIVE_CLOCK_JOIN")
+        result.append((start,max(m5[t] for t in targets),n,row.status))
+    return tuple(result)
