@@ -7,6 +7,7 @@ import unittest
 from tools.mfx_cep002_batch import (MAIN_JOBS, SHARDED_MAIN_JOBS,
                                     SHARDED_WORKFLOW_BLOB, SHARDED_WORKFLOW_BLOBS, expected_main_jobs,
                                     PARALLEL_WORKFLOW_BLOB, PARALLEL_MAIN_JOBS,
+                                    WHEEL_PARALLEL_WORKFLOW_BLOB,
                                     main_status, native_job_status, workflow_schema,
                                     SERIAL_WORKFLOW_BLOBS, DIAGNOSTIC_JOB, PUBLISH_JOB)
 from tools.read_main_push_ci_diagnostic import inspect_main_push
@@ -17,12 +18,16 @@ from test_a04_p37_main_push_diagnostics import data, env
 class ShardedMainCompatibilityTests(unittest.TestCase):
     def test_workflow_blob_pin_and_transitive_required_checks(self):
         raw = Path(".github/workflows/ci.yml").read_bytes()
-        self.assertEqual(hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
-                         PARALLEL_WORKFLOW_BLOB)
+        blob = hashlib.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        self.assertIn(blob, (PARALLEL_WORKFLOW_BLOB, WHEEL_PARALLEL_WORKFLOW_BLOB))
         text = raw.decode()
         self.assertIn("python-unittest:\n    needs: regression-shard", text)
         self.assertIn("needs: [python-unittest, cross-python-wheel-parity]", text)
-        self.assertIn("needs: [qa-independent, python-unittest]", text)
+        if blob == WHEEL_PARALLEL_WORKFLOW_BLOB:
+            self.assertIn("needs: [qa-independent, python-unittest, wheel-build]", text)
+            self.assertIn("  wheel-build:\n    runs-on:", text)
+        else:
+            self.assertIn("needs: [qa-independent, python-unittest]", text)
         self.assertIn("  qa-independent:\n    runs-on:", text)
         self.assertIn('part: ["0", "1", "2", "3"]', text)
         self.assertIn("mfx_ci_v2_profile_runner run", text)
