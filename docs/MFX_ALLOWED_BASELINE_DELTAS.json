@@ -5502,14 +5502,14 @@
     {
       "path": "tools/mfx_p890_d1_live_evidence.py",
       "change": "added",
-      "expected_current_sha": "1623e22f881b83f25dfc4c2e32e2ce688c4ead94",
-      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission."
+      "expected_current_sha": "bb22f4b37659bbb7d9dbd7c2e9de623537776092",
+      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission. P893 Quantify archive arrival lag independently of publisher time; no source admission."
     },
     {
       "path": "tests/test_mfx_p890_d1_live_evidence.py",
       "change": "added",
-      "expected_current_sha": "b6ffc1c06cd1f9dbfb2b7cec8814ff7832c3fe32",
-      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission."
+      "expected_current_sha": "48bff13143a388db94b2b998ec3e54695f2d6f4e",
+      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission. P893 Quantify archive arrival lag independently of publisher time; no source admission."
     }
   ]
 }

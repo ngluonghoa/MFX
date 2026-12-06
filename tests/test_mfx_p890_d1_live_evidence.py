@@ -43,3 +43,13 @@ class LiveD1Tests(TestCase):
         self.assertEqual(sum(out["overlap_exposures_by_age_bin"]), 2)
         self.assertEqual(sum(out["changed_overlaps_by_age_bin"]), 1)
         self.assertEqual(out["overlap_exposures_by_age_bin"][-1], 2)
+
+    def test_p893_delay_ignores_future_files(self):
+        a = snap(BASE, (row(18),))
+        b = snap(BASE+H, (row(18),))
+        h = ((BASE+H, a), (BASE+3*H, b))
+        out = live.archive_delay(h, cutoff=BASE+2*H)
+        self.assertEqual(out["visible_delay_samples"], 1)
+        self.assertEqual(out["maximum_seconds"], 3600)
+        self.assertEqual(out["delayed_at_least_one_hour"], 1)
+        self.assertIsNone(live.archive_delay(h, cutoff=BASE)["maximum_seconds"])

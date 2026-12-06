@@ -59,3 +59,15 @@ def age_exposure(active: History) -> dict[str, list[int]]:
             changed[bin_id] += int(a[label] != b[label])
     return {"overlap_exposures_by_age_bin": exposed,
             "changed_overlaps_by_age_bin": changed}
+
+
+def archive_delay(history: History, *, cutoff: datetime) -> dict[str, int | None]:
+    select_private_d1_research_vintage(history, cutoff=cutoff)
+    delays = sorted((created-snap.observed) // timedelta(seconds=1)
+                    for created, snap in history if created <= cutoff)
+    n = len(delays)
+    return {"visible_delay_samples": n,
+            "minimum_seconds": delays[0] if n else None,
+            "median_lower_seconds": delays[(n-1)//2] if n else None,
+            "maximum_seconds": delays[-1] if n else None,
+            "delayed_at_least_one_hour": sum(v >= 3600 for v in delays)}
