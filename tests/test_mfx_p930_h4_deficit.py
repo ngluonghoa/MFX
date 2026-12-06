@@ -65,3 +65,17 @@ class H4DeficitTests(TestCase):
         self.assertFalse(result["original_eligibility_changed"])
         self.assertEqual(observe.call_args_list[0].kwargs["cutoff"], START + HOUR / 2)
         self.assertEqual(observe.call_args_list[1].kwargs["cutoff"], START + HOUR * 3 / 4)
+
+    def test_p936_retrospective_match_does_not_imply_causal_parity(self):
+        from tools.mfx_p930_h4_deficit import anchor_parity_coverage
+        from tools.mfx_p920_full_h4_readiness import full_parity
+        from test_mfx_p920_full_h4_readiness import raw_hours
+        from test_a04_p66_readonly_m5_h4_live_parity import NOW
+        commits = m5_clocks(8)
+        late = commits[:3] + ((START + H4 + timedelta(minutes=20), commits[3][1]),) + commits[4:]
+        history = h4_history(1)
+        _, parity = full_parity(raw_hours(), history, now=NOW)
+        result = anchor_parity_coverage(late, history, parity)
+        self.assertEqual(result["match_m5_late"], 1)
+        self.assertEqual(result["match_both_visible"], 3)
+        self.assertEqual(result["no_native_anchor"], 4)

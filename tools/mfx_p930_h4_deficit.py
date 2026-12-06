@@ -165,3 +165,28 @@ def probe_recovery(commits, history) -> dict[str, Any]:
     return {"original_deficient": sum(counts.values()),
             "transitions": dict(sorted(counts.items())),
             "original_eligibility_changed": False}
+
+
+def anchor_parity_coverage(commits, history, parity) -> dict[str, int]:
+    """Use exact visible native anchor and all four M5 seals; no shadow substitution."""
+    from tools.mfx_p920_full_h4_readiness import paired_availability
+    paired = {start: (m5, native, state)
+              for start, m5, native, state in paired_availability(commits, history, parity)}
+    anchors = anchor_rows(commits, history)
+    result: Counter[str] = Counter()
+    for (_, end), (anchor, _, _) in zip(commits, anchors):
+        cutoff = end - 3 * M15
+        if anchor is None:
+            result["no_native_anchor"] += 1
+            continue
+        row = paired.get(anchor)
+        if row is None:
+            result["no_complete_m5_window"] += 1
+            continue
+        m5, native, status = row
+        if native is None or native > cutoff or status not in ("MATCH", "MISMATCH"):
+            raise ValueError("P936_VISIBLE_ANCHOR_PARITY_DRIFT")
+        result[status.lower() + ("_both_visible" if m5 <= cutoff else "_m5_late")] += 1
+    if sum(result.values()) != len(commits):
+        raise ValueError("P936_DENOMINATOR")
+    return dict(sorted(result.items()))
