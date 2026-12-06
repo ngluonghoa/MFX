@@ -227,3 +227,27 @@ def pretrigger_freshness(commits, history) -> tuple[str,...]:
         else:
             output.append("FRESH")
     return tuple(output)
+
+
+def pretrigger_structure(commits, history) -> tuple[str,...]:
+    """Use pinned P228 native pivot arithmetic; export availability only."""
+    from mfx_research.p228_pretrigger_native import calculate_pretrigger_native
+    freshness=pretrigger_freshness(commits,history)
+    results=[]
+    for (decision,end),state in zip(commits,freshness):
+        if state!="FRESH":
+            results.append(state)
+            continue
+        cutoff=end-timedelta(minutes=45)
+        visible=tuple((known,bars) for known,bars in history if known<=cutoff)
+        r=calculate_pretrigger_native(visible,(),cutoff=cutoff,decision=decision)
+        if (r.action!="NO_SIGNAL" or r.may_publish_buy_sell or r.may_trade
+                or r.numeric_policy_approved or r.publisher_first_known_verified):
+            raise ValueError("P927_AUTHORITY_DRIFT")
+        if r.h4_status=="PRETRIGGER_H4_PIVOTS_INSUFFICIENT":
+            results.append("PIVOTS_INSUFFICIENT")
+        elif r.h4_status=="PRETRIGGER_H4_DRAFT_STRUCTURE_COMPUTED" and r.h4_context_sha256:
+            results.append("DRAFT_STRUCTURE")
+        else:
+            raise ValueError("P927_H4_FRESHNESS_RECONCILIATION")
+    return tuple(results)

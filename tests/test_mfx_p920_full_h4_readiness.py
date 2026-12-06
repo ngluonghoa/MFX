@@ -108,3 +108,10 @@ class FullH4Tests(TestCase):
         self.assertEqual(states[:4],("NO_ARCHIVE",)*4)
         self.assertEqual(states[4],"FRESH")
         self.assertEqual(states[12],"STALE")
+
+    def test_p927_flat_h4_history_has_no_approved_structure(self):
+        from tools.mfx_p920_full_h4_readiness import pretrigger_structure
+        states=pretrigger_structure(m5_clocks(24),h4_history(6))
+        self.assertEqual(states[:4],("NO_ARCHIVE",)*4)
+        self.assertEqual(states[4:24],("PIVOTS_INSUFFICIENT",)*20)
+        self.assertNotIn("DRAFT_STRUCTURE",states)
