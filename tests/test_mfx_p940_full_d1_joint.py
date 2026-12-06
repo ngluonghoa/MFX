@@ -74,3 +74,18 @@ class FullD1JointTests(TestCase):
         self.assertEqual(result["first_probe_vintage_changes"], 0)
         self.assertEqual(result["second_probe_vintage_changes"], 1)
         self.assertFalse(result["original_context_replaced"])
+
+    def test_p947_joint_d1_denominator_tracks_p929_cohort(self):
+        from tools.mfx_p940_full_d1_joint import joint_d1_coverage
+        from unittest.mock import patch
+        commits = clocks(60)
+        a = snap(BASE, tuple(row(i) for i in range(21, 26)))
+        with patch("tools.mfx_p920_full_h4_readiness.pretrigger_structure",
+                   return_value=("DRAFT_STRUCTURE",) * len(commits)):
+            result = joint_d1_coverage(commits, (), ((BASE, a),))
+        self.assertEqual(result["full"]["setups"], 60)
+        self.assertEqual(result["h4_joint"]["setups"], result["m5_joint"]["setups"])
+        self.assertGreater(result["ema_joint"]["setups"], 0)
+        for key in ("full", "m5_joint", "h4_joint", "ema_joint"):
+            self.assertEqual(sum(result[key]["d1_states"].values()), result[key]["setups"])
+        self.assertFalse(result["d1_trend_qualified"])

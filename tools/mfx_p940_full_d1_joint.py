@@ -162,3 +162,40 @@ def probe_d1_transitions(commits, history) -> dict[str, Any]:
             "second_probe_vintage_changes": second_changed,
             "later_before_decision_changes": later_changed,
             "original_context_replaced": False}
+
+
+def joint_d1_coverage(commits, h4_history, d1_history) -> dict[str, Any]:
+    """Exact P929 nested cohorts, D1 presence/capacity only, never qualification."""
+    from tools.mfx_p920_full_h4_readiness import pretrigger_structure
+    from tools.mfx_p910_full_m5_readiness import seed_states
+    census = middle_pair_clock_census(commits, max_hours=MAX_FULL_HOURS)
+    decisions = decision_clock_coverage(commits, max_hours=MAX_FULL_HOURS)
+    h4 = pretrigger_structure(commits, h4_history)
+    seeds = seed_states(commits)
+    pairs = vintage_pairs(commits, d1_history)
+    states = setup_d1_states(commits, d1_history)
+    if not len(h4) == len(seeds) == len(states) == len(pairs) == len(commits):
+        raise ValueError("P947_JOINT_DENOMINATOR")
+    m5 = {i for i in census.private_eligible_indices if decisions[i].complete}
+    h4_joint = {i for i in m5 if h4[i] == "DRAFT_STRUCTURE"}
+    ema = {i for i in h4_joint if seeds[i] == "COMPLETE"}
+    if not ema <= h4_joint <= m5:
+        raise ValueError("P947_NESTING")
+
+    def summarize(indices):
+        counts: Counter[str] = Counter(states[i] for i in indices)
+        capacity = fresh_capacity = 0
+        for i in indices:
+            selected = pairs[i][0]
+            if selected is None:
+                continue
+            available = _capacity(_prices(selected), 1)
+            capacity += int(available)
+            fresh_capacity += int(available and states[i] == "VINTAGE_PRESENT_CALENDAR_UNQUALIFIED")
+        if sum(counts.values()) != len(indices):
+            raise ValueError("P947_PARTITION")
+        return {"setups": len(indices), "d1_states": dict(sorted(counts.items())),
+                "ordinal_one_one_capacity": capacity, "fresh_capacity_unqualified": fresh_capacity}
+    return {"full": summarize(set(range(len(commits)))), "m5_joint": summarize(m5),
+            "h4_joint": summarize(h4_joint), "ema_joint": summarize(ema),
+            "d1_trend_qualified": False, "signal_eligibility_assessed": False}
