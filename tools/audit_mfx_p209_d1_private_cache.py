@@ -138,27 +138,11 @@ def read_private_snapshots(
     asof = _utc(asof_utc)
     if asof > now:
         raise ValueError("P210_ASOF_AFTER_AUDIT")
-    parent = _parent(original)
-    names = store.list_names("chunk")
-    if (type(names) is not tuple or len(names) > MAX_NATIVE_FILES
-            or any(type(n) is not str or not n.startswith(PREFIX) for n in names)
-            or len(names) != len(set(names))):
-        raise ValueError("P210_INVALID_NAMESPACE_LIST")
-    snapshots: list[PrivateSnapshot] = []
-    fingerprints: dict[str, str] = {}
-    for name in names:
-        raw = store.read("chunk", name)
-        snapshots.append(verify_snapshot(name, raw, parent=parent, now_utc=now))
-        fingerprints[name] = digest(raw)
-    if store.list_names("chunk") != names:
-        raise ValueError("P210_LIST_CHANGED_DURING_AUDIT")
-    # A stable listing alone cannot prove stable content. Re-read the bounded
-    # namespace and reject a same-name mutation before selecting any vintage.
-    for name in names:
-        if digest(store.read("chunk", name)) != fingerprints[name]:
-            raise ValueError("P313_SNAPSHOT_CONTENT_CHANGED_DURING_AUDIT")
-    if store.list_names("chunk") != names:
-        raise ValueError("P210_LIST_CHANGED_DURING_AUDIT")
+    snapshots = [snap for _, snap in audit_snapshot_records(store, original=original, now_utc=now)]
+    return _receipt_for_snapshots(snapshots, asof)
+
+
+def _receipt_for_snapshots(snapshots: list[PrivateSnapshot], asof: datetime) -> tuple[dict[str, Any], PrivateSnapshot | None]:
     eligible = [snapshot for snapshot in snapshots if snapshot.observed <= asof]
     selected = max(eligible, key=lambda x: x.observed) if eligible else None
     if selected is not None and sum(
@@ -182,6 +166,34 @@ def read_private_snapshots(
     }, selected)
 
 
+def audit_snapshot_records(store: Any, *, original: FreshEpochState,
+                           now_utc: datetime) -> tuple[tuple[str, PrivateSnapshot], ...]:
+    """Shared independent full bounded P210 SHA readback; no selection."""
+    now = _utc(now_utc)
+    parent = _parent(original)
+    names = store.list_names("chunk")
+    if (type(names) is not tuple or len(names) > MAX_NATIVE_FILES
+            or any(type(n) is not str or not n.startswith(PREFIX) for n in names)
+            or len(names) != len(set(names))):
+        raise ValueError("P210_INVALID_NAMESPACE_LIST")
+    snapshots: list[tuple[str, PrivateSnapshot]] = []
+    fingerprints: dict[str, str] = {}
+    for name in names:
+        raw = store.read("chunk", name)
+        snapshots.append((name, verify_snapshot(name, raw, parent=parent, now_utc=now)))
+        fingerprints[name] = digest(raw)
+    if store.list_names("chunk") != names:
+        raise ValueError("P210_LIST_CHANGED_DURING_AUDIT")
+    # A stable listing alone cannot prove stable content. Re-read the bounded
+    # namespace and reject a same-name mutation before selecting any vintage.
+    for name in names:
+        if digest(store.read("chunk", name)) != fingerprints[name]:
+            raise ValueError("P313_SNAPSHOT_CONTENT_CHANGED_DURING_AUDIT")
+    if store.list_names("chunk") != names:
+        raise ValueError("P210_LIST_CHANGED_DURING_AUDIT")
+    return tuple(snapshots)
+
+
 def main() -> None:
     if (os.environ.get("MFX_REAL_CACHE_ENABLED") != "true"
             or os.environ.get("MFX_V2_BATCH_CACHE_ACCEPTED") != "true"
@@ -192,7 +204,10 @@ def main() -> None:
     try:
         auth = _drive_auth_info()
         _require_oauth_cache_folders(auth)
-        session = _session(auth)
+        from tools.run_mfx_v1_manual_drive_six_tf import GetOnlyDriveSession
+        from tools.mfx_private_observed_replay_drive import _metadata
+        from tools.mfx_p890_d1_live_evidence import read_history, current_evidence
+        session = GetOnlyDriveSession(_session(auth))
         now = datetime.now(timezone.utc)
         legacy = audit_native_archive(
             PrivateNativeDriveStore(session, symbol="EUR/USD", interval="1day"),
@@ -203,9 +218,12 @@ def main() -> None:
         original = audit_fresh_epoch(
             PrivateD1FreshEpochStore(session), origin_v1_sha=digest(legacy.last_manifest),
         )
-        receipt, _ = read_private_snapshots(
-            PrivateP209D1Store(session), original=original, now_utc=now, asof_utc=now,
+        history = read_history(
+            PrivateP209D1Store(session), original=original, now=now,
+            metadata=lambda: _metadata(session, "revised_d1_times"),
         )
+        receipt, _ = _receipt_for_snapshots([snap for _, snap in history], now)
+        receipt["p899_live_d1_evidence"] = current_evidence(history, cutoff=now)
     except Exception:
         # Do not expose private raw rows, identities or OAuth exception bodies.
         raise RuntimeError("P210_PRIVATE_READONLY_AUDIT_FAILED") from None
