@@ -87,3 +87,27 @@ def scarcity_partition(cohort):
     if result["SUFFICIENT"] or sum(result.values()) != len(cohort):
         raise ValueError("P951_PINNED_P228_PIVOT_COUNT_DRIFT")
     return {"setups": len(cohort), "states": dict(sorted(result.items()))}
+
+
+def tie_obstruction(prices):
+    """Count equality-blocked extrema only when neither neighbor is stronger."""
+    result = dict.fromkeys(("high_tie_only", "low_tie_only", "both_tie_only"), 0)
+    for (lh, ll), (h, l), (rh, rl) in zip(prices, prices[1:], prices[2:]):
+        high = h >= lh and h >= rh and (h == lh or h == rh)
+        low = l <= ll and l <= rl and (l == ll or l == rl)
+        result["high_tie_only"] += int(high)
+        result["low_tie_only"] += int(low)
+        result["both_tie_only"] += int(high and low)
+    return result
+
+
+def tie_exposure(cohort):
+    counts = Counter()
+    affected = 0
+    for row in cohort:
+        x = tie_obstruction(_tail_prices(row.rows))
+        counts.update(x)
+        affected += int(bool(x["high_tie_only"] or x["low_tie_only"]))
+    return {"setups": len(cohort), "affected_setups": affected,
+            **{k: counts[k] for k in ("high_tie_only", "low_tie_only", "both_tie_only")},
+            "equality_waiver_selected": False}
