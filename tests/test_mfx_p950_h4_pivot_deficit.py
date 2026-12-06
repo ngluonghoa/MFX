@@ -56,3 +56,17 @@ class PivotDeficitTests(TestCase):
                                                "last_high": True, "last_low": True})
         self.assertEqual(_strict_counts(p), (0, 0))
         self.assertFalse(any(edge_obstruction(p[:1]).values()))
+
+    def test_p955_right_witness_uses_latest_neighbor_archive_clock(self):
+        from tools.mfx_p950_h4_pivot_deficit import PrivatePivotInput, pivot_witness_exposure
+        base = h4_history(3)
+        rows = tuple((known, replace(bars[0], high=high))
+                     for (known, bars), high in zip(base, ("1.10100", "1.10500", "1.10200")))
+        cutoff = START + 13 * HOUR
+        row = PrivatePivotInput(0, cutoff, cutoff + HOUR, rows, 3, False)
+        result = pivot_witness_exposure((row,))
+        self.assertEqual(result["confirmed_high_exposures"], 1)
+        self.assertEqual(result["maximum_archive_delay_seconds"], 600)
+        self.assertFalse(result["publisher_first_known_verified"])
+        with self.assertRaisesRegex(ValueError, "P955_RIGHT_WITNESS_CLOCK_DRIFT"):
+            pivot_witness_exposure((replace(row, cutoff=START + 12 * HOUR),))
