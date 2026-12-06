@@ -5514,14 +5514,14 @@
     {
       "path": "tests/test_mfx_p900_m5_full_source_evidence.py",
       "change": "added",
-      "expected_current_sha": "7848aca22f1d395608746d7b46fcbf8dd6cda131",
-      "reason": "P900 explicit independent bounded full raw M5 validation, previous 256 default preserved; no live source or release authority. P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission. P904 Measure full-history causal archive availability without including future commits; no source admission. P905 Quantify exact missing-hour gaps and contiguous source segments across all visible M5 history; no source admission. P906 Census complete UTC H4 and civil-day windows from full verified visible M5 hours; no source admission."
+      "expected_current_sha": "b83b0c076d64c6983a30195578c97c920055b16d",
+      "reason": "P900 explicit independent bounded full raw M5 validation, previous 256 default preserved; no live source or release authority. P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission. P904 Measure full-history causal archive availability without including future commits; no source admission. P905 Quantify exact missing-hour gaps and contiguous source segments across all visible M5 history; no source admission. P906 Census complete UTC H4 and civil-day windows from full verified visible M5 hours; no source admission. P907 Measure observed source publication-to-archive delay over the full verified M5 history; no source admission."
     },
     {
       "path": "tools/mfx_p901_m5_full_evidence.py",
       "change": "added",
-      "expected_current_sha": "5fd9cbd6061fe6cfe2a5b425ab733f65b2e914bb",
-      "reason": "P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission. P904 Measure full-history causal archive availability without including future commits; no source admission. P905 Quantify exact missing-hour gaps and contiguous source segments across all visible M5 history; no source admission. P906 Census complete UTC H4 and civil-day windows from full verified visible M5 hours; no source admission."
+      "expected_current_sha": "ff8c07a87cb5868b9188ca15d80fc09d632a5bd5",
+      "reason": "P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission. P904 Measure full-history causal archive availability without including future commits; no source admission. P905 Quantify exact missing-hour gaps and contiguous source segments across all visible M5 history; no source admission. P906 Census complete UTC H4 and civil-day windows from full verified visible M5 hours; no source admission. P907 Measure observed source publication-to-archive delay over the full verified M5 history; no source admission."
     }
   ]
 }

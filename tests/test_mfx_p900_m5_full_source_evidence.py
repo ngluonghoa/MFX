@@ -124,3 +124,15 @@ class FullM5Tests(TestCase):
                                           cutoff=START+24*h)["complete_closed_windows"], 1)
         with self.assertRaisesRegex(ValueError, "P906_FUTURE"):
             calendar_windows(whole_day, width=24, cutoff=START+23*h)
+
+    def test_p907_archive_delay_is_not_publisher_delay(self):
+        from tools.mfx_p901_m5_full_evidence import archive_latency
+        h = timedelta(hours=1)
+        commits = ((START+2*h,START+h), (START+26*h, START+2*h))
+        before = archive_latency(commits, cutoff=START+25*h)
+        self.assertEqual(before["maximum_seconds"], 3600)
+        self.assertEqual(before["at_least_one_day"], 0)
+        after = archive_latency(commits, cutoff=START+26*h)
+        self.assertEqual(after["maximum_seconds"], 86400)
+        self.assertEqual(after["at_least_one_day"], 1)
+        self.assertFalse(after["provider_publication_latency_verified"])

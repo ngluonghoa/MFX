@@ -251,3 +251,20 @@ def calendar_windows(hours: tuple[datetime, ...], *, width: int,
             "absent_closed_windows": sum(a not in counts for a in closed),
             "complete_weekend_start_windows": sum(a.weekday() >= 5 for a in complete),
             "market_session_calendar_verified": False}
+
+
+def archive_latency(commits: tuple[tuple[datetime, datetime], ...],
+                    *, cutoff: datetime) -> dict[str, int | None | bool]:
+    """Closed hour to observed archive commit, not provider publication latency."""
+    visible_hours(commits, cutoff=cutoff)
+    delays = [(known-end)//timedelta(seconds=1)
+              for known, end in commits if known <= cutoff]
+    ordered = sorted(delays)
+    return {"visible_hour_delay_samples": len(delays),
+            "minimum_seconds": ordered[0] if ordered else None,
+            "median_lower_seconds": ordered[(len(ordered)-1)//2] if ordered else None,
+            "maximum_seconds": ordered[-1] if ordered else None,
+            "last_visible_hour_delay_seconds": delays[-1] if delays else None,
+            "at_least_one_hour": sum(d >= 3600 for d in delays),
+            "at_least_one_day": sum(d >= 86400 for d in delays),
+            "provider_publication_latency_verified": False}
