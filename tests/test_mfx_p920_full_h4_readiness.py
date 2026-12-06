@@ -1,0 +1,48 @@
+"""Full rooted native H4 research regression; no live I/O."""
+from datetime import timedelta
+from unittest import TestCase
+from unittest.mock import patch
+from test_a04_p66_readonly_m5_h4_live_parity import START, NOW, fixtures, native_batch, m5_hour
+from mfx_cache.td_m5_codec import digest
+from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+
+HOUR = timedelta(hours=1)
+H4 = 4*HOUR
+
+
+def h4_history(n=2):
+    labels = tuple((START+i*H4).strftime("%Y-%m-%d %H:%M:%S") for i in range(n))
+    bars = native_batch(labels).closed_bars
+    return tuple((START+(i+1)*H4+timedelta(minutes=10),(b,)) for i,b in enumerate(bars))
+
+
+def m5_clocks(n=8):
+    return tuple((START+(i+1)*HOUR+timedelta(minutes=7),START+(i+1)*HOUR)
+                 for i in range(n))
+
+
+def raw_hours(n=8):
+    return tuple(b for i in range(n) for b in m5_hour(START+i*HOUR))
+
+
+class FullH4Tests(TestCase):
+    def test_p920_exact_native_metadata_pin_and_chain(self):
+        from tools.mfx_p920_full_h4_readiness import H4MetadataStore, full_native_history
+        _,native=fixtures()
+        metadata={}; bodies={}
+        for bucket in ("manifest","chunk"):
+            entries=[]
+            for i,name in enumerate(native.list_names(bucket)):
+                ident=f"{bucket}-{i}"; bodies[ident]=native.read(bucket,name)
+                entries.append((ident,ObservedObjectTime(name,START+9*HOUR,START+9*HOUR)))
+            metadata[bucket]=tuple(entries)
+        pin=(1,digest(native.read("manifest",native.list_names("manifest")[0])))
+        store=H4MetadataStore(None,metadata)
+        self.assertFalse(hasattr(store,"put_if_absent"))
+        with patch("tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session,ident:bodies[ident]):
+            self.assertEqual(len(full_native_history(store,now=NOW,pin=pin)),1)
+            with self.assertRaisesRegex(ValueError,"P920_H4_ROLLBACK"):
+                full_native_history(store,now=NOW,pin=(1,"0"*64))
+            with self.assertRaisesRegex(ValueError,"P920_H4_OBJECT"):
+                store.read("chunk","unlisted")

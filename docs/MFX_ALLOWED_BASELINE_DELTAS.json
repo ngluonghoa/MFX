@@ -5546,6 +5546,18 @@
       "change": "added",
       "expected_current_sha": "93159a2d4fc78dfa87cd0f664055445a6f72cc91",
       "reason": "P912: reconcile full history against exact legacy suffix without cohort drift; research only, no source admission or trading authority. P913: measure pinned 50-hour pretrigger seed across every verified historical hour; research only, no source admission or trading authority. P914: quantify full history 100-hour sensitivity capacity conditional on short seed; research only, no source admission or trading authority. P915: classify historical late-only seed arrival by original two-probe clocks; research only, no source admission or trading authority. P916: reconcile nested precursor/decision/short and long causal readiness denominators; research only, no source admission or trading authority. P917: compute redacted full-history H1/M15 draft geometry only for causal predecessor windows; research only, no source admission or trading authority. P918: compute actual private EMA coverage across all causal full-rooted seed windows; research only, no source admission or trading authority. P919: integrate full historical technical readiness into existing protected P909 evidence path; research only, no source admission or trading authority. P919 correction: operator audit aggregation belongs to tools, not domain scope. H2 domain inventory retained, exact H3 matrix p232 LOC 928 to 930 derived from explicit bound change, require independent hosted regenerated matrix equality. No gate relaxation or additional functional credit."
+    },
+    {
+      "path": "tools/mfx_p920_full_h4_readiness.py",
+      "change": "added",
+      "expected_current_sha": "33819d12a592ad3ab106a7ace8cf15e9f4604318",
+      "reason": "P920: exact native H4 metadata custody and independently observed 95-pair rollback pin; actual read-only source research, no authority."
+    },
+    {
+      "path": "tests/test_mfx_p920_full_h4_readiness.py",
+      "change": "added",
+      "expected_current_sha": "2bed444a36b44f155627bbdcd87d3d9fc6e7911c",
+      "reason": "P920: exact native H4 metadata custody and independently observed 95-pair rollback pin; actual read-only source research, no authority."
     }
   ]
 }
