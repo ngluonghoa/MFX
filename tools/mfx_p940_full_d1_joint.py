@@ -107,3 +107,30 @@ def decision_transitions(commits, history) -> dict[str, Any]:
         raise ValueError("P944_TRANSITION_DENOMINATOR")
     return {"setups": len(commits), "transitions": dict(sorted(counts.items())),
             "frozen_setup_replaced": False}
+
+
+def setup_decision_revision_exposure(commits, history) -> dict[str, int]:
+    """Distinguish terminal/older edits and membership changes, per setup."""
+    result = dict.fromkeys(("paired_setups", "changed_vintage_setups", "overlap_rows",
+                            "changed_rows", "terminal_changed_rows", "older_changed_rows",
+                            "added_rows", "removed_rows"), 0)
+    for a, b in vintage_pairs(commits, history):
+        if a is None or b is None:
+            continue
+        result["paired_setups"] += 1
+        result["changed_vintage_setups"] += int(a != b)
+        before = {row.native_open_label: row.sha256() for row in a.rows}
+        after = {row.native_open_label: row.sha256() for row in b.rows}
+        terminal = a.rows[-1].native_open_label
+        common = before.keys() & after.keys()
+        changed = {label for label in common if before[label] != after[label]}
+        result["overlap_rows"] += len(common)
+        result["changed_rows"] += len(changed)
+        result["terminal_changed_rows"] += int(terminal in changed)
+        result["older_changed_rows"] += len(changed - {terminal})
+        result["added_rows"] += len(after.keys() - before.keys())
+        result["removed_rows"] += len(before.keys() - after.keys())
+    if (result["terminal_changed_rows"] + result["older_changed_rows"] != result["changed_rows"]
+            or result["changed_rows"] > result["overlap_rows"]):
+        raise ValueError("P945_REVISION_PARTITION")
+    return result

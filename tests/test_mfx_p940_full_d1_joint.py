@@ -54,3 +54,13 @@ class FullD1JointTests(TestCase):
         self.assertEqual(result["transitions"],
                          {"NO_ARCHIVE|HISTORY_INSUFFICIENT|newly_visible": 1})
         self.assertFalse(result["frozen_setup_replaced"])
+
+    def test_p945_exact_revision_delta_separates_terminal_and_older_changes(self):
+        from tools.mfx_p940_full_d1_joint import setup_decision_revision_exposure
+        a = snap(BASE, (row(22), row(23), row(24)))
+        b = snap(BASE + timedelta(minutes=30), (row(22, high="12"), row(24, low="8"), row(25)))
+        history = ((BASE, a), (BASE + timedelta(minutes=30), b))
+        result = setup_decision_revision_exposure(clocks(), history)
+        self.assertEqual((result["overlap_rows"], result["changed_rows"]), (2, 2))
+        self.assertEqual((result["terminal_changed_rows"], result["older_changed_rows"]), (1, 1))
+        self.assertEqual((result["added_rows"], result["removed_rows"]), (1, 1))
