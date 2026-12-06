@@ -199,3 +199,34 @@ def joint_d1_coverage(commits, h4_history, d1_history) -> dict[str, Any]:
     return {"full": summarize(set(range(len(commits)))), "m5_joint": summarize(m5),
             "h4_joint": summarize(h4_joint), "ema_joint": summarize(ema),
             "d1_trend_qualified": False, "signal_eligibility_assessed": False}
+
+
+def terminal_witness_exposure(commits, history) -> dict[str, int | bool]:
+    """Consecutive active-vintage observations only; missing labels reset witnesses."""
+    from tools.mfx_p890_d1_live_evidence import active_history
+    pairs = vintage_pairs(commits, history)
+    result = dict.fromkeys(("visible_setups", "no_archive", "terminal_without_followup",
+                            "terminal_with_followup", "max_witness_seconds"), 0)
+    active = active_history(history, cutoff=commits[-1][1] - 3 * M15) if commits else ()
+    for (_, end), (selected, _) in zip(commits, pairs):
+        if selected is None:
+            result["no_archive"] += 1
+            continue
+        prefix = tuple((clock, snap) for clock, snap in active if clock <= end - 3 * M15)
+        if not prefix or prefix[-1][1] != selected:
+            raise ValueError("P948_ACTIVE_SELECTION_DRIFT")
+        terminal = selected.rows[-1]
+        label, sha = terminal.native_open_label, terminal.sha256()
+        last = first = prefix[-1][0]
+        for clock, snap in reversed(prefix[:-1]):
+            if not any(r.native_open_label == label and r.sha256() == sha for r in snap.rows):
+                break
+            first = clock
+        span = (last - first) // timedelta(seconds=1)
+        result["visible_setups"] += 1
+        result["terminal_with_followup" if span else "terminal_without_followup"] += 1
+        result["max_witness_seconds"] = max(result["max_witness_seconds"], span)
+    if (result["visible_setups"] + result["no_archive"] != len(commits)
+            or result["terminal_with_followup"] + result["terminal_without_followup"] != result["visible_setups"]):
+        raise ValueError("P948_WITNESS_PARTITION")
+    return {**result, "maturity_policy_selected": False}

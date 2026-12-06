@@ -89,3 +89,16 @@ class FullD1JointTests(TestCase):
         for key in ("full", "m5_joint", "h4_joint", "ema_joint"):
             self.assertEqual(sum(result[key]["d1_states"].values()), result[key]["setups"])
         self.assertFalse(result["d1_trend_qualified"])
+
+    def test_p948_missing_terminal_resets_witness_until_new_observation(self):
+        from tools.mfx_p940_full_d1_joint import terminal_witness_exposure
+        a = snap(BASE - 2 * H, (row(24), row(25)))
+        b = snap(BASE - H, (row(24),))
+        c = snap(BASE, (row(24), row(25)))
+        d = snap(BASE + H, (row(24), row(25)))
+        history = tuple((s.observed, s) for s in (a, b, c, d))
+        result = terminal_witness_exposure(clocks(2), history)
+        self.assertEqual(result["terminal_without_followup"], 1)
+        self.assertEqual(result["terminal_with_followup"], 1)
+        self.assertEqual(result["max_witness_seconds"], 3600)
+        self.assertFalse(result["maturity_policy_selected"])
