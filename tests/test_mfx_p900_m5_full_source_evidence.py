@@ -109,3 +109,18 @@ class FullM5Tests(TestCase):
         self.assertEqual(gap_coverage(())["observed_hours"], 0)
         with self.assertRaisesRegex(ValueError, "P905_ORDERED"):
             gap_coverage((START, START))
+
+    def test_p906_complete_partial_and_absent_h4_grids(self):
+        from tools.mfx_p901_m5_full_evidence import calendar_windows
+        h = timedelta(hours=1)
+        hours = tuple(START+i*h for i in (0,1,2,3,4,5,12,13,14,15))
+        result = calendar_windows(hours, width=4, cutoff=START+16*h)
+        self.assertEqual(result["complete_closed_windows"], 2)
+        self.assertEqual(result["partial_closed_windows"], 1)
+        self.assertEqual(result["absent_closed_windows"], 1)
+        self.assertFalse(result["market_session_calendar_verified"])
+        whole_day = tuple(START+i*h for i in range(24))
+        self.assertEqual(calendar_windows(whole_day, width=24,
+                                          cutoff=START+24*h)["complete_closed_windows"], 1)
+        with self.assertRaisesRegex(ValueError, "P906_FUTURE"):
+            calendar_windows(whole_day, width=24, cutoff=START+23*h)

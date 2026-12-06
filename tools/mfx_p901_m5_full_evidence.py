@@ -218,3 +218,36 @@ def gap_coverage(hours: tuple[datetime, ...]) -> dict[str, int]:
             "contiguous_segments": len(segments),
             "longest_contiguous_hours": max(segments),
             "latest_contiguous_hours": segments[-1]}
+
+
+def calendar_windows(hours: tuple[datetime, ...], *, width: int,
+                     cutoff: datetime) -> dict[str, int | bool]:
+    """Only UTC calendar grids. Civil days are not native D1; H4 not replacement."""
+    _utc(cutoff)
+    if type(width) is not int or width not in (4, 24):
+        raise ValueError("P906_EXACT_WINDOW_WIDTH_REQUIRED")
+    gap_coverage(hours)
+    if any(hour+timedelta(hours=1) > cutoff for hour in hours):
+        raise ValueError("P906_FUTURE_HOUR_DENIED")
+    step = timedelta(hours=width)
+    def anchor(h: datetime) -> datetime:
+        return h.replace(hour=h.hour-h.hour%width)
+    if not hours:
+        return {"complete_closed_windows": 0, "partial_closed_windows": 0,
+                "absent_closed_windows": 0, "complete_weekend_start_windows": 0,
+                "market_session_calendar_verified": False}
+    counts: dict[datetime, int] = {}
+    for hour in hours:
+        a = anchor(hour)
+        counts[a] = counts.get(a, 0)+1
+    first, last = anchor(hours[0]), anchor(hours[-1])
+    span = (last-first)//step+1
+    if span > 3660*24//width:
+        raise ValueError("P906_BOUNDED_CALENDAR_WINDOW_SPAN")
+    closed = tuple(first+i*step for i in range(span) if first+(i+1)*step <= cutoff)
+    complete = tuple(a for a in closed if counts.get(a, 0) == width)
+    return {"complete_closed_windows": len(complete),
+            "partial_closed_windows": sum(0 < counts.get(a,0) < width for a in closed),
+            "absent_closed_windows": sum(a not in counts for a in closed),
+            "complete_weekend_start_windows": sum(a.weekday() >= 5 for a in complete),
+            "market_session_calendar_verified": False}
