@@ -49,3 +49,11 @@ class FullReadinessTests(TestCase):
         self.assertEqual(r["same_suffix_precursor_contexts_recovered"],4)
         self.assertEqual(r["older_precursor_contexts"],40)
         self.assertTrue(r["same_suffix_decision_grid_equal"])
+
+    def test_p913_short_seed_is_bound_to_original_setup(self):
+        from mfx_research.p910_full_m5_readiness import seed_states, seed_partition
+        states = seed_states(clocks(51))
+        self.assertEqual(states[-1],"COMPLETE")
+        self.assertEqual(seed_partition(states)["COMPLETE"],1)
+        with self.assertRaisesRegex(ValueError,"P913_PINNED"):
+            seed_states(clocks(51),49)
