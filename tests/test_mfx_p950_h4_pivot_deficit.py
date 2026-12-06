@@ -82,3 +82,17 @@ class PivotDeficitTests(TestCase):
                           result["repeated_setup_exposures"], result["max_setups_per_window"]),
                          (3, 2, 1, 2))
         self.assertFalse(result["independent_samples_inferred"])
+
+    def test_p957_width_sensitivity_keeps_same_original_input_and_no_selection(self):
+        from tools.mfx_p950_h4_pivot_deficit import PrivatePivotInput, width_sensitivity
+        base = h4_history(5)
+        rows = tuple((known, replace(bars[0], high=high))
+                     for (known, bars), high in zip(base,
+                         ("1.10300","1.10100","1.10500","1.10200","1.10400")))
+        cutoff = START + 21 * HOUR
+        row = PrivatePivotInput(0, cutoff, cutoff + HOUR, rows, 5, False)
+        result = width_sensitivity((row,))
+        self.assertEqual(result["one_one_highs"], 1)
+        self.assertEqual(result["two_two_highs"], 1)
+        self.assertEqual(result["two_two_capacity"], 0)
+        self.assertFalse(result["alternative_numeric_policy_selected"])
