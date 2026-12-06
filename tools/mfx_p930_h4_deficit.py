@@ -190,3 +190,42 @@ def anchor_parity_coverage(commits, history, parity) -> dict[str, int]:
     if sum(result.values()) != len(commits):
         raise ValueError("P936_DENOMINATOR")
     return dict(sorted(result.items()))
+
+
+def joint_numeric_ema(raw, commits, history) -> dict[str, int]:
+    """Numeric coverage only on the original P928 intersection, not seed counts alone."""
+    from tools.mfx_p910_full_m5_readiness import _validate_raw, seed_states
+    from mfx_research.p263_private_ema_watch import (
+        SENSITIVITY_SEED, _observe_archive_ema, ema_observation_available,
+        ema_seed_comparison_available,
+    )
+    from mfx_cache.v2_engine import derive_intraday
+    _validate_raw(raw, commits)
+    precursor = set(middle_pair_clock_census(
+        commits, max_hours=MAX_FULL_HOURS).private_eligible_indices)
+    decisions = decision_clock_coverage(commits, max_hours=MAX_FULL_HOURS)
+    states = pretrigger_structure(commits, history)
+    short, long = seed_states(commits), seed_states(commits, SENSITIVITY_SEED)
+    result = dict.fromkeys(("clock_eligible", "numeric_short", "zero_tr",
+                            "paired_numeric", "paired_clock_eligible"), 0)
+    for i in sorted(precursor):
+        if not decisions[i].complete or states[i] != "DRAFT_STRUCTURE" or short[i] != "COMPLETE":
+            continue
+        known, end = commits[i]
+        cutoff = end - 3 * M15
+        start = max(0, i - SENSITIVITY_SEED)
+        prefix, prior = raw[12 * start:12 * (i + 1)], commits[start:i + 1]
+        probe, = derive_intraday(prefix[-9:-6], "M15", asof_utc=known).candles
+        value = _observe_archive_ema(prefix, prior, probe, cutoff=cutoff, decision=known)
+        if (value.seed_clock_state != "COMPLETE"
+                or (value.long_seed_clock_state == "COMPLETE") != (long[i] == "COMPLETE")):
+            raise ValueError("P937_SEED_CLOCK_DRIFT")
+        result["clock_eligible"] += 1
+        result["paired_clock_eligible"] += int(long[i] == "COMPLETE")
+        result["numeric_short"] += int(ema_observation_available(value, cutoff))
+        result["zero_tr"] += int(value.status == "ZERO_TR")
+        result["paired_numeric"] += int(ema_seed_comparison_available(value, cutoff))
+    if (result["numeric_short"] + result["zero_tr"] != result["clock_eligible"]
+            or result["paired_numeric"] > min(result["numeric_short"], result["paired_clock_eligible"])):
+        raise ValueError("P937_NUMERIC_PARTITION")
+    return result

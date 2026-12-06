@@ -79,3 +79,15 @@ class H4DeficitTests(TestCase):
         self.assertEqual(result["match_m5_late"], 1)
         self.assertEqual(result["match_both_visible"], 3)
         self.assertEqual(result["no_native_anchor"], 4)
+
+    def test_p937_numeric_coverage_uses_exact_joint_seed_cohort(self):
+        from tools.mfx_p930_h4_deficit import joint_numeric_ema
+        from test_mfx_p920_full_h4_readiness import raw_hours
+        from unittest.mock import patch
+        commits = m5_clocks(60)
+        with patch("tools.mfx_p930_h4_deficit.pretrigger_structure",
+                   return_value=("DRAFT_STRUCTURE",) * len(commits)):
+            result = joint_numeric_ema(raw_hours(60), commits, ())
+        self.assertGreater(result["clock_eligible"], 0)
+        self.assertEqual(result["numeric_short"] + result["zero_tr"], result["clock_eligible"])
+        self.assertEqual(result["paired_clock_eligible"], 0)
