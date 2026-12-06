@@ -91,3 +91,13 @@ class H4DeficitTests(TestCase):
         self.assertGreater(result["clock_eligible"], 0)
         self.assertEqual(result["numeric_short"] + result["zero_tr"], result["clock_eligible"])
         self.assertEqual(result["paired_clock_eligible"], 0)
+
+    def test_p938_full_followup_never_backfills_late_native_commit(self):
+        from tools.mfx_p930_h4_deficit import full_h4_followup
+        from unittest.mock import patch
+        commits = m5_clocks(8)
+        with patch("tools.mfx_p930_h4_deficit.pretrigger_structure",
+                   return_value=("NO_ARCHIVE",) * 7 + ("DRAFT_STRUCTURE",)):
+            result = full_h4_followup(commits, h4_history(2))
+        self.assertEqual((result["due_slots"], result["missing_slots"]), (1, 1))
+        self.assertEqual(result["all_due_missing"], 1)

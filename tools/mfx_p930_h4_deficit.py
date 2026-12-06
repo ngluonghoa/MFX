@@ -229,3 +229,35 @@ def joint_numeric_ema(raw, commits, history) -> dict[str, int]:
             or result["paired_numeric"] > min(result["numeric_short"], result["paired_clock_eligible"])):
         raise ValueError("P937_NUMERIC_PARTITION")
     return result
+
+
+def full_h4_followup(commits, history) -> dict[str, int]:
+    """Expand P244 closed-grid coverage to every rooted H4 draft anchor."""
+    native = native_visibility(history)
+    states = pretrigger_structure(commits, history)
+    anchors = anchor_rows(commits, history)
+    result = dict.fromkeys(("no_due_slots", "complete_nonempty", "all_due_missing",
+                            "partial_grid", "due_slots", "missing_slots"), 0)
+    for (decision, _), state, (anchor, _, _) in zip(commits, states, anchors):
+        if state != "DRAFT_STRUCTURE":
+            continue
+        if anchor is None:
+            raise ValueError("P938_DRAFT_ANCHOR_MISSING")
+        expected = _expected_last_closed(decision, 240) - H4
+        span = expected - anchor
+        if span < timedelta(0) or span % H4 or span // H4 > 3660 * 6:
+            raise ValueError("P938_FOLLOWUP_GRID")
+        due = span // H4
+        if not due:
+            result["no_due_slots"] += 1
+            continue
+        slots = tuple(anchor + i * H4 for i in range(1, due + 1))
+        missing = sum(t not in native or native[t] > decision for t in slots)
+        result["due_slots"] += due
+        result["missing_slots"] += missing
+        result["complete_nonempty" if not missing else
+               "all_due_missing" if missing == due else "partial_grid"] += 1
+    if (sum(result[k] for k in ("no_due_slots", "complete_nonempty", "all_due_missing", "partial_grid"))
+            != states.count("DRAFT_STRUCTURE") or result["missing_slots"] > result["due_slots"]):
+        raise ValueError("P938_FOLLOWUP_PARTITION")
+    return result
