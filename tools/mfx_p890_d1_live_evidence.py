@@ -139,3 +139,27 @@ def stable_followup(active: History) -> dict[str, int | None]:
             "previously_seen_labels_absent": len(seen)-len(last),
             "minimum_positive_followup_seconds": positive[0] if positive else None,
             "maximum_observed_followup_seconds": durations[-1] if durations else None}
+
+
+def terminal_sensitivity(active: History) -> dict[str, int | bool]:
+    """Compare structural capacity, not directions or a selected filter."""
+    from mfx_research.p278_d1_vintage_research import _capacity, _prices
+    full = {1: 0, 2: 0}
+    excluded = {1: 0, 2: 0}
+    lost = {1: 0, 2: 0}
+    for _, snap in active:
+        prices = _prices(snap)
+        for width in (1, 2):
+            before = _capacity(prices, width)
+            after = _capacity(prices[:-1], width)
+            full[width] += int(before)
+            excluded[width] += int(after)
+            lost[width] += int(before and not after)
+    return {"vintages_evaluated": len(active),
+            "one_one_full_capacity": full[1],
+            "one_one_without_terminal_capacity": excluded[1],
+            "one_one_capacity_lost": lost[1],
+            "two_two_full_capacity": full[2],
+            "two_two_without_terminal_capacity": excluded[2],
+            "two_two_capacity_lost": lost[2],
+            "terminal_exclusion_policy_selected": False}

@@ -82,3 +82,12 @@ class LiveD1Tests(TestCase):
         self.assertEqual(out["latest_labels_with_unchanged_followup"], 1)
         self.assertEqual(out["maximum_observed_followup_seconds"], 7200)
         self.assertEqual(out["minimum_positive_followup_seconds"], 7200)
+
+    def test_p897_terminal_row_can_supply_right_confirmation(self):
+        rows = (row(18), row(19, high="12"), row(20, low="8"),
+                row(21, high="13"), row(22, low="7"), row(23))
+        out = live.terminal_sensitivity(((BASE, snap(BASE, rows)),))
+        self.assertEqual(out["one_one_full_capacity"], 1)
+        self.assertEqual(out["one_one_without_terminal_capacity"], 0)
+        self.assertEqual(out["one_one_capacity_lost"], 1)
+        self.assertFalse(out["terminal_exclusion_policy_selected"])
