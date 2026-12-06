@@ -57,3 +57,10 @@ class FullReadinessTests(TestCase):
         self.assertEqual(seed_partition(states)["COMPLETE"],1)
         with self.assertRaisesRegex(ValueError,"P913_PINNED"):
             seed_states(clocks(51),49)
+
+    def test_p914_long_seed_is_conditional_on_short(self):
+        from mfx_research.p910_full_m5_readiness import seed_comparison
+        r = seed_comparison(clocks(101))
+        self.assertEqual(r["short_clock_partition"]["COMPLETE"],51)
+        self.assertEqual(r["paired_clock_complete"],1)
+        self.assertEqual(sum(r["long_given_short_complete"].values()),51)

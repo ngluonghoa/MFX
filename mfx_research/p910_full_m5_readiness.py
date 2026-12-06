@@ -57,3 +57,14 @@ def seed_partition(states: tuple[str, ...]) -> dict[str, int]:
     if type(states) is not tuple or any(s not in SEED_CLOCK_STATES[:-1] for s in states):
         raise ValueError("P913_SEED_STATE_DRIFT")
     return {s: states.count(s) for s in SEED_CLOCK_STATES[:-1]}
+
+
+def seed_comparison(commits: tuple[tuple[datetime, datetime], ...]) -> dict[str, Any]:
+    short, long = seed_states(commits), seed_states(commits,SENSITIVITY_SEED)
+    if any(b == "COMPLETE" and a != "COMPLETE" for a,b in zip(short,long)):
+        raise ValueError("P914_LONG_WITHOUT_SHORT")
+    conditional = tuple(b for a,b in zip(short,long) if a == "COMPLETE")
+    return {"short_clock_partition": seed_partition(short),
+            "long_clock_partition": seed_partition(long),
+            "long_given_short_complete": seed_partition(conditional),
+            "paired_clock_complete": conditional.count("COMPLETE")}
