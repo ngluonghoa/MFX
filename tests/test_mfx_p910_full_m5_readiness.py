@@ -41,3 +41,11 @@ class FullReadinessTests(TestCase):
         known = data[1][0]
         equal = ((known,data[0][1]), data[1])
         self.assertEqual(decision_clock_coverage(equal,max_hours=1024)[0].observed_slots,5)
+
+    def test_p912_same_suffix_only_recovers_real_history(self):
+        from mfx_research.p910_full_m5_readiness import clock_cohorts
+        r = clock_cohorts(clocks(300))
+        self.assertEqual(r["older_hours_outside_legacy_tail"],44)
+        self.assertEqual(r["same_suffix_precursor_contexts_recovered"],4)
+        self.assertEqual(r["older_precursor_contexts"],40)
+        self.assertTrue(r["same_suffix_decision_grid_equal"])

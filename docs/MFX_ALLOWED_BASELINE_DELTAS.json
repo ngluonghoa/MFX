@@ -5538,8 +5538,14 @@
     {
       "path": "tests/test_mfx_p910_full_m5_readiness.py",
       "change": "added",
-      "expected_current_sha": "47a507fe71d76a1f903d5478deb8319a965d107c",
-      "reason": "P910: enable exact bounded full rooted precursor census without widening legacy defaults; research only, no source admission or trading authority. P911: extend independent decision grid census to full rooted history with equal-clock causality; research only, no source admission or trading authority."
+      "expected_current_sha": "1517218c74316dba2ad73b134b00c6b66db278d8",
+      "reason": "P910: enable exact bounded full rooted precursor census without widening legacy defaults; research only, no source admission or trading authority. P911: extend independent decision grid census to full rooted history with equal-clock causality; research only, no source admission or trading authority. P912: reconcile full history against exact legacy suffix without cohort drift; research only, no source admission or trading authority."
+    },
+    {
+      "path": "mfx_research/p910_full_m5_readiness.py",
+      "change": "added",
+      "expected_current_sha": "5c4c24496783b1bf89f91d7d00c2b718f5ce28e5",
+      "reason": "P912: reconcile full history against exact legacy suffix without cohort drift; research only, no source admission or trading authority."
     }
   ]
 }
