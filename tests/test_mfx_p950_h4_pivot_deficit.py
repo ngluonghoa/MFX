@@ -41,3 +41,10 @@ class PivotDeficitTests(TestCase):
                          {"high_tie_only": 1, "low_tie_only": 1, "both_tie_only": 1})
         self.assertEqual(tie_obstruction(_prices([(5,2),(5,2),(6,1)])),
                          {"high_tie_only": 0, "low_tie_only": 0, "both_tie_only": 0})
+
+    def test_p953_dual_outside_bars_are_never_actual_strict_pivots(self):
+        from tools.mfx_p950_h4_pivot_deficit import outside_bar_obstruction
+        x = outside_bar_obstruction(_prices([(5,3),(8,1),(5,3),(8,1),(5,3)]))
+        self.assertEqual((x["suppressed_outside"], x["actual_highs"], x["actual_lows"]), (2, 0, 0))
+        self.assertTrue(x["hypothetical_dual_capacity_only"])
+        self.assertFalse(x["actual_capacity"])

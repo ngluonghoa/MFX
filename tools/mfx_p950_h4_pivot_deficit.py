@@ -111,3 +111,28 @@ def tie_exposure(cohort):
     return {"setups": len(cohort), "affected_setups": affected,
             **{k: counts[k] for k in ("high_tie_only", "low_tie_only", "both_tie_only")},
             "equality_waiver_selected": False}
+
+
+def outside_bar_obstruction(prices):
+    """Shared P273 suppresses a candle which is simultaneously strict high and low."""
+    both = sum(h > lh and h > rh and l < ll and l < rl
+               for (lh, ll), (h, l), (rh, rl) in zip(prices, prices[1:], prices[2:]))
+    highs, lows = _strict_counts(prices)
+    return {"suppressed_outside": both,
+            "actual_highs": highs, "actual_lows": lows,
+            "hypothetical_dual_capacity_only": highs + both >= 2 and lows + both >= 2,
+            "actual_capacity": highs >= 2 and lows >= 2}
+
+
+def outside_exposure(cohort):
+    n = affected = hypothetical = 0
+    for row in cohort:
+        x = outside_bar_obstruction(_tail_prices(row.rows))
+        if x["actual_capacity"]:
+            raise ValueError("P953_ORIGINAL_CAPACITY_DRIFT")
+        n += x["suppressed_outside"]
+        affected += int(x["suppressed_outside"] > 0)
+        hypothetical += int(x["hypothetical_dual_capacity_only"])
+    return {"setups": len(cohort), "outside_bar_exposures": n,
+            "affected_setups": affected, "hypothetical_capacity_only": hypothetical,
+            "dual_extremum_policy_selected": False}

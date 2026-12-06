@@ -5604,14 +5604,14 @@
     {
       "path": "tools/mfx_p950_h4_pivot_deficit.py",
       "change": "added",
-      "expected_current_sha": "86d3606759a1c81fa2a9a2e5bc394a30bc236aa4",
-      "reason": "P950: bind insufficient-pivot setups to exact causal P228 candle identities; private causal research only, no source/trading authority. P951: partition strict high and low pivot scarcity under unchanged draft rule; private causal research only, no source/trading authority. P952: measure exact equal-neighbor obstruction of strict extrema; private causal research only, no source/trading authority."
+      "expected_current_sha": "04de1e297da4b5d514d1c0e9c1c595e169a69beb",
+      "reason": "P950: bind insufficient-pivot setups to exact causal P228 candle identities; private causal research only, no source/trading authority. P951: partition strict high and low pivot scarcity under unchanged draft rule; private causal research only, no source/trading authority. P952: measure exact equal-neighbor obstruction of strict extrema; private causal research only, no source/trading authority. P953: isolate dual-extremum outside-bar suppression from actual capacity; private causal research only, no source/trading authority."
     },
     {
       "path": "tests/test_mfx_p950_h4_pivot_deficit.py",
       "change": "added",
-      "expected_current_sha": "3b0a6740781d659f2305295089bfc82f837dc4e4",
-      "reason": "P950: bind insufficient-pivot setups to exact causal P228 candle identities; private causal research only, no source/trading authority. P951: partition strict high and low pivot scarcity under unchanged draft rule; private causal research only, no source/trading authority. P952: measure exact equal-neighbor obstruction of strict extrema; private causal research only, no source/trading authority."
+      "expected_current_sha": "38930867fadf9a8aa497ead8f6445b835124b714",
+      "reason": "P950: bind insufficient-pivot setups to exact causal P228 candle identities; private causal research only, no source/trading authority. P951: partition strict high and low pivot scarcity under unchanged draft rule; private causal research only, no source/trading authority. P952: measure exact equal-neighbor obstruction of strict extrema; private causal research only, no source/trading authority. P953: isolate dual-extremum outside-bar suppression from actual capacity; private causal research only, no source/trading authority."
     }
   ]
 }
