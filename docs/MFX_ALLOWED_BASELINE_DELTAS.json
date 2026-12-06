@@ -5468,6 +5468,18 @@
       "change": "added",
       "expected_current_sha": "b2c67287bc9129d81c606f68a4a8d16cbff34dea",
       "reason": "Owner-approved MFX-only eight-lane CI integration candidate; paired native 47602326888 10/10 and exact independent ZIP/outcome/coverage/raw-arc parity, retain existing QA, fixture and runtime CPU checks, modeled no-gain falls back to accepted V2 and existing V1 fallback. No functional credit or release authority; exact PR/main gates pending."
+    },
+    {
+      "path": "tools/mfx_ci_utc_grid_paired.py",
+      "change": "added",
+      "expected_current_sha": "3859973ebbbea37da931b2d262d3a7a0412fce61",
+      "reason": "Isolated owner-approved diagnostic paired UTC grid proof; never merge proof branch; no acceptance authority."
+    },
+    {
+      "path": ".github/workflows/mfx-ci-utc-grid-proof.yml",
+      "change": "added",
+      "expected_current_sha": "f0022b8880c3c810d391b244c036141287034e98",
+      "reason": "Isolated owner-approved diagnostic paired UTC grid proof; never merge proof branch; no acceptance authority."
     }
   ]
 }

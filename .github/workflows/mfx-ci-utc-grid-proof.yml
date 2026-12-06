@@ -1,0 +1,47 @@
+name: MFX isolated UTC grid paired benchmark (NO acceptance)
+on:
+  push:
+    branches: [mfx-ci-utc-grid-proof-p888]
+permissions:
+  contents: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install coverage==7.10.7 hypothesis==6.142.4
+      - name: Exact same-runner ABBA paired replay and grid comparison
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$PWD"
+          mkdir "$root/utc-proof"
+          git worktree add --detach "$RUNNER_TEMP/mfx-utc-baseline" 3caced1ccdb402c1e3c45ff792cae5ba42c91964
+          git worktree add --detach "$RUNNER_TEMP/mfx-utc-candidate" 26a4385d61894a7532f35b52693310a203b1e753
+          i=0
+          for mode in baseline candidate candidate baseline; do
+            checkout="$RUNNER_TEMP/mfx-utc-$mode"
+            (
+              cd "$checkout"
+              PYTHONPATH="$checkout/src:$checkout:$checkout/tests" python "$root/tools/mfx_ci_utc_grid_paired.py" sample "$mode" "$root/utc-proof/$i"
+            )
+            i=$((i+1))
+          done
+          python tools/mfx_ci_utc_grid_paired.py compare "$root/utc-proof" | tee "$root/utc-proof/comparison.txt"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-utc-grid-paired-${{ matrix.python-version }}
+          path: utc-proof/
+          if-no-files-found: error
+          retention-days: 14
