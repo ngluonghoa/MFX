@@ -261,3 +261,96 @@ def full_h4_followup(commits, history) -> dict[str, int]:
             != states.count("DRAFT_STRUCTURE") or result["missing_slots"] > result["due_slots"]):
         raise ValueError("P938_FOLLOWUP_PARTITION")
     return result
+
+
+def read_h4_deficit(session: Any, *, now: datetime, m5_pins=None, h4_pin=None) -> dict[str, Any]:
+    """Rebuild both authenticated full archives; no writes or authority."""
+    from tools.mfx_private_observed_replay_drive import _metadata
+    from tools.mfx_p901_m5_full_evidence import (
+        MetadataBoundStore, full_pinned_archive, commit_clocks, OBSERVED_PINS,
+    )
+    from tools.mfx_p910_full_m5_readiness import _validate_raw
+    from tools.mfx_p920_full_h4_readiness import (
+        H4MetadataStore, H4_ROLLBACK_PIN, full_native_history, full_parity,
+        joint_structure_coverage,
+    )
+    scopes = ("m5_manifests", "m5_chunks", "h4_manifests", "h4_chunks")
+
+    def capture():
+        return {key: _metadata(session, key) for key in scopes}
+
+    before = capture()
+    ids = [ident for items in before.values() for ident, _ in items]
+    if len(ids) != len(set(ids)):
+        raise ValueError("P939_CROSS_SCOPE_ID_DRIFT")
+    m5 = MetadataBoundStore(session, {"manifest": before["m5_manifests"],
+                                     "chunk": before["m5_chunks"]})
+    h4 = H4MetadataStore(session, {"manifest": before["h4_manifests"],
+                                 "chunk": before["h4_chunks"]})
+    raw, proof = full_pinned_archive(m5, now=now,
+                                     pins=OBSERVED_PINS if m5_pins is None else m5_pins)
+    commits = commit_clocks(m5, now=now)
+    _validate_raw(raw, commits)
+    history = full_native_history(h4, now=now,
+                                  pin=H4_ROLLBACK_PIN if h4_pin is None else h4_pin)
+    _, parity = full_parity(raw, history, now=now)
+    baseline = joint_structure_coverage(commits, history)
+    due = Counter(row[2] for row in expected_slot_states(commits, history))
+    late = late_due_partition(commits, history)
+    pivots = pivot_input_deficit(commits, history)
+    matrix = joint_blocker_matrix(commits, history)
+    recovery = probe_recovery(commits, history)
+    numeric = joint_numeric_ema(raw, commits, history)
+    followup = full_h4_followup(commits, history)
+    if (sum(due.values()) != len(commits) or sum(late.values()) != due["LATE"]
+            or sum(pivots.values()) != baseline["h4_pivots_insufficient"]
+            or matrix["setups"] != baseline["setups"]
+            or recovery["original_deficient"] != len(commits) - baseline["h4_draft_structure"]
+            or numeric["clock_eligible"] != baseline["m5_joint_h4_structure_and_ema_seed"]):
+        raise ValueError("P939_BASELINE_RECONCILIATION")
+    report = {
+        "status": "FULL_ROOTED_H4_DEFICIT_RESEARCH_NO_SOURCE_ADMISSION",
+        "m5_pairs": proof["m5_manifest_chunk_pairs_full_sha_verified"],
+        "m5_rows": len(raw), "native_h4_pairs": len(history),
+        "native_h4_rows": sum(len(bars) for _, bars in history),
+        "baseline_joint_structure": baseline, "due_slot_states": dict(sorted(due.items())),
+        "late_due_arrival": late, "anchor_age": anchor_age_summary(commits, history),
+        "pivot_input_deficit": pivots, "joint_blockers": matrix, "probe_recovery": recovery,
+        "causal_anchor_parity": anchor_parity_coverage(commits, history, parity),
+        "joint_numeric_ema": numeric, "h4_followup": followup,
+        "publisher_first_known_verified": False, "source_admission": False,
+        "native_h4_replacement_authorized": False, "numeric_policy_approved": False,
+        "historical_oos_qualified": False, "may_publish_buy_sell": False,
+        "may_trade": False, "action": "NO_SIGNAL",
+        "provider_price_requests": 0, "drive_writes": 0, "broker_orders": 0,
+    }
+    if capture() != before:
+        raise ValueError("P939_LIVE_METADATA_CHANGED")
+    return report
+
+
+def main() -> None:
+    import json
+    import os
+    from tools.mfx_p920_full_h4_readiness import authorized
+    from tools.run_a04_p45_cloud_twelve_data_cache import (
+        _drive_auth_info, _require_oauth_cache_folders, _session,
+    )
+    from tools.run_mfx_v1_manual_drive_six_tf import GetOnlyDriveSession
+    if not authorized(dict(os.environ)):
+        raise SystemExit("P939_HOSTED_READONLY_GATE_DENIED")
+    try:
+        auth = _drive_auth_info()
+        _require_oauth_cache_folders(auth)
+        session = GetOnlyDriveSession(_session(auth))
+        report = read_h4_deficit(session, now=datetime.now(UTC))
+        report["drive_gets"] = session.get_count
+        encoded = json.dumps(report, sort_keys=True)
+    except Exception:
+        raise RuntimeError("P939_H4_DEFICIT_AUDIT_FAILED_CLOSED") from None
+    print("MFX_P939_FULL_H4_DEFICIT_READONLY_RESULT")
+    print(encoded)
+
+
+if __name__ == "__main__":
+    main()

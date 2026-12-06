@@ -101,3 +101,51 @@ class H4DeficitTests(TestCase):
             result = full_h4_followup(commits, h4_history(2))
         self.assertEqual((result["due_slots"], result["missing_slots"]), (1, 1))
         self.assertEqual(result["all_due_missing"], 1)
+
+    def test_p939_independent_live_boundary_reconciles_and_fails_closed_on_drift(self):
+        import json
+        from datetime import datetime
+        from pathlib import Path
+        from unittest.mock import patch
+        from mfx_cache.td_m5_codec import digest
+        from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+        from test_a04_p66_readonly_m5_h4_live_parity import fixtures, NOW
+        from tools.mfx_p930_h4_deficit import read_h4_deficit
+        m5, h4 = fixtures()
+        metadata, bodies = {}, {}
+        for prefix, store in (("m5", m5), ("h4", h4)):
+            for bucket in ("manifest", "chunk"):
+                entries = []
+                for i, name in enumerate(store.list_names(bucket)):
+                    body = store.read(bucket, name)
+                    ident = f"{prefix}-{bucket}-{i}"
+                    bodies[ident] = body
+                    known = (datetime.fromisoformat(body["hour_utc"]) + HOUR + timedelta(minutes=7)
+                             if prefix == "m5" else START + 9 * HOUR)
+                    entries.append((ident, ObservedObjectTime(name, known, known)))
+                metadata[f"{prefix}_{bucket}s"] = tuple(entries)
+        manifests = [m5.read("manifest", n) for n in m5.list_names("manifest")]
+        pins = tuple((i, manifests[i-1]["hour_utc"], digest(manifests[i-1])) for i in (1, 4, 8))
+        hpin = (1, digest(h4.read("manifest", h4.list_names("manifest")[0])))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=lambda session, key: metadata[key]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]):
+            report = read_h4_deficit(None, now=NOW, m5_pins=pins, h4_pin=hpin)
+        self.assertEqual(report["m5_pairs"], 8)
+        self.assertEqual(report["joint_blockers"]["setups"], 8)
+        self.assertEqual(report["action"], "NO_SIGNAL")
+        self.assertFalse(report["may_trade"])
+        self.assertNotIn("1.10000", json.dumps(report))
+        self.assertNotIn("manifest-0", json.dumps(report))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=list(metadata.values()) + list(metadata.values())[:-1] + [()]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]):
+            with self.assertRaisesRegex(ValueError, "P939_LIVE_METADATA_CHANGED"):
+                read_h4_deficit(None, now=NOW, m5_pins=pins, h4_pin=hpin)
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/mfx-p939-h4-deficit.yml").read_text()
+        self.assertNotIn("\n  schedule:", workflow)
+        self.assertNotIn("TWELVE_DATA_API_KEY", workflow)
+        self.assertIn("queue: max", workflow)
+        self.assertIn("persist-credentials: false", workflow)
