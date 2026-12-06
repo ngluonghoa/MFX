@@ -163,3 +163,22 @@ def terminal_sensitivity(active: History) -> dict[str, int | bool]:
             "two_two_without_terminal_capacity": excluded[2],
             "two_two_capacity_lost": lost[2],
             "terminal_exclusion_policy_selected": False}
+
+
+def calendar_coverage(active: History) -> dict[str, int | bool]:
+    """Latest whole vintage only; no weekday/session assumption."""
+    if not active:
+        return {"observed_rows": 0, "civil_date_span": 0, "missing_civil_dates": 0,
+                "missing_weekday_dates": 0, "observed_weekend_dates": 0,
+                "market_session_calendar_verified": False}
+    days = {date.fromisoformat(r.native_open_label) for r in active[-1][1].rows}
+    start, end = min(days), max(days)
+    span = (end-start).days+1
+    if not 1 <= span <= 3660:
+        raise ValueError("P898_BOUNDED_CALENDAR_SPAN_REQUIRED")
+    missing = {start+timedelta(days=i) for i in range(span)}-days
+    return {"observed_rows": len(days), "civil_date_span": span,
+            "missing_civil_dates": len(missing),
+            "missing_weekday_dates": sum(d.weekday()<5 for d in missing),
+            "observed_weekend_dates": sum(d.weekday()>=5 for d in days),
+            "market_session_calendar_verified": False}

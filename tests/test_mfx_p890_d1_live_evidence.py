@@ -91,3 +91,13 @@ class LiveD1Tests(TestCase):
         self.assertEqual(out["one_one_without_terminal_capacity"], 0)
         self.assertEqual(out["one_one_capacity_lost"], 1)
         self.assertFalse(out["terminal_exclusion_policy_selected"])
+
+    def test_p898_gaps_and_weekends_not_market_calendar(self):
+        a = snap(BASE, (row(19), row(21), row(23)))
+        out = live.calendar_coverage(((BASE, a),))
+        self.assertEqual(out["observed_rows"], 3)
+        self.assertEqual(out["civil_date_span"], 5)
+        self.assertEqual(out["missing_civil_dates"], 2)
+        self.assertEqual(out["missing_weekday_dates"], 1)
+        self.assertEqual(out["observed_weekend_dates"], 1)
+        self.assertFalse(out["market_session_calendar_verified"])
