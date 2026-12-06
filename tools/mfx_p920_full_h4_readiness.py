@@ -181,3 +181,29 @@ def paired_availability(commits, history, report):
             raise ValueError("P924_NATIVE_CLOCK_JOIN")
         result.append((start,max(m5[t] for t in targets),n,row.status))
     return tuple(result)
+
+
+def availability_order(rows) -> dict[str,int|bool]:
+    """Only joint archive availability; no publication delay or hypothetical timing."""
+    before=same=after=missing=0
+    delays=[]
+    for start,m5,native,status in rows:
+        if m5<start+H4 or (native is not None and native<start+H4):
+            raise ValueError("P925_BEFORE_CLOSE")
+        if native is None:
+            if status!="NATIVE_MISSING":
+                raise ValueError("P925_MISSING_NATIVE_DRIFT")
+            missing+=1
+            continue
+        if status not in ("MATCH","MISMATCH"):
+            raise ValueError("P925_PAIR_STATUS")
+        before+=int(native<m5)
+        same+=int(native==m5)
+        after+=int(native>m5)
+        delays.append((max(native,m5)-start-H4)//timedelta(seconds=1))
+    if before+same+after+missing!=len(rows):
+        raise ValueError("P925_PARTITION")
+    return {"native_before_m5":before,"same_commit_clock":same,"native_after_m5":after,
+            "native_missing":missing,"joint_delay_at_least_one_hour":sum(d>=3600 for d in delays),
+            "maximum_joint_delay_seconds":max(delays,default=0),
+            "publisher_first_known_verified":False}

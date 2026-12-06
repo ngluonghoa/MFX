@@ -5550,14 +5550,14 @@
     {
       "path": "tools/mfx_p920_full_h4_readiness.py",
       "change": "added",
-      "expected_current_sha": "1ddfb9acef01258d24453f80658343c066c3900d",
-      "reason": "P920: exact native H4 metadata custody and independently observed 95-pair rollback pin; actual read-only source research, no authority. P921: compare every complete full-rooted M5 H4 window to authenticated native H4; actual read-only source research, no authority. P922: account for full-span dual source H4 coverage including interior absent slots; actual read-only source research, no authority. P923: reconcile old and rolling H4 parity on identical windows without denominator drift; actual read-only source research, no authority. P924: bind each full H4 comparison to all four exact M5 seals and native commit clock; actual read-only source research, no authority."
+      "expected_current_sha": "1e4c24c13306af09e4e7d43d3504232a89e0fc60",
+      "reason": "P920: exact native H4 metadata custody and independently observed 95-pair rollback pin; actual read-only source research, no authority. P921: compare every complete full-rooted M5 H4 window to authenticated native H4; actual read-only source research, no authority. P922: account for full-span dual source H4 coverage including interior absent slots; actual read-only source research, no authority. P923: reconcile old and rolling H4 parity on identical windows without denominator drift; actual read-only source research, no authority. P924: bind each full H4 comparison to all four exact M5 seals and native commit clock; actual read-only source research, no authority. P925: quantify joint archive availability lag and exact relative arrival order for paired H4; actual read-only source research, no authority."
     },
     {
       "path": "tests/test_mfx_p920_full_h4_readiness.py",
       "change": "added",
-      "expected_current_sha": "5c9127700f0e91ce83cd9bddeb9ff892a6a9a350",
-      "reason": "P920: exact native H4 metadata custody and independently observed 95-pair rollback pin; actual read-only source research, no authority. P921: compare every complete full-rooted M5 H4 window to authenticated native H4; actual read-only source research, no authority. P922: account for full-span dual source H4 coverage including interior absent slots; actual read-only source research, no authority. P923: reconcile old and rolling H4 parity on identical windows without denominator drift; actual read-only source research, no authority. P924: bind each full H4 comparison to all four exact M5 seals and native commit clock; actual read-only source research, no authority."
+      "expected_current_sha": "a8ed5326687d12d6e9cea070671667b5ae71a58e",
+      "reason": "P920: exact native H4 metadata custody and independently observed 95-pair rollback pin; actual read-only source research, no authority. P921: compare every complete full-rooted M5 H4 window to authenticated native H4; actual read-only source research, no authority. P922: account for full-span dual source H4 coverage including interior absent slots; actual read-only source research, no authority. P923: reconcile old and rolling H4 parity on identical windows without denominator drift; actual read-only source research, no authority. P924: bind each full H4 comparison to all four exact M5 seals and native commit clock; actual read-only source research, no authority. P925: quantify joint archive availability lag and exact relative arrival order for paired H4; actual read-only source research, no authority."
     }
   ]
 }

@@ -89,3 +89,14 @@ class FullH4Tests(TestCase):
         self.assertEqual(rows[0],(START,c[3][0],h[0][0],"MATCH"))
         with self.assertRaisesRegex(ValueError,"P924_M5_CLOCK_JOIN"):
             paired_availability(c[:2]+c[3:],h,r)
+
+    def test_p925_late_native_cannot_be_backfilled_at_m5_commit(self):
+        from tools.mfx_p920_full_h4_readiness import availability_order
+        c=START+H4
+        rows=((START,c+timedelta(minutes=7),c+timedelta(hours=2),"MATCH"),
+              (START+H4,c+H4,c+H4,"MATCH"),
+              (START+2*H4,c+2*H4,None,"NATIVE_MISSING"))
+        r=availability_order(rows)
+        self.assertEqual((r["native_after_m5"],r["same_commit_clock"],r["native_missing"]),(1,1,1))
+        self.assertEqual(r["joint_delay_at_least_one_hour"],1)
+        self.assertFalse(r["publisher_first_known_verified"])
