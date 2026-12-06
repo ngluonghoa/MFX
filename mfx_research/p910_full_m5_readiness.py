@@ -14,6 +14,10 @@ from mfx_research.six_tf_readonly_context import _expected_last_closed
 from mfx_cache.td_m5_codec import ClosedM5Bar
 from mfx_research.p227_pretrigger_h1 import _calculate_archive_h1_at_cutoff
 from mfx_research.p229_pretrigger_m15 import _calculate_archive_geometry, early_observation_coverage
+from mfx_cache.v2_engine import derive_intraday
+from mfx_research.p263_private_ema_watch import (
+    _observe_archive_ema, ema_observation_available, ema_seed_comparison_available,
+)
 
 HOUR = timedelta(hours=1)
 M15 = timedelta(minutes=15)
@@ -151,3 +155,31 @@ def draft_geometry_coverage(raw: tuple[ClosedM5Bar, ...],
     return {"clock_eligible":len(census.private_eligible_indices),
             "h1_draft_contexts":h1_count,"m15_draft_geometry":geometry,
             "early_observation_coverage":early,"geometry_and_decision_clock":joint}
+
+
+def actual_ema_coverage(raw: tuple[ClosedM5Bar, ...],
+                        commits: tuple[tuple[datetime, datetime], ...]) -> dict[str, int]:
+    _validate_raw(raw,commits)
+    short,long = seed_states(commits),seed_states(commits,SENSITIVITY_SEED)
+    observed = paired = zero_range = 0
+    for i,state in enumerate(short):
+        if state != "COMPLETE":
+            continue
+        known,end = commits[i]
+        cutoff = end-3*M15
+        start = max(0,i-SENSITIVITY_SEED)
+        prefix = raw[12*start:12*(i+1)]
+        prior = commits[start:i+1]
+        probe, = derive_intraday(prefix[-9:-6],"M15",asof_utc=known).candles
+        value = _observe_archive_ema(prefix,prior,probe,cutoff=cutoff,decision=known)
+        if (value.seed_clock_state != "COMPLETE"
+                or (value.long_seed_clock_state == "COMPLETE") != (long[i] == "COMPLETE")):
+            raise ValueError("P918_FULL_SEED_RECONCILIATION_FAILED")
+        observed += int(ema_observation_available(value,cutoff))
+        paired += int(ema_seed_comparison_available(value,cutoff))
+        zero_range += int(value.status == "ZERO_TR")
+    if observed+zero_range != short.count("COMPLETE") or paired > observed:
+        raise ValueError("P918_EMA_COVERAGE_DRIFT")
+    return {"short_clock_complete":short.count("COMPLETE"),
+            "short_numeric_observation_coverage":observed,"zero_tr":zero_range,
+            "paired_numeric_observation_coverage":paired}

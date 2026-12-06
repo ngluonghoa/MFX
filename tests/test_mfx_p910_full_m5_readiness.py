@@ -94,3 +94,11 @@ class FullReadinessTests(TestCase):
         self.assertEqual(r["early_observation_coverage"],1)
         with self.assertRaisesRegex(ValueError,"P917_RAW_HOUR"):
             draft_geometry_coverage((raw[1],raw[0])+raw[2:],c)
+
+    def test_p918_actual_ema_uses_only_original_bounded_prefix(self):
+        from mfx_research.p910_full_m5_readiness import actual_ema_coverage
+        raw,c = fixture(51)
+        r = actual_ema_coverage(raw,c)
+        self.assertEqual(r["short_clock_complete"],1)
+        self.assertEqual(r["short_numeric_observation_coverage"],1)
+        self.assertEqual(r["paired_numeric_observation_coverage"],0)
