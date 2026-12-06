@@ -1,0 +1,39 @@
+name: MFX isolated persistent HTTPS paired benchmark (NO acceptance)
+on:
+  push:
+    branches: [mfx-cep002-connection-reuse-proof-p888]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+  checks: read
+  statuses: read
+jobs:
+  paired:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: Exact isolated candidate and synthetic transport regressions
+        run: |
+          test "$(git rev-parse HEAD^)" = "bdd609653489c94d3ac5d6dca664339d181f2c71"
+          python -m unittest discover -s tests -p 'test_mfx_cep002_persistent.py' -v
+      - name: Paired fresh and persistent live GET sample (not an audit)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -o pipefail
+          python -m tools.mfx_cep002_persistent_benchmark | tee mfx-transport-paired.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-transport-paired
+          path: mfx-transport-paired.json
+          if-no-files-found: error
+          retention-days: 14

@@ -5480,6 +5480,18 @@
       "change": "added",
       "expected_current_sha": "892691a58be2ba26284210c1aca6109bc9092d14",
       "reason": "Owner-approved isolated read-only HTTPS connection reuse candidate; no live-response cache; no active verifier or workflow change."
+    },
+    {
+      "path": "tools/mfx_cep002_persistent_benchmark.py",
+      "change": "added",
+      "expected_current_sha": "1ae9295b0952bd1777bc2818055f758de87e02e8",
+      "reason": "Isolated read-only diagnostic paired transport proof only; no full audit or authority; do not merge proof branch."
+    },
+    {
+      "path": ".github/workflows/mfx-cep002-connection-reuse-proof.yml",
+      "change": "added",
+      "expected_current_sha": "d42cac708ee1207ac67785597b23702871c0dd72",
+      "reason": "Isolated read-only diagnostic paired transport proof only; no full audit or authority; do not merge proof branch."
     }
   ]
 }
