@@ -29,3 +29,15 @@ class FullReadinessTests(TestCase):
         self.assertEqual(full.private_eligible_indices, tuple(range(4,257)))
         with self.assertRaisesRegex(ValueError, "P233_BOUNDED"):
             middle_pair_clock_census(data, max_hours=1025)
+
+    def test_p911_full_decision_census_and_equal_clock_catchup(self):
+        from mfx_research.p232_delayed_middle_pairs import decision_clock_coverage
+        data = clocks(257)
+        with self.assertRaisesRegex(ValueError, "P233_BOUNDED"):
+            decision_clock_coverage(data)
+        full = decision_clock_coverage(data, max_hours=1024)
+        self.assertEqual(len(full),257)
+        self.assertTrue(all(x.complete for x in full))
+        known = data[1][0]
+        equal = ((known,data[0][1]), data[1])
+        self.assertEqual(decision_clock_coverage(equal,max_hours=1024)[0].observed_slots,5)

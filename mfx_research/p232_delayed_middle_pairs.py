@@ -230,14 +230,14 @@ class DecisionClockCoverage:
 
 
 def decision_clock_coverage(
-    commits: tuple[tuple[datetime, datetime], ...],
+    commits: tuple[tuple[datetime, datetime], ...], *, max_hours: int = MAX_HOURS,
 ) -> tuple[DecisionClockCoverage, ...]:
     """P238 independent clock-only denominator on verified full-hour archives.
 
     Same-clock catch-up is visible; a later commit is never backfilled.
     No session inference, market values, hypothetical clock or expiry rule.
     """
-    middle_pair_clock_census(commits)
+    middle_pair_clock_census(commits, max_hours=max_hours)
     result = []
     for i, (known, end) in enumerate(commits):
         expected = _expected_last_closed(known, 15)
