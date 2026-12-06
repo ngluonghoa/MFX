@@ -5550,14 +5550,14 @@
     {
       "path": "tools/mfx_p920_full_h4_readiness.py",
       "change": "added",
-      "expected_current_sha": "24fe638e9084f76947d60da58262f1222226a98d",
-      "reason": "P920: exact native H4 metadata custody and independently observed 95-pair rollback pin; actual read-only source research, no authority. P921: compare every complete full-rooted M5 H4 window to authenticated native H4; actual read-only source research, no authority."
+      "expected_current_sha": "06d5eb3c167dd5ba7555fa01fb3e9a7f3ebfa4e2",
+      "reason": "P920: exact native H4 metadata custody and independently observed 95-pair rollback pin; actual read-only source research, no authority. P921: compare every complete full-rooted M5 H4 window to authenticated native H4; actual read-only source research, no authority. P922: account for full-span dual source H4 coverage including interior absent slots; actual read-only source research, no authority."
     },
     {
       "path": "tests/test_mfx_p920_full_h4_readiness.py",
       "change": "added",
-      "expected_current_sha": "03c709410b5a74193745465b0789e8a3a105caf9",
-      "reason": "P920: exact native H4 metadata custody and independently observed 95-pair rollback pin; actual read-only source research, no authority. P921: compare every complete full-rooted M5 H4 window to authenticated native H4; actual read-only source research, no authority."
+      "expected_current_sha": "d4cc608763b8b93a5887ed0c945d9f0ce13aa696",
+      "reason": "P920: exact native H4 metadata custody and independently observed 95-pair rollback pin; actual read-only source research, no authority. P921: compare every complete full-rooted M5 H4 window to authenticated native H4; actual read-only source research, no authority. P922: account for full-span dual source H4 coverage including interior absent slots; actual read-only source research, no authority."
     }
   ]
 }

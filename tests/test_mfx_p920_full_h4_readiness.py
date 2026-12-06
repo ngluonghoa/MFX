@@ -58,3 +58,13 @@ class FullH4Tests(TestCase):
         self.assertEqual(r.mismatches,1)
         self.assertEqual(r.rows[0].differing_fields,("high",))
         self.assertFalse(r.fully_verified)
+
+    def test_p922_full_grid_preserves_missing_interior_windows(self):
+        from tools.mfx_p920_full_h4_readiness import full_parity,full_grid
+        raw=raw_hours(12)
+        raw=raw[:48]+raw[96:]
+        h=h4_history(3)
+        shadow,_=full_parity(raw,h,now=NOW)
+        r=full_grid(shadow,h)
+        self.assertEqual((r["slots"],r["both"],r["native_only"]),(3,2,1))
+        self.assertFalse(r["weekend_gaps_waived"])

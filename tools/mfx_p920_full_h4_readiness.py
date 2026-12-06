@@ -90,3 +90,32 @@ def full_parity(raw: tuple[ClosedM5Bar, ...], history, *, now: datetime):
             or report.matches+report.mismatches+report.missing_native != len(shadow.candles)):
         raise ValueError("P921_PARITY_RECONCILIATION")
     return shadow,report
+
+
+def full_grid(shadow, history) -> dict[str, int | bool]:
+    """Classify only the span of complete M5-derived H4; no market waiver."""
+    from tools.mfx_h4_source_coverage import _shadow_label, _native_label
+    shadow_starts=tuple(_shadow_label(c.start_utc) for c in shadow.candles)
+    native=tuple(_native_label(b.native_open_label) for _,bars in history for b in bars)
+    if any(a>=b for a,b in zip(shadow_starts,shadow_starts[1:])) or any(
+            a>=b for a,b in zip(native,native[1:])):
+        raise ValueError("P922_ORDERED_GRID")
+    left,right=set(shadow_starts),set(native)
+    if shadow_starts:
+        span=(shadow_starts[-1]-shadow_starts[0])//H4+1
+        if span > 3660*6:
+            raise ValueError("P922_CALENDAR_SPAN")
+        grid=tuple(shadow_starts[0]+i*H4 for i in range(span))
+    else:
+        grid=()
+    both=sum(x in left and x in right for x in grid)
+    native_only=sum(x in right and x not in left for x in grid)
+    m5_only=sum(x in left and x not in right for x in grid)
+    neither=tuple(x for x in grid if x not in left and x not in right)
+    if both+m5_only != len(left) or both+native_only+m5_only+len(neither)!=len(grid):
+        raise ValueError("P922_GRID_ACCOUNTING")
+    return {"slots":len(grid),"both":both,"native_only":native_only,
+            "m5_only":m5_only,"neither":len(neither),
+            "dual_absent_weekend_candidates":sum(x.weekday()>=5 for x in neither),
+            "native_outside_comparison_span":len(right-set(grid)),
+            "market_session_calendar_verified":False,"weekend_gaps_waived":False}
