@@ -62,3 +62,13 @@ class LiveD1Tests(TestCase):
         self.assertEqual(out["removal_events"], 1)
         self.assertEqual(out["reinstatement_events"], 1)
         self.assertEqual(out["previously_seen_labels_missing_in_latest"], 0)
+
+    def test_p895_reversion_and_new_variant_distinct(self):
+        a = snap(BASE, (row(18),))
+        b = snap(BASE+H, (row(18, high="12"),))
+        c = snap(BASE+2*H, (row(18),))
+        out = live.variant_churn(((BASE, a), (BASE+H, b), (BASE+2*H, c)))
+        self.assertEqual(out, {"labels_with_multiple_variants": 1,
+                              "labels_changed_more_than_once": 1,
+                              "return_to_previously_observed_variant_events": 1,
+                              "distinct_label_variant_pairs": 2})

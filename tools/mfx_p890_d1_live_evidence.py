@@ -94,3 +94,24 @@ def label_continuity(active: History) -> dict[str, int]:
             "labels_ever_reinstated": len(reinstated),
             "removal_events": removal_events, "reinstatement_events": restore_events,
             "previously_seen_labels_missing_in_latest": len(seen-prior)}
+
+
+def variant_churn(active: History) -> dict[str, int]:
+    """Distinguish repeated edits and returns to an earlier observed value."""
+    variants: dict[str, set[str]] = {}
+    latest: dict[str, str] = {}
+    changes: dict[str, int] = {}
+    reversions = 0
+    for _, snap in active:
+        for r in snap.rows:
+            label, sha = r.native_open_label, r.sha256()
+            history = variants.setdefault(label, set())
+            if label in latest and sha != latest[label]:
+                changes[label] = changes.get(label, 0)+1
+                reversions += int(sha in history)
+            latest[label] = sha
+            history.add(sha)
+    return {"labels_with_multiple_variants": sum(len(v)>1 for v in variants.values()),
+            "labels_changed_more_than_once": sum(v>1 for v in changes.values()),
+            "return_to_previously_observed_variant_events": reversions,
+            "distinct_label_variant_pairs": sum(map(len, variants.values()))}
