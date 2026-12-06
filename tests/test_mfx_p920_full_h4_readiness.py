@@ -115,3 +115,12 @@ class FullH4Tests(TestCase):
         self.assertEqual(states[:4],("NO_ARCHIVE",)*4)
         self.assertEqual(states[4:24],("PIVOTS_INSUFFICIENT",)*20)
         self.assertNotIn("DRAFT_STRUCTURE",states)
+
+    def test_p928_join_keeps_original_denominator_and_no_d1_authority(self):
+        from tools.mfx_p920_full_h4_readiness import joint_structure_coverage
+        r=joint_structure_coverage(m5_clocks(24),h4_history(6))
+        self.assertEqual(r["setups"],24)
+        self.assertEqual(r["m5_precursor_decision"],20)
+        self.assertEqual(r["m5_joint_without_h4_structure"],20)
+        self.assertEqual(r["m5_joint_and_h4_structure"],0)
+        self.assertFalse(r["d1_qualified"])

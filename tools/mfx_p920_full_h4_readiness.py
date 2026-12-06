@@ -251,3 +251,29 @@ def pretrigger_structure(commits, history) -> tuple[str,...]:
         else:
             raise ValueError("P927_H4_FRESHNESS_RECONCILIATION")
     return tuple(results)
+
+
+def joint_structure_coverage(commits, history) -> dict[str,int|bool]:
+    """Intersect exact setup identities with P919 clock prerequisites."""
+    from mfx_research.p232_delayed_middle_pairs import (
+        middle_pair_clock_census,decision_clock_coverage,MAX_FULL_HOURS)
+    from tools.mfx_p910_full_m5_readiness import seed_states
+    precursor=set(middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS).private_eligible_indices)
+    decision={i for i,row in enumerate(decision_clock_coverage(
+        commits,max_hours=MAX_FULL_HOURS)) if row.complete}
+    seed={i for i,state in enumerate(seed_states(commits)) if state=="COMPLETE"}
+    states=pretrigger_structure(commits,history)
+    partition=("NO_ARCHIVE","STALE","PIVOTS_INSUFFICIENT","DRAFT_STRUCTURE")
+    if len(states)!=len(commits) or any(s not in partition for s in states):
+        raise ValueError("P928_STRUCTURE_PARTITION")
+    structure={i for i,state in enumerate(states) if state=="DRAFT_STRUCTURE"}
+    joint=precursor&decision
+    return {"setups":len(states),"h4_no_archive":states.count("NO_ARCHIVE"),
+            "h4_stale":states.count("STALE"),
+            "h4_pivots_insufficient":states.count("PIVOTS_INSUFFICIENT"),
+            "h4_draft_structure":len(structure),
+            "m5_precursor_decision":len(joint),
+            "m5_joint_and_h4_structure":len(joint&structure),
+            "m5_joint_without_h4_structure":len(joint-structure),
+            "m5_joint_h4_structure_and_ema_seed":len(joint&structure&seed),
+            "d1_qualified":False,"signal_eligibility_assessed":False}
