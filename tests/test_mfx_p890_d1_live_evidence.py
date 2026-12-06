@@ -1,0 +1,26 @@
+"""Hermetic regressions for live D1 evidence, no IO."""
+from datetime import timedelta
+from unittest import TestCase
+from unittest.mock import Mock, patch
+from dataclasses import replace
+
+from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+from test_mfx_p278_d1_vintage_research import BASE, H, row, snap
+from tools import mfx_p890_d1_live_evidence as live
+
+
+class LiveD1Tests(TestCase):
+    def test_p890_binds_metadata_and_rejects_drift(self):
+        a = snap(BASE, (row(18),))
+        pair = ("id-1", ObservedObjectTime("a", BASE+H, BASE+H))
+        meta = Mock(return_value=(pair,))
+        with patch.object(live, "audit_snapshot_records", return_value=(("a", a),)):
+            self.assertEqual(live.read_history(None, original=None, now=BASE+H,
+                                              metadata=meta), ((BASE+H, a),))
+            meta.side_effect = [(pair,), ()]
+            with self.assertRaisesRegex(ValueError, "P890_METADATA_DRIFT"):
+                live.read_history(None, original=None, now=BASE+H, metadata=meta)
+            meta.side_effect = None
+            meta.return_value = ()
+            with self.assertRaises(ValueError):
+                live.read_history(None, original=None, now=BASE+H, metadata=meta)

@@ -138,27 +138,7 @@ def read_private_snapshots(
     asof = _utc(asof_utc)
     if asof > now:
         raise ValueError("P210_ASOF_AFTER_AUDIT")
-    parent = _parent(original)
-    names = store.list_names("chunk")
-    if (type(names) is not tuple or len(names) > MAX_NATIVE_FILES
-            or any(type(n) is not str or not n.startswith(PREFIX) for n in names)
-            or len(names) != len(set(names))):
-        raise ValueError("P210_INVALID_NAMESPACE_LIST")
-    snapshots: list[PrivateSnapshot] = []
-    fingerprints: dict[str, str] = {}
-    for name in names:
-        raw = store.read("chunk", name)
-        snapshots.append(verify_snapshot(name, raw, parent=parent, now_utc=now))
-        fingerprints[name] = digest(raw)
-    if store.list_names("chunk") != names:
-        raise ValueError("P210_LIST_CHANGED_DURING_AUDIT")
-    # A stable listing alone cannot prove stable content. Re-read the bounded
-    # namespace and reject a same-name mutation before selecting any vintage.
-    for name in names:
-        if digest(store.read("chunk", name)) != fingerprints[name]:
-            raise ValueError("P313_SNAPSHOT_CONTENT_CHANGED_DURING_AUDIT")
-    if store.list_names("chunk") != names:
-        raise ValueError("P210_LIST_CHANGED_DURING_AUDIT")
+    snapshots = [snap for _, snap in audit_snapshot_records(store, original=original, now_utc=now)]
     eligible = [snapshot for snapshot in snapshots if snapshot.observed <= asof]
     selected = max(eligible, key=lambda x: x.observed) if eligible else None
     if selected is not None and sum(
@@ -180,6 +160,34 @@ def read_private_snapshots(
         "action": "NO_SIGNAL",
         "broker_orders": 0,
     }, selected)
+
+
+def audit_snapshot_records(store: Any, *, original: FreshEpochState,
+                           now_utc: datetime) -> tuple[tuple[str, PrivateSnapshot], ...]:
+    """Shared independent full bounded P210 SHA readback; no selection."""
+    now = _utc(now_utc)
+    parent = _parent(original)
+    names = store.list_names("chunk")
+    if (type(names) is not tuple or len(names) > MAX_NATIVE_FILES
+            or any(type(n) is not str or not n.startswith(PREFIX) for n in names)
+            or len(names) != len(set(names))):
+        raise ValueError("P210_INVALID_NAMESPACE_LIST")
+    snapshots: list[tuple[str, PrivateSnapshot]] = []
+    fingerprints: dict[str, str] = {}
+    for name in names:
+        raw = store.read("chunk", name)
+        snapshots.append((name, verify_snapshot(name, raw, parent=parent, now_utc=now)))
+        fingerprints[name] = digest(raw)
+    if store.list_names("chunk") != names:
+        raise ValueError("P210_LIST_CHANGED_DURING_AUDIT")
+    # A stable listing alone cannot prove stable content. Re-read the bounded
+    # namespace and reject a same-name mutation before selecting any vintage.
+    for name in names:
+        if digest(store.read("chunk", name)) != fingerprints[name]:
+            raise ValueError("P313_SNAPSHOT_CONTENT_CHANGED_DURING_AUDIT")
+    if store.list_names("chunk") != names:
+        raise ValueError("P210_LIST_CHANGED_DURING_AUDIT")
+    return tuple(snapshots)
 
 
 def main() -> None:

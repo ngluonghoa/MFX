@@ -3978,8 +3978,8 @@
     {
       "path": "tools/audit_mfx_p209_d1_private_cache.py",
       "change": "added",
-      "expected_current_sha": "328abe443e12391c0777b28c79177f1d75b71e66",
-      "reason": "P210 independent GET-only P209 snapshot SHA and original P192 parent audit, observed-asof private research reader, seven synthetic tests, existing audit cron/shared lock, no price API, writes, broker, canonical selection or signal. P313: re-read bounded private snapshots and compare exact content digest and listing before as-of selection; hermetic same-name mutation regressions."
+      "expected_current_sha": "509064ed1862b3f1dbc5bc98293102b1309816cb",
+      "reason": "P210 independent GET-only P209 snapshot SHA and original P192 parent audit, observed-asof private research reader, seven synthetic tests, existing audit cron/shared lock, no price API, writes, broker, canonical selection or signal. P313: re-read bounded private snapshots and compare exact content digest and listing before as-of selection; hermetic same-name mutation regressions. P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority."
     },
     {
       "path": "tools/check_a02_pyflakes_baseline.py",
@@ -5498,6 +5498,18 @@
       "change": "added",
       "expected_current_sha": "4b8339cf7bb12d8a4c4e2cce34672ed1b553839e",
       "reason": "P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P889 pre-merge no OAuth replay, redirect or second POST; isolated transport guard regression."
+    },
+    {
+      "path": "tools/mfx_p890_d1_live_evidence.py",
+      "change": "added",
+      "expected_current_sha": "838ba9695df405a2680c9ae173c68afd975441cd",
+      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority."
+    },
+    {
+      "path": "tests/test_mfx_p890_d1_live_evidence.py",
+      "change": "added",
+      "expected_current_sha": "69d6a04822259a0e001034de69b2dde7717bbf29",
+      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority."
     }
   ]
 }
