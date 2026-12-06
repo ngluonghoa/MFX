@@ -79,3 +79,17 @@ class FullM5Tests(TestCase):
         store.metadata["chunk"] = ((ident, bad), metadata["chunk"][1])
         with self.assertRaisesRegex(ValueError, "P903_ARCHIVE_COMMIT_CLOCK"):
             commit_clocks(store, now=NOW)
+
+    def test_p904_availability_requires_archive_commit_by_cutoff(self):
+        from tools.mfx_p901_m5_full_evidence import visibility_summary, visible_hours
+        h = timedelta(hours=1)
+        commits = ((START+2*h, START+h), (START+3*h, START+2*h))
+        self.assertEqual(visible_hours(commits, cutoff=START+h), ())
+        self.assertEqual(visible_hours(commits, cutoff=START+2*h), (START,))
+        self.assertEqual(visibility_summary(commits, cutoff=START+2*h),
+                         {"archive_hours_visible_by_cutoff": 1,
+                          "archive_hours_not_yet_visible": 1,
+                          "closed_m5_rows_visible_by_cutoff": 12,
+                          "publisher_first_known_verified": False})
+        with self.assertRaisesRegex(ValueError, "P904_INVALID"):
+            visible_hours(tuple(reversed(commits)), cutoff=NOW)

@@ -147,3 +147,35 @@ def commit_clocks(store: MetadataBoundStore, *, now: datetime) -> tuple[tuple[da
     if seen != set(chunks):
         raise ValueError("P903_UNJOINED_CHUNK_METADATA")
     return tuple(output)
+
+
+def visible_hours(commits: tuple[tuple[datetime, datetime], ...],
+                  *, cutoff: datetime) -> tuple[datetime, ...]:
+    """Strict current metadata as-of projection; no earlier implied access."""
+    _utc(cutoff)
+    if type(commits) is not tuple or len(commits) > MAX_ROOTED_MANIFESTS:
+        raise ValueError("P904_BOUNDED_COMMIT_CLOCKS_REQUIRED")
+    prior: tuple[datetime, datetime] | None = None
+    result: list[datetime] = []
+    for pair in commits:
+        if type(pair) is not tuple or len(pair) != 2:
+            raise ValueError("P904_EXACT_COMMIT_PAIR_REQUIRED")
+        known, end = pair
+        _utc(known)
+        _utc(end)
+        if (end > known or end.minute or end.second or end.microsecond
+                or (prior is not None and (known < prior[0] or end <= prior[1]))):
+            raise ValueError("P904_INVALID_COMMIT_CLOCK")
+        if known <= cutoff:
+            result.append(end-timedelta(hours=1))
+        prior = pair
+    return tuple(result)
+
+
+def visibility_summary(commits: tuple[tuple[datetime, datetime], ...],
+                       *, cutoff: datetime) -> dict[str, int | bool]:
+    hours = visible_hours(commits, cutoff=cutoff)
+    return {"archive_hours_visible_by_cutoff": len(hours),
+            "archive_hours_not_yet_visible": len(commits)-len(hours),
+            "closed_m5_rows_visible_by_cutoff": len(hours)*12,
+            "publisher_first_known_verified": False}
