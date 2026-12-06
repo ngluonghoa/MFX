@@ -84,3 +84,13 @@ class FullReadinessTests(TestCase):
         self.assertEqual(r["short_without_decision"],1)
         self.assertEqual(r["long_without_decision"],1)
         self.assertEqual(r["long_and_decision"],0)
+
+    def test_p917_exact_raw_geometry_reuses_pinned_draft(self):
+        from mfx_research.p910_full_m5_readiness import draft_geometry_coverage
+        raw,c = fixture(5)
+        r = draft_geometry_coverage(raw,c)
+        self.assertEqual(r["clock_eligible"],1)
+        self.assertEqual(r["h1_draft_contexts"],1)
+        self.assertEqual(r["early_observation_coverage"],1)
+        with self.assertRaisesRegex(ValueError,"P917_RAW_HOUR"):
+            draft_geometry_coverage((raw[1],raw[0])+raw[2:],c)

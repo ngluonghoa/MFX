@@ -11,6 +11,9 @@ from mfx_research.p263_private_ema_watch import (
     SEED, SENSITIVITY_SEED, SEED_CLOCK_STATES, _seed_clock_state,
 )
 from mfx_research.six_tf_readonly_context import _expected_last_closed
+from mfx_cache.td_m5_codec import ClosedM5Bar
+from mfx_research.p227_pretrigger_h1 import _calculate_archive_h1_at_cutoff
+from mfx_research.p229_pretrigger_m15 import _calculate_archive_geometry, early_observation_coverage
 
 HOUR = timedelta(hours=1)
 M15 = timedelta(minutes=15)
@@ -107,3 +110,44 @@ def joint_clock_readiness(commits: tuple[tuple[datetime, datetime], ...]) -> dic
             "short_and_decision":len(short&decision),"long_and_decision":len(long&decision),
             "short_without_decision":len(short-decision),
             "long_without_decision":len(long-decision)}
+
+
+def _validate_raw(raw: tuple[ClosedM5Bar, ...],
+                  commits: tuple[tuple[datetime, datetime], ...]) -> None:
+    middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS)
+    if (type(raw) is not tuple or len(raw) != 12*len(commits)
+            or any(type(raw[12*i+j]) is not ClosedM5Bar
+                   or datetime.fromisoformat(raw[12*i+j].start_utc) !=
+                      end-HOUR+timedelta(minutes=5*j)
+                   for i,(_,end) in enumerate(commits) for j in range(12))):
+        raise ValueError("P917_RAW_HOUR_JOIN_DRIFT")
+
+
+def draft_geometry_coverage(raw: tuple[ClosedM5Bar, ...],
+                            commits: tuple[tuple[datetime, datetime], ...]) -> dict[str, int]:
+    """Only evaluate existing P160/P227/P229 drafts on exact prior four hours."""
+    _validate_raw(raw,commits)
+    census = middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS)
+    decisions = decision_clock_coverage(commits,max_hours=MAX_FULL_HOURS)
+    h1_count = geometry = early = joint = 0
+    for i in census.private_eligible_indices:
+        known,end = commits[i]
+        cutoff = end-3*M15
+        start = i-4
+        prefix = raw[12*start:12*(i+1)]
+        prior = commits[start:i+1]
+        h1 = _calculate_archive_h1_at_cutoff(prefix,prior,cutoff=cutoff,decision_utc=known)
+        m15 = _calculate_archive_geometry(
+            prefix,prior,h1,trigger_raw=prefix[-9:-3],
+            latest_m15_open=end-2*M15,decision=known)
+        if (h1.action != "NO_SIGNAL" or h1.may_trade or h1.may_publish_buy_sell
+                or h1.numeric_policy_approved or h1.publisher_first_known_verified):
+            raise ValueError("P917_DRAFT_H1_AUTHORITY_DRIFT")
+        h1_count += int(h1.status == "PRETRIGGER_H1_DRAFT_CONTEXT_COMPUTED")
+        available = m15.status == "PRIVATE_M15_DRAFT_GEOMETRY_COMPUTED"
+        geometry += int(available)
+        early += int(early_observation_coverage(m15,h1))
+        joint += int(available and decisions[i].complete)
+    return {"clock_eligible":len(census.private_eligible_indices),
+            "h1_draft_contexts":h1_count,"m15_draft_geometry":geometry,
+            "early_observation_coverage":early,"geometry_and_decision_clock":joint}
