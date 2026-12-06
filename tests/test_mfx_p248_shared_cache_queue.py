@@ -19,6 +19,7 @@ EXPECTED = frozenset((
     "mfx-p330-h4-orphan-recovery.yml",
     "mfx-p889-h4-orphan-recovery.yml",
     "mfx-p909-m5-full-evidence.yml",
+    "mfx-p929-full-h4-readiness.yml",
     "mfx-v1-manual-drive-six-tf-readonly.yml",
     "mfx-warm-promotion.yml",
     "twelve-data-cache.yml",
