@@ -43,3 +43,19 @@ def availability(history: History, *, cutoff: datetime) -> dict[str, int]:
     visible = sum(created <= cutoff for created, _ in history)
     return {"visible_objects": visible, "active_transitions": len(active),
             "visible_objects_never_active": visible-len(active)}
+
+
+def age_exposure(active: History) -> dict[str, list[int]]:
+    """P279 age bins, now with all overlap denominators and exact changes."""
+    from mfx_research.p278_d1_vintage_research import _age_bin
+    exposed = [0]*6
+    changed = [0]*6
+    for (_, before), (_, after) in zip(active, active[1:]):
+        a = {r.native_open_label: r.sha256() for r in before.rows}
+        b = {r.native_open_label: r.sha256() for r in after.rows}
+        for label in a.keys() & b.keys():
+            bin_id = _age_bin(label, after.observed)
+            exposed[bin_id] += 1
+            changed[bin_id] += int(a[label] != b[label])
+    return {"overlap_exposures_by_age_bin": exposed,
+            "changed_overlaps_by_age_bin": changed}

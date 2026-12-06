@@ -5502,14 +5502,14 @@
     {
       "path": "tools/mfx_p890_d1_live_evidence.py",
       "change": "added",
-      "expected_current_sha": "0c311e965fc70458b8762911ce65b3e2357282f1",
-      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority."
+      "expected_current_sha": "1623e22f881b83f25dfc4c2e32e2ce688c4ead94",
+      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission."
     },
     {
       "path": "tests/test_mfx_p890_d1_live_evidence.py",
       "change": "added",
-      "expected_current_sha": "92af45606c8b0ba62daf995f4aaa6bd39442f1e6",
-      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority."
+      "expected_current_sha": "b6ffc1c06cd1f9dbfb2b7cec8814ff7832c3fe32",
+      "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission."
     }
   ]
 }
