@@ -5468,6 +5468,18 @@
       "change": "added",
       "expected_current_sha": "b2c67287bc9129d81c606f68a4a8d16cbff34dea",
       "reason": "Owner-approved MFX-only eight-lane CI integration candidate; paired native 47602326888 10/10 and exact independent ZIP/outcome/coverage/raw-arc parity, retain existing QA, fixture and runtime CPU checks, modeled no-gain falls back to accepted V2 and existing V1 fallback. No functional credit or release authority; exact PR/main gates pending."
+    },
+    {
+      "path": "tools/mfx_cep002_persistent.py",
+      "change": "added",
+      "expected_current_sha": "2d327a0a00ed9febb53dd4c618d5f96da9d99f5e",
+      "reason": "Owner-approved isolated read-only HTTPS connection reuse candidate; no live-response cache; no active verifier or workflow change."
+    },
+    {
+      "path": "tests/test_mfx_cep002_persistent.py",
+      "change": "added",
+      "expected_current_sha": "892691a58be2ba26284210c1aca6109bc9092d14",
+      "reason": "Owner-approved isolated read-only HTTPS connection reuse candidate; no live-response cache; no active verifier or workflow change."
     }
   ]
 }
