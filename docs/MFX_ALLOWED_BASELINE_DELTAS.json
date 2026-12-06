@@ -3558,8 +3558,8 @@
     {
       "path": "tests/test_mfx_p248_shared_cache_queue.py",
       "change": "added",
-      "expected_current_sha": "55246f59ad83ef4c8c0de2c673320e0ac04598fc",
-      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required."
+      "expected_current_sha": "29b6250a1c3cb4123d69a40281e4c18661882ad1",
+      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write."
     },
     {
       "path": "tests/test_mfx_p249_b2s2_sim_profile.py",
@@ -4536,8 +4536,8 @@
     {
       "path": "tools/run_mfx_m5_h4_live_parity_audit.py",
       "change": "added",
-      "expected_current_sha": "7e2a2d00b53b8e895552d7826cdc9013f7bfdda9",
-      "reason": "P0.66 source-independent authenticated Drive read-only cross-hour full bounded M5 Chain and native H4 sealed source comparison; zero provider price requests, Drive writes, numeric signals, broker; no production H4/D1 promotion. P0.68 correct partial archive-edge H4 comparison qualification: skip incomplete first/last UTC 4h windows from candidate-domain veto, keep every skipped window visible and FAIL CLOSED on interior holes/nonconsecutive grids/native mismatch; no source/write/schedule/trade change. A04/P0.69 retain <=256 entire history raw SHA P0.66, select root-anchored ALL manifest parent SHA plus 256 latest raw chunk SHA ONLY when count>256, expose full-history raw uncertified explicitly, source-native H4 reduction always denied. P0.70 add strictly read-only M5/native-H4 UTC 4h time-grid coverage classifications; no OHLC numeric cutover/calendar-waiver logic changes, no provider/Drive writes/trading."
+      "expected_current_sha": "6c0b042bcd4ea89d4751b6aab577459de689fbad",
+      "reason": "P0.66 source-independent authenticated Drive read-only cross-hour full bounded M5 Chain and native H4 sealed source comparison; zero provider price requests, Drive writes, numeric signals, broker; no production H4/D1 promotion. P0.68 correct partial archive-edge H4 comparison qualification: skip incomplete first/last UTC 4h windows from candidate-domain veto, keep every skipped window visible and FAIL CLOSED on interior holes/nonconsecutive grids/native mismatch; no source/write/schedule/trade change. A04/P0.69 retain <=256 entire history raw SHA P0.66, select root-anchored ALL manifest parent SHA plus 256 latest raw chunk SHA ONLY when count>256, expose full-history raw uncertified explicitly, source-native H4 reduction always denied. P0.70 add strictly read-only M5/native-H4 UTC 4h time-grid coverage classifications; no OHLC numeric cutover/calendar-waiver logic changes, no provider/Drive writes/trading. P900 explicit independent bounded full raw M5 validation, previous 256 default preserved; no live source or release authority."
     },
     {
       "path": "tools/run_mfx_native_htf_cache_audit.py",
@@ -5510,6 +5510,30 @@
       "change": "added",
       "expected_current_sha": "189961a673c076c4b748fb9ca30f79f2c27b565b",
       "reason": "P890 Bind independent P210 SHA readback to stable D1-only archive metadata; owner-approved real D1 evidence, no canonical or release authority. P891 Measure active whole-vintage availability and late superseded archives; owner-approved real D1 evidence, no canonical or release authority. P892 Measure revision exposure denominators by observed civil age; no source admission. P893 Quantify archive arrival lag independently of publisher time; no source admission. P894 Track disappearance and reinstatement of previously available D1 labels; no source admission. P895 Measure repeated revision and exact prior-variant reversions; no source admission. P896 Measure revision-free observed follow-up with explicit censoring; no source admission. P897 Measure ordinal pivot capacity sensitivity to terminal-row exclusion; no source admission. P898 Measure native D1 observed calendar holes without inferring trading sessions; no source admission. P899 Integrate reconciled D1 live evidence into existing independent P210 audit; no source admission."
+    },
+    {
+      "path": "tests/test_mfx_p900_m5_full_source_evidence.py",
+      "change": "added",
+      "expected_current_sha": "bf357bcaf1d0fc7c9a25b0cc4517cb7cad288c9a",
+      "reason": "P900 explicit independent bounded full raw M5 validation, previous 256 default preserved; no live source or release authority. P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission. P904 Measure full-history causal archive availability without including future commits; no source admission. P905 Quantify exact missing-hour gaps and contiguous source segments across all visible M5 history; no source admission. P906 Census complete UTC H4 and civil-day windows from full verified visible M5 hours; no source admission. P907 Measure observed source publication-to-archive delay over the full verified M5 history; no source admission. P908 Reconcile full raw M5 proof with current metadata before redacted runtime evidence; no source admission. P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write."
+    },
+    {
+      "path": "tools/mfx_p901_m5_full_evidence.py",
+      "change": "added",
+      "expected_current_sha": "a3c6493f7da1c799a409b657cdaacfb8893c3860",
+      "reason": "P901 Bind full historical scan to three independently observed M5 archive anchors; no source admission. P902 Bind full audit reads to immutable current Drive metadata and unique object identity; no source admission. P903 Bind every verified M5 hour to its exact chunk and manifest archive availability clocks; no source admission. P904 Measure full-history causal archive availability without including future commits; no source admission. P905 Quantify exact missing-hour gaps and contiguous source segments across all visible M5 history; no source admission. P906 Census complete UTC H4 and civil-day windows from full verified visible M5 hours; no source admission. P907 Measure observed source publication-to-archive delay over the full verified M5 history; no source admission. P908 Reconcile full raw M5 proof with current metadata before redacted runtime evidence; no source admission."
+    },
+    {
+      "path": "tools/run_mfx_p909_m5_full_evidence.py",
+      "change": "added",
+      "expected_current_sha": "e0cabbf1e00e08a9cd4e81c0d5167b17a1db3fa1",
+      "reason": "P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write."
+    },
+    {
+      "path": ".github/workflows/mfx-p909-m5-full-evidence.yml",
+      "change": "added",
+      "expected_current_sha": "b156c96f2b5c9ae4a76f7b91bd02191a3ab52cdb",
+      "reason": "P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write."
     }
   ]
 }

@@ -26,7 +26,9 @@ from tools.run_a04_p45_cloud_twelve_data_cache import (
     _drive_auth_info, _require_oauth_cache_folders, _session,
 )
 from tools.run_a04_p46_cloud_batch_cache import PrivateDriveBatchStore
-from tools.mfx_m5_rolling_manifest_audit import audit_rooted_rolling_m5
+from tools.mfx_m5_rolling_manifest_audit import (
+    MAX_ROOTED_MANIFESTS, audit_rooted_rolling_m5,
+)
 from tools.mfx_h4_source_coverage import h4_dual_source_grid_diagnostics
 
 UTC = timezone.utc
@@ -46,6 +48,7 @@ def _utc(instant: datetime) -> None:
 
 def _m5_archive(
     store: Any, *, now_utc: datetime,
+    max_hours: int = MAX_M5_ARCHIVE_HOURS,
 ) -> tuple[tuple[ClosedM5Bar, ...], dict[str, Any]]:
     """Verify the ENTIRE bounded hourly M5 immutable chain, not just its tail.
 
@@ -55,12 +58,14 @@ def _m5_archive(
     across the gap. The root is explicitly not proof of earlier history.
     """
     _utc(now_utc)
+    if type(max_hours) is not int or max_hours not in (MAX_M5_ARCHIVE_HOURS, MAX_ROOTED_MANIFESTS):
+        raise ValueError("P900_EXACT_AUDIT_BOUND_REQUIRED")
     manifests = tuple(sorted(store.list_names("manifest")))
     chunks = set(store.list_names("chunk"))
     if not manifests:
         raise ValueError("P066_NO_M5_ARCHIVE")
-    if (len(manifests) > MAX_M5_ARCHIVE_HOURS
-            or len(chunks) > MAX_M5_ARCHIVE_HOURS):
+    if (len(manifests) > max_hours
+            or len(chunks) > max_hours):
         raise ValueError("P066_M5_HISTORY_TOO_LARGE_FULL_PROOF_REQUIRED")
     if len(manifests) != len(chunks):
         raise ValueError("P066_M5_ORPHAN_OR_MISSING_CHUNK")
