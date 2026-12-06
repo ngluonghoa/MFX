@@ -292,6 +292,8 @@ def read_full_evidence(session: Any, *, now: datetime, pins=OBSERVED_PINS) -> di
     if gaps["missing_calendar_hours"] != sum(
             m["gap_prior_hours_unverified"] for m in store.manifests.values()):
         raise ValueError("P908_GAP_MANIFEST_RECONCILIATION_FAILED")
+    from tools.mfx_p910_full_m5_readiness import full_readiness
+    readiness = full_readiness(raw, clocks)
     if capture() != before:
         raise ValueError("P908_LIVE_METADATA_CHANGED_DURING_AUDIT")
     return {
@@ -306,6 +308,7 @@ def read_full_evidence(session: Any, *, now: datetime, pins=OBSERVED_PINS) -> di
         "utc_h4_windows": calendar_windows(hours, width=4, cutoff=now),
         "utc_civil_day_windows": calendar_windows(hours, width=24, cutoff=now),
         "archive_latency": archive_latency(clocks, cutoff=now),
+        "p919_full_readiness": readiness,
         "current_metadata_proxy_only": True,
         "publisher_first_known_verified": False,
         "vendor_retention_rights_verified": False,

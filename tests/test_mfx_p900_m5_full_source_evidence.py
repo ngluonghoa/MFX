@@ -155,7 +155,8 @@ class FullM5Tests(TestCase):
                 end = datetime.fromisoformat(body["hour_utc"])+timedelta(hours=1)
                 ident = f"{bucket}-id-{i}"
                 bodies[ident] = body
-                entries.append((ident, ObservedObjectTime(name, end, end)))
+                settled = end+timedelta(seconds=15)
+                entries.append((ident, ObservedObjectTime(name, settled, settled)))
             metadata["m5_"+bucket+"s"] = tuple(entries)
         manifests = [source.records["manifest"][n] for n in source.list_names("manifest")]
         pins = tuple((i, manifests[i-1]["hour_utc"], digest(manifests[i-1]))
@@ -166,6 +167,7 @@ class FullM5Tests(TestCase):
                    side_effect=lambda session, ident: bodies[ident]):
             report = read_full_evidence(None, now=NOW, pins=pins)
             self.assertEqual(report["verified_closed_m5_rows"], 36)
+            self.assertEqual(report["p919_full_readiness"]["joint_clock_readiness"]["verified_hours"],3)
             self.assertEqual(report["calendar_gaps"]["missing_calendar_hours"], 1)
             self.assertFalse(report["source_admission"])
             self.assertNotIn("1.10000", json.dumps(report))

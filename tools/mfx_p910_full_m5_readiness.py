@@ -1,4 +1,4 @@
-"""Full rooted archive readiness; reuse pinned research, never authorize signals."""
+"""Hosted audit-only aggregation of pinned research; never authorize signals."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta
@@ -183,3 +183,19 @@ def actual_ema_coverage(raw: tuple[ClosedM5Bar, ...],
     return {"short_clock_complete":short.count("COMPLETE"),
             "short_numeric_observation_coverage":observed,"zero_tr":zero_range,
             "paired_numeric_observation_coverage":paired}
+
+
+def full_readiness(raw: tuple[ClosedM5Bar, ...],
+                   commits: tuple[tuple[datetime, datetime], ...]) -> dict[str, Any]:
+    """Redacted counts only; actual P909 reads remain the sole source boundary."""
+    _validate_raw(raw,commits)
+    return {"clock_cohorts":clock_cohorts(commits),
+            "seed_comparison":seed_comparison(commits),
+            "late_seed_arrivals":late_seed_arrivals(commits),
+            "joint_clock_readiness":joint_clock_readiness(commits),
+            "draft_geometry":draft_geometry_coverage(raw,commits),
+            "actual_ema":actual_ema_coverage(raw,commits),
+            "current_metadata_proxy_only":True,"publisher_first_known_verified":False,
+            "numeric_policy_approved":False,"historical_oos_qualified":False,
+            "source_admission":False,"may_publish_buy_sell":False,"may_trade":False,
+            "action":"NO_SIGNAL"}
