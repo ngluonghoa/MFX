@@ -27,3 +27,10 @@ class PivotDeficitTests(TestCase):
         self.assertEqual(row.rows[-1][1], history[-2][1][0])
         self.assertTrue(all(known <= row.cutoff for known, _ in row.rows))
         self.assertNotIn(history[-1][1][0], tuple(b for _, b in row.rows))
+
+    def test_p951_strict_pivot_deficit_disjoint_and_not_a_signal(self):
+        from tools.mfx_p950_h4_pivot_deficit import strict_deficit_kind, scarcity_partition
+        self.assertEqual(strict_deficit_kind(_prices([(5,1),(6,2),(7,3)])), "BOTH_SHORT")
+        self.assertEqual(strict_deficit_kind(_prices([(5,1),(7,2),(5,3),(7,4),(5,5)])), "LOW_SHORT")
+        self.assertEqual(strict_deficit_kind(_prices([(9,3),(8,1),(7,3),(6,1),(5,3)])), "HIGH_SHORT")
+        self.assertEqual(scarcity_partition(()), {"setups": 0, "states": {}})

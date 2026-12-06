@@ -57,3 +57,33 @@ def causal_deficit_inputs(commits, history):
             raise ValueError("P950_FRESH_CAUSAL_INPUT_DRIFT")
         result.append(PrivatePivotInput(i, cutoff, decision, rows, count, gap))
     return tuple(result)
+
+
+def _tail_prices(rows):
+    prices = []
+    for _, bar in rows:
+        o, hi, lo, c = (_number(x) for x in (bar.open, bar.high, bar.low, bar.close))
+        if not lo <= min(o, c) <= max(o, c) <= hi:
+            raise ValueError("P951_INVALID_H4_OHLC")
+        prices.append((hi, lo))
+    return tuple(prices)
+
+
+def _strict_counts(prices, width=1):
+    counts = Counter(kind for _, kind in strict_pivot_indices(prices, width, width))
+    return counts["HIGH"], counts["LOW"]
+
+
+def strict_deficit_kind(prices):
+    highs, lows = _strict_counts(prices)
+    if highs >= 2 and lows >= 2:
+        return "SUFFICIENT"
+    return "BOTH_SHORT" if highs < 2 and lows < 2 else (
+        "HIGH_SHORT" if highs < 2 else "LOW_SHORT")
+
+
+def scarcity_partition(cohort):
+    result = Counter(strict_deficit_kind(_tail_prices(row.rows)) for row in cohort)
+    if result["SUFFICIENT"] or sum(result.values()) != len(cohort):
+        raise ValueError("P951_PINNED_P228_PIVOT_COUNT_DRIFT")
+    return {"setups": len(cohort), "states": dict(sorted(result.items()))}
