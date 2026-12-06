@@ -5564,6 +5564,18 @@
       "change": "added",
       "expected_current_sha": "add75d491019f151f6c5885a5806778be2a793c3",
       "reason": "P929: protected full native H4 and M5 independent causal evidence with exact four-scope metadata readback; existing owner-approved read-only gates, shared lock, no new schedule or trading authority."
+    },
+    {
+      "path": "tools/mfx_p930_h4_deficit.py",
+      "change": "added",
+      "expected_current_sha": "4464f051484b7ae9ae10fdc7c8c6633bd344fc6d",
+      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority."
+    },
+    {
+      "path": "tests/test_mfx_p930_h4_deficit.py",
+      "change": "added",
+      "expected_current_sha": "ebbc53175992e04de8955fdba612a7f817cf0028",
+      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority."
     }
   ]
 }

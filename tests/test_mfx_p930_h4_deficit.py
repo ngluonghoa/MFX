@@ -1,0 +1,18 @@
+"""Hermetic causal H4 deficit tests; no source, network or trading authority."""
+from datetime import timedelta
+from unittest import TestCase
+
+from test_mfx_p920_full_h4_readiness import h4_history, m5_clocks, H4, HOUR
+from test_a04_p66_readonly_m5_h4_live_parity import START
+
+
+class H4DeficitTests(TestCase):
+    def test_p930_exact_due_slot_distinguishes_missing_and_late(self):
+        from tools.mfx_p930_h4_deficit import expected_slot_states
+        commits = m5_clocks(8)
+        history = h4_history(1)
+        rows = expected_slot_states(commits, history)
+        self.assertEqual(rows[0][2], "ABSENT")
+        self.assertEqual(rows[4], (START, history[0][0], "VISIBLE"))
+        late = ((history[0][0] + timedelta(minutes=10), history[0][1]),)
+        self.assertEqual(expected_slot_states(commits, late)[4][2], "LATE")
