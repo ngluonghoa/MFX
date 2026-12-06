@@ -152,7 +152,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p527_sim_catalog_suite | mfx_research | 494 | 17 | 49 | 22 | KEEP | HIGH_FAN_IN |
 | mfx_research.p537_sim_catalog_history | mfx_research | 179 | 21 | 57 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p547_sim_common_event | mfx_research | 326 | 14 | 30 | 8 | KEEP | none |
-| mfx_research.p557_sim_event_windows | mfx_research | 237 | 11 | 24 | 9 | KEEP | none |
+| mfx_research.p557_sim_event_windows | mfx_research | 240 | 11 | 24 | 9 | KEEP | none |
 | mfx_research.p567_sim_event_adapters | mfx_research | 266 | 13 | 22 | 8 | KEEP | none |
 | mfx_research.p577_derived_event_history | mfx_research | 255 | 10 | 14 | 6 | KEEP | none |
 | mfx_research.p587_sim_event_aggregation | mfx_research | 260 | 9 | 16 | 2 | KEEP | none |
