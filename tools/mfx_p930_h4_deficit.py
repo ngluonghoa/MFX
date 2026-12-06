@@ -80,3 +80,29 @@ def anchor_age_summary(commits, history) -> dict[str, int]:
             "total_due_gap_slots": sum(gap for gap, _ in present),
             "max_due_gap_slots": max((gap for gap, _ in present), default=0),
             "max_anchor_age_seconds": max((age for _, age in present), default=0)}
+
+
+def pivot_input_deficit(commits, history) -> dict[str, int]:
+    """Describe exact P228 input shape only for its insufficient-pivot cohort."""
+    from tools.mfx_h4_source_coverage import _native_label
+    states = pretrigger_structure(commits, history)
+    result = dict.fromkeys(("tail_has_gap", "short_contiguous_history",
+                            "full_contiguous_input"), 0)
+    for (_, end), state in zip(commits, states):
+        if state != "PIVOTS_INSUFFICIENT":
+            continue
+        cutoff = end - 3 * M15
+        starts = tuple(_native_label(b.native_open_label)
+                       for known, bars in history if known <= cutoff
+                       for b in bars if _native_label(b.native_open_label) + H4 <= cutoff - GRACE)[-16:]
+        if not starts:
+            raise ValueError("P933_PIVOT_INPUT_MISSING")
+        if any(b - a != H4 for a, b in zip(starts, starts[1:])):
+            result["tail_has_gap"] += 1
+        elif len(starts) < 16:
+            result["short_contiguous_history"] += 1
+        else:
+            result["full_contiguous_input"] += 1
+    if sum(result.values()) != states.count("PIVOTS_INSUFFICIENT"):
+        raise ValueError("P933_PIVOT_PARTITION")
+    return result

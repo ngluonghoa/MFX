@@ -34,3 +34,13 @@ class H4DeficitTests(TestCase):
         self.assertEqual(rows[4], (START, 0, 900))
         self.assertEqual(rows[8], (START, 1, 15300))
         self.assertGreater(anchor_age_summary(commits, history)["total_due_gap_slots"], 0)
+
+    def test_p933_short_native_input_is_not_full_pivot_history(self):
+        from tools.mfx_p930_h4_deficit import pivot_input_deficit
+        from unittest.mock import patch
+        commits = m5_clocks(8)
+        states = ("NO_ARCHIVE",) * 4 + ("PIVOTS_INSUFFICIENT",) + ("STALE",) * 3
+        with patch("tools.mfx_p930_h4_deficit.pretrigger_structure", return_value=states):
+            result = pivot_input_deficit(commits, h4_history(1))
+        self.assertEqual(result["short_contiguous_history"], 1)
+        self.assertEqual(sum(result.values()), 1)

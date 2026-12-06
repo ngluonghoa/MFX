@@ -5568,14 +5568,14 @@
     {
       "path": "tools/mfx_p930_h4_deficit.py",
       "change": "added",
-      "expected_current_sha": "ff15eafe9a932aeefe845ae441e94be5aaf614f7",
-      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority. P932: measure exact native anchor age and missing settled H4 grid distance; read-only research, no source or signal authority."
+      "expected_current_sha": "092ab5d3ef283afa1b4252a927209fb03c7dbbad",
+      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority. P932: measure exact native anchor age and missing settled H4 grid distance; read-only research, no source or signal authority. P933: attribute native pivot-input scarcity to observed tail gaps and short history; read-only research, no source or signal authority."
     },
     {
       "path": "tests/test_mfx_p930_h4_deficit.py",
       "change": "added",
-      "expected_current_sha": "a74849573e0439207a60294b9d463a3892620120",
-      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority. P932: measure exact native anchor age and missing settled H4 grid distance; read-only research, no source or signal authority."
+      "expected_current_sha": "2caf38030ca21332b4c4339be0ef19a9b2fee7ab",
+      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority. P932: measure exact native anchor age and missing settled H4 grid distance; read-only research, no source or signal authority. P933: attribute native pivot-input scarcity to observed tail gaps and short history; read-only research, no source or signal authority."
     }
   ]
 }
