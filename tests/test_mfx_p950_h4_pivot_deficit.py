@@ -96,3 +96,16 @@ class PivotDeficitTests(TestCase):
         self.assertEqual(result["two_two_highs"], 1)
         self.assertEqual(result["two_two_capacity"], 0)
         self.assertFalse(result["alternative_numeric_policy_selected"])
+
+    def test_p958_late_right_confirmation_is_only_a_decision_transition(self):
+        from tools.mfx_p950_h4_pivot_deficit import PrivatePivotInput, decision_pivot_transition
+        base = h4_history(3)
+        history = tuple((known, (replace(bars[0], high=high),))
+                        for (known, bars), high in zip(base, ("1.10100","1.10500","1.10200")))
+        rows = tuple((known, bars[0]) for known, bars in history[:2])
+        cutoff = START + 12 * HOUR
+        row = PrivatePivotInput(0, cutoff, cutoff + HOUR, rows, 2, False)
+        result = decision_pivot_transition((row,), history)
+        self.assertEqual((result["fresh_decision"], result["input_changed"],
+                          result["gained_pivot_exposures"], result["lost_pivot_exposures"]), (1, 1, 1, 0))
+        self.assertFalse(result["original_setup_reclassified"])
