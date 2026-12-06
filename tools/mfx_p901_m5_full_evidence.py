@@ -268,3 +268,51 @@ def archive_latency(commits: tuple[tuple[datetime, datetime], ...],
             "at_least_one_hour": sum(d >= 3600 for d in delays),
             "at_least_one_day": sum(d >= 86400 for d in delays),
             "provider_publication_latency_verified": False}
+
+
+def read_full_evidence(session: Any, *, now: datetime, pins=OBSERVED_PINS) -> dict[str, Any]:
+    """Only the two M5 namespaces; no H4/D1 access or raw/log export."""
+    from tools.mfx_private_observed_replay_drive import _metadata
+    def capture() -> dict[str, tuple[Any, ...]]:
+        return {"manifest": _metadata(session, "m5_manifests"),
+                "chunk": _metadata(session, "m5_chunks")}
+    before = capture()
+    store = MetadataBoundStore(session, before)
+    raw, receipt = full_pinned_archive(store, now=now, pins=pins)
+    clocks = commit_clocks(store, now=now)
+    hours = visible_hours(clocks, cutoff=now)
+    if (len(hours) != len(clocks) or len(raw) != len(hours)*12
+            or receipt["m5_closed_bars"] != len(raw)
+            or receipt["m5_manifest_chunk_pairs_full_sha_verified"] != len(hours)
+            or any(raw[12*i+j].start_utc !=
+                   (hour+timedelta(minutes=5*j)).isoformat()
+                   for i, hour in enumerate(hours) for j in range(12))):
+        raise ValueError("P908_RAW_CLOCK_RECONCILIATION_FAILED")
+    gaps = gap_coverage(hours)
+    if gaps["missing_calendar_hours"] != sum(
+            m["gap_prior_hours_unverified"] for m in store.manifests.values()):
+        raise ValueError("P908_GAP_MANIFEST_RECONCILIATION_FAILED")
+    if capture() != before:
+        raise ValueError("P908_LIVE_METADATA_CHANGED_DURING_AUDIT")
+    return {
+        "status": "M5_FULL_ROOTED_RAW_SHA_CURRENT_METADATA_RESEARCH_ONLY",
+        "verified_manifest_chunk_pairs": len(hours),
+        "verified_closed_m5_rows": len(raw),
+        "full_current_archive_raw_sha_verified": True,
+        "pinned_archive_checkpoints_verified": len(pins),
+        "source_before_root_verified": False,
+        "visibility": visibility_summary(clocks, cutoff=now),
+        "calendar_gaps": gaps,
+        "utc_h4_windows": calendar_windows(hours, width=4, cutoff=now),
+        "utc_civil_day_windows": calendar_windows(hours, width=24, cutoff=now),
+        "archive_latency": archive_latency(clocks, cutoff=now),
+        "current_metadata_proxy_only": True,
+        "publisher_first_known_verified": False,
+        "vendor_retention_rights_verified": False,
+        "historical_oos_qualified": False,
+        "native_h4_or_d1_replacement_authorized": False,
+        "source_admission": False,
+        "may_publish_buy_sell": False,
+        "action": "NO_SIGNAL",
+        "provider_price_requests": 0, "drive_writes": 0, "broker_orders": 0,
+    }

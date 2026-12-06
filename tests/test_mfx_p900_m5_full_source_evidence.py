@@ -136,3 +136,44 @@ class FullM5Tests(TestCase):
         self.assertEqual(after["maximum_seconds"], 86400)
         self.assertEqual(after["at_least_one_day"], 1)
         self.assertFalse(after["provider_publication_latency_verified"])
+
+    def test_p908_full_live_boundary_reconciles_raw_and_metadata(self):
+        import json
+        from unittest.mock import patch
+        from mfx_cache.td_m5_codec import digest
+        from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+        from tools.mfx_p901_m5_full_evidence import read_full_evidence
+        source = ReadOnlyStore()
+        seed_m5(source, (0,1,3))
+        metadata = {}
+        bodies = {}
+        for bucket in ("manifest", "chunk"):
+            entries = []
+            for i, name in enumerate(source.list_names(bucket)):
+                body = source.records[bucket][name]
+                from datetime import datetime
+                end = datetime.fromisoformat(body["hour_utc"])+timedelta(hours=1)
+                ident = f"{bucket}-id-{i}"
+                bodies[ident] = body
+                entries.append((ident, ObservedObjectTime(name, end, end)))
+            metadata["m5_"+bucket+"s"] = tuple(entries)
+        manifests = [source.records["manifest"][n] for n in source.list_names("manifest")]
+        pins = tuple((i, manifests[i-1]["hour_utc"], digest(manifests[i-1]))
+                     for i in (1,2,3))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=lambda session, scope: metadata[scope]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]):
+            report = read_full_evidence(None, now=NOW, pins=pins)
+            self.assertEqual(report["verified_closed_m5_rows"], 36)
+            self.assertEqual(report["calendar_gaps"]["missing_calendar_hours"], 1)
+            self.assertFalse(report["source_admission"])
+            self.assertNotIn("1.10000", json.dumps(report))
+            self.assertNotIn("manifest-id-", json.dumps(report))
+        before = [metadata["m5_manifests"], metadata["m5_chunks"]]
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=before+[before[0], ()]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]):
+            with self.assertRaisesRegex(ValueError, "P908_LIVE_METADATA_CHANGED"):
+                read_full_evidence(None, now=NOW, pins=pins)
