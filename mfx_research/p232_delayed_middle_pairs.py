@@ -43,6 +43,7 @@ from tools.audit_mfx_p209_d1_private_cache import PrivateSnapshot
 
 MAX_SAMPLE = 32
 MAX_HOURS = 256
+MAX_FULL_HOURS = 1024
 M15 = timedelta(minutes=15)
 HOUR = timedelta(hours=1)
 GRACE = timedelta(seconds=15)
@@ -174,10 +175,11 @@ class MiddlePairClockCensus:
 
 
 def middle_pair_clock_census(
-    commits: tuple[tuple[datetime, datetime], ...],
+    commits: tuple[tuple[datetime, datetime], ...], *, max_hours: int = MAX_HOURS,
 ) -> MiddlePairClockCensus:
     """Fixed four-hour precursor from pinned P160; clock-only selection."""
-    if type(commits) is not tuple or len(commits)>MAX_HOURS:
+    if (type(max_hours) is not int or max_hours not in (MAX_HOURS, MAX_FULL_HOURS)
+            or type(commits) is not tuple or len(commits) > max_hours):
         raise ValueError("P233_BOUNDED_COMMIT_HISTORY_REQUIRED")
     by_end: dict[datetime, datetime] = {}
     prev_known: datetime | None = None
@@ -228,14 +230,14 @@ class DecisionClockCoverage:
 
 
 def decision_clock_coverage(
-    commits: tuple[tuple[datetime, datetime], ...],
+    commits: tuple[tuple[datetime, datetime], ...], *, max_hours: int = MAX_HOURS,
 ) -> tuple[DecisionClockCoverage, ...]:
     """P238 independent clock-only denominator on verified full-hour archives.
 
     Same-clock catch-up is visible; a later commit is never backfilled.
     No session inference, market values, hypothetical clock or expiry rule.
     """
-    middle_pair_clock_census(commits)
+    middle_pair_clock_census(commits, max_hours=max_hours)
     result = []
     for i, (known, end) in enumerate(commits):
         expected = _expected_last_closed(known, 15)

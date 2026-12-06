@@ -119,7 +119,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p229_pretrigger_m15 | mfx_research | 177 | 27 | 80 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p230_private_boundary_path | mfx_research | 146 | 34 | 54 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p231_private_trigger_identity | mfx_research | 133 | 30 | 52 | 4 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.p232_delayed_middle_pairs | mfx_research | 928 | 80 | 181 | 1 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.p232_delayed_middle_pairs | mfx_research | 930 | 80 | 181 | 1 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p237_private_setup_context_identity | mfx_research | 92 | 26 | 61 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p249_b2s2_sim_profile | mfx_research | 108 | 11 | 35 | 4 | KEEP | none |
 | mfx_research.p250_shared_sim_mirror | mfx_research | 130 | 16 | 73 | 0 | KEEP | none |
