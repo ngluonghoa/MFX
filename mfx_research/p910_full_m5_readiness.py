@@ -68,3 +68,27 @@ def seed_comparison(commits: tuple[tuple[datetime, datetime], ...]) -> dict[str,
             "long_clock_partition": seed_partition(long),
             "long_given_short_complete": seed_partition(conditional),
             "paired_clock_complete": conditional.count("COMPLETE")}
+
+
+def late_seed_arrivals(commits: tuple[tuple[datetime, datetime], ...]) -> dict[str, int]:
+    """Original P268 clocks; never recompute or extend eligibility after setup."""
+    states = seed_states(commits)
+    by_end = {end: known for known,end in commits}
+    first = second = later = 0
+    for (decision,end),state in zip(commits,states):
+        if state != "LATE_HOUR":
+            continue
+        cutoff = end-3*M15
+        ready = max(by_end[t] for t in _targets(cutoff,SEED))
+        if not cutoff < ready <= decision:
+            raise ValueError("P915_LATE_SEED_CLOCK_DRIFT")
+        if ready <= end-2*M15:
+            first += 1
+        elif ready <= end-M15:
+            second += 1
+        else:
+            later += 1
+    if first+second+later != states.count("LATE_HOUR"):
+        raise ValueError("P915_LATE_SEED_PARTITION_DRIFT")
+    return {"by_first_probe_close":first,"by_second_probe_close":second,
+            "after_pair_through_archive_decision":later,"late_only":first+second+later}

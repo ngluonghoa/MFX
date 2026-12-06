@@ -64,3 +64,12 @@ class FullReadinessTests(TestCase):
         self.assertEqual(r["short_clock_partition"]["COMPLETE"],51)
         self.assertEqual(r["paired_clock_complete"],1)
         self.assertEqual(sum(r["long_given_short_complete"].values()),51)
+
+    def test_p915_late_seed_never_promoted_at_probe(self):
+        from mfx_research.p910_full_m5_readiness import late_seed_arrivals
+        c = clocks(51)
+        prior = c[-2][1]
+        c = c[:-2]+((prior+timedelta(minutes=20),prior),)+c[-1:]
+        r = late_seed_arrivals(c)
+        self.assertEqual(r["late_only"],1)
+        self.assertEqual(r["by_first_probe_close"],1)
