@@ -5582,6 +5582,18 @@
       "change": "added",
       "expected_current_sha": "3313e06355bc7803f5a62c3a595eb01a8c40456c",
       "reason": "P939: independent protected full native H4/M5 deficit read-only evidence, exact four-scope metadata reconciliation, existing shared lock, no source admission, provider calls or schedule."
+    },
+    {
+      "path": "tools/mfx_p940_full_d1_joint.py",
+      "change": "added",
+      "expected_current_sha": "c679a988f8b1e7b354a0b91c08534ec644d3e0a4",
+      "reason": "P940: bind whole visible D1 vintages to original full-rooted M5 setup and decision clocks; full-rooted read-only private evidence, no source or signal authority."
+    },
+    {
+      "path": "tests/test_mfx_p940_full_d1_joint.py",
+      "change": "added",
+      "expected_current_sha": "e1371c376f7f92d7f8bb10f8c810833be3479685",
+      "reason": "P940: bind whole visible D1 vintages to original full-rooted M5 setup and decision clocks; full-rooted read-only private evidence, no source or signal authority."
     }
   ]
 }
