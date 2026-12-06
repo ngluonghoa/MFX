@@ -900,7 +900,7 @@
     {
       "path": "docs/MFX_H3_MODULE_DISPOSITION_PROVISIONAL.md",
       "change": "added",
-      "expected_current_sha": "d20b23c0abb67367b9e2783792639e7ec4e7d80c",
+      "expected_current_sha": "f38f1a58d66d021d32df825e1685746a5ccde63c",
       "reason": "P847–P856 strict nested synthetic holdout selected-cohort maturity: longitudinal first observation and completion, event deduplication, disjoint origin categories, observation windows and exact bounded verification; no market OOS, source, signal or release authority. P857–P866 SIM-only nested holdout cutoff progress: conserved stock and flow, distinct event counts, selection vintages, exact descriptive rates, group absence and census reconciliation, bounded canonical verification; no market OOS, source admission, signal or release authority. P867–P876 SIM-only elapsed observation-age report: exact UTC clocks, pending vintage ages, conditional monotone-path completion/exposure bounds, separate distinct events, missing-aware cohorts, reconciled canonical export; no capital exposure, source admission, release or market OOS. P877–P886 new elapsed-deadline module, exact local AST metrics and provisional consumer counts pending hosted H2/H3. CI engineering PR #447: exact regenerated H3 matrix one-row P527 metrics reconciliation from run 47476734265 job 145542034008; KEEP/HIGH_FAN_IN unchanged, no QA waiver. Owner-approved Adaptive CI V2 canonical stream candidate, paired native benchmark 47495813640 both versions exact 5249 outcomes and branch coverage, 22 aliases, all eight shards faster, no functional credit or source/release approval. Preserve original typed canonical oracle; pending exact H3 regeneration, protected PR and independent main CI."
     },
     {
