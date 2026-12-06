@@ -16,3 +16,11 @@ class H4DeficitTests(TestCase):
         self.assertEqual(rows[4], (START, history[0][0], "VISIBLE"))
         late = ((history[0][0] + timedelta(minutes=10), history[0][1]),)
         self.assertEqual(expected_slot_states(commits, late)[4][2], "LATE")
+
+    def test_p931_late_due_arrival_not_backdated(self):
+        from tools.mfx_p930_h4_deficit import late_due_partition
+        known, bars = h4_history(1)[0]
+        history = ((known + timedelta(minutes=10), bars),)
+        result = late_due_partition(m5_clocks(8), history)
+        self.assertEqual(result["first_probe"], 1)
+        self.assertEqual(sum(result.values()), 1)

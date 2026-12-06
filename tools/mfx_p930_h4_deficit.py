@@ -29,3 +29,21 @@ def expected_slot_states(commits, history):
         state = "ABSENT" if known is None else "VISIBLE" if known <= cutoff else "LATE"
         result.append((start, known, state))
     return tuple(result)
+
+
+def late_due_partition(commits, history) -> dict[str, int]:
+    """Late observations are never promoted to the original setup."""
+    result = dict.fromkeys(("first_probe", "second_probe", "by_decision", "after_decision"), 0)
+    rows = expected_slot_states(commits, history)
+    for (decision, end), (_, known, state) in zip(commits, rows):
+        if state != "LATE":
+            continue
+        if known is None or known <= end - 3 * M15:
+            raise ValueError("P931_LATE_CLOCK_DRIFT")
+        key = ("first_probe" if known <= end - 2 * M15 else
+               "second_probe" if known <= end - M15 else
+               "by_decision" if known <= decision else "after_decision")
+        result[key] += 1
+    if sum(result.values()) != sum(row[2] == "LATE" for row in rows):
+        raise ValueError("P931_LATE_PARTITION")
+    return result

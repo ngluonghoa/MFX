@@ -5568,14 +5568,14 @@
     {
       "path": "tools/mfx_p930_h4_deficit.py",
       "change": "added",
-      "expected_current_sha": "4464f051484b7ae9ae10fdc7c8c6633bd344fc6d",
-      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority."
+      "expected_current_sha": "1902c0382f8ba77cf021219c8eef6aacb0939ac9",
+      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority."
     },
     {
       "path": "tests/test_mfx_p930_h4_deficit.py",
       "change": "added",
-      "expected_current_sha": "ebbc53175992e04de8955fdba612a7f817cf0028",
-      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority."
+      "expected_current_sha": "2dd688e509e2e795fa7384c4879f2014ee9b4a77",
+      "reason": "P930: classify exact settled native H4 slot visibility at original setup clocks; read-only research, no source or signal authority. P931: partition late due H4 arrivals by actual original probe and decision clocks; read-only research, no source or signal authority."
     }
   ]
 }
