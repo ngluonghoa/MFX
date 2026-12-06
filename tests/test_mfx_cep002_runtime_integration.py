@@ -31,3 +31,24 @@ class RuntimeIntegrationTests(unittest.TestCase):
             self.assertIn(required, workflow)
         self.assertNotIn(": write", workflow)
         self.assertNotIn("schedule:", workflow)
+
+
+    def test_pinned_transport_and_identity_are_separate(self):
+        from tools.mfx_cep002_runtime import runtime_reader, PERSISTENT_PATH, PERSISTENT_BLOB
+        from tools.mfx_cep002_batch import api
+        from tools.mfx_cep002_persistent import PersistentGitHubRead
+        from tempfile import TemporaryDirectory
+
+        reader, route = runtime_reader()
+        with reader as get:
+            self.assertIsInstance(get, PersistentGitHubRead)
+            self.assertEqual(route, 'PINNED_PERSISTENT_GET')
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "missing.py"
+            for actual, pin in ((path, PERSISTENT_BLOB), (PERSISTENT_PATH, '0'*40)):
+                reader, route = runtime_reader(actual, pin)
+                with reader as get:
+                    self.assertIs(get, api)
+                    self.assertEqual(route, 'FRESH_TRANSPORT_FALLBACK')
+        self.assertEqual(json.loads(REVIEW_FILE.read_bytes())["verifier_sha"],
+                         verifier_identity())

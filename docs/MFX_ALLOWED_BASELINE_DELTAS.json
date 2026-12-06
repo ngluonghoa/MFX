@@ -5418,7 +5418,7 @@
     {
       "path": "tools/mfx_cep002_runtime.py",
       "change": "added",
-      "expected_current_sha": "f538b6851c50ab665aced63afbc94c2cefe46e93",
+      "expected_current_sha": "20474670d379bcbe27437c83979d3435867eca0f",
       "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
     },
     {
@@ -5442,7 +5442,7 @@
     {
       "path": "tests/test_mfx_cep002_runtime_integration.py",
       "change": "added",
-      "expected_current_sha": "9d1920f6df70220b1bf57d2ad67c74593f295bd9",
+      "expected_current_sha": "1aadf07be328fdc82a134b5e2845bbffd174d86f",
       "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
     },
     {
@@ -5468,6 +5468,18 @@
       "change": "added",
       "expected_current_sha": "b2c67287bc9129d81c606f68a4a8d16cbff34dea",
       "reason": "Owner-approved MFX-only eight-lane CI integration candidate; paired native 47602326888 10/10 and exact independent ZIP/outcome/coverage/raw-arc parity, retain existing QA, fixture and runtime CPU checks, modeled no-gain falls back to accepted V2 and existing V1 fallback. No functional credit or release authority; exact PR/main gates pending."
+    },
+    {
+      "path": "tools/mfx_cep002_persistent.py",
+      "change": "added",
+      "expected_current_sha": "2d327a0a00ed9febb53dd4c618d5f96da9d99f5e",
+      "reason": "Owner-approved HTTPS connection reuse; exact qualified adapter, no mutable-response cache, no verifier identity or evidence waiver. Full qualification pending."
+    },
+    {
+      "path": "tests/test_mfx_cep002_persistent.py",
+      "change": "added",
+      "expected_current_sha": "892691a58be2ba26284210c1aca6109bc9092d14",
+      "reason": "Owner-approved HTTPS connection reuse; exact qualified adapter, no mutable-response cache, no verifier identity or evidence waiver. Full qualification pending."
     }
   ]
 }

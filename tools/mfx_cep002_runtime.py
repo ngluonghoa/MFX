@@ -1,5 +1,6 @@
 """Pinned baseline runtime candidate; read-only, never acceptance authority."""
 import argparse
+from contextlib import nullcontext
 from hashlib import sha256
 from http.client import HTTPException
 import json
@@ -13,6 +14,8 @@ REVIEW_FILE = Path('docs/MFX_CEP002_BASELINE_REVIEW_CANDIDATE.json')
 # each invocation. Protected integration gates precede official activation.
 REVIEW_PIN = 'd3a0a80c0c6ff09c356128827ef384d8b7a175152125ae0d4bc82026df4acb07'
 MAX_ARCHIVE = 32 * 1024 * 1024
+PERSISTENT_PATH = Path('tools/mfx_cep002_persistent.py')
+PERSISTENT_BLOB = '2d327a0a00ed9febb53dd4c618d5f96da9d99f5e'
 VERIFIER_PATHS = ('tools/mfx_cep002_batch.py', 'tools/mfx_cep002_hosted.py',
                   'tools/mfx_cep002_transport.py', 'tools/mfx_cep002_incremental.py')
 
@@ -104,19 +107,46 @@ def runtime_audit(get, download, issue, review_bytes, protected_pin, verifier_id
     return evidence(incremental(raw, reviewed, protected_pin, verifier_sha), True)
 
 
-def main():
-    from tools.mfx_cep002_batch import api, ledger_snapshot, verify, native_review
+def runtime_reader(path=PERSISTENT_PATH, pin=PERSISTENT_BLOB):
+    """Transport-only route; protected verifier identity and baseline remain unchanged.
+
+    A missing or mismatched optional adapter uses the original live transport.
+    Neither route caches mutable responses or weakens full-audit fallback.
+    """
+    from tools.mfx_cep002_batch import api
+    try:
+        if (not path.is_file() or path.is_symlink() or
+                subprocess.check_output(['git', 'hash-object', '--no-filters',
+                                         str(path)]).decode().strip() != pin):
+            return nullcontext(api), 'FRESH_TRANSPORT_FALLBACK'
+        from tools import mfx_cep002_persistent
+        if Path(mfx_cep002_persistent.__file__).resolve() != path.resolve():
+            return nullcontext(api), 'FRESH_TRANSPORT_FALLBACK'
+        return mfx_cep002_persistent.PersistentGitHubRead(), 'PINNED_PERSISTENT_GET'
+    except (OSError, ImportError, AttributeError, subprocess.SubprocessError):
+        return nullcontext(api), 'FRESH_TRANSPORT_FALLBACK'
+
+
+def audit_with_reader(get, issue):
+    from tools.mfx_cep002_batch import ledger_snapshot, verify, native_review
     from tools.mfx_cep002_hosted import full_audit
     from tools.mfx_cep002_baseline_review import review_archive, reviewed_incremental_candidate
+    return runtime_audit(get, download_archive, issue, read_review, REVIEW_PIN,
+        verifier_identity, review_archive=review_archive,
+        incremental=lambda raw, reviewed, pin, verifier: reviewed_incremental_candidate(
+            get, issue, raw, reviewed, pin, verifier),
+        full=lambda: full_audit(get, issue, ledger_snapshot, verify, native_review))
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--issue', required=True, type=int)
     args = parser.parse_args()
     try:
-        result = runtime_audit(api, download_archive, args.issue, read_review, REVIEW_PIN,
-            verifier_identity, review_archive=review_archive,
-            incremental=lambda raw, reviewed, pin, verifier: reviewed_incremental_candidate(
-                api, args.issue, raw, reviewed, pin, verifier),
-            full=lambda: full_audit(api, args.issue, ledger_snapshot, verify, native_review))
+        reader, route = runtime_reader()
+        with reader as get:
+            result = audit_with_reader(get, args.issue)
+        result = {**result, 'runtime_transport': route}
     except (ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
         print(json.dumps({'bcg': 'UNVERIFIED', 'turn_gate': 'UNVERIFIED',
                           'pre_end': 'NOT_MET', 'error': str(exc)}))
