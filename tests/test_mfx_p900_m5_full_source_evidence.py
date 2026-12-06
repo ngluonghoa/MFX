@@ -93,3 +93,19 @@ class FullM5Tests(TestCase):
                           "publisher_first_known_verified": False})
         with self.assertRaisesRegex(ValueError, "P904_INVALID"):
             visible_hours(tuple(reversed(commits)), cutoff=NOW)
+
+    def test_p905_missing_hours_never_stitched(self):
+        from tools.mfx_p901_m5_full_evidence import gap_coverage
+        h = timedelta(hours=1)
+        hours = tuple(START+i*h for i in (0,1,4,5,6,10))
+        result = gap_coverage(hours)
+        self.assertEqual(result["calendar_hours_spanned"], 11)
+        self.assertEqual(result["missing_calendar_hours"], 5)
+        self.assertEqual(result["gap_count"], 2)
+        self.assertEqual(result["longest_gap_hours"], 3)
+        self.assertEqual(result["contiguous_segments"], 3)
+        self.assertEqual(result["longest_contiguous_hours"], 3)
+        self.assertEqual(result["latest_contiguous_hours"], 1)
+        self.assertEqual(gap_coverage(())["observed_hours"], 0)
+        with self.assertRaisesRegex(ValueError, "P905_ORDERED"):
+            gap_coverage((START, START))

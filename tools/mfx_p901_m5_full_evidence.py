@@ -179,3 +179,42 @@ def visibility_summary(commits: tuple[tuple[datetime, datetime], ...],
             "archive_hours_not_yet_visible": len(commits)-len(hours),
             "closed_m5_rows_visible_by_cutoff": len(hours)*12,
             "publisher_first_known_verified": False}
+
+
+def gap_coverage(hours: tuple[datetime, ...]) -> dict[str, int]:
+    """Calendar-hour exposure only; no market-session or missing-data waiver."""
+    if type(hours) is not tuple or len(hours) > MAX_ROOTED_MANIFESTS:
+        raise ValueError("P905_BOUNDED_VISIBLE_HOURS_REQUIRED")
+    for hour in hours:
+        _utc(hour)
+        if hour.minute or hour.second or hour.microsecond:
+            raise ValueError("P905_HOUR_GRID_REQUIRED")
+    if any(a >= b for a, b in zip(hours, hours[1:])):
+        raise ValueError("P905_ORDERED_VISIBLE_HOURS_REQUIRED")
+    if not hours:
+        return {"observed_hours": 0, "calendar_hours_spanned": 0,
+                "missing_calendar_hours": 0, "gap_count": 0,
+                "longest_gap_hours": 0, "contiguous_segments": 0,
+                "longest_contiguous_hours": 0, "latest_contiguous_hours": 0}
+    step = timedelta(hours=1)
+    gaps: list[int] = []
+    segments: list[int] = []
+    length = 1
+    for a, b in zip(hours, hours[1:]):
+        missing = (b-a)//step-1
+        if missing:
+            gaps.append(missing)
+            segments.append(length)
+            length = 1
+        else:
+            length += 1
+    segments.append(length)
+    span = (hours[-1]-hours[0])//step+1
+    if sum(segments)+sum(gaps) != span or sum(segments) != len(hours):
+        raise ValueError("P905_GAP_ACCOUNTING_DRIFT")
+    return {"observed_hours": len(hours), "calendar_hours_spanned": span,
+            "missing_calendar_hours": sum(gaps), "gap_count": len(gaps),
+            "longest_gap_hours": max(gaps, default=0),
+            "contiguous_segments": len(segments),
+            "longest_contiguous_hours": max(segments),
+            "latest_contiguous_hours": segments[-1]}
