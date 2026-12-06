@@ -4,7 +4,11 @@ import json
 from pathlib import Path
 import unittest
 
-from tools.mfx_cep002_runtime import REVIEW_FILE, REVIEW_PIN, verifier_identity
+from tools.mfx_cep002_runtime import REVIEW_FILE, REVIEW_PIN, verifier_identity, runtime_audit
+
+# Exact historical and transition fingerprints, never a replacement baseline pin.
+HISTORICAL_VERIFIER = '44b0c89a17d47019b1ad14a08d7f5222d11cf9ff'
+WHEEL_CANDIDATE_VERIFIER = 'a3dde50c6d0efcbd43c681aa3e9785125366ab79'
 
 
 class RuntimeIntegrationTests(unittest.TestCase):
@@ -12,7 +16,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
         raw = REVIEW_FILE.read_bytes()
         self.assertEqual(sha256(raw).hexdigest(), REVIEW_PIN)
         review = json.loads(raw)
-        self.assertEqual(review["verifier_sha"], verifier_identity())
+        self.assert_exact_review_or_transition(review)
         self.assertEqual(review["repo"] if "repo" in review else review["issue"], 304)
         self.assertFalse(review["acceptance_authority"])
         self.assertFalse(review["incremental_baseline_authorized"])
@@ -50,5 +54,36 @@ class RuntimeIntegrationTests(unittest.TestCase):
                 with reader as get:
                     self.assertIs(get, api)
                     self.assertEqual(route, 'FRESH_TRANSPORT_FALLBACK')
-        self.assertEqual(json.loads(REVIEW_FILE.read_bytes())["verifier_sha"],
-                         verifier_identity())
+        self.assert_exact_review_or_transition(json.loads(REVIEW_FILE.read_bytes()))
+
+    def assert_exact_review_or_transition(self, review):
+        current = verifier_identity()
+        if current == review["verifier_sha"]:
+            self.assertIn(current, (HISTORICAL_VERIFIER, WHEEL_CANDIDATE_VERIFIER))
+        else:
+            # Known engineering transition only. The historical baseline cannot
+            # be reused against changed verifier bytes. Unknown drift fails CI.
+            self.assertEqual(review["verifier_sha"], HISTORICAL_VERIFIER)
+            self.assertEqual(current, WHEEL_CANDIDATE_VERIFIER)
+            self.assert_fallback_for_actual_verifier(current)
+
+    def assert_fallback_for_actual_verifier(self, current):
+        from unittest.mock import Mock
+        full = Mock(return_value={"acceptance_authority": False, "api_requests": 1})
+        download, incremental, review = Mock(), Mock(), Mock()
+        result = runtime_audit(Mock(), download, 304, REVIEW_FILE.read_bytes,
+                               REVIEW_PIN, lambda: current, review_archive=review,
+                               incremental=incremental, full=full)
+        self.assertEqual(result["audit_mode"], "FULL_LIVE_GITHUB_FALLBACK")
+        self.assertEqual(result["fallback_reason"], "RUNTIME_REVIEW_IDENTITY")
+        self.assertFalse(result["runtime_review_revalidated"])
+        self.assertTrue(result["all_mutable_receipt_checks_live"])
+        self.assertFalse(result["runtime_acceptance_authority"])
+        self.assertEqual(result["runtime_artifact_download_attempts"], 0)
+        full.assert_called_once_with()
+        download.assert_not_called()
+        incremental.assert_not_called()
+        review.assert_not_called()
+
+    def test_unreviewed_fingerprint_never_reuses_baseline(self):
+        self.assert_fallback_for_actual_verifier("0" * 40)

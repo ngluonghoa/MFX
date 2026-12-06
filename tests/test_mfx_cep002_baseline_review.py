@@ -136,3 +136,27 @@ class BaselineReviewTests(unittest.TestCase):
         self.get = bad_workflow
         with self.assertRaisesRegex(ValueError, "BASELINE_NATIVE_WORKFLOW"):
             self.review()
+
+    def test_candidate_provenance_requires_exact_branch_and_blob(self):
+        from tools.mfx_cep002_baseline_review import (
+            WHEEL_CANDIDATE_BRANCH, WHEEL_CANDIDATE_WORKFLOW_BLOB)
+        self.run["head_branch"] = WHEEL_CANDIDATE_BRANCH
+        original = self.get
+        with self.assertRaisesRegex(ValueError, "BASELINE_NATIVE_WORKFLOW"):
+            self.review()
+
+        def candidate(path):
+            if path.startswith("/contents/"):
+                return {"sha": WHEEL_CANDIDATE_WORKFLOW_BLOB}
+            return original(path)
+
+        self.get = candidate
+        raw, reviewed = self.review()
+        self.assertEqual(raw, self.raw)
+        self.assertFalse(json.loads(reviewed)["incremental_baseline_authorized"])
+        self.run["head_branch"] = "unreviewed-branch"
+        with self.assertRaisesRegex(ValueError, "BASELINE_NATIVE_RUN"):
+            self.review()
+        self.run["head_branch"] = BRANCH
+        with self.assertRaisesRegex(ValueError, "BASELINE_NATIVE_WORKFLOW"):
+            self.review()

@@ -1,0 +1,57 @@
+name: MFX CEP-002 isolated incremental proof (NO acceptance)
+on:
+  push:
+    branches: [mfx-ci-admission-queue-policy-p939]
+    paths:
+      - .github/workflows/mfx-cep002-incremental-proof.yml
+      - tools/mfx_cep002_batch.py
+      - tools/mfx_cep002_incremental.py
+      - tools/mfx_cep002_compare.py
+      - tools/mfx_cep002_incremental_proof.py
+      - tests/test_mfx_cep002_incremental.py
+      - tests/test_mfx_cep002_compare.py
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+  checks: read
+  statuses: read
+jobs:
+  candidate:
+    if: github.repository == 'ngluonghoa/MFX' && github.ref == 'refs/heads/mfx-ci-admission-queue-policy-p939'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12']
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Exact checkout and all Controller synthetic regressions
+        env:
+          EXPECTED_HEAD: ${{ github.sha }}
+        run: |
+          test "$(git rev-parse HEAD)" = "$EXPECTED_HEAD"
+          echo "MFX_CANDIDATE_CHECKOUT=$(git rev-parse HEAD)"
+          echo "MFX_CANDIDATE_TREE=$(git rev-parse 'HEAD^{tree}')"
+          python -m unittest discover -s tests -p 'test_mfx_cep002*.py' -v
+      - name: Read-only full versus incremental proof
+        if: matrix.python == '3.12'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m tools.mfx_cep002_incremental_proof
+      - name: Preserve provisional proof artifacts
+        if: matrix.python == '3.12' && success()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-cep002-incremental-candidate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: mfx-incremental-proof/
+          if-no-files-found: error
+          retention-days: 30

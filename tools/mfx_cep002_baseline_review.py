@@ -17,6 +17,11 @@ HEX40 = re.compile(r"[0-9a-f]{40}")
 WORKFLOW = ".github/workflows/mfx-cep002-incremental-proof.yml"
 BRANCH = "mfx-cep002-incremental-candidate-p888"
 WORKFLOW_BLOB = "45679116cc465afc6d337a730ee75ab0c9c35d79"
+# Exact candidate proof provenance; old approved archives remain verifiable.
+WHEEL_CANDIDATE_BRANCH = "mfx-ci-admission-queue-policy-p939"
+WHEEL_CANDIDATE_WORKFLOW_BLOB = "3fcf9b133c1a20570764c6a90a132f50e22d3ab9"
+PROOF_WORKFLOW_PINS = {BRANCH: WORKFLOW_BLOB,
+                       WHEEL_CANDIDATE_BRANCH: WHEEL_CANDIDATE_WORKFLOW_BLOB}
 MAX_ARCHIVE = 32 * 1024 * 1024
 MAX_UNPACKED = 64 * 1024 * 1024
 
@@ -46,13 +51,14 @@ def review_archive(get, archive, artifact_id, run_id, attempt, checkout, tree,
     run = get("/actions/runs/" + str(run_id))
     require(run.get("id") == run_id and type(run.get("run_attempt")) is int
             and run["run_attempt"] == attempt and run.get("head_sha") == checkout
-            and run.get("head_branch") == BRANCH and run.get("path") == WORKFLOW
+            and run.get("head_branch") in PROOF_WORKFLOW_PINS and run.get("path") == WORKFLOW
             and run.get("event") == "push" and run.get("status") == "completed"
             and run.get("conclusion") == "success", "BASELINE_NATIVE_RUN")
     commit = get("/commits/" + checkout)
     require(commit.get("sha") == checkout and commit["commit"]["tree"]["sha"] == tree,
             "BASELINE_NATIVE_TREE")
-    require(get("/contents/" + WORKFLOW + "?ref=" + checkout).get("sha") == WORKFLOW_BLOB,
+    require(get("/contents/" + WORKFLOW + "?ref=" + checkout).get("sha")
+            == PROOF_WORKFLOW_PINS[run["head_branch"]],
             "BASELINE_NATIVE_WORKFLOW")
     jobs = get(f"/actions/runs/{run_id}/jobs?filter=latest&per_page=100")
     expected = {"candidate (3.11)", "candidate (3.12)"}

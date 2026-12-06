@@ -5412,8 +5412,8 @@
     {
       "path": "tools/mfx_cep002_baseline_review.py",
       "change": "added",
-      "expected_current_sha": "b827c99bf5feaa334c602023d7bb03cc11603f3b",
-      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+      "expected_current_sha": "b3a433aa6ccfaa9847d255536dc4b2a3da9594fe",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     },
     {
       "path": "tools/mfx_cep002_runtime.py",
@@ -5424,8 +5424,8 @@
     {
       "path": "tests/test_mfx_cep002_baseline_review.py",
       "change": "added",
-      "expected_current_sha": "d41c2f5e749019743f404bb7a1916896b5e873c8",
-      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+      "expected_current_sha": "815767aa8877aab30e6ed0b839eebd89f22be784",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     },
     {
       "path": "tests/test_mfx_cep002_runtime.py",
@@ -5442,8 +5442,8 @@
     {
       "path": "tests/test_mfx_cep002_runtime_integration.py",
       "change": "added",
-      "expected_current_sha": "1aadf07be328fdc82a134b5e2845bbffd174d86f",
-      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
+      "expected_current_sha": "f475bac0b1ef741f35e778b418e8913e094f5d27",
+      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     },
     {
       "path": "tools/mfx_ci_v2_multilane_advisory.py",
@@ -5610,8 +5610,20 @@
     {
       "path": "docs/MFX_CI_CAPABILITY_SYNC.md",
       "change": "added",
-      "expected_current_sha": "a746e22829e6b62e6fd42e8eb2554ed6c11bdb5f",
-      "reason": "Owner-approved MFX-only cross-project CI capability synchronization candidate; exact independent wheel job, historical controller schema retained, no source or functional credit; full QA required before activation."
+      "expected_current_sha": "8ad14ef97c61f5d094cc15601bd6d32e84ca8214",
+      "reason": "Owner-approved MFX-only cross-project CI capability synchronization candidate; exact independent wheel job, historical controller schema retained, no source or functional credit; full QA required before activation. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-cep002-incremental-proof.yml",
+      "change": "added",
+      "expected_current_sha": "3fcf9b133c1a20570764c6a90a132f50e22d3ab9",
+      "reason": "Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
+    },
+    {
+      "path": "tools/mfx_cep002_incremental_proof.py",
+      "change": "added",
+      "expected_current_sha": "3da93fe8347ceb18eb0be75bcd5bf492882f9a38",
+      "reason": "Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     }
   ]
 }
