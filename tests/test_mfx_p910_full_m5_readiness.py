@@ -73,3 +73,14 @@ class FullReadinessTests(TestCase):
         r = late_seed_arrivals(c)
         self.assertEqual(r["late_only"],1)
         self.assertEqual(r["by_first_probe_close"],1)
+
+    def test_p916_joint_coverage_distinguishes_stale_decision(self):
+        from mfx_research.p910_full_m5_readiness import joint_clock_readiness
+        c = clocks(101)
+        prior = c[-1][1]
+        c = c[:-1]+((prior+timedelta(minutes=37),prior),)
+        r = joint_clock_readiness(c)
+        self.assertEqual(r["short_and_decision"],50)
+        self.assertEqual(r["short_without_decision"],1)
+        self.assertEqual(r["long_without_decision"],1)
+        self.assertEqual(r["long_and_decision"],0)

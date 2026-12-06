@@ -92,3 +92,18 @@ def late_seed_arrivals(commits: tuple[tuple[datetime, datetime], ...]) -> dict[s
         raise ValueError("P915_LATE_SEED_PARTITION_DRIFT")
     return {"by_first_probe_close":first,"by_second_probe_close":second,
             "after_pair_through_archive_decision":later,"late_only":first+second+later}
+
+
+def joint_clock_readiness(commits: tuple[tuple[datetime, datetime], ...]) -> dict[str, int]:
+    precursor = set(middle_pair_clock_census(
+        commits,max_hours=MAX_FULL_HOURS).private_eligible_indices)
+    decision = {i for i,r in enumerate(decision_clock_coverage(
+        commits,max_hours=MAX_FULL_HOURS)) if r.complete}
+    short = {i for i,s in enumerate(seed_states(commits)) if s == "COMPLETE"}
+    long = {i for i,s in enumerate(seed_states(commits,SENSITIVITY_SEED)) if s == "COMPLETE"}
+    if not long <= short <= precursor:
+        raise ValueError("P916_NESTED_CLOCK_COVERAGE_DRIFT")
+    return {"verified_hours":len(commits),"precursor_and_decision":len(precursor&decision),
+            "short_and_decision":len(short&decision),"long_and_decision":len(long&decision),
+            "short_without_decision":len(short-decision),
+            "long_without_decision":len(long-decision)}
