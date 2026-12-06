@@ -1,0 +1,69 @@
+name: MFX native persistent runtime parity (NO acceptance)
+on:
+  push:
+    branches: [mfx-cep002-persistent-integrated-proof-p888]
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+  actions: read
+  checks: read
+  statuses: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [full, incremental]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - name: All CEP-002 regression tests, including protected pin and fallback
+        run: python -m unittest discover -s tests -p 'test_mfx_cep002*.py' -v
+      - name: Native live read-only qualification, fixed ledger and main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -m tools.mfx_cep002_persistent_runtime_proof sample '${{ matrix.mode }}' '${{ matrix.mode }}.json'
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-persistent-runtime-${{ matrix.mode }}-${{ github.run_attempt }}
+          path: ${{ matrix.mode }}.json
+          if-no-files-found: error
+          retention-days: 30
+  compare:
+    needs: audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mfx-persistent-runtime-full-${{ github.run_attempt }}
+          path: full
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: mfx-persistent-runtime-incremental-${{ github.run_attempt }}
+          path: incremental
+      - name: Exact semantic parity, no waiver or authority
+        run: python -m tools.mfx_cep002_persistent_runtime_proof compare full/full.json incremental/incremental.json comparison.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: mfx-persistent-runtime-comparison-${{ github.run_attempt }}
+          path: |
+            full/full.json
+            incremental/incremental.json
+            comparison.json
+          if-no-files-found: error
+          retention-days: 30

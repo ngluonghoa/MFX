@@ -5480,6 +5480,18 @@
       "change": "added",
       "expected_current_sha": "892691a58be2ba26284210c1aca6109bc9092d14",
       "reason": "Owner-approved HTTPS connection reuse; exact qualified adapter, no mutable-response cache, no verifier identity or evidence waiver. Full qualification pending."
+    },
+    {
+      "path": "tools/mfx_cep002_persistent_runtime_proof.py",
+      "change": "added",
+      "expected_current_sha": "099781ceceec2b81370d38e527913d713deb7577",
+      "reason": "Isolated native persistent runtime parity proof only; do not merge proof branch; no acceptance authority."
+    },
+    {
+      "path": ".github/workflows/mfx-cep002-persistent-runtime-proof.yml",
+      "change": "added",
+      "expected_current_sha": "fc6475b43c742d4b6934d751aa50293fc7a9ea7b",
+      "reason": "Isolated native persistent runtime parity proof only; do not merge proof branch; no acceptance authority."
     }
   ]
 }
