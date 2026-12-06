@@ -3558,8 +3558,8 @@
     {
       "path": "tests/test_mfx_p248_shared_cache_queue.py",
       "change": "added",
-      "expected_current_sha": "48d5eab93bdf983b2ddef71443960732a96d93e3",
-      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key."
+      "expected_current_sha": "55246f59ad83ef4c8c0de2c673320e0ac04598fc",
+      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required."
     },
     {
       "path": "tests/test_mfx_p249_b2s2_sim_profile.py",
@@ -5480,6 +5480,24 @@
       "change": "added",
       "expected_current_sha": "892691a58be2ba26284210c1aca6109bc9092d14",
       "reason": "Owner-approved HTTPS connection reuse; exact qualified adapter, no mutable-response cache, no verifier identity or evidence waiver. Full qualification pending."
+    },
+    {
+      "path": "tools/run_mfx_p889_h4_orphan_recovery.py",
+      "change": "added",
+      "expected_current_sha": "f588831e73d1ee6862a4003a790bc09ee8030ee5",
+      "reason": "P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P889 pre-merge no OAuth replay, redirect or second POST; isolated transport guard regression."
+    },
+    {
+      "path": ".github/workflows/mfx-p889-h4-orphan-recovery.yml",
+      "change": "added",
+      "expected_current_sha": "56add11eca666a38c99e45d3449f5a5671aab60a",
+      "reason": "P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required."
+    },
+    {
+      "path": "tests/test_mfx_p889_h4_recovery_runtime.py",
+      "change": "added",
+      "expected_current_sha": "4b8339cf7bb12d8a4c4e2cce34672ed1b553839e",
+      "reason": "P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P889 pre-merge no OAuth replay, redirect or second POST; isolated transport guard regression."
     }
   ]
 }
