@@ -28,3 +28,12 @@ class FullD1JointTests(TestCase):
                          ("HISTORY_INSUFFICIENT",))
         self.assertEqual(setup_d1_states(clocks(), history[:1]),
                          ("VINTAGE_PRESENT_CALENDAR_UNQUALIFIED",))
+
+    def test_p942_setup_weighted_gaps_not_distinct_vintage_counts(self):
+        from tools.mfx_p940_full_d1_joint import setup_calendar_exposure
+        a = snap(BASE, (row(23), row(25)))
+        result = setup_calendar_exposure(clocks(2), ((BASE, a),))
+        self.assertEqual((result["visible_setups"], result["distinct_vintages"]), (2, 1))
+        self.assertEqual(result["row_exposures"], 4)
+        self.assertEqual(result["missing_civil_date_exposures"], 2)
+        self.assertFalse(result["market_session_calendar_verified"])

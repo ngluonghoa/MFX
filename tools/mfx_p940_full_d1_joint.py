@@ -48,3 +48,26 @@ def setup_d1_states(commits, history):
     pairs = vintage_pairs(commits, history)
     return tuple(d1_state(a, cutoff=end - 3 * M15)
                  for (_, end), (a, _) in zip(commits, pairs))
+
+
+def setup_calendar_exposure(commits, history) -> dict[str, int | bool]:
+    """Reuse P898 calendar census for each original selected whole vintage."""
+    from tools.mfx_p890_d1_live_evidence import calendar_coverage
+    pairs = vintage_pairs(commits, history)
+    result = dict.fromkeys(("visible_setups", "distinct_vintages", "row_exposures",
+                            "missing_civil_date_exposures", "missing_weekday_exposures",
+                            "setups_with_civil_gaps"), 0)
+    seen = set()
+    for (decision, _), (snap, _) in zip(commits, pairs):
+        if snap is None:
+            continue
+        counts = calendar_coverage(((decision, snap),))
+        result["visible_setups"] += 1
+        result["row_exposures"] += counts["observed_rows"]
+        result["missing_civil_date_exposures"] += counts["missing_civil_dates"]
+        result["missing_weekday_exposures"] += counts["missing_weekday_dates"]
+        result["setups_with_civil_gaps"] += int(counts["missing_civil_dates"] > 0)
+        seen.add(snap.identity)
+    result["distinct_vintages"] = len(seen)
+    return {**result, "market_session_calendar_verified": False,
+            "weekend_gap_waiver_selected": False}

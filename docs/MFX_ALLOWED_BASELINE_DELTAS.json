@@ -5586,14 +5586,14 @@
     {
       "path": "tools/mfx_p940_full_d1_joint.py",
       "change": "added",
-      "expected_current_sha": "cf875576abcad924a286a1dd440b8aab1cbd7816",
-      "reason": "P940: bind whole visible D1 vintages to original full-rooted M5 setup and decision clocks; full-rooted read-only private evidence, no source or signal authority. P941: classify original cutoff D1 freshness and history using pinned P228 rules; full-rooted read-only private evidence, no source or signal authority."
+      "expected_current_sha": "52ac0b6044cf12c1ca0fa9d87fd72875683eee11",
+      "reason": "P940: bind whole visible D1 vintages to original full-rooted M5 setup and decision clocks; full-rooted read-only private evidence, no source or signal authority. P941: classify original cutoff D1 freshness and history using pinned P228 rules; full-rooted read-only private evidence, no source or signal authority. P942: account for exact visible D1 civil-date gaps over original setup exposures; full-rooted read-only private evidence, no source or signal authority."
     },
     {
       "path": "tests/test_mfx_p940_full_d1_joint.py",
       "change": "added",
-      "expected_current_sha": "ce1ed81710a3a8375278b0a7632b64d528fb96b3",
-      "reason": "P940: bind whole visible D1 vintages to original full-rooted M5 setup and decision clocks; full-rooted read-only private evidence, no source or signal authority. P941: classify original cutoff D1 freshness and history using pinned P228 rules; full-rooted read-only private evidence, no source or signal authority."
+      "expected_current_sha": "219ef6a65af4e9070d042bac7149cbd1d8a77267",
+      "reason": "P940: bind whole visible D1 vintages to original full-rooted M5 setup and decision clocks; full-rooted read-only private evidence, no source or signal authority. P941: classify original cutoff D1 freshness and history using pinned P228 rules; full-rooted read-only private evidence, no source or signal authority. P942: account for exact visible D1 civil-date gaps over original setup exposures; full-rooted read-only private evidence, no source or signal authority."
     }
   ]
 }
