@@ -184,3 +184,31 @@ def terminal_geometry_sensitivity(commits, history):
     return {"setups": len(commits), **{k: counts[k] for k in keys + (
             "hypothetical_gained", "hypothetical_lost", "pivot_identity_sensitive",
             "capacity_sensitive")}, "counterfactual_source_selected": False}
+
+
+def setup_archive_clock_exposure(commits, history):
+    """Observed upload lag and elapsed setup time are distinct, not publisher clocks."""
+    from datetime import timedelta
+    created = {snap.identity: (clock, snap) for clock, snap in history}
+    counts = Counter()
+    for (_, end), (selected, _) in zip(commits, vintage_pairs(commits, history)):
+        if selected is None:
+            counts["missing"] += 1
+            continue
+        clock, snap = created[selected.identity]
+        cutoff = end - 3 * M15
+        if snap != selected or not selected.observed <= clock <= cutoff:
+            raise ValueError("P967_CAUSAL_ARCHIVE_CLOCK")
+        lag = (clock - selected.observed) // timedelta(seconds=1)
+        age = (cutoff - clock) // timedelta(seconds=1)
+        counts["visible"] += 1
+        counts["archive_lag_seconds_sum"] += lag
+        counts["setup_since_archive_seconds_sum"] += age
+        counts["max_archive_lag_seconds"] = max(counts["max_archive_lag_seconds"], lag)
+        counts["max_setup_since_archive_seconds"] = max(counts["max_setup_since_archive_seconds"], age)
+    if counts["visible"] + counts["missing"] != len(commits):
+        raise ValueError("P967_DENOMINATOR")
+    keys = ("visible", "missing", "archive_lag_seconds_sum", "setup_since_archive_seconds_sum",
+            "max_archive_lag_seconds", "max_setup_since_archive_seconds")
+    return {"setups": len(commits), **{k: counts[k] for k in keys},
+            "publisher_first_known_verified": False}

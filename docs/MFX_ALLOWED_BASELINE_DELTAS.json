@@ -5622,13 +5622,13 @@
     {
       "path": "tools/mfx_p960_d1_pivot_revisions.py",
       "change": "added",
-      "expected_current_sha": "d93321c3e63568f9040eb11cd96cae0321e56a18",
+      "expected_current_sha": "3c7acaffaeb7e4f326a626559997bbbbc5cf6b6f",
       "reason": "MFX-only original causal D1 inputs and actual revision effects motivated by P949 live zero ordinal capacity; no source admission, numeric rule or trading authority."
     },
     {
       "path": "tests/test_mfx_p960_d1_pivot_revisions.py",
       "change": "added",
-      "expected_current_sha": "7851602cd18c0bf51f08ebda89933dbcbbd99a8c",
+      "expected_current_sha": "661836c34a3700ba79cbae88473188e79aa2a52c",
       "reason": "MFX-only original causal D1 inputs and actual revision effects motivated by P949 live zero ordinal capacity; no source admission, numeric rule or trading authority."
     }
   ]

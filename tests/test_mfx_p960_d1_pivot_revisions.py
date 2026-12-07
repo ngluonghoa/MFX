@@ -70,3 +70,13 @@ class D1PivotRevisionTests(TestCase):
         self.assertEqual((result["terminal_geometry_changed"], result["hypothetical_gained"],
                           result["pivot_identity_sensitive"]), (1, 1, 1))
         self.assertFalse(result["counterfactual_source_selected"])
+
+    def test_p967_archive_lag_and_setup_age_have_distinct_clocks(self):
+        from datetime import timedelta
+        from tools.mfx_p960_d1_pivot_revisions import setup_archive_clock_exposure
+        a = snap(BASE - timedelta(hours=1), (row(25),))
+        created = BASE + timedelta(minutes=5)
+        result = setup_archive_clock_exposure(clocks(), ((created, a),))
+        self.assertEqual((result["archive_lag_seconds_sum"], result["setup_since_archive_seconds_sum"]),
+                         (3900, 600))
+        self.assertFalse(result["publisher_first_known_verified"])
