@@ -5712,13 +5712,13 @@
     {
       "path": "tools/mfx_p990_daily_pivot_deficit.py",
       "change": "added",
-      "expected_current_sha": "8af552070bdcc14eaa0e9dc4e7d8cb1bca3ae1be",
+      "expected_current_sha": "c599ded855e8931439c50351b0cdf1eb92112b21",
       "reason": "MFX-only causal civil-day pivot deficit attribution motivated by P989 live; no source/numeric/trade authority."
     },
     {
       "path": "tests/test_mfx_p990_daily_pivot_deficit.py",
       "change": "added",
-      "expected_current_sha": "b58deb1b65107f2d96fa74eae8753a7c47de806f",
+      "expected_current_sha": "c195a4cafd44a17fc6319d6174842531de84ddff",
       "reason": "MFX-only causal civil-day pivot deficit attribution motivated by P989 live; no source/numeric/trade authority."
     }
   ]

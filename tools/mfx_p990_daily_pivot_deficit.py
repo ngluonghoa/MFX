@@ -157,3 +157,40 @@ def pivot_identity_transition(rows, width, *, original, decision):
     return {"original_pivots":len(a),"decision_pivots":len(b),"retained":len(retained),
             "gained":len(b.keys()-a.keys()),"lost":len(a.keys()-b.keys()),
             "original_setup_reclassified":False}
+
+
+def cohort_pivot_attribution(commits,m5_rows,h4_rows):
+    """Join actual witness changes with seal/geometry causes for full and M5-joint cohorts."""
+    from tools.mfx_p901_m5_full_evidence import visible_hours
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS,middle_pair_clock_census,decision_clock_coverage,
+    )
+    if commits:
+        visible_hours(commits,cutoff=commits[-1][0])
+    census=middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS)
+    decisions=decision_clock_coverage(commits,max_hours=MAX_FULL_HOURS)
+    eligible={i for i in census.private_eligible_indices if decisions[i].complete}
+    days=agreed_days(m5_rows,h4_rows)
+    out={}
+    for width in (1,2):
+        stats={label:{"setups":0,"causes":Counter(),"pivots":Counter()}
+               for label in ("full","m5_joint")}
+        for i,(known,end) in enumerate(commits):
+            original=end-3*M15
+            cause=capacity_attribution(days,width,cutoff=original)["cause"]
+            transition=pivot_identity_transition(days,width,original=original,decision=known)
+            for label in (("full","m5_joint") if i in eligible else ("full",)):
+                v=stats[label]
+                v["setups"]+=1
+                v["causes"][cause]+=1
+                v["pivots"].update({k:n for k,n in transition.items() if k!="original_setup_reclassified"})
+        for label,v in stats.items():
+            if (sum(v["causes"].values())!=v["setups"] or
+                    v["pivots"]["original_pivots"]!=v["pivots"]["retained"]+v["pivots"]["lost"] or
+                    v["pivots"]["decision_pivots"]!=v["pivots"]["retained"]+v["pivots"]["gained"]):
+                raise ValueError("P998_DENOMINATOR")
+            v["causes"]=dict(sorted(v["causes"].items()))
+            v["pivots"]=dict(sorted(v["pivots"].items()))
+        out[str(width)]=stats
+    return {"widths":out,"original_setup_reclassified":False,
+            "counterfactual_source_selected":False}

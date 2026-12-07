@@ -100,3 +100,18 @@ class P997Tests(TestCase):
                              "gained":1,"lost":0,"original_setup_reclassified":False})
         with self.assertRaisesRegex(ValueError,"P997_CLOCK_ORDER"):
             pivot_identity_transition(rows,1,original=rows[-1].known,decision=original)
+
+
+class P998Tests(TestCase):
+    def test_full_and_joint_denominators_keep_seal_deficit_distinct(self):
+        from tools.mfx_p990_daily_pivot_deficit import cohort_pivot_attribution
+        rows=rows_for((11,13,11),(9,9,9))
+        raw,commits=source(72)
+        out=cohort_pivot_attribution(commits,rows,rows)
+        full=out["widths"]["1"]["full"]
+        self.assertEqual(full["setups"],72)
+        self.assertEqual(sum(full["causes"].values()),72)
+        self.assertEqual(full["pivots"]["decision_pivots"],
+                         full["pivots"]["retained"]+full["pivots"]["gained"])
+        self.assertGreater(full["pivots"]["gained"],0)
+        self.assertFalse(out["original_setup_reclassified"])
