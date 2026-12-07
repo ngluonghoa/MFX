@@ -5708,6 +5708,18 @@
       "change": "added",
       "expected_current_sha": "0f4705d0e4c9c4b3d5bd7c2d3d80b5e820765b1f",
       "reason": "MFX-only causal daily archive deficit research after P979 zero capacity; no source admission, trading or numeric-policy authority. P989 pre-acceptance correction: actual P277 root date and distinct fixture start; explicit before-root and post-root missing-day tests, no production changes."
+    },
+    {
+      "path": "tools/mfx_p990_daily_pivot_deficit.py",
+      "change": "added",
+      "expected_current_sha": "b680f4ef3462756df2ad89fdd421c38992e3cd60",
+      "reason": "MFX-only causal civil-day pivot deficit attribution motivated by P989 live; no source/numeric/trade authority."
+    },
+    {
+      "path": "tests/test_mfx_p990_daily_pivot_deficit.py",
+      "change": "added",
+      "expected_current_sha": "bff019c4c3f03b40c83cf1cdeb1f2e5d25cf0fca",
+      "reason": "MFX-only causal civil-day pivot deficit attribution motivated by P989 live; no source/numeric/trade authority."
     }
   ]
 }

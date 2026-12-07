@@ -1,0 +1,44 @@
+"""Causal daily pivot deficit attribution; research only, never native D1."""
+from collections import Counter
+from datetime import timedelta
+from mfx_research.p277_civil_day_research import _utc, _capacity
+from mfx_research.shared_pivot_selection import strict_pivot_indices
+from tools.mfx_p970_civil_day_evidence import (
+    day_index, visible_day_suffix, agreed_days,
+)
+from tools.mfx_p940_full_d1_joint import M15
+DAY = timedelta(days=1)
+
+
+def _validate_suffix(rows, width):
+    day_index(rows)
+    if type(width) is not int or width not in (1, 2):
+        raise ValueError("P990_WIDTH")
+    if any(b.day-a.day != DAY for a,b in zip(rows, rows[1:])):
+        raise ValueError("P990_GAP")
+
+
+def candidate_reasons(rows, width):
+    """Every interior position classified; ties/dual extremes never promoted."""
+    _validate_suffix(rows, width)
+    prices = tuple((r.prices[1], r.prices[2]) for r in rows)
+    result = {}
+    for i in range(width, len(rows)-width):
+        hi, lo = prices[i]
+        neighbors = prices[i-width:i]+prices[i+1:i+width+1]
+        high = all(hi > h for h,_ in neighbors)
+        low = all(lo < l for _,l in neighbors)
+        if high and low:
+            reason = "DUAL_EXTREME"
+        elif high:
+            reason = "HIGH"
+        elif low:
+            reason = "LOW"
+        else:
+            ht = all(hi >= h for h,_ in neighbors) and any(hi == h for h,_ in neighbors)
+            lt = all(lo <= l for _,l in neighbors) and any(lo == l for _,l in neighbors)
+            reason = "BOTH_TIE" if ht and lt else "HIGH_TIE" if ht else "LOW_TIE" if lt else "NEITHER"
+        result[i] = reason
+    if tuple((i,k) for i,k in result.items() if k in ("HIGH","LOW")) != strict_pivot_indices(prices,width,width):
+        raise ValueError("P990_SELECTION_DRIFT")
+    return result
