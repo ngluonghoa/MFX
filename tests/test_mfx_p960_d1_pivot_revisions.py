@@ -48,3 +48,15 @@ class D1PivotRevisionTests(TestCase):
         self.assertEqual((result["retained"], result["changed_retained_witness"],
                           result["gained"], result["lost"]), (1, 1, 0, 0))
         self.assertFalse(result["original_setup_reclassified"])
+
+    def test_p965_open_close_edit_not_a_pivot_geometry_revision(self):
+        from dataclasses import replace
+        from datetime import timedelta
+        from tools.mfx_p960_d1_pivot_revisions import revision_geometry_exposure
+        a = snap(BASE, (row(23), row(24), row(25)))
+        b = snap(BASE + timedelta(minutes=30),
+                 (a.rows[0], replace(a.rows[1], close="10.5"), row(25, high="12")))
+        result = revision_geometry_exposure(clocks(), ((BASE, a), (b.observed, b)))
+        self.assertEqual((result["changed"], result["geometry_changed"],
+                          result["nongeometry_changed"], result["terminal_geometry_changed"]),
+                         (2, 1, 1, 1))

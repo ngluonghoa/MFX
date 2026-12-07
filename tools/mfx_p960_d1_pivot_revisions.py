@@ -123,3 +123,33 @@ def pivot_transition_exposure(commits, history):
             "gained", "lost", "setups_with_pivot_change")
     return {"setups": len(commits), **{k: counts[k] for k in keys},
             "original_setup_reclassified": False}
+
+
+def revision_geometry_exposure(commits, history):
+    from decimal import Decimal
+    counts = Counter()
+    for before, after in vintage_pairs(commits, history):
+        if before is None or after is None:
+            continue
+        counts["paired"] += 1
+        a = {r.native_open_label: r for r in before.rows}
+        b = {r.native_open_label: r for r in after.rows}
+        for label in a.keys() & b.keys():
+            first, second = a[label], b[label]
+            counts["overlaps"] += 1
+            if first.sha256() == second.sha256():
+                continue
+            counts["changed"] += 1
+            geometry = (Decimal(first.high), Decimal(first.low)) != (
+                Decimal(second.high), Decimal(second.low))
+            counts["geometry_changed" if geometry else "nongeometry_changed"] += 1
+            if geometry:
+                counts["terminal_geometry_changed" if label == before.rows[-1].native_open_label
+                       else "older_geometry_changed"] += 1
+    if (counts["geometry_changed"] + counts["nongeometry_changed"] != counts["changed"]
+            or counts["terminal_geometry_changed"] + counts["older_geometry_changed"]
+            != counts["geometry_changed"]):
+        raise ValueError("P965_GEOMETRY_PARTITION")
+    keys = ("paired", "overlaps", "changed", "geometry_changed", "nongeometry_changed",
+            "terminal_geometry_changed", "older_geometry_changed")
+    return {"setups": len(commits), **{k: counts[k] for k in keys}}
