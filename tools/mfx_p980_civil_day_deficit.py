@@ -35,3 +35,14 @@ def day_occupancy(clocks, day, cutoff, step):
     visible = sum(k <= cutoff for k in present)
     return {"expected": len(slots), "visible": visible,
             "later_sealed": len(present)-visible, "absent": len(slots)-len(present)}
+
+
+def h4_slot_clocks(history):
+    """Independent native immutable bar clocks; do not fill from M5."""
+    from tools.mfx_p920_full_h4_readiness import native_visibility
+    clocks = native_visibility(history)
+    return {stamp: known for stamp, known in clocks.items() if stamp.date() >= START}
+
+
+def h4_day_occupancy(history, day, cutoff):
+    return day_occupancy(h4_slot_clocks(history), day, cutoff, H4)
