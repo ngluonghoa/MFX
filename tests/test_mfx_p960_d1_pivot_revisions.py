@@ -60,3 +60,13 @@ class D1PivotRevisionTests(TestCase):
         self.assertEqual((result["changed"], result["geometry_changed"],
                           result["nongeometry_changed"], result["terminal_geometry_changed"]),
                          (2, 1, 1, 1))
+
+    def test_p966_terminal_only_counterfactual_never_selects_a_source(self):
+        from datetime import timedelta
+        from tools.mfx_p960_d1_pivot_revisions import terminal_geometry_sensitivity
+        a = snap(BASE, (row(23), row(24, high="13"), row(25)))
+        b = snap(BASE + timedelta(minutes=30), (row(23), row(24, high="13"), row(25, high="14")))
+        result = terminal_geometry_sensitivity(clocks(), ((BASE, a), (b.observed, b)))
+        self.assertEqual((result["terminal_geometry_changed"], result["hypothetical_gained"],
+                          result["pivot_identity_sensitive"]), (1, 1, 1))
+        self.assertFalse(result["counterfactual_source_selected"])
