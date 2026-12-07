@@ -5700,13 +5700,13 @@
     {
       "path": "tools/mfx_p980_civil_day_deficit.py",
       "change": "added",
-      "expected_current_sha": "8070b7431b7832a390e56a4d7caff4b0888377dd",
+      "expected_current_sha": "15396b69682ecf919f2459193ac6a29fada56f0f",
       "reason": "MFX-only causal daily archive deficit research after P979 zero capacity; no source admission, trading or numeric-policy authority."
     },
     {
       "path": "tests/test_mfx_p980_civil_day_deficit.py",
       "change": "added",
-      "expected_current_sha": "058467ba72cfded19158b4b8accaceddb5e3c020",
+      "expected_current_sha": "99d532acb90837547c912e067f5cf0cfae2cdf18",
       "reason": "MFX-only causal daily archive deficit research after P979 zero capacity; no source admission, trading or numeric-policy authority."
     }
   ]

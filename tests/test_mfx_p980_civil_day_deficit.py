@@ -27,3 +27,18 @@ class P981Tests(TestCase):
         self.assertEqual(h4_day_occupancy(history,START,START+24*H),
                          {"expected":6,"visible":4,"later_sealed":1,"absent":1})
         self.assertEqual(h4_day_occupancy(history,START,START+25*H)["visible"],5)
+
+
+class P982Tests(TestCase):
+    def test_complete_day_identity_and_seal_must_reconcile(self):
+        from dataclasses import replace
+        from tools.mfx_p970_civil_day_evidence import m5_days
+        from tools.mfx_p980_civil_day_deficit import reconciled_complete_days
+        raw, commits = source(48, missing=(5,))
+        rows = m5_days(raw,commits)
+        clocks = m5_slot_clocks(raw,commits)
+        now = START+49*H
+        self.assertEqual(reconciled_complete_days(clocks,rows,step=H,now=now),1)
+        for wrong in ((), (replace(rows[0],known=rows[0].known+H),)):
+            with self.assertRaisesRegex(ValueError,"P982_DAILY_GRID_RECONCILIATION"):
+                reconciled_complete_days(clocks,wrong,step=H,now=now)

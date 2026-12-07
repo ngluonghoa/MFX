@@ -46,3 +46,26 @@ def h4_slot_clocks(history):
 
 def h4_day_occupancy(history, day, cutoff):
     return day_occupancy(h4_slot_clocks(history), day, cutoff, H4)
+
+
+def reconciled_complete_days(clocks, rows, *, step, now):
+    """Check that every fully present closed grid maps to exactly one day row."""
+    from tools.mfx_p970_civil_day_evidence import day_index
+    _utc(now)
+    if step not in (HOUR, H4):
+        raise ValueError("P982_STEP")
+    grouped = {}
+    for stamp, known in clocks.items():
+        _utc(stamp)
+        _utc(known)
+        if (stamp.minute or stamp.second or stamp.microsecond
+                or stamp.hour % (step//HOUR) or known < stamp+step or known > now):
+            raise ValueError("P982_SLOT_CLOCK")
+        day = stamp.replace(hour=0)
+        grouped.setdefault(day, []).append(known)
+    expected = {d:max(ks) for d,ks in grouped.items()
+                if d+DAY <= now and len(ks)==DAY//step}
+    actual = {d:row.known for d,row in day_index(rows).items()}
+    if expected != actual:
+        raise ValueError("P982_DAILY_GRID_RECONCILIATION")
+    return len(actual)
