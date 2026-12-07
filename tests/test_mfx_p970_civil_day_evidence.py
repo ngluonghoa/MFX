@@ -53,3 +53,12 @@ class P973Tests(TestCase):
             paired_day_clocks(a+a,b)
         with self.assertRaisesRegex(ValueError, "P973_DAY_IDENTITY_CLOCK"):
             paired_day_clocks(a,(replace(a[0],known=START),))
+
+
+class P974Tests(TestCase):
+    def test_gap_and_late_seal_do_not_bridge(self):
+        from tools.mfx_p970_civil_day_evidence import visible_day_suffix
+        a = m5_days(*source(72, missing=tuple(range(24,48)), delay=H))
+        self.assertEqual(visible_day_suffix(a,cutoff=START+72*H), ())
+        self.assertEqual(visible_day_suffix(a,cutoff=START+73*H), a[-1:])
+        self.assertEqual(visible_day_suffix(a,cutoff=START+24*H), ())

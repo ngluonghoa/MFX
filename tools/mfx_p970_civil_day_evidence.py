@@ -116,3 +116,22 @@ def paired_day_clocks(m5, h4):
     common = sorted(a.keys() & b.keys())
     return tuple((day, max(a[day].known, b[day].known), a[day].prices == b[day].prices)
                  for day in common)
+
+
+def visible_day_suffix(days, *, cutoff):
+    from mfx_research.p277_civil_day_research import _utc
+    _utc(cutoff)
+    indexed = day_index(days)
+    day = cutoff.replace(hour=0, minute=0, second=0, microsecond=0)-DAY
+    rows = []
+    while day in indexed and indexed[day].known <= cutoff:
+        rows.append(indexed[day])
+        day -= DAY
+    return tuple(reversed(rows))
+
+
+def suffix_capacity(rows):
+    from mfx_research.p277_civil_day_research import _capacity
+    prices = tuple((r.prices[1],r.prices[2]) for r in rows)
+    return {"days": len(rows), "one_one": _capacity(prices,1),
+            "two_two": _capacity(prices,2)}
