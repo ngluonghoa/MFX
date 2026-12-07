@@ -91,3 +91,54 @@ class D1PivotRevisionTests(TestCase):
         self.assertEqual(result["full"]["decision_only"], 1)
         self.assertEqual(result["full"]["missing_original"], 1)
         self.assertFalse(result["original_setup_reclassified"])
+
+    def test_p969_rooted_readonly_custody_and_baseline_reconciliation(self):
+        import json
+        from datetime import datetime, timedelta
+        from pathlib import Path
+        from unittest.mock import patch
+        from mfx_cache.td_m5_codec import digest
+        from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+        from test_a04_p66_readonly_m5_h4_live_parity import fixtures, NOW
+        from tools.mfx_p960_d1_pivot_revisions import evidence, read_d1_pivot_revisions
+        a = snap(BASE, (row(23), row(24, high="13"), row(25)))
+        report = evidence(clocks(), ((BASE, a),))
+        self.assertEqual(report["setups"], 1)
+        self.assertEqual(report["witness_dependency"]["terminal_dependent_pivots"], 1)
+        m5, _ = fixtures()
+        metadata, bodies = {}, {}
+        for bucket in ("manifest", "chunk"):
+            entries = []
+            for i, name in enumerate(m5.list_names(bucket)):
+                body = m5.read(bucket, name)
+                ident = f"{bucket}-{i}"
+                bodies[ident] = body
+                known = datetime.fromisoformat(body["hour_utc"]) + timedelta(hours=1, minutes=7)
+                entries.append((ident, ObservedObjectTime(name, known, known)))
+            metadata[f"m5_{bucket}s"] = tuple(entries)
+        metadata["revised_d1_times"] = ()
+        manifests = [m5.read("manifest", n) for n in m5.list_names("manifest")]
+        pins = tuple((i, manifests[i-1]["hour_utc"], digest(manifests[i-1])) for i in (1, 4, 8))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=lambda session, key: metadata[key]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]), patch(
+                   "tools.mfx_p940_full_d1_joint._original_root", return_value=("root", None)), patch(
+                   "tools.mfx_p890_d1_live_evidence.audit_snapshot_records", return_value=()):
+            live = read_d1_pivot_revisions(None, now=NOW, m5_pins=pins)
+        self.assertEqual(live["side_deficit"]["states"], {"NO_ARCHIVE|NO_INPUT": 8})
+        self.assertFalse(live["may_trade"])
+        self.assertNotIn("manifest-0", json.dumps(live))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=lambda session, key: metadata[key]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]), patch(
+                   "tools.mfx_p940_full_d1_joint._original_root",
+                   side_effect=[("root", None), ("changed", None)]), patch(
+                   "tools.mfx_p890_d1_live_evidence.audit_snapshot_records", return_value=()):
+            with self.assertRaisesRegex(ValueError, "P969_LIVE_CUSTODY_CHANGED"):
+                read_d1_pivot_revisions(None, now=NOW, m5_pins=pins)
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/mfx-p969-d1-pivot-revisions.yml").read_text()
+        self.assertNotIn("\n  schedule:", workflow)
+        self.assertNotIn("TWELVE_DATA_API_KEY", workflow)
+        self.assertIn("queue: max", workflow)

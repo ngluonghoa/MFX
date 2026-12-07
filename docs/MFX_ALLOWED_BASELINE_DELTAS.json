@@ -3558,7 +3558,7 @@
     {
       "path": "tests/test_mfx_p248_shared_cache_queue.py",
       "change": "added",
-      "expected_current_sha": "2ae1f8e12ab632e824fdaaa74e8385ccc252bc59",
+      "expected_current_sha": "6ed4fb835061c973b92cd67e81aeff078e4af7e4",
       "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write. P929: protected full native H4 and M5 independent causal evidence with exact four-scope metadata readback; existing owner-approved read-only gates, shared lock, no new schedule or trading authority. P939: independent protected full native H4/M5 deficit read-only evidence, exact four-scope metadata reconciliation, existing shared lock, no source admission, provider calls or schedule. P949: independent protected GET-only full D1/H4/M5 joint evidence, exact five-scope metadata and original D1 root reconciliation, existing owner gate and shared lock; no source admission, provider requests or new schedule. P959: protected independent full rooted H4 pivot scarcity evidence with exact four-scope reconciliation; read-only, no source admission, provider calls or schedule."
     },
     {
@@ -5664,14 +5664,20 @@
     {
       "path": "tools/mfx_p960_d1_pivot_revisions.py",
       "change": "added",
-      "expected_current_sha": "cdd831a8e3663c3c6e6ca0066d74d4ccc13e1c64",
+      "expected_current_sha": "dfbabea837c3b6b5580bfeb051fcce2e7e35ee5c",
       "reason": "MFX-only original causal D1 inputs and actual revision effects motivated by P949 live zero ordinal capacity; no source admission, numeric rule or trading authority."
     },
     {
       "path": "tests/test_mfx_p960_d1_pivot_revisions.py",
       "change": "added",
-      "expected_current_sha": "180bedd2c2b61dafbdd22b254754666e4c5e5f1e",
+      "expected_current_sha": "b947e5d93fefa4026e434049adf34aceafd13da1",
       "reason": "MFX-only original causal D1 inputs and actual revision effects motivated by P949 live zero ordinal capacity; no source admission, numeric rule or trading authority."
+    },
+    {
+      "path": ".github/workflows/mfx-p969-d1-pivot-revisions.yml",
+      "change": "added",
+      "expected_current_sha": "f6be3cac95e52e942a0484c1b626f9fdd6a887cb",
+      "reason": "MFX-only protected GET-only P969 independent live research proof, no new schedule, provider calls, writes, source admission or signal authority."
     }
   ]
 }
