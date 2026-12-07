@@ -190,3 +190,25 @@ def repeated_window_exposure(cohort):
             "repeated_setup_exposures": len(cohort) - len(counts),
             "max_setups_per_window": max(counts.values(), default=0),
             "independent_samples_inferred": False}
+
+
+def width_sensitivity(cohort):
+    """Compare strict selections on the identical original input only."""
+    counts = Counter()
+    for row in cohort:
+        p = _tail_prices(row.rows)
+        h1, l1 = _strict_counts(p, 1)
+        h2, l2 = _strict_counts(p, 2)
+        # A wider rule can resolve a previously suppressed outside bar;
+        # do not assume one strict-pivot set is a subset of the other.
+        counts["one_one_highs"] += h1
+        counts["one_one_lows"] += l1
+        counts["two_two_highs"] += h2
+        counts["two_two_lows"] += l2
+        counts["two_two_capacity"] += int(h2 >= 2 and l2 >= 2)
+        counts["high_count_changed"] += int(h1 != h2)
+        counts["low_count_changed"] += int(l1 != l2)
+    keys = ("one_one_highs", "one_one_lows", "two_two_highs", "two_two_lows",
+            "two_two_capacity", "high_count_changed", "low_count_changed")
+    return {"setups": len(cohort), **{k: counts[k] for k in keys},
+            "alternative_numeric_policy_selected": False}
