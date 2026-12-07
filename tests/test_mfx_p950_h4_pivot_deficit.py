@@ -34,3 +34,10 @@ class PivotDeficitTests(TestCase):
         self.assertEqual(strict_deficit_kind(_prices([(5,1),(7,2),(5,3),(7,4),(5,5)])), "LOW_SHORT")
         self.assertEqual(strict_deficit_kind(_prices([(9,3),(8,1),(7,3),(6,1),(5,3)])), "HIGH_SHORT")
         self.assertEqual(scarcity_partition(()), {"setups": 0, "states": {}})
+
+    def test_p952_equal_neighbor_is_obstruction_only_if_no_stronger_neighbor(self):
+        from tools.mfx_p950_h4_pivot_deficit import tie_obstruction
+        self.assertEqual(tie_obstruction(_prices([(5,1),(5,1),(4,2)])),
+                         {"high_tie_only": 1, "low_tie_only": 1, "both_tie_only": 1})
+        self.assertEqual(tie_obstruction(_prices([(5,2),(5,2),(6,1)])),
+                         {"high_tie_only": 0, "low_tie_only": 0, "both_tie_only": 0})
