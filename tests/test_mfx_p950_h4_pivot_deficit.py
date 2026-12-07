@@ -70,3 +70,15 @@ class PivotDeficitTests(TestCase):
         self.assertFalse(result["publisher_first_known_verified"])
         with self.assertRaisesRegex(ValueError, "P955_RIGHT_WITNESS_CLOCK_DRIFT"):
             pivot_witness_exposure((replace(row, cutoff=START + 12 * HOUR),))
+
+    def test_p956_repeated_setups_do_not_inflate_unique_input_windows(self):
+        from tools.mfx_p950_h4_pivot_deficit import PrivatePivotInput, repeated_window_exposure
+        rows = tuple((k, b[0]) for k, b in h4_history(3))
+        c = START + 13 * HOUR
+        row = PrivatePivotInput(0, c, c + HOUR, rows, 3, False)
+        result = repeated_window_exposure((row, replace(row, setup_index=1),
+                                          replace(row, setup_index=2, rows=rows[1:])))
+        self.assertEqual((result["setups"], result["distinct_input_windows"],
+                          result["repeated_setup_exposures"], result["max_setups_per_window"]),
+                         (3, 2, 1, 2))
+        self.assertFalse(result["independent_samples_inferred"])

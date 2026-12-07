@@ -177,3 +177,16 @@ def pivot_witness_exposure(cohort):
             "delayed_past_grace": counts["delayed_past_grace"],
             "maximum_archive_delay_seconds": max(delays, default=0),
             "publisher_first_known_verified": False}
+
+
+def _window_identity(rows):
+    return tuple((known, bar.sha256()) for known, bar in rows)
+
+
+def repeated_window_exposure(cohort):
+    """Repeated setups do not create independent candle histories."""
+    counts = Counter(_window_identity(row.rows) for row in cohort)
+    return {"setups": len(cohort), "distinct_input_windows": len(counts),
+            "repeated_setup_exposures": len(cohort) - len(counts),
+            "max_setups_per_window": max(counts.values(), default=0),
+            "independent_samples_inferred": False}
