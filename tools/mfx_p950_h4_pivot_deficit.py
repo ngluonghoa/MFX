@@ -155,3 +155,25 @@ def edge_exposure(cohort):
     return {"setups": len(cohort),
             **{k: counts[k] for k in ("first_high", "first_low", "last_high", "last_low")},
             "boundary_pivots_promoted": False}
+
+
+def pivot_witness_exposure(cohort):
+    """Every selected pivot needs all three source seals visible at its setup."""
+    counts = Counter()
+    delays = []
+    for row in cohort:
+        for i, kind in strict_pivot_indices(_tail_prices(row.rows), 1, 1):
+            neighbors = row.rows[i-1:i+2]
+            confirmation_end = _native_label(neighbors[-1][1].native_open_label) + H4
+            observed = max(known for known, _ in neighbors)
+            if not confirmation_end <= observed <= row.cutoff:
+                raise ValueError("P955_RIGHT_WITNESS_CLOCK_DRIFT")
+            delay = (observed - confirmation_end) // timedelta(seconds=1)
+            delays.append(delay)
+            counts[kind] += 1
+            counts["delayed_past_grace"] += int(observed > confirmation_end + GRACE)
+    return {"setups": len(cohort), "confirmed_high_exposures": counts["HIGH"],
+            "confirmed_low_exposures": counts["LOW"],
+            "delayed_past_grace": counts["delayed_past_grace"],
+            "maximum_archive_delay_seconds": max(delays, default=0),
+            "publisher_first_known_verified": False}
