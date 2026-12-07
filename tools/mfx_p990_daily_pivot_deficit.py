@@ -42,3 +42,14 @@ def candidate_reasons(rows, width):
     if tuple((i,k) for i,k in result.items() if k in ("HIGH","LOW")) != strict_pivot_indices(prices,width,width):
         raise ValueError("P990_SELECTION_DRIFT")
     return result
+
+
+def pivot_witness_clocks(rows, width, *, cutoff):
+    """Causal availability is the maximum seal of all distinct witnesses."""
+    _validate_suffix(rows,width)
+    _utc(cutoff)
+    if any(r.known>cutoff for r in rows):
+        raise ValueError("P991_FUTURE_WITNESS")
+    reasons=candidate_reasons(rows,width)
+    return {(rows[i].day,k): max(r.known for r in rows[i-width:i+width+1])
+            for i,k in reasons.items() if k in ("HIGH","LOW")}

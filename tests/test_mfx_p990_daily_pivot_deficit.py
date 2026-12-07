@@ -21,3 +21,14 @@ class P990Tests(TestCase):
         self.assertEqual(candidate_reasons(rows_for((11,13,11),(9,9,9)),1),{1:"HIGH"})
         with self.assertRaisesRegex(ValueError,"P990_GAP"):
             candidate_reasons(rows_for((11,12,11),(9,9,9))[::2],1)
+
+
+class P991Tests(TestCase):
+    def test_neighbor_seal_controls_causal_pivot_witness(self):
+        from tools.mfx_p990_daily_pivot_deficit import pivot_witness_clocks
+        rows=rows_for((11,13,11),(9,9,9))
+        cutoff=rows[-1].known
+        self.assertEqual(pivot_witness_clocks(rows,1,cutoff=cutoff),
+                         {(rows[1].day,"HIGH"):cutoff})
+        with self.assertRaisesRegex(ValueError,"P991_FUTURE_WITNESS"):
+            pivot_witness_clocks(rows,1,cutoff=cutoff-H)
