@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 from mfx_cache.td_m5_codec import _price
 from mfx_research.p277_civil_day_research import START
 from tools.mfx_p910_full_m5_readiness import _validate_raw
@@ -247,9 +248,8 @@ def read_civil_day_evidence(session, *, now: datetime, m5_pins=None, h4_pin=None
     from tools.mfx_p901_m5_full_evidence import (
         MetadataBoundStore, full_pinned_archive, commit_clocks, OBSERVED_PINS,
     )
-    from tools.mfx_p910_full_m5_readiness import _validate_raw
     from tools.mfx_p920_full_h4_readiness import (
-        H4MetadataStore, H4_ROLLBACK_PIN, full_native_history, 
+        H4MetadataStore, H4_ROLLBACK_PIN, full_native_history,
     )
     from tools.mfx_p890_d1_live_evidence import read_history
     from tools.mfx_p940_full_d1_joint import _original_root, RevisedD1MetadataStore

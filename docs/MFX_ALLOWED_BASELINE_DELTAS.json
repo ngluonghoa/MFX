@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "c8e706d2a31d21ea4f79b6c650398ea03fda6763",
+      "expected_current_sha": "bf9cf8a5fb62007d124725c4748489814be1dbdd",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority."
     },
     {
