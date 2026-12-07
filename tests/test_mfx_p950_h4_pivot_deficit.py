@@ -48,3 +48,11 @@ class PivotDeficitTests(TestCase):
         self.assertEqual((x["suppressed_outside"], x["actual_highs"], x["actual_lows"]), (2, 0, 0))
         self.assertTrue(x["hypothetical_dual_capacity_only"])
         self.assertFalse(x["actual_capacity"])
+
+    def test_p954_boundary_extrema_are_counted_only_as_unconfirmed(self):
+        from tools.mfx_p950_h4_pivot_deficit import edge_obstruction, _strict_counts
+        p = _prices([(8,1),(5,3),(9,2)])
+        self.assertEqual(edge_obstruction(p), {"first_high": True, "first_low": True,
+                                               "last_high": True, "last_low": True})
+        self.assertEqual(_strict_counts(p), (0, 0))
+        self.assertFalse(any(edge_obstruction(p[:1]).values()))
