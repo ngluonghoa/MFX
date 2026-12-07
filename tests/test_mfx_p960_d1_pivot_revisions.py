@@ -80,3 +80,14 @@ class D1PivotRevisionTests(TestCase):
         self.assertEqual((result["archive_lag_seconds_sum"], result["setup_since_archive_seconds_sum"]),
                          (3900, 600))
         self.assertFalse(result["publisher_first_known_verified"])
+
+    def test_p968_later_capacity_is_not_original_setup_capacity(self):
+        from datetime import timedelta
+        from tools.mfx_p960_d1_pivot_revisions import decision_capacity_cohorts
+        a = snap(BASE + timedelta(minutes=30),
+                 (row(18), row(19, high="12"), row(20, low="8"),
+                  row(21, high="13"), row(22, low="7"), row(23)))
+        result = decision_capacity_cohorts(clocks(), ((a.observed, a),))
+        self.assertEqual(result["full"]["decision_only"], 1)
+        self.assertEqual(result["full"]["missing_original"], 1)
+        self.assertFalse(result["original_setup_reclassified"])
