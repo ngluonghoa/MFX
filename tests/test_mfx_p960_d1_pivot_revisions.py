@@ -30,3 +30,11 @@ class D1PivotRevisionTests(TestCase):
                           result["distinct_pivot_geometries"], result["repeated_geometry_exposures"]),
                          (3, 1, 1, 2))
         self.assertFalse(result["independent_samples_inferred"])
+
+    def test_p963_terminal_is_witness_not_a_confirmed_pivot(self):
+        from tools.mfx_p960_d1_pivot_revisions import terminal_witness_dependency
+        a = snap(BASE, (row(23), row(24, high="13"), row(25)))
+        result = terminal_witness_dependency(clocks(), ((BASE, a),))
+        self.assertEqual((result["pivot_exposures"], result["terminal_dependent_pivots"],
+                          result["older_only_pivots"]), (1, 1, 0))
+        self.assertFalse(result["terminal_stability_assumed"])

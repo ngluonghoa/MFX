@@ -75,3 +75,29 @@ def input_repetition(commits, history):
             "repeated_geometry_exposures": visible - len(geometry),
             "max_setups_per_geometry": max(geometry.values(), default=0),
             "independent_samples_inferred": False}
+
+
+def pivot_witnesses(snap):
+    """Private identity for each selected ordinal pivot and its three row witnesses."""
+    if snap is None:
+        return {}
+    return {(snap.rows[i].native_open_label, kind):
+            tuple(r.sha256() for r in snap.rows[i-1:i+2])
+            for i, kind in strict_pivot_indices(_prices(snap), 1, 1)}
+
+
+def terminal_witness_dependency(commits, history):
+    counts = Counter()
+    for snap, _ in vintage_pairs(commits, history):
+        if snap is None:
+            continue
+        counts["visible_setups"] += 1
+        witnesses = pivot_witnesses(snap)
+        terminal = snap.rows[-1].sha256()
+        counts["pivot_exposures"] += len(witnesses)
+        dependent = sum(terminal in neighborhood for neighborhood in witnesses.values())
+        counts["terminal_dependent_pivots"] += dependent
+        counts["older_only_pivots"] += len(witnesses) - dependent
+    keys = ("visible_setups", "pivot_exposures", "terminal_dependent_pivots", "older_only_pivots")
+    return {"setups": len(commits), **{k: counts[k] for k in keys},
+            "terminal_stability_assumed": False}
