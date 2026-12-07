@@ -76,3 +76,21 @@ def seal_exclusion(rows, *, cutoff):
             "late_seal_rows":sum(r.known>cutoff for r in closed),
             "excluded_rows":len(closed)-len(causal),
             "counterfactual_only":True}
+
+
+def capacity_attribution(rows, width, *, cutoff):
+    """Distinguish seal-limited capacity from genuinely scarce closed-grid geometry."""
+    from tools.mfx_p980_civil_day_deficit import geometry_state
+    causal=visible_day_suffix(rows,cutoff=cutoff)
+    closed=closed_grid_suffix(rows,cutoff=cutoff)
+    _validate_suffix(causal,width)
+    _validate_suffix(closed,width)
+    a,b=geometry_state(causal,width),geometry_state(closed,width)
+    if a=="CAPACITY" and b!="CAPACITY":
+        raise ValueError("P993_MONOTONE_SUFFIX_CAPACITY")
+    cause=("CAUSAL_CAPACITY" if a=="CAPACITY" else
+           "LATE_SEAL_CAPACITY" if b=="CAPACITY" else
+           "CLOSED_GRID_ROW_SHORT" if b=="ROW_SHORT" else
+           "CLOSED_GRID_GEOMETRY_SHORT")
+    return {"causal_state":a,"closed_grid_state":b,"cause":cause,
+            "counterfactual_only":True,"original_setup_reclassified":False}

@@ -43,3 +43,16 @@ class P992Tests(TestCase):
                          {"causal_rows":0,"closed_grid_rows":3,"late_seal_rows":1,
                           "excluded_rows":3,"counterfactual_only":True})
         self.assertEqual(seal_exclusion(rows[::2],cutoff=cutoff)["closed_grid_rows"],1)
+
+
+class P993Tests(TestCase):
+    def test_seal_limited_capacity_is_not_causal_capacity(self):
+        from tools.mfx_p990_daily_pivot_deficit import capacity_attribution
+        rows=rows_for((11,13,11,14,11,11),(9,9,7,9,6,9))
+        cutoff=rows[-1].day+24*H
+        out=capacity_attribution(rows,1,cutoff=cutoff)
+        self.assertEqual((out["causal_state"],out["closed_grid_state"],out["cause"]),
+                         ("ROW_SHORT","CAPACITY","LATE_SEAL_CAPACITY"))
+        self.assertFalse(out["original_setup_reclassified"])
+        self.assertEqual(capacity_attribution(rows,1,cutoff=rows[-1].known)["cause"],
+                         "CAUSAL_CAPACITY")
