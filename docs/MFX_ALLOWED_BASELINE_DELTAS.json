@@ -5696,6 +5696,18 @@
       "change": "added",
       "expected_current_sha": "6b9e6efbc46439195d09302973a62978b605a942",
       "reason": "MFX-only protected GET-only causal daily proxy evidence; no new schedule, source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p980_civil_day_deficit.py",
+      "change": "added",
+      "expected_current_sha": "89bef72d29c60225529f8f55f3daee440d68e8d0",
+      "reason": "MFX-only causal daily archive deficit research after P979 zero capacity; no source admission, trading or numeric-policy authority."
+    },
+    {
+      "path": "tests/test_mfx_p980_civil_day_deficit.py",
+      "change": "added",
+      "expected_current_sha": "930e7d7c921c4776081c41e74d98d0761597bba6",
+      "reason": "MFX-only causal daily archive deficit research after P979 zero capacity; no source admission, trading or numeric-policy authority."
     }
   ]
 }

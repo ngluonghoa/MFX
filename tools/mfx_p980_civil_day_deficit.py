@@ -1,0 +1,37 @@
+"""Private UTC civil-day deficit research; never native D1 or a signal."""
+from datetime import timedelta
+from mfx_research.p277_civil_day_research import START, _utc
+from tools.mfx_p910_full_m5_readiness import _validate_raw
+from tools.mfx_p901_m5_full_evidence import visible_hours
+
+HOUR = timedelta(hours=1)
+DAY = timedelta(days=1)
+H4 = 4 * HOUR
+
+
+def m5_slot_clocks(raw, commits):
+    """Exact sealed archive hours, not a trading-session calendar."""
+    _validate_raw(raw, commits)
+    if commits:
+        visible_hours(commits, cutoff=commits[-1][0])
+    return {end-HOUR: known for known, end in commits
+            if (end-HOUR).date() >= START}
+
+
+def day_occupancy(clocks, day, cutoff, step):
+    """Closed UTC day; separate eventual archive gaps from not-yet-sealed slots."""
+    _utc(day)
+    _utc(cutoff)
+    if (day != day.replace(hour=0, minute=0, second=0, microsecond=0)
+            or day+DAY > cutoff or step not in (HOUR, H4)):
+        raise ValueError("P980_CLOSED_DAY_GRID_REQUIRED")
+    slots = tuple(day+i*step for i in range(DAY//step))
+    present = [clocks[s] for s in slots if s in clocks]
+    for s in slots:
+        if s in clocks:
+            _utc(clocks[s])
+            if clocks[s] < s+step:
+                raise ValueError("P980_PREMATURE_SEAL")
+    visible = sum(k <= cutoff for k in present)
+    return {"expected": len(slots), "visible": visible,
+            "later_sealed": len(present)-visible, "absent": len(slots)-len(present)}
