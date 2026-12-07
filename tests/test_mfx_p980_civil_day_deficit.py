@@ -82,3 +82,17 @@ class P985Tests(TestCase):
         del h4[START+4*H]
         self.assertEqual(joint_boundary(m5,h4,rows,(),START+25*H),
                          (0,"COMPLETE_VISIBLE|PARTIAL_ARCHIVE"))
+
+
+class P986Tests(TestCase):
+    def test_seal_order_and_delay_use_closed_day_clock(self):
+        from dataclasses import replace
+        from tools.mfx_p970_civil_day_evidence import m5_days
+        from tools.mfx_p980_civil_day_deficit import paired_seal_summary
+        rows = m5_days(*source(48))
+        h4 = (replace(rows[0],known=rows[0].known+H),rows[1])
+        out = paired_seal_summary(rows,h4)
+        self.assertEqual((out["m5_earlier"],out["same_seal"],out["h4_earlier"]),(1,1,0))
+        self.assertEqual(out["m5_archive_lag"]["min_microseconds"],420_000_000)
+        self.assertEqual(out["h4_archive_lag"]["max_microseconds"],4_020_000_000)
+        self.assertFalse(out["publisher_first_known_verified"])

@@ -136,3 +136,24 @@ def joint_boundary(m5_clocks, h4_clocks, m5_rows, h4_rows, cutoff):
     else:
         reason = a+"|"+b
     return len(suffix),reason
+
+
+def paired_seal_summary(m5_rows,h4_rows):
+    from tools.mfx_p970_civil_day_evidence import day_index
+    a,b = day_index(m5_rows),day_index(h4_rows)
+    common = sorted(a.keys() & b.keys())
+    m5_lag,h4_lag = [],[]
+    earlier = equal = later = 0
+    for day in common:
+        ma,ha = a[day].known,b[day].known
+        m5_lag.append((ma-day-DAY)//timedelta(microseconds=1))
+        h4_lag.append((ha-day-DAY)//timedelta(microseconds=1))
+        earlier += int(ma<ha)
+        equal += int(ma==ha)
+        later += int(ma>ha)
+    def span(values):
+        return {"min_microseconds":min(values,default=None),
+                "max_microseconds":max(values,default=None)}
+    return {"paired_days":len(common),"m5_earlier":earlier,"same_seal":equal,
+            "h4_earlier":later,"m5_archive_lag":span(m5_lag),
+            "h4_archive_lag":span(h4_lag),"publisher_first_known_verified":False}
