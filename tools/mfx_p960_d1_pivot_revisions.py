@@ -212,3 +212,32 @@ def setup_archive_clock_exposure(commits, history):
             "max_archive_lag_seconds", "max_setup_since_archive_seconds")
     return {"setups": len(commits), **{k: counts[k] for k in keys},
             "publisher_first_known_verified": False}
+
+
+def decision_capacity_cohorts(commits, history):
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS, middle_pair_clock_census, decision_clock_coverage,
+    )
+    pairs = vintage_pairs(commits, history)
+    census = middle_pair_clock_census(commits, max_hours=MAX_FULL_HOURS)
+    decisions = decision_clock_coverage(commits, max_hours=MAX_FULL_HOURS)
+    m5 = {i for i in census.private_eligible_indices if decisions[i].complete}
+
+    def summarize(indices):
+        counts = Counter()
+        for i in indices:
+            before, after = pairs[i]
+            a = before is not None and _capacity(_prices(before), 1)
+            b = after is not None and _capacity(_prices(after), 1)
+            counts["retained_capacity" if a and b else "original_only" if a else
+                   "decision_only" if b else "neither"] += 1
+            counts["missing_original"] += int(before is None)
+            counts["missing_decision"] += int(after is None)
+        keys = ("retained_capacity", "original_only", "decision_only", "neither")
+        if sum(counts[k] for k in keys) != len(indices):
+            raise ValueError("P968_DENOMINATOR")
+        return {"setups": len(indices), **{k: counts[k] for k in keys + (
+                "missing_original", "missing_decision")}}
+    return {"setups": len(commits), "full": summarize(range(len(commits))),
+            "m5_joint": summarize(m5), "original_setup_reclassified": False,
+            "d1_trend_qualified": False}
