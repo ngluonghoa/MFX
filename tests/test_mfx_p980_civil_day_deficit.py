@@ -48,7 +48,11 @@ class P983Tests(TestCase):
     def test_day_states_partition_causal_and_eventual_observations(self):
         from tools.mfx_p980_civil_day_deficit import day_state
         clocks = m5_slot_clocks(*source(24))
-        self.assertEqual(day_state(clocks,START-H*24,START,H),"BEFORE_ROOT")
+        from datetime import datetime, timezone
+        from mfx_research.p277_civil_day_research import START as ROOT_DATE
+        root = datetime.combine(ROOT_DATE, datetime.min.time(), tzinfo=timezone.utc)
+        self.assertEqual(day_state(clocks,root-H*24,root,H),"BEFORE_ROOT")
+        self.assertEqual(day_state(clocks,START-H*24,START,H),"NO_ARCHIVE_SLOTS")
         self.assertEqual(day_state({},START,START+24*H,H),"NO_ARCHIVE_SLOTS")
         partial = {k:v for k,v in clocks.items() if k != START+5*H}
         self.assertEqual(day_state(partial,START,START+24*H,H),"PARTIAL_ARCHIVE")
@@ -126,5 +130,22 @@ class P988Tests(TestCase):
         h4={START+i*4*H:START+(i+1)*4*H+SEAL_DELAY for i in range(6)}
         out=boundary_transitions(commits[-1:],m5,h4,rows,rows)
         self.assertEqual(out["full"],{"setups":1,"transitions":{
-            "0:BEFORE_ROOT|BEFORE_ROOT>1:BEFORE_ROOT|BEFORE_ROOT|GAINED":1}})
+            "0:NO_ARCHIVE_SLOTS|NO_ARCHIVE_SLOTS>1:NO_ARCHIVE_SLOTS|NO_ARCHIVE_SLOTS|GAINED":1}})
         self.assertFalse(out["original_setup_reclassified"])
+
+
+class P989Tests(TestCase):
+    def test_full_deficit_reconciles_and_is_redacted(self):
+        import json
+        from tools.mfx_p970_civil_day_evidence import evidence
+        raw,commits=source(24)
+        report=evidence(raw,commits,(),(),now=START+25*H)
+        out=report["daily_deficit"]
+        self.assertEqual((out["m5_complete_days"],out["h4_complete_days"]),(1,0))
+        self.assertEqual(out["original_joint_geometry"]["one_one"],{"ROW_SHORT":24})
+        self.assertEqual(out["joint_boundary_transitions"]["full"]["setups"],24)
+        self.assertEqual(sum(out["original_source_boundaries"]["m5"].values()),24)
+        self.assertEqual(out["action"],"NO_SIGNAL")
+        self.assertFalse(out["source_admission"])
+        self.assertNotIn(START.isoformat(),json.dumps(out))
+        self.assertNotIn("prices",json.dumps(out))

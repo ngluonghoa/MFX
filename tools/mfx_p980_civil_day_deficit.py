@@ -218,3 +218,25 @@ def boundary_transitions(commits,m5_clocks,h4_clocks,m5_rows,h4_rows):
     return {"full":{"setups":len(commits),"transitions":dict(sorted(full.items()))},
             "m5_joint":{"setups":len(eligible),"transitions":dict(sorted(joint.items()))},
             "original_setup_reclassified":False}
+
+
+def daily_deficit_evidence(raw,commits,native,m5_rows,h4_rows,*,now):
+    """Aggregate only; no new source, session, numeric policy or signal authority."""
+    from tools.mfx_p970_civil_day_evidence import daily_parity,proxy_decision_cohorts
+    m5=m5_slot_clocks(raw,commits)
+    h4=h4_slot_clocks(native)
+    m5_days=reconciled_complete_days(m5,m5_rows,step=HOUR,now=now)
+    h4_days=reconciled_complete_days(h4,h4_rows,step=H4,now=now)
+    seals=paired_seal_summary(m5_rows,h4_rows)
+    if seals["paired_days"]!=daily_parity(m5_rows,h4_rows)["common"]:
+        raise ValueError("P989_PAIR_DRIFT")
+    transition=boundary_transitions(commits,m5,h4,m5_rows,h4_rows)
+    baseline=proxy_decision_cohorts(commits,m5_rows,h4_rows)
+    if any(transition[k]["setups"]!=baseline[k]["setups"] for k in ("full","m5_joint")):
+        raise ValueError("P989_COHORT_DRIFT")
+    return {"m5_complete_days":m5_days,"h4_complete_days":h4_days,
+            "original_source_boundaries":original_source_boundaries(commits,m5,h4,m5_rows,h4_rows),
+            "paired_archive_seals":seals,"original_joint_geometry":original_geometry(commits,m5_rows,h4_rows),
+            "joint_boundary_transitions":transition,"publisher_first_known_verified":False,
+            "native_d1_calendar_qualified":False,"source_admission":False,
+            "numeric_policy_approved":False,"action":"NO_SIGNAL"}

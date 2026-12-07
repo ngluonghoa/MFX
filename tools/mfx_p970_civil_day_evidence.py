@@ -234,7 +234,9 @@ def evidence(raw, commits, native, history, *, now):
     parity = daily_parity(m5,h4)
     if len(clocks) != parity["common"]:
         raise ValueError("P979_DAILY_PAIR_RECONCILIATION")
-    return {"m5_complete_days":len(m5),"h4_complete_days":len(h4),
+    from tools.mfx_p980_civil_day_deficit import daily_deficit_evidence
+    deficit = daily_deficit_evidence(raw,commits,native,m5,h4,now=now)
+    return {"daily_deficit":deficit,"m5_complete_days":len(m5),"h4_complete_days":len(h4),
             "daily_parity":parity,"original_exposure":exposure,
             "decision_cohorts":proxy_decision_cohorts(commits,m5,h4),
             "legacy_tail_reconciled":True,
