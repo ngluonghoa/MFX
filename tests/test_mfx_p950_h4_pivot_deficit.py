@@ -10,7 +10,7 @@ from test_a04_p66_readonly_m5_h4_live_parity import START
 
 
 def _prices(values):
-    return tuple((Decimal(str(h)), Decimal(str(l))) for h, l in values)
+    return tuple((Decimal(str(h)), Decimal(str(low))) for h, low in values)
 
 
 class PivotDeficitTests(TestCase):
@@ -109,3 +109,51 @@ class PivotDeficitTests(TestCase):
         self.assertEqual((result["fresh_decision"], result["input_changed"],
                           result["gained_pivot_exposures"], result["lost_pivot_exposures"]), (1, 1, 1, 0))
         self.assertFalse(result["original_setup_reclassified"])
+
+    def test_p959_live_proof_reconciles_p933_and_rejects_metadata_drift(self):
+        import json
+        from datetime import datetime
+        from pathlib import Path
+        from mfx_cache.td_m5_codec import digest
+        from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+        from test_a04_p66_readonly_m5_h4_live_parity import fixtures, NOW
+        from tools.mfx_p950_h4_pivot_deficit import read_pivot_deficit
+        m5, h4 = fixtures(12, native_windows=2)
+        metadata, bodies = {}, {}
+        for prefix, store in (("m5", m5), ("h4", h4)):
+            for bucket in ("manifest", "chunk"):
+                entries = []
+                for i, name in enumerate(store.list_names(bucket)):
+                    body = store.read(bucket, name)
+                    ident = f"{prefix}-{bucket}-{i}"
+                    bodies[ident] = body
+                    known = (datetime.fromisoformat(body["hour_utc"]) + HOUR + timedelta(minutes=7)
+                             if prefix == "m5" else START + 9 * HOUR)
+                    entries.append((ident, ObservedObjectTime(name, known, known)))
+                metadata[f"{prefix}_{bucket}s"] = tuple(entries)
+        manifests = [m5.read("manifest", n) for n in m5.list_names("manifest")]
+        pins = tuple((i, manifests[i-1]["hour_utc"], digest(manifests[i-1])) for i in (1, 4, 12))
+        hpin = (1, digest(h4.read("manifest", h4.list_names("manifest")[0])))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=lambda session, key: metadata[key]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]):
+            report = read_pivot_deficit(None, now=NOW, m5_pins=pins, h4_pin=hpin)
+        self.assertEqual(report["m5_pairs"], 12)
+        self.assertGreater(report["insufficient_pivot_setups"], 0)
+        self.assertEqual(sum(report["p933_input_partition"].values()), report["insufficient_pivot_setups"])
+        self.assertEqual(report["action"], "NO_SIGNAL")
+        self.assertFalse(report["numeric_policy_approved"])
+        self.assertNotIn("1.10000", json.dumps(report))
+        self.assertNotIn("manifest-0", json.dumps(report))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=list(metadata.values()) + list(metadata.values())[:-1] + [()]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]):
+            with self.assertRaisesRegex(ValueError, "P959_LIVE_METADATA_CHANGED"):
+                read_pivot_deficit(None, now=NOW, m5_pins=pins, h4_pin=hpin)
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/mfx-p959-h4-pivot-deficit.yml").read_text()
+        self.assertNotIn("\n  schedule:", workflow)
+        self.assertNotIn("TWELVE_DATA_API_KEY", workflow)
+        self.assertIn("queue: max", workflow)
+        self.assertIn("persist-credentials: false", workflow)
