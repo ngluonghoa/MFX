@@ -42,3 +42,15 @@ class P982Tests(TestCase):
         for wrong in ((), (replace(rows[0],known=rows[0].known+H),)):
             with self.assertRaisesRegex(ValueError,"P982_DAILY_GRID_RECONCILIATION"):
                 reconciled_complete_days(clocks,wrong,step=H,now=now)
+
+
+class P983Tests(TestCase):
+    def test_day_states_partition_causal_and_eventual_observations(self):
+        from tools.mfx_p980_civil_day_deficit import day_state
+        clocks = m5_slot_clocks(*source(24))
+        self.assertEqual(day_state(clocks,START-H*24,START,H),"BEFORE_ROOT")
+        self.assertEqual(day_state({},START,START+24*H,H),"NO_ARCHIVE_SLOTS")
+        partial = {k:v for k,v in clocks.items() if k != START+5*H}
+        self.assertEqual(day_state(partial,START,START+24*H,H),"PARTIAL_ARCHIVE")
+        self.assertEqual(day_state(clocks,START,START+24*H,H),"FULL_GRID_NOT_YET_SEALED")
+        self.assertEqual(day_state(clocks,START,START+24*H+SEAL_DELAY,H),"COMPLETE_VISIBLE")

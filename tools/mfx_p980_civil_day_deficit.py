@@ -69,3 +69,19 @@ def reconciled_complete_days(clocks, rows, *, step, now):
     if expected != actual:
         raise ValueError("P982_DAILY_GRID_RECONCILIATION")
     return len(actual)
+
+
+def day_state(clocks, day, cutoff, step):
+    """Retrospective deficit labels never imply first-known or a session closure."""
+    _utc(day)
+    _utc(cutoff)
+    if day.date() < START:
+        return "BEFORE_ROOT"
+    counts = day_occupancy(clocks,day,cutoff,step)
+    if counts["absent"] == counts["expected"]:
+        return "NO_ARCHIVE_SLOTS"
+    if counts["absent"]:
+        return "PARTIAL_ARCHIVE"
+    if counts["later_sealed"]:
+        return "FULL_GRID_NOT_YET_SEALED"
+    return "COMPLETE_VISIBLE"
