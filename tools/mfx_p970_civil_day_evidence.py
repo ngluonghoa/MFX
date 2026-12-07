@@ -144,3 +144,18 @@ def independent_capacity(commits, m5, h4):
     return tuple((suffix_capacity(visible_day_suffix(m5, cutoff=end-3*M15)),
                   suffix_capacity(visible_day_suffix(h4, cutoff=end-3*M15)))
                  for _, end in commits)
+
+
+def agreed_days(m5, h4):
+    a, b = day_index(m5), day_index(h4)
+    return tuple(DayEvidence(d, max(a[d].known,b[d].known),a[d].prices)
+                 for d in sorted(a.keys() & b.keys()) if a[d].prices == b[d].prices)
+
+
+def agreed_capacity(commits, m5, h4):
+    from tools.mfx_p940_full_d1_joint import M15
+    if commits:
+        visible_hours(commits, cutoff=commits[-1][0])
+    days = agreed_days(m5,h4)
+    return tuple(suffix_capacity(visible_day_suffix(days, cutoff=end-3*M15))
+                 for _,end in commits)

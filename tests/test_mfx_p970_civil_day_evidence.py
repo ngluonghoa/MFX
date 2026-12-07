@@ -74,3 +74,15 @@ class P975Tests(TestCase):
         (m5,h4), = independent_capacity(commits,a,b)
         self.assertEqual((m5["days"],h4["days"]), (1,0))
         self.assertFalse(m5["one_one"])
+
+
+class P976Tests(TestCase):
+    def test_mismatch_breaks_common_contiguous_context(self):
+        from dataclasses import replace
+        from decimal import Decimal
+        from tools.mfx_p970_civil_day_evidence import agreed_days, visible_day_suffix
+        a = m5_days(*source(72))
+        b = (a[0],replace(a[1],prices=a[1].prices[:3]+(Decimal("10.5"),)),a[2])
+        common = agreed_days(a,b)
+        self.assertEqual(common, (a[0],a[2]))
+        self.assertEqual(visible_day_suffix(common,cutoff=START+72*H),a[2:])
