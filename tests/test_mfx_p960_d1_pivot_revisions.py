@@ -38,3 +38,13 @@ class D1PivotRevisionTests(TestCase):
         self.assertEqual((result["pivot_exposures"], result["terminal_dependent_pivots"],
                           result["older_only_pivots"]), (1, 1, 0))
         self.assertFalse(result["terminal_stability_assumed"])
+
+    def test_p964_same_pivot_identity_with_changed_witness_is_not_a_new_pivot(self):
+        from datetime import timedelta
+        from tools.mfx_p960_d1_pivot_revisions import pivot_transition_exposure
+        a = snap(BASE, (row(23), row(24, high="13"), row(25)))
+        b = snap(BASE + timedelta(minutes=30), (row(23), row(24, high="14"), row(25)))
+        result = pivot_transition_exposure(clocks(), ((BASE, a), (b.observed, b)))
+        self.assertEqual((result["retained"], result["changed_retained_witness"],
+                          result["gained"], result["lost"]), (1, 1, 0, 0))
+        self.assertFalse(result["original_setup_reclassified"])

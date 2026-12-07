@@ -101,3 +101,25 @@ def terminal_witness_dependency(commits, history):
     keys = ("visible_setups", "pivot_exposures", "terminal_dependent_pivots", "older_only_pivots")
     return {"setups": len(commits), **{k: counts[k] for k in keys},
             "terminal_stability_assumed": False}
+
+
+def pivot_transition_exposure(commits, history):
+    counts = Counter()
+    for before, after in vintage_pairs(commits, history):
+        if before is None or after is None:
+            counts["unpaired"] += 1
+            continue
+        counts["paired"] += 1
+        a, b = pivot_witnesses(before), pivot_witnesses(after)
+        common = a.keys() & b.keys()
+        counts["retained"] += len(common)
+        counts["changed_retained_witness"] += sum(a[k] != b[k] for k in common)
+        counts["gained"] += len(b.keys() - a.keys())
+        counts["lost"] += len(a.keys() - b.keys())
+        counts["setups_with_pivot_change"] += int(a.keys() != b.keys())
+    if counts["paired"] + counts["unpaired"] != len(commits):
+        raise ValueError("P964_DENOMINATOR")
+    keys = ("paired", "unpaired", "retained", "changed_retained_witness",
+            "gained", "lost", "setups_with_pivot_change")
+    return {"setups": len(commits), **{k: counts[k] for k in keys},
+            "original_setup_reclassified": False}
