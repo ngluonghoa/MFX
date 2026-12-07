@@ -3558,8 +3558,8 @@
     {
       "path": "tests/test_mfx_p248_shared_cache_queue.py",
       "change": "added",
-      "expected_current_sha": "c08d985b7115201c594db3a31b9e04c327093d9e",
-      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write. P929: protected full native H4 and M5 independent causal evidence with exact four-scope metadata readback; existing owner-approved read-only gates, shared lock, no new schedule or trading authority. P939: independent protected full native H4/M5 deficit read-only evidence, exact four-scope metadata reconciliation, existing shared lock, no source admission, provider calls or schedule. P949: independent protected GET-only full D1/H4/M5 joint evidence, exact five-scope metadata and original D1 root reconciliation, existing owner gate and shared lock; no source admission, provider requests or new schedule."
+      "expected_current_sha": "2ae1f8e12ab632e824fdaaa74e8385ccc252bc59",
+      "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write. P929: protected full native H4 and M5 independent causal evidence with exact four-scope metadata readback; existing owner-approved read-only gates, shared lock, no new schedule or trading authority. P939: independent protected full native H4/M5 deficit read-only evidence, exact four-scope metadata reconciliation, existing shared lock, no source admission, provider calls or schedule. P949: independent protected GET-only full D1/H4/M5 joint evidence, exact five-scope metadata and original D1 root reconciliation, existing owner gate and shared lock; no source admission, provider requests or new schedule. P959: protected independent full rooted H4 pivot scarcity evidence with exact four-scope reconciliation; read-only, no source admission, provider calls or schedule."
     },
     {
       "path": "tests/test_mfx_p249_b2s2_sim_profile.py",
@@ -5642,6 +5642,24 @@
       "change": "added",
       "expected_current_sha": "3da93fe8347ceb18eb0be75bcd5bf492882f9a38",
       "reason": "Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
+    },
+    {
+      "path": "tools/mfx_p950_h4_pivot_deficit.py",
+      "change": "added",
+      "expected_current_sha": "c011ef1cca8100635dc928c3f7501224a4990565",
+      "reason": "P950: bind insufficient-pivot setups to exact causal P228 candle identities; private causal research only, no source/trading authority. P951: partition strict high and low pivot scarcity under unchanged draft rule; private causal research only, no source/trading authority. P952: measure exact equal-neighbor obstruction of strict extrema; private causal research only, no source/trading authority. P953: isolate dual-extremum outside-bar suppression from actual capacity; private causal research only, no source/trading authority. P954: distinguish unconfirmable boundary extrema from observed interior pivots; private causal research only, no source/trading authority. P955: reconcile confirmed pivot witness clocks without publisher first-known inference; private causal research only, no source/trading authority. P956: separate unique causal H4 input windows from repeated setup exposures; private causal research only, no source/trading authority. P957: measure alternate 2L2R sensitivity without selecting a numeric rule; private causal research only, no source/trading authority. P958: measure new and lost strict pivots at actual decision without rewriting setup; private causal research only, no source/trading authority. P959: protected independent full rooted H4 pivot scarcity evidence with exact four-scope reconciliation; read-only, no source admission, provider calls or schedule."
+    },
+    {
+      "path": "tests/test_mfx_p950_h4_pivot_deficit.py",
+      "change": "added",
+      "expected_current_sha": "cd087c31db0ff0662c006f0ea4906b3ae03775b2",
+      "reason": "P950: bind insufficient-pivot setups to exact causal P228 candle identities; private causal research only, no source/trading authority. P951: partition strict high and low pivot scarcity under unchanged draft rule; private causal research only, no source/trading authority. P952: measure exact equal-neighbor obstruction of strict extrema; private causal research only, no source/trading authority. P953: isolate dual-extremum outside-bar suppression from actual capacity; private causal research only, no source/trading authority. P954: distinguish unconfirmable boundary extrema from observed interior pivots; private causal research only, no source/trading authority. P955: reconcile confirmed pivot witness clocks without publisher first-known inference; private causal research only, no source/trading authority. P956: separate unique causal H4 input windows from repeated setup exposures; private causal research only, no source/trading authority. P957: measure alternate 2L2R sensitivity without selecting a numeric rule; private causal research only, no source/trading authority. P958: measure new and lost strict pivots at actual decision without rewriting setup; private causal research only, no source/trading authority. P959: protected independent full rooted H4 pivot scarcity evidence with exact four-scope reconciliation; read-only, no source admission, provider calls or schedule."
+    },
+    {
+      "path": ".github/workflows/mfx-p959-h4-pivot-deficit.yml",
+      "change": "added",
+      "expected_current_sha": "12b30d8aa2070e44d745439d2fb505a23ec8e1d9",
+      "reason": "P959: protected independent full rooted H4 pivot scarcity evidence with exact four-scope reconciliation; read-only, no source admission, provider calls or schedule."
     }
   ]
 }
