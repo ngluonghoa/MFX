@@ -149,3 +149,42 @@ class P989Tests(TestCase):
         self.assertFalse(out["source_admission"])
         self.assertNotIn(START.isoformat(),json.dumps(out))
         self.assertNotIn("prices",json.dumps(out))
+
+
+class P989FailureDiagnosticsTests(TestCase):
+    def test_only_exact_known_codes_and_static_stages_are_reported(self):
+        from tools.mfx_p970_civil_day_evidence import _safe_failure
+        from tools.mfx_p980_civil_day_deficit import day_occupancy
+        try:
+            day_occupancy({}, START, START, H)
+        except ValueError as exc:
+            self.assertEqual(_safe_failure(exc, "ARCHIVE"),
+                             "P979_CIVIL_DAY_AUDIT_FAILED_CLOSED:DAILY_DEFICIT:P980_CLOSED_DAY_GRID_REQUIRED")
+        else:
+            self.fail("closed-day gate must reject")
+
+        class UnsafeError(ValueError):
+            def __str__(self):
+                raise AssertionError("raw exception must not be formatted")
+        for exc in (ValueError("P982_SLOT_CLOCK private-id"),
+                    ValueError("P982_SLOT_CLOCK", "private-id"),
+                    UnsafeError("P982_SLOT_CLOCK"), RuntimeError("https://private.invalid/token")):
+            self.assertEqual(_safe_failure(exc, "AUTH"),
+                             "P979_CIVIL_DAY_AUDIT_FAILED_CLOSED:AUTH:UNCLASSIFIED")
+        self.assertEqual(_safe_failure(ValueError("private-id"), "private-stage"),
+                         "P979_CIVIL_DAY_AUDIT_FAILED_CLOSED:UNKNOWN:UNCLASSIFIED")
+
+    def test_cli_failure_still_fails_closed_without_success_report(self):
+        import io
+        from contextlib import redirect_stdout
+        from unittest.mock import patch
+        from tools.mfx_p970_civil_day_evidence import main
+        output = io.StringIO()
+        with patch("tools.mfx_p940_full_d1_joint.authorized", return_value=True), patch(
+                "tools.run_a04_p45_cloud_twelve_data_cache._drive_auth_info",
+                side_effect=ValueError("private-token")), redirect_stdout(output):
+            with self.assertRaisesRegex(RuntimeError,
+                    "^P979_CIVIL_DAY_AUDIT_FAILED_CLOSED:AUTH:UNCLASSIFIED$") as caught:
+                main()
+        self.assertTrue(caught.exception.__suppress_context__)
+        self.assertEqual(output.getvalue(), "")

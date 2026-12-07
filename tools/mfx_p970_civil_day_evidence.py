@@ -290,6 +290,66 @@ def read_civil_day_evidence(session, *, now: datetime, m5_pins=None, h4_pin=None
     return report
 
 
+# Only exact, reviewed constants can cross the private archive boundary.
+_DIAGNOSTIC_CODES = frozenset((
+    "P970_INVALID_OHLC",
+    "P973_DAY_IDENTITY_CLOCK",
+    "P973_DAY_OHLC",
+    "P973_DAY_TUPLE",
+    "P973_DAY_TYPE",
+    "P977_DENOMINATOR",
+    "P978_DENOMINATOR",
+    "P979_CROSS_SCOPE_ID_DRIFT",
+    "P979_DAILY_PAIR_RECONCILIATION",
+    "P979_FUTURE_ARCHIVE",
+    "P979_LIVE_CUSTODY_CHANGED",
+    "P979_NATIVE_CAPACITY_RECONCILIATION",
+    "P979_P277_RECONCILIATION",
+    "P980_CLOSED_DAY_GRID_REQUIRED",
+    "P980_PREMATURE_SEAL",
+    "P982_DAILY_GRID_RECONCILIATION",
+    "P982_SLOT_CLOCK",
+    "P982_STEP",
+    "P984_BOUNDARY_DRIFT",
+    "P984_DENOMINATOR",
+    "P985_JOINT_BOUNDARY_DRIFT",
+    "P987_CAPACITY_DRIFT",
+    "P987_DENOMINATOR",
+    "P987_WIDTH",
+    "P988_DENOMINATOR",
+    "P989_COHORT_DRIFT",
+    "P989_PAIR_DRIFT",
+))
+
+_DIAGNOSTIC_STAGES = {
+    "tools.mfx_private_observed_replay_drive": "METADATA",
+    "tools.mfx_p901_m5_full_evidence": "M5_ARCHIVE",
+    "tools.mfx_p910_full_m5_readiness": "M5_VALIDATION",
+    "tools.mfx_p920_full_h4_readiness": "H4_ARCHIVE",
+    "tools.mfx_p890_d1_live_evidence": "D1_HISTORY",
+    "tools.mfx_p940_full_d1_joint": "D1_RECONCILIATION",
+    "tools.mfx_p980_civil_day_deficit": "DAILY_DEFICIT",
+}
+
+
+def _safe_failure(exc, stage):
+    """Return only fixed diagnostic tokens, never arbitrary exception text."""
+    if stage not in ("AUTH", "ARCHIVE", "ENCODE"):
+        stage = "UNKNOWN"
+    trace = exc.__traceback__
+    while trace is not None:
+        module = trace.tb_frame.f_globals.get("__name__")
+        if type(module) is str and module in _DIAGNOSTIC_STAGES:
+            stage = _DIAGNOSTIC_STAGES[module]
+        trace = trace.tb_next
+    code = "UNCLASSIFIED"
+    if type(exc) in (ValueError, RuntimeError) and len(exc.args) == 1:
+        candidate = exc.args[0]
+        if type(candidate) is str and candidate in _DIAGNOSTIC_CODES:
+            code = candidate
+    return f"P979_CIVIL_DAY_AUDIT_FAILED_CLOSED:{stage}:{code}"
+
+
 def main():
     import json
     import os
@@ -301,15 +361,18 @@ def main():
     from tools.run_mfx_v1_manual_drive_six_tf import GetOnlyDriveSession
     if not authorized(dict(os.environ)):
         raise SystemExit("P979_HOSTED_READONLY_GATE_DENIED")
+    stage = "AUTH"
     try:
         auth = _drive_auth_info()
         _require_oauth_cache_folders(auth)
         session = GetOnlyDriveSession(_session(auth))
+        stage = "ARCHIVE"
         report = read_civil_day_evidence(session, now=datetime.now(timezone.utc))
+        stage = "ENCODE"
         report["drive_gets"] = session.get_count
         encoded = json.dumps(report, sort_keys=True)
-    except Exception:
-        raise RuntimeError("P979_CIVIL_DAY_AUDIT_FAILED_CLOSED") from None
+    except Exception as exc:
+        raise RuntimeError(_safe_failure(exc, stage)) from None
     print("MFX_P979_CIVIL_DAY_READONLY_RESULT")
     print(encoded)
 
