@@ -53,3 +53,26 @@ def pivot_witness_clocks(rows, width, *, cutoff):
     reasons=candidate_reasons(rows,width)
     return {(rows[i].day,k): max(r.known for r in rows[i-width:i+width+1])
             for i,k in reasons.items() if k in ("HIGH","LOW")}
+
+
+def closed_grid_suffix(rows, *, cutoff):
+    """Retrospective closed-grid only: never call this causal visibility."""
+    _utc(cutoff)
+    indexed=day_index(rows)
+    day=cutoff.replace(hour=0,minute=0,second=0,microsecond=0)-DAY
+    out=[]
+    while day in indexed:
+        out.append(indexed[day])
+        day-=DAY
+    return tuple(reversed(out))
+
+
+def seal_exclusion(rows, *, cutoff):
+    causal=visible_day_suffix(rows,cutoff=cutoff)
+    closed=closed_grid_suffix(rows,cutoff=cutoff)
+    if causal and closed[-len(causal):]!=causal:
+        raise ValueError("P992_CAUSAL_GRID_DRIFT")
+    return {"causal_rows":len(causal),"closed_grid_rows":len(closed),
+            "late_seal_rows":sum(r.known>cutoff for r in closed),
+            "excluded_rows":len(closed)-len(causal),
+            "counterfactual_only":True}

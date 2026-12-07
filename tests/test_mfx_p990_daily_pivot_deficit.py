@@ -32,3 +32,14 @@ class P991Tests(TestCase):
                          {(rows[1].day,"HIGH"):cutoff})
         with self.assertRaisesRegex(ValueError,"P991_FUTURE_WITNESS"):
             pivot_witness_clocks(rows,1,cutoff=cutoff-H)
+
+
+class P992Tests(TestCase):
+    def test_closed_grid_never_bridges_gap_or_uses_unclosed_day(self):
+        from tools.mfx_p990_daily_pivot_deficit import seal_exclusion
+        rows=rows_for((11,13,11,12),(9,9,9,9))
+        cutoff=rows[2].day+24*H
+        self.assertEqual(seal_exclusion(rows,cutoff=cutoff),
+                         {"causal_rows":0,"closed_grid_rows":3,"late_seal_rows":1,
+                          "excluded_rows":3,"counterfactual_only":True})
+        self.assertEqual(seal_exclusion(rows[::2],cutoff=cutoff)["closed_grid_rows"],1)
