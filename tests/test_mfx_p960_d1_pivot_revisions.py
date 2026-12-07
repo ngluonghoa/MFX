@@ -12,3 +12,12 @@ class D1PivotRevisionTests(TestCase):
         self.assertEqual(result["states"], {"HISTORY_INSUFFICIENT|BOTH_SHORT": 1})
         self.assertEqual(setup_side_deficit(clocks(), ())["states"], {"NO_ARCHIVE|NO_INPUT": 1})
         self.assertFalse(result["d1_trend_qualified"])
+
+    def test_p961_six_rows_are_necessary_not_sufficient(self):
+        from tools.mfx_p960_d1_pivot_revisions import row_capacity_bound
+        short = snap(BASE, tuple(row(i) for i in range(21, 26)))
+        flat = snap(BASE, tuple(row(i) for i in range(20, 26)))
+        self.assertEqual(row_capacity_bound(clocks(), ((BASE, short),))["counts"],
+                         {"below_minimum": 1})
+        self.assertEqual(row_capacity_bound(clocks(), ((BASE, flat),))["counts"],
+                         {"enough_rows_but_scarce": 1})
