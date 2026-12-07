@@ -212,3 +212,33 @@ def width_sensitivity(cohort):
             "two_two_capacity", "high_count_changed", "low_count_changed")
     return {"setups": len(cohort), **{k: counts[k] for k in keys},
             "alternative_numeric_policy_selected": False}
+
+
+def _pivot_keys(rows):
+    return frozenset((rows[i][1].native_open_label, kind)
+                     for i, kind in strict_pivot_indices(_tail_prices(rows), 1, 1))
+
+
+def decision_pivot_transition(cohort, history):
+    """Compare exact input and strict pivot identities at actual archive decision."""
+    counts = Counter()
+    for row in cohort:
+        if row.decision <= row.cutoff:
+            raise ValueError("P958_DECISION_CLOCK_DRIFT")
+        current, _, _ = _tail_at(history, row.decision)
+        if not current or row.decision - _native_label(current[-1][1].native_open_label) - H4 > MAX_H4_AGE:
+            counts["decision_stale_or_missing"] += 1
+            continue
+        prior = _pivot_keys(row.rows)
+        after = _pivot_keys(current)
+        counts["fresh_decision"] += 1
+        counts["input_changed"] += int(_window_identity(row.rows) != _window_identity(current))
+        counts["gained_pivot_exposures"] += len(after - prior)
+        counts["lost_pivot_exposures"] += len(prior - after)
+        counts["decision_capacity_only"] += int(strict_deficit_kind(_tail_prices(current)) == "SUFFICIENT")
+    if counts["fresh_decision"] + counts["decision_stale_or_missing"] != len(cohort):
+        raise ValueError("P958_DECISION_PARTITION")
+    keys = ("fresh_decision", "decision_stale_or_missing", "input_changed",
+            "gained_pivot_exposures", "lost_pivot_exposures", "decision_capacity_only")
+    return {"setups": len(cohort), **{k: counts[k] for k in keys},
+            "original_setup_reclassified": False}
