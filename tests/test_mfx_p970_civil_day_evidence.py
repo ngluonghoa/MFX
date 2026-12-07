@@ -27,3 +27,16 @@ class P971Tests(TestCase):
         self.assertEqual(len(days), 1)
         self.assertEqual(days[0].known, START+25*H)
         self.assertEqual(h4_days(history[:2]+history[3:]), ())
+
+
+class P972Tests(TestCase):
+    def test_close_only_mismatch_is_not_parity(self):
+        from dataclasses import replace
+        from decimal import Decimal
+        from tools.mfx_p970_civil_day_evidence import daily_parity
+        a = m5_days(*source(48))
+        b = (replace(a[0], prices=a[0].prices[:3]+(Decimal("10.5"),)),)
+        r = daily_parity(a, b)
+        self.assertEqual((r["common"], r["mismatch"], r["m5_only"]), (1, 1, 1))
+        self.assertEqual(r["differing_fields"]["close"], 1)
+        self.assertFalse(r["native_d1_comparable"])

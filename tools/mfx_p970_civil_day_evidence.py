@@ -71,3 +71,16 @@ def h4_days(history):
                                 (prices[0][0], max(x[1] for x in prices),
                                  min(x[2] for x in prices), prices[-1][3])))
     return tuple(days)
+
+
+def daily_parity(m5, h4):
+    a, b = {x.day: x for x in m5}, {x.day: x for x in h4}
+    common = a.keys() & b.keys()
+    fields = ("open", "high", "low", "close")
+    return {"m5_only": len(a.keys()-b.keys()), "h4_only": len(b.keys()-a.keys()),
+            "common": len(common),
+            "exact": sum(a[d].prices == b[d].prices for d in common),
+            "mismatch": sum(a[d].prices != b[d].prices for d in common),
+            "differing_fields": {f: sum(a[d].prices[i] != b[d].prices[i] for d in common)
+                                 for i, f in enumerate(fields)},
+            "native_d1_comparable": False}
