@@ -32,3 +32,25 @@ def setup_side_deficit(commits, history):
         raise ValueError("P960_DENOMINATOR")
     return {"setups": len(commits), "states": dict(sorted(counts.items())),
             "d1_trend_qualified": False}
+
+
+def row_capacity_bound(commits, history):
+    """Four distinct interior pivots require at least six rows for 1L1R."""
+    counts = Counter()
+    lengths = Counter()
+    for snap, _ in vintage_pairs(commits, history):
+        if snap is None:
+            counts["missing"] += 1
+            continue
+        n = len(snap.rows)
+        lengths[str(n)] += 1
+        capacity = _capacity(_prices(snap), 1)
+        if n < 6 and capacity:
+            raise ValueError("P961_IMPOSSIBLE_CAPACITY")
+        counts["below_minimum" if n < 6 else "capacity" if capacity else
+               "enough_rows_but_scarce"] += 1
+    if sum(counts.values()) != len(commits):
+        raise ValueError("P961_DENOMINATOR")
+    return {"setups": len(commits), "counts": dict(sorted(counts.items())),
+            "visible_row_lengths": dict(sorted(lengths.items(), key=lambda x: int(x[0]))),
+            "minimum_rows_is_necessary_not_sufficient": True}
