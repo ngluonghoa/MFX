@@ -10,9 +10,9 @@ import subprocess
 import zipfile
 
 REVIEW_FILE = Path('docs/MFX_CEP002_BASELINE_REVIEW_CANDIDATE.json')
-# Independently reviewed #451 baseline; exact native provenance is revalidated
+# Independently reviewed CI-capability candidate baseline; exact native provenance is revalidated
 # each invocation. Protected integration gates precede official activation.
-REVIEW_PIN = 'd3a0a80c0c6ff09c356128827ef384d8b7a175152125ae0d4bc82026df4acb07'
+REVIEW_PIN = '7299041e1be595d906d576684baae7fd7ff3dbedadefa7742fb01f0a2719e5cc'
 MAX_ARCHIVE = 32 * 1024 * 1024
 PERSISTENT_PATH = Path('tools/mfx_cep002_persistent.py')
 PERSISTENT_BLOB = '2d327a0a00ed9febb53dd4c618d5f96da9d99f5e'

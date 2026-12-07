@@ -329,6 +329,27 @@ jobs:
         run: |
           python tools/write_build_audit_requirements.py .ci-build-requirements.txt
           pip-audit --progress-spinner off --requirement .ci-build-requirements.txt
+      - name: Validate independent QA Python environment
+        run: python -m pip check
+
+  wheel-build:
+    name: Reproducible wheel (${{ matrix.python-version }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install pinned build advisory auditor (CI only)
+        run: python -m pip install pip-audit==2.10.1
       - name: Audit and install exact CI build tool versions
         run: |
           printf '%s\n' 'setuptools==84.1.0' 'wheel==0.46.2' 'build==1.2.2' > .ci-pinned-build-tools.txt
@@ -400,7 +421,7 @@ jobs:
 
   cross-python-wheel-parity:
     name: Cross-Python wheel parity (3.11 / 3.12)
-    needs: [qa-independent, python-unittest]
+    needs: [qa-independent, python-unittest, wheel-build]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
