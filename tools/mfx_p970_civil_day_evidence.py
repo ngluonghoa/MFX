@@ -378,4 +378,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    # The -m launcher is __main__, not the canonical imported module.
+    # Deficit helpers import the canonical DayEvidence and require exact types.
+    # Run the whole pipeline through that same module; never relax day_index.
+    from tools.mfx_p970_civil_day_evidence import main as canonical_main
+    canonical_main()
