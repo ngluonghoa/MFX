@@ -19,6 +19,7 @@ SHARDED_WORKFLOW_BLOB = "3a00bc23bb6543975e68a0023419647395db2744"
 # Keep exact historical V1 job-schema evidence; no wildcard workflow acceptance.
 SHARDED_WORKFLOW_BLOBS = frozenset((SHARDED_WORKFLOW_BLOB, "457e0bf15b985dcbf5f402773d047d51b9c89988"))
 PARALLEL_WORKFLOW_BLOB = "4d969eeef077e6803c9fc407b842629ff40dbffc"
+WHEEL_PARALLEL_WORKFLOW_BLOB = "5dc1ded29b4365b26ee0a65c01e42c1b89672e9b"
 # Exact historical serial workflow blobs from the two MFX CEP-002 ledger chains.
 SERIAL_WORKFLOW_BLOBS = frozenset((
     "f292c3ae2f39b6c3f8781cc5ad7fb7448838415c",
@@ -32,6 +33,8 @@ SHARDED_MAIN_JOBS = MAIN_JOBS | frozenset(
     for version in ("3.11", "3.12") for part in ("0", "1", "2", "3"))
 PARALLEL_MAIN_JOBS = SHARDED_MAIN_JOBS | frozenset(
     f"qa-independent ({version})" for version in ("3.11", "3.12"))
+WHEEL_PARALLEL_MAIN_JOBS = PARALLEL_MAIN_JOBS | frozenset(
+    f"Reproducible wheel ({version})" for version in ("3.11", "3.12"))
 SHA = re.compile(r"[0-9a-f]{40}")
 FENCE = re.compile(r"```json\s*\n(.*?)\n```", re.S)
 RECORD_FIELDS = {"checkpoint", "pr", "pr_run", "main_run", "merge", "handoff_receipt"}
@@ -373,9 +376,12 @@ def expected_main_jobs(get, commit, jobs):
     names = {j.get("name") for j in jobs}
     if names == MAIN_JOBS:
         return MAIN_JOBS
-    require(names in (SHARDED_MAIN_JOBS, PARALLEL_MAIN_JOBS), "CEP002_MAIN_JOB_SET")
+    require(names in (SHARDED_MAIN_JOBS, PARALLEL_MAIN_JOBS, WHEEL_PARALLEL_MAIN_JOBS), "CEP002_MAIN_JOB_SET")
     require(sha(commit), "CEP002_SHARDED_COMMIT_SHA")
     blob = get("/contents/" + WORKFLOW + "?ref=" + commit).get("sha")
+    if names == WHEEL_PARALLEL_MAIN_JOBS:
+        require(blob == WHEEL_PARALLEL_WORKFLOW_BLOB, "CEP002_WHEEL_PARALLEL_WORKFLOW_IDENTITY")
+        return WHEEL_PARALLEL_MAIN_JOBS
     if names == PARALLEL_MAIN_JOBS:
         require(blob == PARALLEL_WORKFLOW_BLOB, "CEP002_PARALLEL_WORKFLOW_IDENTITY")
         return PARALLEL_MAIN_JOBS
@@ -388,6 +394,8 @@ def workflow_schema(get, commit):
     blob = get("/contents/" + WORKFLOW + "?ref=" + commit).get("sha")
     if blob in SERIAL_WORKFLOW_BLOBS:
         return "SERIAL"
+    if blob == WHEEL_PARALLEL_WORKFLOW_BLOB:
+        return "WHEEL_PARALLEL"
     if blob == PARALLEL_WORKFLOW_BLOB:
         return "PARALLEL"
     require(blob in SHARDED_WORKFLOW_BLOBS, "CEP002_WORKFLOW_IDENTITY")
@@ -396,12 +404,13 @@ def workflow_schema(get, commit):
 
 def native_job_status(get, commit, run_id, schema, event):
     """Bind exact native checks to the selected run, never to another attempt."""
-    require(schema in ("SERIAL", "SHARDED", "PARALLEL") and event in ("push", "pull_request"),
+    require(schema in ("SERIAL", "SHARDED", "PARALLEL", "WHEEL_PARALLEL") and event in ("push", "pull_request"),
             "CEP002_NATIVE_SCHEMA_EVENT")
     payload = get(f"/actions/runs/{run_id}/jobs?filter=latest&per_page=100")
     jobs = payload["jobs"]
     expected_jobs = {"SERIAL": MAIN_JOBS, "SHARDED": SHARDED_MAIN_JOBS,
-                     "PARALLEL": PARALLEL_MAIN_JOBS}[schema]
+                     "PARALLEL": PARALLEL_MAIN_JOBS,
+                     "WHEEL_PARALLEL": WHEEL_PARALLEL_MAIN_JOBS}[schema]
     if schema != "SERIAL":
         attempt = get(f"/actions/runs/{run_id}")["run_attempt"]
         require(positive(attempt) and all(type(j.get("run_attempt")) is int

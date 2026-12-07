@@ -7,8 +7,8 @@
     {
       "path": ".github/workflows/ci.yml",
       "change": "modified",
-      "expected_current_sha": "4d969eeef077e6803c9fc407b842629ff40dbffc",
-      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged. A04/P0.42 added explicit hosted SIM-only 11-pair mirror metamorphic guard, no source detector/entry numeric change. P043 adds 14 unapproved entry source-gap review, 18 tests, typed review demo, no numeric self-approval or actual Forex market data. P044: independent B3/S4 H1/M15 computed SIM range research with 27 negative tests, strict typed demo, no original Forex strategy/source parity promotion. P045 adds only standalone UTC closed M5 data-cache codec + GitHub cloud scheduled Drive writer, 25 synthetic offline tests and CLI demo; original Forex source untouched; real Drive write gated on separate secrets/repo variable. P046 46-case offline Cache Engine V2 suite: exact native M5→M15/M30/H1, deterministic compaction, missing session holes, EMA/ATR fingerprint reuse, rate budgets; no live workflow change. P046-B1 requires 38 Cloud fake Drive two-object batch/recovery tests and strictly typed commit core; no Forex source edits. P046-B2 strict 32-case fake Drive WARM day promotion test plus SHA lineage and offline hosted demo. P046-B2 adds 34 cases including preexisting and racing uncommitted B1 raw chunk guards before/after WARM write. Parent originals never deleted; no real Drive writes or licensed raw-quote activation claimed. P046-B3 adds 42 fixture-only HOT M5 freshness/overlap/revision/race test cases and strictly typed bounded overlay; existing source 1:1 parity checks unchanged. P046-B3-B mandatory 48-case adversarial sealed B1 index and synthetic-only real Drive staging port tests and standalone no-network demo; no Forex source edits. P047 adds hosted no-provider 14-case offline HOT-B1 audit and strict mypy; owner defers live data/Drive service-account activations, no new jobs/scheduler/secret access. P0.198 minimal best-effort existing trusted PR-only P037 Actions-read GitHub M5 writer schedule history receipt; one official fixed API GET, private redacted 5-test synthetic trust boundary, no new cron/token privilege, Drive write, vendor calls, or runtime/source numeric approval; main source unchanged. P0.199 extend existing GH Actions-only bounded schedule metadata parser to exactly two vetted existing writers (M5 :10, native H4/D1 :25), add native D1 writer PR-only GH job readback via P037 actions:read, five hermetic no-OHLC QA tests, owner P192 18-Nov active D1 still one day behind as independent SHA audit showed. No new cron, Drive/provider calls, quote writes, broker or numeric source approval. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved H2/H3 CI parity, MFX only. DEC-MFX-PARALLEL-PIPELINE-001: P707–P716 companion CI maintenance, zero functional credit; increase Python job timeout 30 to 60 minutes after exact #392 Python 3.11 cancellation at 30 minutes. No test, coverage, matrix, status, runner or permission changes. Owner-approved CI sharding full-QA candidate; preserve every existing non-regression QA step and publisher dependencies, exact workflow-bound 13-job compatibility and historic five-job validation, no acceptance before exact independent CI.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance."
+      "expected_current_sha": "5dc1ded29b4365b26ee0a65c01e42c1b89672e9b",
+      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged. A04/P0.42 added explicit hosted SIM-only 11-pair mirror metamorphic guard, no source detector/entry numeric change. P043 adds 14 unapproved entry source-gap review, 18 tests, typed review demo, no numeric self-approval or actual Forex market data. P044: independent B3/S4 H1/M15 computed SIM range research with 27 negative tests, strict typed demo, no original Forex strategy/source parity promotion. P045 adds only standalone UTC closed M5 data-cache codec + GitHub cloud scheduled Drive writer, 25 synthetic offline tests and CLI demo; original Forex source untouched; real Drive write gated on separate secrets/repo variable. P046 46-case offline Cache Engine V2 suite: exact native M5→M15/M30/H1, deterministic compaction, missing session holes, EMA/ATR fingerprint reuse, rate budgets; no live workflow change. P046-B1 requires 38 Cloud fake Drive two-object batch/recovery tests and strictly typed commit core; no Forex source edits. P046-B2 strict 32-case fake Drive WARM day promotion test plus SHA lineage and offline hosted demo. P046-B2 adds 34 cases including preexisting and racing uncommitted B1 raw chunk guards before/after WARM write. Parent originals never deleted; no real Drive writes or licensed raw-quote activation claimed. P046-B3 adds 42 fixture-only HOT M5 freshness/overlap/revision/race test cases and strictly typed bounded overlay; existing source 1:1 parity checks unchanged. P046-B3-B mandatory 48-case adversarial sealed B1 index and synthetic-only real Drive staging port tests and standalone no-network demo; no Forex source edits. P047 adds hosted no-provider 14-case offline HOT-B1 audit and strict mypy; owner defers live data/Drive service-account activations, no new jobs/scheduler/secret access. P0.198 minimal best-effort existing trusted PR-only P037 Actions-read GitHub M5 writer schedule history receipt; one official fixed API GET, private redacted 5-test synthetic trust boundary, no new cron/token privilege, Drive write, vendor calls, or runtime/source numeric approval; main source unchanged. P0.199 extend existing GH Actions-only bounded schedule metadata parser to exactly two vetted existing writers (M5 :10, native H4/D1 :25), add native D1 writer PR-only GH job readback via P037 actions:read, five hermetic no-OHLC QA tests, owner P192 18-Nov active D1 still one day behind as independent SHA audit showed. No new cron, Drive/provider calls, quote writes, broker or numeric source approval. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved H2/H3 CI parity, MFX only. DEC-MFX-PARALLEL-PIPELINE-001: P707–P716 companion CI maintenance, zero functional credit; increase Python job timeout 30 to 60 minutes after exact #392 Python 3.11 cancellation at 30 minutes. No test, coverage, matrix, status, runner or permission changes. Owner-approved CI sharding full-QA candidate; preserve every existing non-regression QA step and publisher dependencies, exact workflow-bound 13-job compatibility and historic five-job validation, no acceptance before exact independent CI.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance. Owner-approved MFX-only cross-project CI capability synchronization candidate; exact independent wheel job, historical controller schema retained, no source or functional credit; full QA required before activation."
     },
     {
       "path": ".github/workflows/mfx-b3b-sealed-index.yml",
@@ -4104,8 +4104,8 @@
     {
       "path": "tools/mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "807f677a08f9d86b3aa3a8fa83b80c15dd6286c4",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority. Owner-approved integrated Hosted CLI plus exact legacy/sharded Controller compatibility; independent immutable full verification, no incremental baseline authorization.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance."
+      "expected_current_sha": "ab5092b706f20e5cf7f73bc2e97dce428ad545df",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority. Owner-approved integrated Hosted CLI plus exact legacy/sharded Controller compatibility; independent immutable full verification, no incremental baseline authorization.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance. Owner-approved MFX-only cross-project CI capability synchronization candidate; exact independent wheel job, historical controller schema retained, no source or functional credit; full QA required before activation."
     },
     {
       "path": "tools/mfx_drive_single_slot.py",
@@ -4278,8 +4278,8 @@
     {
       "path": "tools/read_main_push_ci_diagnostic.py",
       "change": "added",
-      "expected_current_sha": "5dbb8f7a0e52a56c8f6e4cd6670fbf3471a4488d",
-      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged. Unified CI P0.37 exact five-job diagnosis correction; no source authority. Owner-approved CI sharding full-QA candidate; preserve every existing non-regression QA step and publisher dependencies, exact workflow-bound 13-job compatibility and historic five-job validation, no acceptance before exact independent CI.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance."
+      "expected_current_sha": "3b97f503b26f0e16d1e6e565b4b30aab4f04b51e",
+      "reason": "A04/P0.37 robust exact-main push CI readback: GitHub Actions raw HTTPSConnection was intercepted by proxy HTTP403 without GitHub request ID; corrected both P036 GitHub native status POST and P037 PR-only read diagnostic to proxy-aware stdlib fixed https://api.github.com with NO redirects, least-privilege job tokens and negative tests. 36 source owner B2/S2 numerical approvals, actual licensed FX/Drive quote cache, broker/alerts all remain blocked; original Forex src unchanged. Unified CI P0.37 exact five-job diagnosis correction; no source authority. Owner-approved CI sharding full-QA candidate; preserve every existing non-regression QA step and publisher dependencies, exact workflow-bound 13-job compatibility and historic five-job validation, no acceptance before exact independent CI.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance. Owner-approved MFX-only cross-project CI capability synchronization candidate; exact independent wheel job, historical controller schema retained, no source or functional credit; full QA required before activation."
     },
     {
       "path": "tools/read_mfx_m5_writer_runs_from_pr.py",
@@ -5160,8 +5160,8 @@
     {
       "path": "tests/test_mfx_ci_sharded_main_compatibility.py",
       "change": "added",
-      "expected_current_sha": "8c6e84c49839a2a61d2ee91c1b2ffd222e5e4767",
-      "reason": "Owner-approved CI sharding full-QA candidate; preserve every existing non-regression QA step and publisher dependencies, exact workflow-bound 13-job compatibility and historic five-job validation, no acceptance before exact independent CI.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance."
+      "expected_current_sha": "a3743fcff270803d3d574bc82916b2982ba718e1",
+      "reason": "Owner-approved CI sharding full-QA candidate; preserve every existing non-regression QA step and publisher dependencies, exact workflow-bound 13-job compatibility and historic five-job validation, no acceptance before exact independent CI.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance. Exact current 17-job workflow pin and transitive wheel dependency; preserve historical 15-job schema regression."
     },
     {
       "path": "tools/mfx_ci_shard_shadow.py",
@@ -5214,8 +5214,8 @@
     {
       "path": ".github/workflows/mfx-cep002-hosted.yml",
       "change": "added",
-      "expected_current_sha": "5f02c95bfae18097a3a06fc644cd4ecf0493ee70",
-      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate. Exact integrated PR preflight branch guard; manual main only after cutover.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
+      "expected_current_sha": "ae5aa75a6fbb816197a3752f7c12195103b8c7ce",
+      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate. Exact integrated PR preflight branch guard; manual main only after cutover.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
     },
     {
       "path": "tools/mfx_p887_h4_incident_review.py",
@@ -5412,20 +5412,20 @@
     {
       "path": "tools/mfx_cep002_baseline_review.py",
       "change": "added",
-      "expected_current_sha": "b827c99bf5feaa334c602023d7bb03cc11603f3b",
-      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+      "expected_current_sha": "b3a433aa6ccfaa9847d255536dc4b2a3da9594fe",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     },
     {
       "path": "tools/mfx_cep002_runtime.py",
       "change": "added",
-      "expected_current_sha": "20474670d379bcbe27437c83979d3435867eca0f",
-      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
+      "expected_current_sha": "510497ea3f3993caa9c96f41065ccec908864031",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
     },
     {
       "path": "tests/test_mfx_cep002_baseline_review.py",
       "change": "added",
-      "expected_current_sha": "d41c2f5e749019743f404bb7a1916896b5e873c8",
-      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit."
+      "expected_current_sha": "815767aa8877aab30e6ed0b839eebd89f22be784",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     },
     {
       "path": "tests/test_mfx_cep002_runtime.py",
@@ -5436,14 +5436,14 @@
     {
       "path": "docs/MFX_CEP002_BASELINE_REVIEW_CANDIDATE.json",
       "change": "added",
-      "expected_current_sha": "a7f4e83033eb74088953235c3e2e62f6b2ae9c70",
-      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
+      "expected_current_sha": "9b90f412f4d1a358bc153b313d0f5ae0393f12b9",
+      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
     },
     {
       "path": "tests/test_mfx_cep002_runtime_integration.py",
       "change": "added",
-      "expected_current_sha": "1aadf07be328fdc82a134b5e2845bbffd174d86f",
-      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver."
+      "expected_current_sha": "4ff4b3ac78ee052c5fd0047006c0cfb8dea4f2d9",
+      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
     },
     {
       "path": "tools/mfx_ci_v2_multilane_advisory.py",
@@ -5600,6 +5600,48 @@
       "change": "added",
       "expected_current_sha": "20945277782a03b79693103566e1b434a6b1b895",
       "reason": "P949: independent protected GET-only full D1/H4/M5 joint evidence, exact five-scope metadata and original D1 root reconciliation, existing owner gate and shared lock; no source admission, provider requests or new schedule."
+    },
+    {
+      "path": "tools/mfx_ci_admission.py",
+      "change": "added",
+      "expected_current_sha": "49af9da774ff5e5634011ac8792c74d2f5cfd6be",
+      "reason": "Owner-approved MFX-only CI admission/queue advisory candidate; zero functional checkpoint credit, no workflow changes or cancellation authority; exact CI and source integrity preserved."
+    },
+    {
+      "path": "tests/test_mfx_ci_admission.py",
+      "change": "added",
+      "expected_current_sha": "8e2efda939186e71fbe91029fade6479795e83df",
+      "reason": "Owner-approved MFX-only CI admission/queue advisory candidate; zero functional checkpoint credit, no workflow changes or cancellation authority; exact CI and source integrity preserved."
+    },
+    {
+      "path": "docs/MFX_CI_ADMISSION_QUEUE_POLICY.md",
+      "change": "added",
+      "expected_current_sha": "e02b0a135daccf20bcb11625ed39b592886fbf11",
+      "reason": "Owner-approved MFX-only CI admission/queue advisory candidate; zero functional checkpoint credit, no workflow changes or cancellation authority; exact CI and source integrity preserved."
+    },
+    {
+      "path": "tests/test_mfx_ci_wheel_parallel.py",
+      "change": "added",
+      "expected_current_sha": "183f8602a0563b6e582275b89ce2ac8d20fd55d1",
+      "reason": "Owner-approved MFX-only cross-project CI capability synchronization candidate; exact independent wheel job, historical controller schema retained, no source or functional credit; full QA required before activation."
+    },
+    {
+      "path": "docs/MFX_CI_CAPABILITY_SYNC.md",
+      "change": "added",
+      "expected_current_sha": "8ad14ef97c61f5d094cc15601bd6d32e84ca8214",
+      "reason": "Owner-approved MFX-only cross-project CI capability synchronization candidate; exact independent wheel job, historical controller schema retained, no source or functional credit; full QA required before activation. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
+    },
+    {
+      "path": ".github/workflows/mfx-cep002-incremental-proof.yml",
+      "change": "added",
+      "expected_current_sha": "3fcf9b133c1a20570764c6a90a132f50e22d3ab9",
+      "reason": "Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
+    },
+    {
+      "path": "tools/mfx_cep002_incremental_proof.py",
+      "change": "added",
+      "expected_current_sha": "3da93fe8347ceb18eb0be75bcd5bf492882f9a38",
+      "reason": "Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     }
   ]
 }
