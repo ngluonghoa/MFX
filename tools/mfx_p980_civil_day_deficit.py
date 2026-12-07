@@ -85,3 +85,36 @@ def day_state(clocks, day, cutoff, step):
     if counts["later_sealed"]:
         return "FULL_GRID_NOT_YET_SEALED"
     return "COMPLETE_VISIBLE"
+
+
+def previous_day(cutoff):
+    _utc(cutoff)
+    return cutoff.replace(hour=0,minute=0,second=0,microsecond=0)-DAY
+
+
+def source_boundary(clocks, rows, cutoff, step):
+    """Identify the first predecessor outside the exact P974 contiguous suffix."""
+    from tools.mfx_p970_civil_day_evidence import visible_day_suffix
+    suffix = visible_day_suffix(rows,cutoff=cutoff)
+    boundary = previous_day(cutoff)-len(suffix)*DAY
+    reason = day_state(clocks,boundary,cutoff,step)
+    if reason == "COMPLETE_VISIBLE":
+        raise ValueError("P984_BOUNDARY_DRIFT")
+    return len(suffix), reason
+
+
+def original_source_boundaries(commits, m5_clocks, h4_clocks, m5_rows, h4_rows):
+    from collections import Counter
+    from tools.mfx_p940_full_d1_joint import M15
+    if commits:
+        visible_hours(commits,cutoff=commits[-1][0])
+    counts = {"m5":Counter(),"h4":Counter()}
+    for _,end in commits:
+        cutoff = end-3*M15
+        for name,clocks,rows,step in (("m5",m5_clocks,m5_rows,HOUR),
+                                     ("h4",h4_clocks,h4_rows,H4)):
+            length, reason = source_boundary(clocks,rows,cutoff,step)
+            counts[name][f"{length}|{reason}"] += 1
+    if any(sum(c.values())!=len(commits) for c in counts.values()):
+        raise ValueError("P984_DENOMINATOR")
+    return {k:dict(sorted(v.items())) for k,v in counts.items()}

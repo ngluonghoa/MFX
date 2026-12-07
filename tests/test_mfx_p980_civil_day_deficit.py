@@ -54,3 +54,14 @@ class P983Tests(TestCase):
         self.assertEqual(day_state(partial,START,START+24*H,H),"PARTIAL_ARCHIVE")
         self.assertEqual(day_state(clocks,START,START+24*H,H),"FULL_GRID_NOT_YET_SEALED")
         self.assertEqual(day_state(clocks,START,START+24*H+SEAL_DELAY,H),"COMPLETE_VISIBLE")
+
+
+class P984Tests(TestCase):
+    def test_boundary_stays_at_gap_even_with_older_complete_day(self):
+        from tools.mfx_p970_civil_day_evidence import m5_days
+        from tools.mfx_p980_civil_day_deficit import source_boundary
+        raw,commits = source(72,missing=tuple(range(24,48)))
+        rows = m5_days(raw,commits)
+        clocks = m5_slot_clocks(raw,commits)
+        self.assertEqual(source_boundary(clocks,rows,START+73*H,H),(1,"NO_ARCHIVE_SLOTS"))
+        self.assertEqual(source_boundary(clocks,rows,START+72*H,H),(0,"FULL_GRID_NOT_YET_SEALED"))
