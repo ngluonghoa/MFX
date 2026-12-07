@@ -62,3 +62,15 @@ class P974Tests(TestCase):
         self.assertEqual(visible_day_suffix(a,cutoff=START+72*H), ())
         self.assertEqual(visible_day_suffix(a,cutoff=START+73*H), a[-1:])
         self.assertEqual(visible_day_suffix(a,cutoff=START+24*H), ())
+
+
+class P975Tests(TestCase):
+    def test_source_availability_independent_at_original_clock(self):
+        from dataclasses import replace
+        from tools.mfx_p970_civil_day_evidence import independent_capacity
+        a = m5_days(*source(24))
+        b = (replace(a[0], known=a[0].known+2*H),)
+        commits = ((START+25*H, START+25*H),)
+        (m5,h4), = independent_capacity(commits,a,b)
+        self.assertEqual((m5["days"],h4["days"]), (1,0))
+        self.assertFalse(m5["one_one"])

@@ -135,3 +135,12 @@ def suffix_capacity(rows):
     prices = tuple((r.prices[1],r.prices[2]) for r in rows)
     return {"days": len(rows), "one_one": _capacity(prices,1),
             "two_two": _capacity(prices,2)}
+
+
+def independent_capacity(commits, m5, h4):
+    from tools.mfx_p940_full_d1_joint import M15
+    if commits:
+        visible_hours(commits, cutoff=commits[-1][0])
+    return tuple((suffix_capacity(visible_day_suffix(m5, cutoff=end-3*M15)),
+                  suffix_capacity(visible_day_suffix(h4, cutoff=end-3*M15)))
+                 for _, end in commits)
