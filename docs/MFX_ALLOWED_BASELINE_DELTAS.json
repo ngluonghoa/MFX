@@ -5622,14 +5622,20 @@
     {
       "path": "tools/mfx_p960_d1_pivot_revisions.py",
       "change": "added",
-      "expected_current_sha": "cdd831a8e3663c3c6e6ca0066d74d4ccc13e1c64",
+      "expected_current_sha": "dfbabea837c3b6b5580bfeb051fcce2e7e35ee5c",
       "reason": "MFX-only original causal D1 inputs and actual revision effects motivated by P949 live zero ordinal capacity; no source admission, numeric rule or trading authority."
     },
     {
       "path": "tests/test_mfx_p960_d1_pivot_revisions.py",
       "change": "added",
-      "expected_current_sha": "180bedd2c2b61dafbdd22b254754666e4c5e5f1e",
+      "expected_current_sha": "b947e5d93fefa4026e434049adf34aceafd13da1",
       "reason": "MFX-only original causal D1 inputs and actual revision effects motivated by P949 live zero ordinal capacity; no source admission, numeric rule or trading authority."
+    },
+    {
+      "path": ".github/workflows/mfx-p969-d1-pivot-revisions.yml",
+      "change": "added",
+      "expected_current_sha": "f6be3cac95e52e942a0484c1b626f9fdd6a887cb",
+      "reason": "MFX-only protected GET-only P969 independent live research proof, no new schedule, provider calls, writes, source admission or signal authority."
     }
   ]
 }

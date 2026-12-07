@@ -241,3 +241,106 @@ def decision_capacity_cohorts(commits, history):
     return {"setups": len(commits), "full": summarize(range(len(commits))),
             "m5_joint": summarize(m5), "original_setup_reclassified": False,
             "d1_trend_qualified": False}
+
+
+def evidence(commits, history):
+    """Reconcile aggregate diagnostics with independently established P949 methods."""
+    from tools.mfx_p940_full_d1_joint import setup_capacity_exposure, setup_decision_revision_exposure
+    side = setup_side_deficit(commits, history)
+    bounds = row_capacity_bound(commits, history)
+    repetition = input_repetition(commits, history)
+    witness = terminal_witness_dependency(commits, history)
+    transitions = pivot_transition_exposure(commits, history)
+    geometry = revision_geometry_exposure(commits, history)
+    sensitivity = terminal_geometry_sensitivity(commits, history)
+    clocks = setup_archive_clock_exposure(commits, history)
+    cohorts = decision_capacity_cohorts(commits, history)
+    baseline = setup_capacity_exposure(commits, history)
+    revisions = setup_decision_revision_exposure(commits, history)
+    visible = baseline["visible_setups"]
+    capacity = baseline["one_one_full"]
+    if (repetition["visible_setups"] != visible or witness["visible_setups"] != visible
+            or clocks["visible"] != visible
+            or bounds["counts"].get("capacity", 0) != capacity
+            or sum(v for k, v in side["states"].items() if k.endswith("|CAPACITY")) != capacity
+            or cohorts["full"]["retained_capacity"] + cohorts["full"]["original_only"] != capacity
+            or geometry["paired"] != revisions["paired_setups"]
+            or transitions["paired"] != revisions["paired_setups"]
+            or geometry["overlaps"] != revisions["overlap_rows"]
+            or geometry["changed"] != revisions["changed_rows"]
+            or witness["terminal_dependent_pivots"] + witness["older_only_pivots"]
+            != witness["pivot_exposures"]):
+        raise ValueError("P969_P949_RECONCILIATION")
+    return {"setups": len(commits), "side_deficit": side, "row_capacity": bounds,
+            "repetition": repetition, "witness_dependency": witness,
+            "pivot_transitions": transitions, "revision_geometry": geometry,
+            "terminal_sensitivity": sensitivity, "archive_clocks": clocks,
+            "decision_cohorts": cohorts}
+
+
+def read_d1_pivot_revisions(session, *, now, m5_pins=None):
+    """Independent bounded M5/D1 read; unchanged custody, no H4 or price requests."""
+    from tools.mfx_private_observed_replay_drive import _metadata
+    from tools.mfx_p901_m5_full_evidence import (
+        MetadataBoundStore, full_pinned_archive, commit_clocks, OBSERVED_PINS,
+    )
+    from tools.mfx_p910_full_m5_readiness import _validate_raw
+    from tools.mfx_p940_full_d1_joint import _original_root, RevisedD1MetadataStore
+    from tools.mfx_p890_d1_live_evidence import read_history
+    scopes = ("m5_manifests", "m5_chunks", "revised_d1_times")
+
+    def capture():
+        return {key: _metadata(session, key) for key in scopes}
+
+    before = capture()
+    ids = [ident for entries in before.values() for ident, _ in entries]
+    if len(ids) != len(set(ids)):
+        raise ValueError("P969_CROSS_SCOPE_ID_DRIFT")
+    m5 = MetadataBoundStore(session, {"manifest": before["m5_manifests"],
+                                     "chunk": before["m5_chunks"]})
+    root = _original_root(session)
+    raw, proof = full_pinned_archive(m5, now=now,
+                                     pins=OBSERVED_PINS if m5_pins is None else m5_pins)
+    commits = commit_clocks(m5, now=now)
+    _validate_raw(raw, commits)
+    d1 = read_history(RevisedD1MetadataStore(session, before["revised_d1_times"]),
+                      original=root[1], now=now, metadata=lambda: _metadata(session, "revised_d1_times"))
+    report = evidence(commits, d1)
+    if _original_root(session) != root or capture() != before:
+        raise ValueError("P969_LIVE_CUSTODY_CHANGED")
+    return {"status": "FULL_ROOTED_D1_PIVOT_REVISION_RESEARCH_NO_SOURCE_ADMISSION",
+            "m5_pairs": proof["m5_manifest_chunk_pairs_full_sha_verified"], "m5_rows": len(raw),
+            "d1_snapshot_objects": len(d1), **report,
+            "source_admission": False, "publisher_first_known_verified": False,
+            "canonical_d1_revision_approved": False, "numeric_policy_approved": False,
+            "historical_oos_qualified": False, "may_publish_buy_sell": False, "may_trade": False,
+            "action": "NO_SIGNAL", "provider_price_requests": 0, "drive_writes": 0,
+            "broker_orders": 0}
+
+
+def main():
+    import json
+    import os
+    from datetime import datetime, timezone
+    from tools.mfx_p940_full_d1_joint import authorized
+    from tools.run_a04_p45_cloud_twelve_data_cache import (
+        _drive_auth_info, _require_oauth_cache_folders, _session,
+    )
+    from tools.run_mfx_v1_manual_drive_six_tf import GetOnlyDriveSession
+    if not authorized(dict(os.environ)):
+        raise SystemExit("P969_HOSTED_READONLY_GATE_DENIED")
+    try:
+        auth = _drive_auth_info()
+        _require_oauth_cache_folders(auth)
+        session = GetOnlyDriveSession(_session(auth))
+        report = read_d1_pivot_revisions(session, now=datetime.now(timezone.utc))
+        report["drive_gets"] = session.get_count
+        encoded = json.dumps(report, sort_keys=True)
+    except Exception:
+        raise RuntimeError("P969_D1_PIVOT_REVISION_AUDIT_FAILED_CLOSED") from None
+    print("MFX_P969_D1_PIVOT_REVISION_READONLY_RESULT")
+    print(encoded)
+
+
+if __name__ == "__main__":
+    main()
