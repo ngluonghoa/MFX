@@ -78,3 +78,13 @@ class P995Tests(TestCase):
         self.assertEqual((out["common"],out["m5_earlier"],out["h4_earlier"],out["same_seal"]),(1,1,0,0))
         early=source_pivot_identity(rows,late,cutoff=rows[-1].known,width=1)
         self.assertEqual((early["m5_only"],early["h4_only"],early["common"]),(1,0,0))
+
+
+class P996Tests(TestCase):
+    def test_right_closure_and_archive_delay_are_separate(self):
+        from tools.mfx_p990_daily_pivot_deficit import witness_delay_summary
+        rows=rows_for((11,13,11),(9,9,9))
+        out=witness_delay_summary(rows,1,cutoff=rows[-1].known)
+        self.assertEqual(out["right_closure_microseconds"],172800000000)
+        self.assertEqual(out["archive_lag_max_microseconds"],SEAL_DELAY//timedelta(microseconds=1))
+        self.assertFalse(out["publisher_first_known_verified"])

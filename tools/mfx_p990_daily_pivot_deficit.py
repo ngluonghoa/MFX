@@ -128,3 +128,16 @@ def source_pivot_identity(m5_rows,h4_rows, *, cutoff,width):
             "h4_earlier":sum(b[k]<a[k] for k in both),
             "same_seal":sum(a[k]==b[k] for k in both),
             "native_d1_replacement_authorized":False}
+
+
+def witness_delay_summary(rows, width, *, cutoff):
+    """Separate required right-neighbor closure from observed archive lag."""
+    clocks=pivot_witness_clocks(rows,width,cutoff=cutoff)
+    unit=timedelta(microseconds=1)
+    lag=[(clock-day-(width+1)*DAY)//unit for (day,_),clock in clocks.items()]
+    if any(x<0 for x in lag):
+        raise ValueError("P996_PREMATURE_WITNESS")
+    return {"pivots":len(lag),"right_closure_microseconds":(width+1)*DAY//unit,
+            "archive_lag_min_microseconds":min(lag,default=None),
+            "archive_lag_max_microseconds":max(lag,default=None),
+            "archive_lag_sum_microseconds":sum(lag),"publisher_first_known_verified":False}
