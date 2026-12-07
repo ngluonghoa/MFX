@@ -5642,6 +5642,18 @@
       "change": "added",
       "expected_current_sha": "3da93fe8347ceb18eb0be75bcd5bf492882f9a38",
       "reason": "Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
+    },
+    {
+      "path": "tools/mfx_p950_h4_pivot_deficit.py",
+      "change": "added",
+      "expected_current_sha": "596d0c954357471636c68db809206b72f1b91ca5",
+      "reason": "P950: bind insufficient-pivot setups to exact causal P228 candle identities; private causal research only, no source/trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p950_h4_pivot_deficit.py",
+      "change": "added",
+      "expected_current_sha": "95eefa48886ea864bf567f27f3d3e422dcd99954",
+      "reason": "P950: bind insufficient-pivot setups to exact causal P228 candle identities; private causal research only, no source/trading authority."
     }
   ]
 }
