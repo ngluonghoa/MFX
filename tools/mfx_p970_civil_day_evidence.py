@@ -1,0 +1,50 @@
+"""Full-rooted civil-day proxy evidence, never native D1."""
+from datetime import datetime, timedelta
+from dataclasses import dataclass
+from decimal import Decimal
+from mfx_cache.td_m5_codec import _price
+from mfx_research.p277_civil_day_research import START
+from tools.mfx_p910_full_m5_readiness import _validate_raw
+from tools.mfx_p901_m5_full_evidence import visible_hours
+
+DAY = timedelta(days=1)
+HOUR = timedelta(hours=1)
+
+
+@dataclass(frozen=True, slots=True)
+class DayEvidence:
+    day: datetime
+    known: datetime
+    prices: tuple[Decimal, Decimal, Decimal, Decimal]
+
+
+def _ohlc(bar):
+    o, h, low, c = (_price(v, "civil_day") for v in
+                    (bar.open, bar.high, bar.low, bar.close))
+    if low > min(o, c) or h < max(o, c) or low > h:
+        raise ValueError("P970_INVALID_OHLC")
+    return o, h, low, c
+
+
+def m5_days(raw, commits):
+    """All verified hours, not the legacy 256-hour suffix; no partial day."""
+    _validate_raw(raw, commits)
+    if commits:
+        visible_hours(commits, cutoff=commits[-1][0])
+    groups = {}
+    for i, (known, end) in enumerate(commits):
+        start = end - HOUR
+        if start.date() < START:
+            continue
+        day = start.replace(hour=0)
+        groups.setdefault(day, []).append(
+            (start, known, tuple(_ohlc(b) for b in raw[12*i:12*(i+1)])))
+    days = []
+    for day, hours in sorted(groups.items()):
+        if tuple(x[0] for x in hours) != tuple(day+i*HOUR for i in range(24)):
+            continue
+        rows = tuple(row for _, _, bars in hours for row in bars)
+        days.append(DayEvidence(day, max(x[1] for x in hours),
+                                (rows[0][0], max(x[1] for x in rows),
+                                 min(x[2] for x in rows), rows[-1][3])))
+    return tuple(days)

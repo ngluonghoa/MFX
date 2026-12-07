@@ -5678,6 +5678,18 @@
       "change": "added",
       "expected_current_sha": "f6be3cac95e52e942a0484c1b626f9fdd6a887cb",
       "reason": "MFX-only protected GET-only P969 independent live research proof, no new schedule, provider calls, writes, source admission or signal authority."
+    },
+    {
+      "path": "tools/mfx_p970_civil_day_evidence.py",
+      "change": "added",
+      "expected_current_sha": "862354be3c38deb3f697874e3c72717001420bd5",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority."
+    },
+    {
+      "path": "tests/test_mfx_p970_civil_day_evidence.py",
+      "change": "added",
+      "expected_current_sha": "4f0ab96949407880efcf0e15a4be45228b065475",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority."
     }
   ]
 }
