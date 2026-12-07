@@ -88,3 +88,15 @@ class P996Tests(TestCase):
         self.assertEqual(out["right_closure_microseconds"],172800000000)
         self.assertEqual(out["archive_lag_max_microseconds"],SEAL_DELAY//timedelta(microseconds=1))
         self.assertFalse(out["publisher_first_known_verified"])
+
+
+class P997Tests(TestCase):
+    def test_late_witness_gain_never_rewrites_original(self):
+        from tools.mfx_p990_daily_pivot_deficit import pivot_identity_transition
+        rows=rows_for((11,13,11),(9,9,9))
+        original=rows[-1].day+24*H
+        out=pivot_identity_transition(rows,1,original=original,decision=rows[-1].known)
+        self.assertEqual(out,{"original_pivots":0,"decision_pivots":1,"retained":0,
+                             "gained":1,"lost":0,"original_setup_reclassified":False})
+        with self.assertRaisesRegex(ValueError,"P997_CLOCK_ORDER"):
+            pivot_identity_transition(rows,1,original=rows[-1].known,decision=original)

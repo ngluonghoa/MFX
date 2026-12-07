@@ -141,3 +141,19 @@ def witness_delay_summary(rows, width, *, cutoff):
             "archive_lag_min_microseconds":min(lag,default=None),
             "archive_lag_max_microseconds":max(lag,default=None),
             "archive_lag_sum_microseconds":sum(lag),"publisher_first_known_verified":False}
+
+
+def pivot_identity_transition(rows, width, *, original, decision):
+    """Compare actual sealed daily witnesses at two clocks, not final revised input."""
+    _utc(original)
+    _utc(decision)
+    if decision<original:
+        raise ValueError("P997_CLOCK_ORDER")
+    a=pivot_witness_clocks(visible_day_suffix(rows,cutoff=original),width,cutoff=original)
+    b=pivot_witness_clocks(visible_day_suffix(rows,cutoff=decision),width,cutoff=decision)
+    retained=a.keys()&b.keys()
+    if any(a[k]!=b[k] for k in retained):
+        raise ValueError("P997_IMMUTABLE_WITNESS_DRIFT")
+    return {"original_pivots":len(a),"decision_pivots":len(b),"retained":len(retained),
+            "gained":len(b.keys()-a.keys()),"lost":len(a.keys()-b.keys()),
+            "original_setup_reclassified":False}
