@@ -2,6 +2,7 @@
 from datetime import datetime, timedelta
 from dataclasses import dataclass
 from decimal import Decimal
+from typing import Any
 from mfx_cache.td_m5_codec import _price
 from mfx_research.p277_civil_day_research import START
 from tools.mfx_p910_full_m5_readiness import _validate_raw
@@ -207,3 +208,109 @@ def proxy_decision_cohorts(commits, m5, h4):
         return {"setups":len(indices),**{k:counts[k] for k in keys}}
     return {"full":summarize(range(len(commits))),"m5_joint":summarize(eligible),
             "original_setup_reclassified":False}
+
+
+def evidence(raw, commits, native, history, *, now):
+    from mfx_research.p277_civil_day_research import study_civil_days
+    from tools.mfx_p940_full_d1_joint import setup_capacity_exposure
+    m5, h4 = m5_days(raw,commits), h4_days(native)
+    tail = m5_days(raw[-3072:],commits[-256:])
+    old = study_civil_days(raw[-3072:],commits[-256:],cutoff=now)
+    suffix = suffix_capacity(visible_day_suffix(tail,cutoff=now))
+    full_index = day_index(m5)
+    if (len([d for d in tail if d.known <= now]) != old.complete_days
+            or suffix != {"days":old.latest_contiguous_days,
+                          "one_one":old.one_one_structure_capacity,
+                          "two_two":old.two_two_structure_capacity}
+            or any(full_index.get(d.day) != d for d in tail)):
+        raise ValueError("P979_P277_RECONCILIATION")
+    exposure = native_proxy_exposure(commits,history,m5,h4)
+    baseline = setup_capacity_exposure(commits,history)
+    if sum(v for k,v in exposure["joint_states"].items() if k.split("|")[1] == "D1_CAPACITY") != baseline["one_one_full"]:
+        raise ValueError("P979_NATIVE_CAPACITY_RECONCILIATION")
+    if any(d.known > now for d in m5+h4):
+        raise ValueError("P979_FUTURE_ARCHIVE")
+    clocks = paired_day_clocks(m5,h4)
+    parity = daily_parity(m5,h4)
+    if len(clocks) != parity["common"]:
+        raise ValueError("P979_DAILY_PAIR_RECONCILIATION")
+    return {"m5_complete_days":len(m5),"h4_complete_days":len(h4),
+            "daily_parity":parity,"original_exposure":exposure,
+            "decision_cohorts":proxy_decision_cohorts(commits,m5,h4),
+            "legacy_tail_reconciled":True,
+            "native_d1_calendar_qualified":False,"publisher_first_known_verified":False,
+            "native_d1_replacement_authorized":False,"historical_oos_qualified":False}
+
+
+def read_civil_day_evidence(session, *, now: datetime, m5_pins=None, h4_pin=None) -> dict[str, Any]:
+    """Independently reconstruct all three private archives and recheck custody."""
+    from tools.mfx_private_observed_replay_drive import _metadata
+    from tools.mfx_p901_m5_full_evidence import (
+        MetadataBoundStore, full_pinned_archive, commit_clocks, OBSERVED_PINS,
+    )
+    from tools.mfx_p920_full_h4_readiness import (
+        H4MetadataStore, H4_ROLLBACK_PIN, full_native_history,
+    )
+    from tools.mfx_p890_d1_live_evidence import read_history
+    from tools.mfx_p940_full_d1_joint import _original_root, RevisedD1MetadataStore
+    scopes = ("m5_manifests", "m5_chunks", "h4_manifests", "h4_chunks", "revised_d1_times")
+
+    def capture():
+        return {key: _metadata(session, key) for key in scopes}
+
+    before = capture()
+    ids = [ident for items in before.values() for ident, _ in items]
+    if len(ids) != len(set(ids)):
+        raise ValueError("P979_CROSS_SCOPE_ID_DRIFT")
+    m5 = MetadataBoundStore(session, {"manifest": before["m5_manifests"],
+                                     "chunk": before["m5_chunks"]})
+    h4 = H4MetadataStore(session, {"manifest": before["h4_manifests"],
+                                 "chunk": before["h4_chunks"]})
+    root = _original_root(session)
+    raw, proof = full_pinned_archive(m5, now=now,
+                                     pins=OBSERVED_PINS if m5_pins is None else m5_pins)
+    commits = commit_clocks(m5, now=now)
+    _validate_raw(raw, commits)
+    native = full_native_history(h4, now=now,
+                                 pin=H4_ROLLBACK_PIN if h4_pin is None else h4_pin)
+    d1 = read_history(RevisedD1MetadataStore(session, before["revised_d1_times"]),
+                      original=root[1], now=now, metadata=lambda: _metadata(session, "revised_d1_times"))
+    report = {"status":"FULL_ROOTED_CIVIL_DAY_PROXY_RESEARCH_NO_SOURCE_ADMISSION",
+              "m5_pairs":proof["m5_manifest_chunk_pairs_full_sha_verified"],
+              "m5_rows":len(raw),"native_h4_pairs":len(native),
+              "d1_snapshot_objects":len(d1),**evidence(raw,commits,native,d1,now=now),
+              "source_admission":False,"numeric_policy_approved":False,
+              "canonical_d1_revision_approved":False,"may_publish_buy_sell":False,
+              "may_trade":False,"action":"NO_SIGNAL","provider_price_requests":0,
+              "drive_writes":0,"broker_orders":0}
+    if _original_root(session) != root or capture() != before:
+        raise ValueError("P979_LIVE_CUSTODY_CHANGED")
+    return report
+
+
+def main():
+    import json
+    import os
+    from datetime import datetime, timezone
+    from tools.mfx_p940_full_d1_joint import authorized
+    from tools.run_a04_p45_cloud_twelve_data_cache import (
+        _drive_auth_info, _require_oauth_cache_folders, _session,
+    )
+    from tools.run_mfx_v1_manual_drive_six_tf import GetOnlyDriveSession
+    if not authorized(dict(os.environ)):
+        raise SystemExit("P979_HOSTED_READONLY_GATE_DENIED")
+    try:
+        auth = _drive_auth_info()
+        _require_oauth_cache_folders(auth)
+        session = GetOnlyDriveSession(_session(auth))
+        report = read_civil_day_evidence(session, now=datetime.now(timezone.utc))
+        report["drive_gets"] = session.get_count
+        encoded = json.dumps(report, sort_keys=True)
+    except Exception:
+        raise RuntimeError("P979_CIVIL_DAY_AUDIT_FAILED_CLOSED") from None
+    print("MFX_P979_CIVIL_DAY_READONLY_RESULT")
+    print(encoded)
+
+
+if __name__ == "__main__":
+    main()

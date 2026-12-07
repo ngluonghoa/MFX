@@ -1,7 +1,17 @@
 """Regression evidence for bounded daily proxy reconstruction."""
+from datetime import timedelta
 from unittest import TestCase
-from test_mfx_p277_civil_day_research import START, H, source
+from test_mfx_p277_civil_day_research import START, H, source as legacy_source
 from tools.mfx_p970_civil_day_evidence import m5_days
+
+
+# P233 requires archive visibility at least 15 seconds after hour close.
+# Keep the older P277 fixture unchanged and use realistic seven-minute seals here.
+SEAL_DELAY = timedelta(minutes=7)
+
+
+def source(hours, *, missing=(), delay=SEAL_DELAY):
+    return legacy_source(hours, missing=missing, delay=delay)
 
 
 class P970Tests(TestCase):
@@ -14,6 +24,8 @@ class P970Tests(TestCase):
 
     def test_missing_hour_not_reconstructed(self):
         self.assertEqual(len(m5_days(*source(48, missing=(5,)))), 1)
+        with self.assertRaisesRegex(ValueError, "P233_ARCHIVE_CLOCK_DRIFT"):
+            m5_days(*source(24, delay=timedelta(0)))
 
 
 class P971Tests(TestCase):
@@ -48,7 +60,7 @@ class P973Tests(TestCase):
         from tools.mfx_p970_civil_day_evidence import paired_day_clocks
         a = m5_days(*source(24))
         b = (replace(a[0], known=a[0].known+H),)
-        self.assertEqual(paired_day_clocks(a,b), ((START, START+25*H, True),))
+        self.assertEqual(paired_day_clocks(a,b), ((START, START+25*H+SEAL_DELAY, True),))
         with self.assertRaisesRegex(ValueError, "P973_DAY_IDENTITY_CLOCK"):
             paired_day_clocks(a+a,b)
         with self.assertRaisesRegex(ValueError, "P973_DAY_IDENTITY_CLOCK"):
@@ -70,7 +82,7 @@ class P975Tests(TestCase):
         from tools.mfx_p970_civil_day_evidence import independent_capacity
         a = m5_days(*source(24))
         b = (replace(a[0], known=a[0].known+2*H),)
-        commits = ((START+25*H, START+25*H),)
+        commits = ((START+25*H+SEAL_DELAY, START+25*H),)
         (m5,h4), = independent_capacity(commits,a,b)
         self.assertEqual((m5["days"],h4["days"]), (1,0))
         self.assertFalse(m5["one_one"])
@@ -85,7 +97,7 @@ class P976Tests(TestCase):
         b = (a[0],replace(a[1],prices=a[1].prices[:3]+(Decimal("10.5"),)),a[2])
         common = agreed_days(a,b)
         self.assertEqual(common, (a[0],a[2]))
-        self.assertEqual(visible_day_suffix(common,cutoff=START+72*H),a[2:])
+        self.assertEqual(visible_day_suffix(common,cutoff=START+72*H+SEAL_DELAY),a[2:])
 
 
 class P977Tests(TestCase):
@@ -107,7 +119,62 @@ class P978Tests(TestCase):
         a = tuple(replace(row,prices=(Decimal("10"),Decimal(hi),Decimal(lo),Decimal("10")))
                   for row,hi,lo in zip(a,(11,13,11,14,11,11),(9,9,7,9,6,9)))
         end = START+145*H
-        a = a[:-1]+(replace(a[-1],known=end),)
-        r = proxy_decision_cohorts(((end,end),),a,a)
+        decision = end+SEAL_DELAY
+        a = a[:-1]+(replace(a[-1],known=decision),)
+        r = proxy_decision_cohorts(((decision,end),),a,a)
         self.assertEqual(r["full"]["decision_only"],1)
         self.assertFalse(r["original_setup_reclassified"])
+
+
+class P979Tests(TestCase):
+    def test_p979_full_readonly_custody_and_redaction(self):
+        import json
+        from datetime import datetime, timedelta
+        from pathlib import Path
+        from unittest.mock import patch
+        from mfx_cache.td_m5_codec import digest
+        from mfx_research.p219_m5_archive_time_prefixes import ObservedObjectTime
+        from test_a04_p66_readonly_m5_h4_live_parity import fixtures, NOW, START
+        from tools.mfx_p970_civil_day_evidence import read_civil_day_evidence
+        m5, h4 = fixtures()
+        metadata, bodies = {}, {}
+        for prefix, store in (("m5", m5), ("h4", h4)):
+            for bucket in ("manifest", "chunk"):
+                entries = []
+                for i, name in enumerate(store.list_names(bucket)):
+                    body = store.read(bucket, name)
+                    ident = f"{prefix}-{bucket}-{i}"
+                    bodies[ident] = body
+                    known = (datetime.fromisoformat(body["hour_utc"]) + H + timedelta(minutes=7)
+                             if prefix == "m5" else START + 9 * H)
+                    entries.append((ident, ObservedObjectTime(name, known, known)))
+                metadata[f"{prefix}_{bucket}s"] = tuple(entries)
+        metadata["revised_d1_times"] = ()
+        manifests = [m5.read("manifest", n) for n in m5.list_names("manifest")]
+        pins = tuple((i, manifests[i-1]["hour_utc"], digest(manifests[i-1])) for i in (1, 4, 8))
+        hpin = (1, digest(h4.read("manifest", h4.list_names("manifest")[0])))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=lambda session, key: metadata[key]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]), patch(
+                   "tools.mfx_p940_full_d1_joint._original_root", return_value=("root", None)), patch(
+                   "tools.mfx_p890_d1_live_evidence.audit_snapshot_records", return_value=()):
+            result = read_civil_day_evidence(None, now=NOW, m5_pins=pins, h4_pin=hpin)
+        self.assertEqual(result["original_exposure"]["setups"], 8)
+        self.assertTrue(result["legacy_tail_reconciled"])
+        self.assertFalse(result["may_trade"])
+        self.assertNotIn("1.10000", json.dumps(result))
+        self.assertNotIn("manifest-0", json.dumps(result))
+        with patch("tools.mfx_private_observed_replay_drive._metadata",
+                   side_effect=lambda session, key: metadata[key]), patch(
+                   "tools.run_a04_p45_cloud_twelve_data_cache._drive_get",
+                   side_effect=lambda session, ident: bodies[ident]), patch(
+                   "tools.mfx_p940_full_d1_joint._original_root",
+                   side_effect=[("root", None), ("changed", None)]), patch(
+                   "tools.mfx_p890_d1_live_evidence.audit_snapshot_records", return_value=()):
+            with self.assertRaisesRegex(ValueError, "P979_LIVE_CUSTODY_CHANGED"):
+                read_civil_day_evidence(None, now=NOW, m5_pins=pins, h4_pin=hpin)
+        workflow = (Path(__file__).resolve().parents[1] / ".github/workflows/mfx-p979-civil-day-evidence.yml").read_text()
+        self.assertNotIn("\n  schedule:",workflow)
+        self.assertNotIn("TWELVE_DATA_API_KEY",workflow)
+        self.assertIn("queue: max",workflow)
