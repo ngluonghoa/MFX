@@ -159,3 +159,25 @@ def agreed_capacity(commits, m5, h4):
     days = agreed_days(m5,h4)
     return tuple(suffix_capacity(visible_day_suffix(days, cutoff=end-3*M15))
                  for _,end in commits)
+
+
+def native_proxy_exposure(commits, history, m5, h4):
+    from collections import Counter
+    from tools.mfx_p940_full_d1_joint import vintage_pairs, d1_state, M15
+    from mfx_research.p278_d1_vintage_research import _prices, _capacity
+    pairs = vintage_pairs(commits, history)
+    independent = independent_capacity(commits,m5,h4)
+    agreed = agreed_capacity(commits,m5,h4)
+    counts = Counter()
+    for (_,end),(native,_),(a,b),both in zip(commits,pairs,independent,agreed):
+        state = d1_state(native,cutoff=end-3*M15)
+        capacity = native is not None and _capacity(_prices(native),1)
+        key = "|".join((state, "D1_CAPACITY" if capacity else "D1_NO_CAPACITY",
+                        "M5_CAPACITY" if a["one_one"] else "M5_NO_CAPACITY",
+                        "H4_CAPACITY" if b["one_one"] else "H4_NO_CAPACITY",
+                        "AGREED_CAPACITY" if both["one_one"] else "AGREED_NO_CAPACITY"))
+        counts[key] += 1
+    if sum(counts.values()) != len(commits):
+        raise ValueError("P977_DENOMINATOR")
+    return {"setups":len(commits),"joint_states":dict(sorted(counts.items())),
+            "native_d1_replacement_authorized":False}

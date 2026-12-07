@@ -86,3 +86,13 @@ class P976Tests(TestCase):
         common = agreed_days(a,b)
         self.assertEqual(common, (a[0],a[2]))
         self.assertEqual(visible_day_suffix(common,cutoff=START+72*H),a[2:])
+
+
+class P977Tests(TestCase):
+    def test_native_absence_not_promoted_by_proxy(self):
+        from test_mfx_p940_full_d1_joint import clocks
+        from tools.mfx_p970_civil_day_evidence import native_proxy_exposure
+        r = native_proxy_exposure(clocks(), (), (), ())
+        self.assertEqual(r["joint_states"], {
+            "NO_ARCHIVE|D1_NO_CAPACITY|M5_NO_CAPACITY|H4_NO_CAPACITY|AGREED_NO_CAPACITY":1})
+        self.assertFalse(r["native_d1_replacement_authorized"])
