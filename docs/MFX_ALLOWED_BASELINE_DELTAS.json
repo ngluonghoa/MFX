@@ -5682,13 +5682,13 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "2fbec798c382229ba9b96a7785ab9747a06e1505",
+      "expected_current_sha": "34425a7527e6e8e6909f14400256008dca87b646",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "676ada1e91b57a70e0ee405055bdc8b3ee1eed52",
+      "expected_current_sha": "05dd45a2ebf14f4c7497d4e4fd0e5ed5b1e04ba7",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority."
     }
   ]

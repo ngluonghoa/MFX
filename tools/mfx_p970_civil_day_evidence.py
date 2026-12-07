@@ -181,3 +181,29 @@ def native_proxy_exposure(commits, history, m5, h4):
         raise ValueError("P977_DENOMINATOR")
     return {"setups":len(commits),"joint_states":dict(sorted(counts.items())),
             "native_d1_replacement_authorized":False}
+
+
+def proxy_decision_cohorts(commits, m5, h4):
+    from collections import Counter
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS, middle_pair_clock_census, decision_clock_coverage,
+    )
+    census = middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS)
+    decisions = decision_clock_coverage(commits,max_hours=MAX_FULL_HOURS)
+    eligible = {i for i in census.private_eligible_indices if decisions[i].complete}
+    days = agreed_days(m5,h4)
+    original = agreed_capacity(commits,m5,h4)
+
+    def summarize(indices):
+        counts = Counter()
+        for i in indices:
+            before = original[i]["one_one"]
+            after = suffix_capacity(visible_day_suffix(days,cutoff=commits[i][0]))["one_one"]
+            counts["retained" if before and after else "original_only" if before
+                   else "decision_only" if after else "neither"] += 1
+        keys = ("retained","original_only","decision_only","neither")
+        if sum(counts[k] for k in keys) != len(indices):
+            raise ValueError("P978_DENOMINATOR")
+        return {"setups":len(indices),**{k:counts[k] for k in keys}}
+    return {"full":summarize(range(len(commits))),"m5_joint":summarize(eligible),
+            "original_setup_reclassified":False}

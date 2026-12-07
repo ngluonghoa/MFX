@@ -96,3 +96,18 @@ class P977Tests(TestCase):
         self.assertEqual(r["joint_states"], {
             "NO_ARCHIVE|D1_NO_CAPACITY|M5_NO_CAPACITY|H4_NO_CAPACITY|AGREED_NO_CAPACITY":1})
         self.assertFalse(r["native_d1_replacement_authorized"])
+
+
+class P978Tests(TestCase):
+    def test_late_capacity_not_reclassified(self):
+        from dataclasses import replace
+        from decimal import Decimal
+        from tools.mfx_p970_civil_day_evidence import proxy_decision_cohorts
+        a = m5_days(*source(144))
+        a = tuple(replace(row,prices=(Decimal("10"),Decimal(hi),Decimal(lo),Decimal("10")))
+                  for row,hi,lo in zip(a,(11,13,11,14,11,11),(9,9,7,9,6,9)))
+        end = START+145*H
+        a = a[:-1]+(replace(a[-1],known=end),)
+        r = proxy_decision_cohorts(((end,end),),a,a)
+        self.assertEqual(r["full"]["decision_only"],1)
+        self.assertFalse(r["original_setup_reclassified"])
