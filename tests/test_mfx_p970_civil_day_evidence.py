@@ -14,3 +14,16 @@ class P970Tests(TestCase):
 
     def test_missing_hour_not_reconstructed(self):
         self.assertEqual(len(m5_days(*source(48, missing=(5,)))), 1)
+
+
+class P971Tests(TestCase):
+    def test_native_complete_grid_and_clock(self):
+        from test_a04_p66_readonly_m5_h4_live_parity import native_batch
+        from tools.mfx_p970_civil_day_evidence import h4_days
+        labels = tuple((START+i*4*H).strftime("%Y-%m-%d %H:%M:%S") for i in range(6))
+        bars = native_batch(labels).closed_bars
+        history = tuple((START+(i+1)*4*H+H, (b,)) for i,b in enumerate(bars))
+        days = h4_days(history)
+        self.assertEqual(len(days), 1)
+        self.assertEqual(days[0].known, START+25*H)
+        self.assertEqual(h4_days(history[:2]+history[3:]), ())

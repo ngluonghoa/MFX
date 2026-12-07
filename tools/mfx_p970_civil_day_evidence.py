@@ -48,3 +48,26 @@ def m5_days(raw, commits):
                                 (rows[0][0], max(x[1] for x in rows),
                                  min(x[2] for x in rows), rows[-1][3])))
     return tuple(days)
+
+
+def h4_days(history):
+    from tools.mfx_p920_full_h4_readiness import native_visibility
+    from tools.mfx_h4_source_coverage import _native_label
+    clocks = native_visibility(history)
+    groups = {}
+    for _, bars in history:
+        for bar in bars:
+            start = _native_label(bar.native_open_label)
+            if start.date() < START:
+                continue
+            groups.setdefault(start.replace(hour=0), []).append(
+                (start, clocks[start], _ohlc(bar)))
+    days = []
+    for day, rows in sorted(groups.items()):
+        if tuple(x[0] for x in rows) != tuple(day+4*i*HOUR for i in range(6)):
+            continue
+        prices = tuple(x[2] for x in rows)
+        days.append(DayEvidence(day, max(x[1] for x in rows),
+                                (prices[0][0], max(x[1] for x in prices),
+                                 min(x[2] for x in prices), prices[-1][3])))
+    return tuple(days)
