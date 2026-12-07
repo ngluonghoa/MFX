@@ -5682,8 +5682,8 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "bf9cf8a5fb62007d124725c4748489814be1dbdd",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority."
+      "expected_current_sha": "7f3e9925233b0614a0075c43d38727470b62c8ff",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
@@ -5696,6 +5696,18 @@
       "change": "added",
       "expected_current_sha": "6b9e6efbc46439195d09302973a62978b605a942",
       "reason": "MFX-only protected GET-only causal daily proxy evidence; no new schedule, source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p980_civil_day_deficit.py",
+      "change": "added",
+      "expected_current_sha": "1f02586e66f3b1af201b96f7477734ff6b7c0319",
+      "reason": "MFX-only causal daily archive deficit research after P979 zero capacity; no source admission, trading or numeric-policy authority."
+    },
+    {
+      "path": "tests/test_mfx_p980_civil_day_deficit.py",
+      "change": "added",
+      "expected_current_sha": "0789bbff3f9c9b41725c4d9ad564a7642319e171",
+      "reason": "MFX-only causal daily archive deficit research after P979 zero capacity; no source admission, trading or numeric-policy authority. P989 pre-acceptance correction: actual P277 root date and distinct fixture start; explicit before-root and post-root missing-day tests, no production changes."
     }
   ]
 }
