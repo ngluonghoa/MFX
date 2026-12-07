@@ -3558,7 +3558,7 @@
     {
       "path": "tests/test_mfx_p248_shared_cache_queue.py",
       "change": "added",
-      "expected_current_sha": "6ed4fb835061c973b92cd67e81aeff078e4af7e4",
+      "expected_current_sha": "2be8b87a628fca2cb4012f9e3b663328fcd8dd29",
       "reason": "P248 shared-cache pending-run protection, static tests and operational evidence only; no source or signal authority. P330: inventory the new manual-only incident recovery under the same shared queue and assert no automatic trigger or vendor key. P889 owner-approved signal-first incident resolution: exact manual second H4 manifest recovery candidate; existing shared lock, fingerprint, no source admission, no retries; full CI and independent live audit required. P909 protected independent M5-only full-history native read-only proof on scoped main push or manual dispatch; shared cache lock; no new schedule, provider or write. P929: protected full native H4 and M5 independent causal evidence with exact four-scope metadata readback; existing owner-approved read-only gates, shared lock, no new schedule or trading authority. P939: independent protected full native H4/M5 deficit read-only evidence, exact four-scope metadata reconciliation, existing shared lock, no source admission, provider calls or schedule. P949: independent protected GET-only full D1/H4/M5 joint evidence, exact five-scope metadata and original D1 root reconciliation, existing owner gate and shared lock; no source admission, provider requests or new schedule. P959: protected independent full rooted H4 pivot scarcity evidence with exact four-scope reconciliation; read-only, no source admission, provider calls or schedule."
     },
     {
@@ -5682,14 +5682,20 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "34425a7527e6e8e6909f14400256008dca87b646",
+      "expected_current_sha": "c8e706d2a31d21ea4f79b6c650398ea03fda6763",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "05dd45a2ebf14f4c7497d4e4fd0e5ed5b1e04ba7",
+      "expected_current_sha": "3f6e17c11861639fe9564202067f0b41913d0cc0",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority."
+    },
+    {
+      "path": ".github/workflows/mfx-p979-civil-day-evidence.yml",
+      "change": "added",
+      "expected_current_sha": "6b9e6efbc46439195d09302973a62978b605a942",
+      "reason": "MFX-only protected GET-only causal daily proxy evidence; no new schedule, source admission or trading authority."
     }
   ]
 }
