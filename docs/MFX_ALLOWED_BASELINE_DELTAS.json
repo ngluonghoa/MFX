@@ -5660,6 +5660,18 @@
       "change": "added",
       "expected_current_sha": "12b30d8aa2070e44d745439d2fb505a23ec8e1d9",
       "reason": "P959: protected independent full rooted H4 pivot scarcity evidence with exact four-scope reconciliation; read-only, no source admission, provider calls or schedule."
+    },
+    {
+      "path": "tools/mfx_p960_d1_pivot_revisions.py",
+      "change": "added",
+      "expected_current_sha": "4712f621c3faa018eeabd9ca7d24fb3ab777d0ff",
+      "reason": "MFX-only original causal D1 inputs and actual revision effects motivated by P949 live zero ordinal capacity; no source admission, numeric rule or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p960_d1_pivot_revisions.py",
+      "change": "added",
+      "expected_current_sha": "10bcf2bf01fc58095a1ead562584615bdc31bba3",
+      "reason": "MFX-only original causal D1 inputs and actual revision effects motivated by P949 live zero ordinal capacity; no source admission, numeric rule or trading authority."
     }
   ]
 }

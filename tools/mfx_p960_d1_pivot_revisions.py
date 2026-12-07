@@ -1,0 +1,34 @@
+"""Original-clock D1 ordinal geometry and revision attribution; no source authority."""
+from collections import Counter
+
+from mfx_research.p278_d1_vintage_research import _prices, _capacity
+from mfx_research.shared_pivot_selection import strict_pivot_indices
+from tools.mfx_p940_full_d1_joint import M15, vintage_pairs, d1_state
+
+
+def pivot_keys(snap, width=1):
+    if snap is None:
+        return frozenset()
+    return frozenset((snap.rows[i].native_open_label, kind)
+                     for i, kind in strict_pivot_indices(_prices(snap), width, width))
+
+
+def setup_side_deficit(commits, history):
+    """Disjoint original-state and strict-side shortage exposure, not trend."""
+    counts = Counter()
+    for (_, end), (snap, _) in zip(commits, vintage_pairs(commits, history)):
+        state = d1_state(snap, cutoff=end - 3 * M15)
+        if snap is None:
+            kind = "NO_INPUT"
+        else:
+            pivots = Counter(kind for _, kind in pivot_keys(snap))
+            high_short, low_short = pivots["HIGH"] < 2, pivots["LOW"] < 2
+            kind = ("BOTH_SHORT" if high_short and low_short else
+                    "HIGH_SHORT" if high_short else "LOW_SHORT" if low_short else "CAPACITY")
+            if (kind == "CAPACITY") != _capacity(_prices(snap), 1):
+                raise ValueError("P960_CAPACITY_ORACLE_DRIFT")
+        counts[state + "|" + kind] += 1
+    if sum(counts.values()) != len(commits):
+        raise ValueError("P960_DENOMINATOR")
+    return {"setups": len(commits), "states": dict(sorted(counts.items())),
+            "d1_trend_qualified": False}

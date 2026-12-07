@@ -1,0 +1,14 @@
+"""Hermetic D1 setup-weighted structural/revision attribution."""
+from unittest import TestCase
+from test_mfx_p278_d1_vintage_research import BASE, row, snap
+from test_mfx_p940_full_d1_joint import clocks
+
+
+class D1PivotRevisionTests(TestCase):
+    def test_p960_missing_and_short_sides_are_disjoint(self):
+        from tools.mfx_p960_d1_pivot_revisions import setup_side_deficit
+        a = snap(BASE, (row(23), row(24, high="13"), row(25)))
+        result = setup_side_deficit(clocks(), ((BASE, a),))
+        self.assertEqual(result["states"], {"HISTORY_INSUFFICIENT|BOTH_SHORT": 1})
+        self.assertEqual(setup_side_deficit(clocks(), ())["states"], {"NO_ARCHIVE|NO_INPUT": 1})
+        self.assertFalse(result["d1_trend_qualified"])
