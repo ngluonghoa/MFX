@@ -153,3 +153,34 @@ def revision_geometry_exposure(commits, history):
     keys = ("paired", "overlaps", "changed", "geometry_changed", "nongeometry_changed",
             "terminal_geometry_changed", "older_geometry_changed")
     return {"setups": len(commits), **{k: counts[k] for k in keys}}
+
+
+def terminal_geometry_sensitivity(commits, history):
+    """Replace only terminal geometry hypothetically, never a source or policy selection."""
+    counts = Counter()
+    for before, after in vintage_pairs(commits, history):
+        if before is None or after is None:
+            counts["unpaired"] += 1
+            continue
+        labels = tuple(r.native_open_label for r in before.rows)
+        if labels != tuple(r.native_open_label for r in after.rows):
+            counts["membership_changed"] += 1
+            continue
+        old, new = _prices(before), _prices(after)
+        if old[-1] == new[-1]:
+            counts["terminal_unchanged"] += 1
+            continue
+        counts["terminal_geometry_changed"] += 1
+        actual = set(strict_pivot_indices(new, 1, 1))
+        hypothetical = set(strict_pivot_indices(new[:-1] + old[-1:], 1, 1))
+        counts["hypothetical_gained"] += len(hypothetical - actual)
+        counts["hypothetical_lost"] += len(actual - hypothetical)
+        counts["pivot_identity_sensitive"] += int(actual != hypothetical)
+        counts["capacity_sensitive"] += int(_capacity(new, 1) !=
+                                             _capacity(new[:-1] + old[-1:], 1))
+    keys = ("unpaired", "membership_changed", "terminal_unchanged", "terminal_geometry_changed")
+    if sum(counts[k] for k in keys) != len(commits):
+        raise ValueError("P966_DENOMINATOR")
+    return {"setups": len(commits), **{k: counts[k] for k in keys + (
+            "hypothetical_gained", "hypothetical_lost", "pivot_identity_sensitive",
+            "capacity_sensitive")}, "counterfactual_source_selected": False}
