@@ -116,3 +116,15 @@ def original_candidate_census(commits,m5_rows,h4_rows):
                                  "reasons":dict(sorted(counts.items()))}
         result[label]=by_width
     return result
+
+
+def source_pivot_identity(m5_rows,h4_rows, *, cutoff,width):
+    """Compare exact causal pivot identities without substituting one source."""
+    a=pivot_witness_clocks(visible_day_suffix(m5_rows,cutoff=cutoff),width,cutoff=cutoff)
+    b=pivot_witness_clocks(visible_day_suffix(h4_rows,cutoff=cutoff),width,cutoff=cutoff)
+    both=a.keys() & b.keys()
+    return {"m5_only":len(a.keys()-b.keys()),"h4_only":len(b.keys()-a.keys()),
+            "common":len(both),"m5_earlier":sum(a[k]<b[k] for k in both),
+            "h4_earlier":sum(b[k]<a[k] for k in both),
+            "same_seal":sum(a[k]==b[k] for k in both),
+            "native_d1_replacement_authorized":False}

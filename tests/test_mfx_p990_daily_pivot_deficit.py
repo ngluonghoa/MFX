@@ -67,3 +67,14 @@ class P994Tests(TestCase):
         self.assertEqual(out["m5"]["1"],{"setups":1,"interior_exposures":1,"reasons":{"HIGH":1}})
         self.assertEqual(out["h4"]["1"]["interior_exposures"],0)
         self.assertEqual(out["agreed"]["1"]["interior_exposures"],0)
+
+
+class P995Tests(TestCase):
+    def test_matching_identity_can_have_distinct_causal_witness_seals(self):
+        from tools.mfx_p990_daily_pivot_deficit import source_pivot_identity
+        rows=rows_for((11,13,11),(9,9,9))
+        late=rows[:-1]+(replace(rows[-1],known=rows[-1].known+H),)
+        out=source_pivot_identity(rows,late,cutoff=late[-1].known,width=1)
+        self.assertEqual((out["common"],out["m5_earlier"],out["h4_earlier"],out["same_seal"]),(1,1,0,0))
+        early=source_pivot_identity(rows,late,cutoff=rows[-1].known,width=1)
+        self.assertEqual((early["m5_only"],early["h4_only"],early["common"]),(1,0,0))
