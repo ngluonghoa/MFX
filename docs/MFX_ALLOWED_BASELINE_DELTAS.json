@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "ca70756075da60ca7e206181fb88e9f8d2647952",
+      "expected_current_sha": "1b5ee31e39e58d7ea1379b5553b2b397810e5174",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow."
     },
     {
@@ -5712,13 +5712,13 @@
     {
       "path": "tools/mfx_p990_daily_pivot_deficit.py",
       "change": "added",
-      "expected_current_sha": "c599ded855e8931439c50351b0cdf1eb92112b21",
+      "expected_current_sha": "9241c808fb98fd43c5bb1f57db50b677375dfd33",
       "reason": "MFX-only causal civil-day pivot deficit attribution motivated by P989 live; no source/numeric/trade authority."
     },
     {
       "path": "tests/test_mfx_p990_daily_pivot_deficit.py",
       "change": "added",
-      "expected_current_sha": "c195a4cafd44a17fc6319d6174842531de84ddff",
+      "expected_current_sha": "db1dbf4434393c1dd71d79e192bd58fc9b121da3",
       "reason": "MFX-only causal civil-day pivot deficit attribution motivated by P989 live; no source/numeric/trade authority."
     }
   ]

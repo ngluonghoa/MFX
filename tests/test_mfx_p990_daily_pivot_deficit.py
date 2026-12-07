@@ -10,8 +10,8 @@ from tools.mfx_p990_daily_pivot_deficit import candidate_reasons
 
 def rows_for(hi, lo):
     rows = m5_days(*source(24*len(hi)))
-    return tuple(replace(r,prices=(Decimal(10),Decimal(h),Decimal(l),Decimal(10)))
-                 for r,h,l in zip(rows,hi,lo))
+    return tuple(replace(r,prices=(Decimal(10),Decimal(h),Decimal(low),Decimal(10)))
+                 for r,h,low in zip(rows,hi,lo))
 
 
 class P990Tests(TestCase):
@@ -115,3 +115,22 @@ class P998Tests(TestCase):
                          full["pivots"]["retained"]+full["pivots"]["gained"])
         self.assertGreater(full["pivots"]["gained"],0)
         self.assertFalse(out["original_setup_reclassified"])
+
+
+class P999Tests(TestCase):
+    def test_integrated_deficit_keeps_reconciled_redacted_no_signal(self):
+        import json
+        from tools.mfx_p970_civil_day_evidence import evidence
+        from tools.mfx_p990_daily_pivot_deficit import daily_pivot_deficit_evidence
+        raw,commits=source(24)
+        report=evidence(raw,commits,(),(),now=START+25*H)
+        out=report["daily_pivot_deficit"]
+        self.assertEqual(out["cohort_attribution"]["widths"]["1"]["full"]["setups"],24)
+        self.assertEqual(out["witness_delays"]["one_one"]["pivot_exposures"],0)
+        self.assertEqual(out["action"],"NO_SIGNAL")
+        self.assertFalse(out["source_admission"])
+        self.assertNotIn(START.isoformat(),json.dumps(out))
+        self.assertNotIn("prices",json.dumps(out))
+        prior={"original_joint_geometry":{"one_one":{"CAPACITY":1},"two_two":{}}}
+        with self.assertRaisesRegex(ValueError,"P999_BASELINE_DRIFT"):
+            daily_pivot_deficit_evidence(commits,m5_days(raw,commits),(),prior=prior)

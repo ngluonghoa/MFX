@@ -27,7 +27,7 @@ def candidate_reasons(rows, width):
         hi, lo = prices[i]
         neighbors = prices[i-width:i]+prices[i+1:i+width+1]
         high = all(hi > h for h,_ in neighbors)
-        low = all(lo < l for _,l in neighbors)
+        low = all(lo < neighbor_low for _,neighbor_low in neighbors)
         if high and low:
             reason = "DUAL_EXTREME"
         elif high:
@@ -36,7 +36,7 @@ def candidate_reasons(rows, width):
             reason = "LOW"
         else:
             ht = all(hi >= h for h,_ in neighbors) and any(hi == h for h,_ in neighbors)
-            lt = all(lo <= l for _,l in neighbors) and any(lo == l for _,l in neighbors)
+            lt = all(lo <= neighbor_low for _,neighbor_low in neighbors) and any(lo == neighbor_low for _,neighbor_low in neighbors)
             reason = "BOTH_TIE" if ht and lt else "HIGH_TIE" if ht else "LOW_TIE" if lt else "NEITHER"
         result[i] = reason
     if tuple((i,k) for i,k in result.items() if k in ("HIGH","LOW")) != strict_pivot_indices(prices,width,width):
@@ -194,3 +194,46 @@ def cohort_pivot_attribution(commits,m5_rows,h4_rows):
         out[str(width)]=stats
     return {"widths":out,"original_setup_reclassified":False,
             "counterfactual_source_selected":False}
+
+
+def daily_pivot_deficit_evidence(commits,m5_rows,h4_rows, *, prior):
+    """Reconcile new diagnostics to P989, emitting aggregates only."""
+    from tools.mfx_p970_civil_day_evidence import proxy_decision_cohorts
+    days=agreed_days(m5_rows,h4_rows)
+    census=original_candidate_census(commits,m5_rows,h4_rows)
+    cohort=cohort_pivot_attribution(commits,m5_rows,h4_rows)
+    baseline=proxy_decision_cohorts(commits,m5_rows,h4_rows)
+    source_identity={}
+    witness_delays={}
+    for width,name in ((1,"one_one"),(2,"two_two")):
+        summary=Counter()
+        delays=[]
+        for _,end in commits:
+            cutoff=end-3*M15
+            comp=source_pivot_identity(m5_rows,h4_rows,cutoff=cutoff,width=width)
+            summary.update({k:v for k,v in comp.items() if k!="native_d1_replacement_authorized"})
+            suffix=visible_day_suffix(days,cutoff=cutoff)
+            delays.append(witness_delay_summary(suffix,width,cutoff=cutoff))
+        if summary["common"]!=summary["m5_earlier"]+summary["h4_earlier"]+summary["same_seal"]:
+            raise ValueError("P999_SOURCE_IDENTITY_DRIFT")
+        n=sum(d["pivots"] for d in delays)
+        reasons=census["agreed"][str(width)]["reasons"]
+        if n!=reasons.get("HIGH",0)+reasons.get("LOW",0):
+            raise ValueError("P999_WITNESS_CENSUS_DRIFT")
+        full=cohort["widths"][str(width)]["full"]
+        joint=cohort["widths"][str(width)]["m5_joint"]
+        if (full["setups"]!=len(commits) or joint["setups"]!=baseline["m5_joint"]["setups"]
+                or full["causes"].get("CAUSAL_CAPACITY",0)!=prior["original_joint_geometry"][name].get("CAPACITY",0)
+                or full["pivots"].get("original_pivots",0)!=n):
+            raise ValueError("P999_BASELINE_DRIFT")
+        source_identity[name]=dict(sorted(summary.items()))
+        witness_delays[name]={"pivot_exposures":n,
+            "archive_lag_min_microseconds":min((d["archive_lag_min_microseconds"] for d in delays
+                                               if d["pivots"]),default=None),
+            "archive_lag_max_microseconds":max((d["archive_lag_max_microseconds"] for d in delays
+                                               if d["pivots"]),default=None),
+            "archive_lag_sum_microseconds":sum(d["archive_lag_sum_microseconds"] for d in delays)}
+    return {"candidate_census":census,"cohort_attribution":cohort,
+            "source_identity":source_identity,"witness_delays":witness_delays,
+            "publisher_first_known_verified":False,"native_d1_calendar_qualified":False,
+            "source_admission":False,"numeric_policy_approved":False,"action":"NO_SIGNAL"}
