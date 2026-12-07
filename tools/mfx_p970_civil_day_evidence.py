@@ -1,0 +1,316 @@
+"""Full-rooted civil-day proxy evidence, never native D1."""
+from datetime import datetime, timedelta
+from dataclasses import dataclass
+from decimal import Decimal
+from typing import Any
+from mfx_cache.td_m5_codec import _price
+from mfx_research.p277_civil_day_research import START
+from tools.mfx_p910_full_m5_readiness import _validate_raw
+from tools.mfx_p901_m5_full_evidence import visible_hours
+
+DAY = timedelta(days=1)
+HOUR = timedelta(hours=1)
+
+
+@dataclass(frozen=True, slots=True)
+class DayEvidence:
+    day: datetime
+    known: datetime
+    prices: tuple[Decimal, Decimal, Decimal, Decimal]
+
+
+def _ohlc(bar):
+    o, h, low, c = (_price(v, "civil_day") for v in
+                    (bar.open, bar.high, bar.low, bar.close))
+    if low > min(o, c) or h < max(o, c) or low > h:
+        raise ValueError("P970_INVALID_OHLC")
+    return o, h, low, c
+
+
+def m5_days(raw, commits):
+    """All verified hours, not the legacy 256-hour suffix; no partial day."""
+    _validate_raw(raw, commits)
+    if commits:
+        visible_hours(commits, cutoff=commits[-1][0])
+    groups = {}
+    for i, (known, end) in enumerate(commits):
+        start = end - HOUR
+        if start.date() < START:
+            continue
+        day = start.replace(hour=0)
+        groups.setdefault(day, []).append(
+            (start, known, tuple(_ohlc(b) for b in raw[12*i:12*(i+1)])))
+    days = []
+    for day, hours in sorted(groups.items()):
+        if tuple(x[0] for x in hours) != tuple(day+i*HOUR for i in range(24)):
+            continue
+        rows = tuple(row for _, _, bars in hours for row in bars)
+        days.append(DayEvidence(day, max(x[1] for x in hours),
+                                (rows[0][0], max(x[1] for x in rows),
+                                 min(x[2] for x in rows), rows[-1][3])))
+    return tuple(days)
+
+
+def h4_days(history):
+    from tools.mfx_p920_full_h4_readiness import native_visibility
+    from tools.mfx_h4_source_coverage import _native_label
+    clocks = native_visibility(history)
+    groups = {}
+    for _, bars in history:
+        for bar in bars:
+            start = _native_label(bar.native_open_label)
+            if start.date() < START:
+                continue
+            groups.setdefault(start.replace(hour=0), []).append(
+                (start, clocks[start], _ohlc(bar)))
+    days = []
+    for day, rows in sorted(groups.items()):
+        if tuple(x[0] for x in rows) != tuple(day+4*i*HOUR for i in range(6)):
+            continue
+        prices = tuple(x[2] for x in rows)
+        days.append(DayEvidence(day, max(x[1] for x in rows),
+                                (prices[0][0], max(x[1] for x in prices),
+                                 min(x[2] for x in prices), prices[-1][3])))
+    return tuple(days)
+
+
+def daily_parity(m5, h4):
+    a, b = day_index(m5), day_index(h4)
+    common = a.keys() & b.keys()
+    fields = ("open", "high", "low", "close")
+    return {"m5_only": len(a.keys()-b.keys()), "h4_only": len(b.keys()-a.keys()),
+            "common": len(common),
+            "exact": sum(a[d].prices == b[d].prices for d in common),
+            "mismatch": sum(a[d].prices != b[d].prices for d in common),
+            "differing_fields": {f: sum(a[d].prices[i] != b[d].prices[i] for d in common)
+                                 for i, f in enumerate(fields)},
+            "native_d1_comparable": False}
+
+
+def day_index(days):
+    from mfx_research.p277_civil_day_research import _utc
+    if type(days) is not tuple:
+        raise ValueError("P973_DAY_TUPLE")
+    result = {}
+    previous = None
+    for row in days:
+        if type(row) is not DayEvidence:
+            raise ValueError("P973_DAY_TYPE")
+        _utc(row.day)
+        _utc(row.known)
+        if (row.day != row.day.replace(hour=0, minute=0, second=0, microsecond=0)
+                or row.known < row.day+DAY or (previous is not None and row.day <= previous)
+                or type(row.prices) is not tuple or len(row.prices) != 4
+                or any(type(x) is not Decimal or not x.is_finite() or x <= 0
+                       for x in row.prices)):
+            raise ValueError("P973_DAY_IDENTITY_CLOCK")
+        o, hi, lo, c = row.prices
+        if lo > min(o, c) or hi < max(o, c) or lo > hi:
+            raise ValueError("P973_DAY_OHLC")
+        result[row.day] = row
+        previous = row.day
+    return result
+
+
+def paired_day_clocks(m5, h4):
+    a, b = day_index(m5), day_index(h4)
+    common = sorted(a.keys() & b.keys())
+    return tuple((day, max(a[day].known, b[day].known), a[day].prices == b[day].prices)
+                 for day in common)
+
+
+def visible_day_suffix(days, *, cutoff):
+    from mfx_research.p277_civil_day_research import _utc
+    _utc(cutoff)
+    indexed = day_index(days)
+    day = cutoff.replace(hour=0, minute=0, second=0, microsecond=0)-DAY
+    rows = []
+    while day in indexed and indexed[day].known <= cutoff:
+        rows.append(indexed[day])
+        day -= DAY
+    return tuple(reversed(rows))
+
+
+def suffix_capacity(rows):
+    from mfx_research.p277_civil_day_research import _capacity
+    prices = tuple((r.prices[1],r.prices[2]) for r in rows)
+    return {"days": len(rows), "one_one": _capacity(prices,1),
+            "two_two": _capacity(prices,2)}
+
+
+def independent_capacity(commits, m5, h4):
+    from tools.mfx_p940_full_d1_joint import M15
+    if commits:
+        visible_hours(commits, cutoff=commits[-1][0])
+    return tuple((suffix_capacity(visible_day_suffix(m5, cutoff=end-3*M15)),
+                  suffix_capacity(visible_day_suffix(h4, cutoff=end-3*M15)))
+                 for _, end in commits)
+
+
+def agreed_days(m5, h4):
+    a, b = day_index(m5), day_index(h4)
+    return tuple(DayEvidence(d, max(a[d].known,b[d].known),a[d].prices)
+                 for d in sorted(a.keys() & b.keys()) if a[d].prices == b[d].prices)
+
+
+def agreed_capacity(commits, m5, h4):
+    from tools.mfx_p940_full_d1_joint import M15
+    if commits:
+        visible_hours(commits, cutoff=commits[-1][0])
+    days = agreed_days(m5,h4)
+    return tuple(suffix_capacity(visible_day_suffix(days, cutoff=end-3*M15))
+                 for _,end in commits)
+
+
+def native_proxy_exposure(commits, history, m5, h4):
+    from collections import Counter
+    from tools.mfx_p940_full_d1_joint import vintage_pairs, d1_state, M15
+    from mfx_research.p278_d1_vintage_research import _prices, _capacity
+    pairs = vintage_pairs(commits, history)
+    independent = independent_capacity(commits,m5,h4)
+    agreed = agreed_capacity(commits,m5,h4)
+    counts = Counter()
+    for (_,end),(native,_),(a,b),both in zip(commits,pairs,independent,agreed):
+        state = d1_state(native,cutoff=end-3*M15)
+        capacity = native is not None and _capacity(_prices(native),1)
+        key = "|".join((state, "D1_CAPACITY" if capacity else "D1_NO_CAPACITY",
+                        "M5_CAPACITY" if a["one_one"] else "M5_NO_CAPACITY",
+                        "H4_CAPACITY" if b["one_one"] else "H4_NO_CAPACITY",
+                        "AGREED_CAPACITY" if both["one_one"] else "AGREED_NO_CAPACITY"))
+        counts[key] += 1
+    if sum(counts.values()) != len(commits):
+        raise ValueError("P977_DENOMINATOR")
+    return {"setups":len(commits),"joint_states":dict(sorted(counts.items())),
+            "native_d1_replacement_authorized":False}
+
+
+def proxy_decision_cohorts(commits, m5, h4):
+    from collections import Counter
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS, middle_pair_clock_census, decision_clock_coverage,
+    )
+    census = middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS)
+    decisions = decision_clock_coverage(commits,max_hours=MAX_FULL_HOURS)
+    eligible = {i for i in census.private_eligible_indices if decisions[i].complete}
+    days = agreed_days(m5,h4)
+    original = agreed_capacity(commits,m5,h4)
+
+    def summarize(indices):
+        counts = Counter()
+        for i in indices:
+            before = original[i]["one_one"]
+            after = suffix_capacity(visible_day_suffix(days,cutoff=commits[i][0]))["one_one"]
+            counts["retained" if before and after else "original_only" if before
+                   else "decision_only" if after else "neither"] += 1
+        keys = ("retained","original_only","decision_only","neither")
+        if sum(counts[k] for k in keys) != len(indices):
+            raise ValueError("P978_DENOMINATOR")
+        return {"setups":len(indices),**{k:counts[k] for k in keys}}
+    return {"full":summarize(range(len(commits))),"m5_joint":summarize(eligible),
+            "original_setup_reclassified":False}
+
+
+def evidence(raw, commits, native, history, *, now):
+    from mfx_research.p277_civil_day_research import study_civil_days
+    from tools.mfx_p940_full_d1_joint import setup_capacity_exposure
+    m5, h4 = m5_days(raw,commits), h4_days(native)
+    tail = m5_days(raw[-3072:],commits[-256:])
+    old = study_civil_days(raw[-3072:],commits[-256:],cutoff=now)
+    suffix = suffix_capacity(visible_day_suffix(tail,cutoff=now))
+    full_index = day_index(m5)
+    if (len([d for d in tail if d.known <= now]) != old.complete_days
+            or suffix != {"days":old.latest_contiguous_days,
+                          "one_one":old.one_one_structure_capacity,
+                          "two_two":old.two_two_structure_capacity}
+            or any(full_index.get(d.day) != d for d in tail)):
+        raise ValueError("P979_P277_RECONCILIATION")
+    exposure = native_proxy_exposure(commits,history,m5,h4)
+    baseline = setup_capacity_exposure(commits,history)
+    if sum(v for k,v in exposure["joint_states"].items() if k.split("|")[1] == "D1_CAPACITY") != baseline["one_one_full"]:
+        raise ValueError("P979_NATIVE_CAPACITY_RECONCILIATION")
+    if any(d.known > now for d in m5+h4):
+        raise ValueError("P979_FUTURE_ARCHIVE")
+    clocks = paired_day_clocks(m5,h4)
+    parity = daily_parity(m5,h4)
+    if len(clocks) != parity["common"]:
+        raise ValueError("P979_DAILY_PAIR_RECONCILIATION")
+    return {"m5_complete_days":len(m5),"h4_complete_days":len(h4),
+            "daily_parity":parity,"original_exposure":exposure,
+            "decision_cohorts":proxy_decision_cohorts(commits,m5,h4),
+            "legacy_tail_reconciled":True,
+            "native_d1_calendar_qualified":False,"publisher_first_known_verified":False,
+            "native_d1_replacement_authorized":False,"historical_oos_qualified":False}
+
+
+def read_civil_day_evidence(session, *, now: datetime, m5_pins=None, h4_pin=None) -> dict[str, Any]:
+    """Independently reconstruct all three private archives and recheck custody."""
+    from tools.mfx_private_observed_replay_drive import _metadata
+    from tools.mfx_p901_m5_full_evidence import (
+        MetadataBoundStore, full_pinned_archive, commit_clocks, OBSERVED_PINS,
+    )
+    from tools.mfx_p920_full_h4_readiness import (
+        H4MetadataStore, H4_ROLLBACK_PIN, full_native_history,
+    )
+    from tools.mfx_p890_d1_live_evidence import read_history
+    from tools.mfx_p940_full_d1_joint import _original_root, RevisedD1MetadataStore
+    scopes = ("m5_manifests", "m5_chunks", "h4_manifests", "h4_chunks", "revised_d1_times")
+
+    def capture():
+        return {key: _metadata(session, key) for key in scopes}
+
+    before = capture()
+    ids = [ident for items in before.values() for ident, _ in items]
+    if len(ids) != len(set(ids)):
+        raise ValueError("P979_CROSS_SCOPE_ID_DRIFT")
+    m5 = MetadataBoundStore(session, {"manifest": before["m5_manifests"],
+                                     "chunk": before["m5_chunks"]})
+    h4 = H4MetadataStore(session, {"manifest": before["h4_manifests"],
+                                 "chunk": before["h4_chunks"]})
+    root = _original_root(session)
+    raw, proof = full_pinned_archive(m5, now=now,
+                                     pins=OBSERVED_PINS if m5_pins is None else m5_pins)
+    commits = commit_clocks(m5, now=now)
+    _validate_raw(raw, commits)
+    native = full_native_history(h4, now=now,
+                                 pin=H4_ROLLBACK_PIN if h4_pin is None else h4_pin)
+    d1 = read_history(RevisedD1MetadataStore(session, before["revised_d1_times"]),
+                      original=root[1], now=now, metadata=lambda: _metadata(session, "revised_d1_times"))
+    report = {"status":"FULL_ROOTED_CIVIL_DAY_PROXY_RESEARCH_NO_SOURCE_ADMISSION",
+              "m5_pairs":proof["m5_manifest_chunk_pairs_full_sha_verified"],
+              "m5_rows":len(raw),"native_h4_pairs":len(native),
+              "d1_snapshot_objects":len(d1),**evidence(raw,commits,native,d1,now=now),
+              "source_admission":False,"numeric_policy_approved":False,
+              "canonical_d1_revision_approved":False,"may_publish_buy_sell":False,
+              "may_trade":False,"action":"NO_SIGNAL","provider_price_requests":0,
+              "drive_writes":0,"broker_orders":0}
+    if _original_root(session) != root or capture() != before:
+        raise ValueError("P979_LIVE_CUSTODY_CHANGED")
+    return report
+
+
+def main():
+    import json
+    import os
+    from datetime import datetime, timezone
+    from tools.mfx_p940_full_d1_joint import authorized
+    from tools.run_a04_p45_cloud_twelve_data_cache import (
+        _drive_auth_info, _require_oauth_cache_folders, _session,
+    )
+    from tools.run_mfx_v1_manual_drive_six_tf import GetOnlyDriveSession
+    if not authorized(dict(os.environ)):
+        raise SystemExit("P979_HOSTED_READONLY_GATE_DENIED")
+    try:
+        auth = _drive_auth_info()
+        _require_oauth_cache_folders(auth)
+        session = GetOnlyDriveSession(_session(auth))
+        report = read_civil_day_evidence(session, now=datetime.now(timezone.utc))
+        report["drive_gets"] = session.get_count
+        encoded = json.dumps(report, sort_keys=True)
+    except Exception:
+        raise RuntimeError("P979_CIVIL_DAY_AUDIT_FAILED_CLOSED") from None
+    print("MFX_P979_CIVIL_DAY_READONLY_RESULT")
+    print(encoded)
+
+
+if __name__ == "__main__":
+    main()
