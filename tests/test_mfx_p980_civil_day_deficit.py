@@ -114,3 +114,17 @@ class P987Tests(TestCase):
         end = START+145*H
         self.assertEqual(original_geometry(((end+SEAL_DELAY,end),),rows,rows),
                          {"one_one":{"CAPACITY":1},"two_two":{"ROW_SHORT":1}})
+
+
+class P988Tests(TestCase):
+    def test_midnight_decision_gain_never_rewrites_original(self):
+        from tools.mfx_p970_civil_day_evidence import m5_days
+        from tools.mfx_p980_civil_day_deficit import boundary_transitions
+        raw,commits=source(24)
+        rows=m5_days(raw,commits)
+        m5=m5_slot_clocks(raw,commits)
+        h4={START+i*4*H:START+(i+1)*4*H+SEAL_DELAY for i in range(6)}
+        out=boundary_transitions(commits[-1:],m5,h4,rows,rows)
+        self.assertEqual(out["full"],{"setups":1,"transitions":{
+            "0:BEFORE_ROOT|BEFORE_ROOT>1:BEFORE_ROOT|BEFORE_ROOT|GAINED":1}})
+        self.assertFalse(out["original_setup_reclassified"])

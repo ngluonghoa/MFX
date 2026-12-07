@@ -193,3 +193,28 @@ def original_geometry(commits,m5_rows,h4_rows):
             raise ValueError("P987_DENOMINATOR")
         result[name]=dict(sorted(counts.items()))
     return result
+
+
+def boundary_transitions(commits,m5_clocks,h4_clocks,m5_rows,h4_rows):
+    from collections import Counter
+    from tools.mfx_p940_full_d1_joint import M15
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS,middle_pair_clock_census,decision_clock_coverage,
+    )
+    census=middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS)
+    decisions=decision_clock_coverage(commits,max_hours=MAX_FULL_HOURS)
+    eligible={i for i in census.private_eligible_indices if decisions[i].complete}
+    full,joint=Counter(),Counter()
+    for i,(known,end) in enumerate(commits):
+        n,a=joint_boundary(m5_clocks,h4_clocks,m5_rows,h4_rows,end-3*M15)
+        m,b=joint_boundary(m5_clocks,h4_clocks,m5_rows,h4_rows,known)
+        direction="GAINED" if m>n else "REDUCED" if m<n else "SAME_LENGTH"
+        key=f"{n}:{a}>{m}:{b}|{direction}"
+        full[key]+=1
+        if i in eligible:
+            joint[key]+=1
+    if sum(full.values())!=len(commits) or sum(joint.values())!=len(eligible):
+        raise ValueError("P988_DENOMINATOR")
+    return {"full":{"setups":len(commits),"transitions":dict(sorted(full.items()))},
+            "m5_joint":{"setups":len(eligible),"transitions":dict(sorted(joint.items()))},
+            "original_setup_reclassified":False}
