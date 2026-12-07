@@ -94,3 +94,25 @@ def capacity_attribution(rows, width, *, cutoff):
            "CLOSED_GRID_GEOMETRY_SHORT")
     return {"causal_state":a,"closed_grid_state":b,"cause":cause,
             "counterfactual_only":True,"original_setup_reclassified":False}
+
+
+def original_candidate_census(commits,m5_rows,h4_rows):
+    """Partition interior candidate exposures by source, strict width and reason."""
+    result={}
+    sources=(("m5",m5_rows),("h4",h4_rows),("agreed",agreed_days(m5_rows,h4_rows)))
+    for label,rows in sources:
+        by_width={}
+        for width in (1,2):
+            counts=Counter()
+            opportunities=0
+            for _,end in commits:
+                suffix=visible_day_suffix(rows,cutoff=end-3*M15)
+                reasons=candidate_reasons(suffix,width)
+                opportunities+=max(0,len(suffix)-2*width)
+                counts.update(reasons.values())
+            if sum(counts.values())!=opportunities:
+                raise ValueError("P994_INTERIOR_DENOMINATOR")
+            by_width[str(width)]={"setups":len(commits),"interior_exposures":opportunities,
+                                 "reasons":dict(sorted(counts.items()))}
+        result[label]=by_width
+    return result

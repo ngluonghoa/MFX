@@ -56,3 +56,14 @@ class P993Tests(TestCase):
         self.assertFalse(out["original_setup_reclassified"])
         self.assertEqual(capacity_attribution(rows,1,cutoff=rows[-1].known)["cause"],
                          "CAUSAL_CAPACITY")
+
+
+class P994Tests(TestCase):
+    def test_census_preserves_independent_source_opportunities(self):
+        from tools.mfx_p990_daily_pivot_deficit import original_candidate_census
+        rows=rows_for((11,13,11),(9,9,9))
+        end=rows[-1].known+H
+        out=original_candidate_census(((end+SEAL_DELAY,end),),rows,())
+        self.assertEqual(out["m5"]["1"],{"setups":1,"interior_exposures":1,"reasons":{"HIGH":1}})
+        self.assertEqual(out["h4"]["1"]["interior_exposures"],0)
+        self.assertEqual(out["agreed"]["1"]["interior_exposures"],0)
