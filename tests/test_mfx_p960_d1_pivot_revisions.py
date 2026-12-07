@@ -21,3 +21,12 @@ class D1PivotRevisionTests(TestCase):
                          {"below_minimum": 1})
         self.assertEqual(row_capacity_bound(clocks(), ((BASE, flat),))["counts"],
                          {"enough_rows_but_scarce": 1})
+
+    def test_p962_same_geometry_not_independent_across_repeated_setups(self):
+        from tools.mfx_p960_d1_pivot_revisions import input_repetition
+        a = snap(BASE, (row(24), row(25)))
+        result = input_repetition(clocks(3), ((BASE, a),))
+        self.assertEqual((result["visible_setups"], result["distinct_row_inputs"],
+                          result["distinct_pivot_geometries"], result["repeated_geometry_exposures"]),
+                         (3, 1, 1, 2))
+        self.assertFalse(result["independent_samples_inferred"])
