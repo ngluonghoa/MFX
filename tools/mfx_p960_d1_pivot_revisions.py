@@ -54,3 +54,24 @@ def row_capacity_bound(commits, history):
     return {"setups": len(commits), "counts": dict(sorted(counts.items())),
             "visible_row_lengths": dict(sorted(lengths.items(), key=lambda x: int(x[0]))),
             "minimum_rows_is_necessary_not_sufficient": True}
+
+
+def input_repetition(commits, history):
+    """Separate exact observed content from geometry; no independent samples inferred."""
+    contents = Counter()
+    geometry = Counter()
+    visible = 0
+    for snap, _ in vintage_pairs(commits, history):
+        if snap is None:
+            continue
+        visible += 1
+        contents[tuple(r.sha256() for r in snap.rows)] += 1
+        geometry[tuple((r.native_open_label, hi, low)
+                       for r, (hi, low) in zip(snap.rows, _prices(snap)))] += 1
+    if len(geometry) > len(contents) or sum(contents.values()) != visible:
+        raise ValueError("P962_INPUT_PARTITION")
+    return {"setups": len(commits), "visible_setups": visible,
+            "distinct_row_inputs": len(contents), "distinct_pivot_geometries": len(geometry),
+            "repeated_geometry_exposures": visible - len(geometry),
+            "max_setups_per_geometry": max(geometry.values(), default=0),
+            "independent_samples_inferred": False}
