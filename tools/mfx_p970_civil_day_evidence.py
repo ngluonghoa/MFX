@@ -74,7 +74,7 @@ def h4_days(history):
 
 
 def daily_parity(m5, h4):
-    a, b = {x.day: x for x in m5}, {x.day: x for x in h4}
+    a, b = day_index(m5), day_index(h4)
     common = a.keys() & b.keys()
     fields = ("open", "high", "low", "close")
     return {"m5_only": len(a.keys()-b.keys()), "h4_only": len(b.keys()-a.keys()),
@@ -84,3 +84,35 @@ def daily_parity(m5, h4):
             "differing_fields": {f: sum(a[d].prices[i] != b[d].prices[i] for d in common)
                                  for i, f in enumerate(fields)},
             "native_d1_comparable": False}
+
+
+def day_index(days):
+    from mfx_research.p277_civil_day_research import _utc
+    if type(days) is not tuple:
+        raise ValueError("P973_DAY_TUPLE")
+    result = {}
+    previous = None
+    for row in days:
+        if type(row) is not DayEvidence:
+            raise ValueError("P973_DAY_TYPE")
+        _utc(row.day)
+        _utc(row.known)
+        if (row.day != row.day.replace(hour=0, minute=0, second=0, microsecond=0)
+                or row.known < row.day+DAY or (previous is not None and row.day <= previous)
+                or type(row.prices) is not tuple or len(row.prices) != 4
+                or any(type(x) is not Decimal or not x.is_finite() or x <= 0
+                       for x in row.prices)):
+            raise ValueError("P973_DAY_IDENTITY_CLOCK")
+        o, hi, lo, c = row.prices
+        if lo > min(o, c) or hi < max(o, c) or lo > hi:
+            raise ValueError("P973_DAY_OHLC")
+        result[row.day] = row
+        previous = row.day
+    return result
+
+
+def paired_day_clocks(m5, h4):
+    a, b = day_index(m5), day_index(h4)
+    common = sorted(a.keys() & b.keys())
+    return tuple((day, max(a[day].known, b[day].known), a[day].prices == b[day].prices)
+                 for day in common)

@@ -40,3 +40,16 @@ class P972Tests(TestCase):
         self.assertEqual((r["common"], r["mismatch"], r["m5_only"]), (1, 1, 1))
         self.assertEqual(r["differing_fields"]["close"], 1)
         self.assertFalse(r["native_d1_comparable"])
+
+
+class P973Tests(TestCase):
+    def test_joint_clock_is_later_and_duplicate_rejected(self):
+        from dataclasses import replace
+        from tools.mfx_p970_civil_day_evidence import paired_day_clocks
+        a = m5_days(*source(24))
+        b = (replace(a[0], known=a[0].known+H),)
+        self.assertEqual(paired_day_clocks(a,b), ((START, START+25*H, True),))
+        with self.assertRaisesRegex(ValueError, "P973_DAY_IDENTITY_CLOCK"):
+            paired_day_clocks(a+a,b)
+        with self.assertRaisesRegex(ValueError, "P973_DAY_IDENTITY_CLOCK"):
+            paired_day_clocks(a,(replace(a[0],known=START),))
