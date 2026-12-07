@@ -96,3 +96,21 @@ class P986Tests(TestCase):
         self.assertEqual(out["m5_archive_lag"]["min_microseconds"],420_000_000)
         self.assertEqual(out["h4_archive_lag"]["max_microseconds"],4_020_000_000)
         self.assertFalse(out["publisher_first_known_verified"])
+
+
+class P987Tests(TestCase):
+    def test_row_short_is_not_geometry_short(self):
+        from dataclasses import replace
+        from decimal import Decimal
+        from tools.mfx_p970_civil_day_evidence import m5_days
+        from tools.mfx_p980_civil_day_deficit import geometry_state, original_geometry
+        rows = m5_days(*source(144))
+        self.assertEqual(geometry_state(rows[:5],1),"ROW_SHORT")
+        self.assertEqual(geometry_state(rows,1),"BOTH_SHORT")
+        self.assertEqual(geometry_state(rows,2),"ROW_SHORT")
+        rows = tuple(replace(r,prices=(Decimal(10),Decimal(hi),Decimal(lo),Decimal(10)))
+                     for r,hi,lo in zip(rows,(11,13,11,14,11,11),(9,9,7,9,6,9)))
+        self.assertEqual(geometry_state(rows,1),"CAPACITY")
+        end = START+145*H
+        self.assertEqual(original_geometry(((end+SEAL_DELAY,end),),rows,rows),
+                         {"one_one":{"CAPACITY":1},"two_two":{"ROW_SHORT":1}})

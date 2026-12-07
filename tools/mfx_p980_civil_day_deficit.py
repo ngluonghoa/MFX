@@ -157,3 +157,39 @@ def paired_seal_summary(m5_rows,h4_rows):
     return {"paired_days":len(common),"m5_earlier":earlier,"same_seal":equal,
             "h4_earlier":later,"m5_archive_lag":span(m5_lag),
             "h4_archive_lag":span(h4_lag),"publisher_first_known_verified":False}
+
+
+def geometry_state(rows, width):
+    """Necessary interior-row count, followed by unchanged strict pivot rules."""
+    from mfx_research.shared_pivot_selection import strict_pivot_indices
+    from tools.mfx_p970_civil_day_evidence import day_index
+    day_index(rows)
+    if type(width) is not int or width not in (1,2):
+        raise ValueError("P987_WIDTH")
+    if len(rows)<2*width+4:
+        return "ROW_SHORT"
+    pivots = strict_pivot_indices(tuple((r.prices[1],r.prices[2]) for r in rows),width,width)
+    high = sum(k=="HIGH" for _,k in pivots)>=2
+    low = sum(k=="LOW" for _,k in pivots)>=2
+    return "CAPACITY" if high and low else "LOW_SHORT" if high else "HIGH_SHORT" if low else "BOTH_SHORT"
+
+
+def original_geometry(commits,m5_rows,h4_rows):
+    from collections import Counter
+    from tools.mfx_p940_full_d1_joint import M15
+    from tools.mfx_p970_civil_day_evidence import agreed_days, agreed_capacity, visible_day_suffix
+    days = agreed_days(m5_rows,h4_rows)
+    expected = agreed_capacity(commits,m5_rows,h4_rows)
+    result = {}
+    for width,name in ((1,"one_one"),(2,"two_two")):
+        counts = Counter()
+        for (_,end),baseline in zip(commits,expected):
+            rows = visible_day_suffix(days,cutoff=end-3*M15)
+            state = geometry_state(rows,width)
+            if (state=="CAPACITY") != baseline[name]:
+                raise ValueError("P987_CAPACITY_DRIFT")
+            counts[state]+=1
+        if sum(counts.values())!=len(commits):
+            raise ValueError("P987_DENOMINATOR")
+        result[name]=dict(sorted(counts.items()))
+    return result
