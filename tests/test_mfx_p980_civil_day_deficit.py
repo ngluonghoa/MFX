@@ -188,3 +188,50 @@ class P989FailureDiagnosticsTests(TestCase):
                 main()
         self.assertTrue(caught.exception.__suppress_context__)
         self.assertEqual(output.getvalue(), "")
+
+
+class P989CanonicalEntrypointTests(TestCase):
+    def test_module_launcher_nonempty_day_uses_canonical_type(self):
+        import io
+        import json
+        import runpy
+        import warnings
+        from contextlib import redirect_stdout
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from tools import mfx_p970_civil_day_evidence as canonical
+        raw, commits = source(24)
+        # Real aggregate path and a nonempty DayEvidence tuple. Empty rows
+        # previously hid the duplicate __main__/canonical class identity.
+        def synthetic_read(session, *, now):
+            self.assertEqual(len(canonical.m5_days(raw, commits)), 1)
+            return canonical.evidence(raw, commits, (), (), now=START+25*H)
+        output = io.StringIO()
+        with patch("tools.mfx_p940_full_d1_joint.authorized", return_value=True), patch(
+                "tools.run_a04_p45_cloud_twelve_data_cache._drive_auth_info", return_value={}), patch(
+                "tools.run_a04_p45_cloud_twelve_data_cache._require_oauth_cache_folders"), patch(
+                "tools.run_a04_p45_cloud_twelve_data_cache._session", return_value=None), patch(
+                "tools.run_mfx_v1_manual_drive_six_tf.GetOnlyDriveSession",
+                return_value=SimpleNamespace(get_count=0)), patch.object(
+                canonical, "read_civil_day_evidence", side_effect=synthetic_read) as read, redirect_stdout(output):
+            with warnings.catch_warnings():
+                warnings.filterwarnings("ignore", category=RuntimeWarning,
+                                        message=r".*found in sys.modules.*")
+                runpy.run_module(canonical.__name__, run_name="__main__", alter_sys=True)
+        read.assert_called_once()
+        marker, payload = output.getvalue().splitlines()
+        self.assertEqual(marker, "MFX_P979_CIVIL_DAY_READONLY_RESULT")
+        report = json.loads(payload)
+        self.assertEqual(report["daily_deficit"]["m5_complete_days"], 1)
+        self.assertEqual(report["daily_deficit"]["action"], "NO_SIGNAL")
+        self.assertFalse(report["daily_deficit"]["source_admission"])
+        self.assertEqual(report["drive_gets"], 0)
+
+    def test_exact_day_type_gate_remains_fail_closed(self):
+        from types import SimpleNamespace
+        from tools.mfx_p970_civil_day_evidence import day_index, m5_days
+        row, = m5_days(*source(24))
+        self.assertEqual(day_index((row,)), {row.day: row})
+        impostor = SimpleNamespace(day=row.day, known=row.known, prices=row.prices)
+        with self.assertRaisesRegex(ValueError, "^P973_DAY_TYPE$"):
+            day_index((impostor,))
