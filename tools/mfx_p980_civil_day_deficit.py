@@ -118,3 +118,21 @@ def original_source_boundaries(commits, m5_clocks, h4_clocks, m5_rows, h4_rows):
     if any(sum(c.values())!=len(commits) for c in counts.values()):
         raise ValueError("P984_DENOMINATOR")
     return {k:dict(sorted(v.items())) for k,v in counts.items()}
+
+
+def joint_boundary(m5_clocks, h4_clocks, m5_rows, h4_rows, cutoff):
+    from tools.mfx_p970_civil_day_evidence import (
+        agreed_days, day_index, visible_day_suffix,
+    )
+    suffix = visible_day_suffix(agreed_days(m5_rows,h4_rows),cutoff=cutoff)
+    day = previous_day(cutoff)-len(suffix)*DAY
+    a = day_state(m5_clocks,day,cutoff,HOUR)
+    b = day_state(h4_clocks,day,cutoff,H4)
+    if a == b == "COMPLETE_VISIBLE":
+        x,y = day_index(m5_rows).get(day),day_index(h4_rows).get(day)
+        if x is None or y is None or x.prices == y.prices:
+            raise ValueError("P985_JOINT_BOUNDARY_DRIFT")
+        reason = "OHLC_MISMATCH"
+    else:
+        reason = a+"|"+b
+    return len(suffix),reason

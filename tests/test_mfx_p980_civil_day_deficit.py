@@ -65,3 +65,20 @@ class P984Tests(TestCase):
         clocks = m5_slot_clocks(raw,commits)
         self.assertEqual(source_boundary(clocks,rows,START+73*H,H),(1,"NO_ARCHIVE_SLOTS"))
         self.assertEqual(source_boundary(clocks,rows,START+72*H,H),(0,"FULL_GRID_NOT_YET_SEALED"))
+
+
+class P985Tests(TestCase):
+    def test_joint_mismatch_not_reported_as_missing_source(self):
+        from dataclasses import replace
+        from decimal import Decimal
+        from tools.mfx_p970_civil_day_evidence import m5_days
+        from tools.mfx_p980_civil_day_deficit import joint_boundary
+        raw,commits = source(24)
+        rows = m5_days(raw,commits)
+        m5 = m5_slot_clocks(raw,commits)
+        h4 = {START+i*4*H:START+(i+1)*4*H+SEAL_DELAY for i in range(6)}
+        mismatch = (replace(rows[0],prices=rows[0].prices[:3]+(Decimal("10.5"),)),)
+        self.assertEqual(joint_boundary(m5,h4,rows,mismatch,START+25*H),(0,"OHLC_MISMATCH"))
+        del h4[START+4*H]
+        self.assertEqual(joint_boundary(m5,h4,rows,(),START+25*H),
+                         (0,"COMPLETE_VISIBLE|PARTIAL_ARCHIVE"))
