@@ -92,3 +92,23 @@ class P1028Tests(TestCase):
         self.assertEqual((out["unique_witnesses"],out["unique_blocker_days"],
                           out["witness_exposures"],out["blocker_exposures"]),(1,1,2,2))
         self.assertEqual(out["blocker_states"],{"RIGHT|NO_ARCHIVE_SLOTS":2})
+
+
+class P1029Tests(TestCase):
+    def test_live_blocking_grid_reconciles_p1019_and_redacts_private_values(self):
+        import json
+        from test_mfx_p970_civil_day_evidence import source
+        from tools.mfx_p970_civil_day_evidence import evidence,m5_days
+        from tools.mfx_p1020_blocking_grid import blocking_grid_evidence
+        raw,commits=source(24)
+        report=evidence(raw,commits,(),(),now=START+25*H)
+        out=report["blocking_grid"]
+        self.assertEqual(out["widths"]["1"]["h4_only"]["full"]["witness_exposures"],0)
+        self.assertEqual(out["action"],"NO_SIGNAL")
+        self.assertFalse(out["missing_slots_backfilled"])
+        self.assertNotIn(START.isoformat(),json.dumps(out))
+        self.assertNotIn("prices",json.dumps(out))
+        prior=report["source_witness_obstruction"]
+        prior["widths"]["1"]["h4_only"]["full"]["original"]["exposures"]=1
+        with self.assertRaisesRegex(ValueError,"P1029_SOURCE_DRIFT"):
+            blocking_grid_evidence(raw,commits,(),m5_days(raw,commits),(),prior=prior)

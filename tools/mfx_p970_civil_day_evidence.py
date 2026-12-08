@@ -242,7 +242,9 @@ def evidence(raw, commits, native, history, *, now):
     witness_census = pivot_witness_evidence(commits,m5,h4,prior=pivot_deficit)
     from tools.mfx_p1010_source_witness_obstruction import source_obstruction_evidence
     obstruction = source_obstruction_evidence(raw,commits,native,m5,h4,prior=witness_census)
-    return {"source_witness_obstruction":obstruction,
+    from tools.mfx_p1020_blocking_grid import blocking_grid_evidence
+    blocking = blocking_grid_evidence(raw,commits,native,m5,h4,prior=obstruction)
+    return {"blocking_grid":blocking,"source_witness_obstruction":obstruction,
             "pivot_witness_census":witness_census,
             "daily_pivot_deficit":pivot_deficit,"daily_deficit":deficit,
             "m5_complete_days":len(m5),"h4_complete_days":len(h4),
@@ -365,6 +367,12 @@ _DIAGNOSTIC_CODES = frozenset((
     "P1019_SOURCE_DRIFT",
     "P1019_UNIQUE_DRIFT",
     "P1019_COHORT_DRIFT",
+    "P1020_GRID_DRIFT",
+    "P1021_STATES",
+    "P1027_CLOCK_ORDER",
+    "P1027_SLOT_DRIFT",
+    "P1028_DENOMINATOR",
+    "P1029_SOURCE_DRIFT",
 ))
 
 _DIAGNOSTIC_STAGES = {
@@ -378,6 +386,7 @@ _DIAGNOSTIC_STAGES = {
     "tools.mfx_p990_daily_pivot_deficit": "DAILY_PIVOT_DEFICIT",
     "tools.mfx_p1000_pivot_witness_census": "PIVOT_WITNESS_CENSUS",
     "tools.mfx_p1010_source_witness_obstruction": "SOURCE_WITNESS_OBSTRUCTION",
+    "tools.mfx_p1020_blocking_grid": "BLOCKING_GRID",
 }
 
 

@@ -140,3 +140,37 @@ def blocker_census(first,second,m5_clocks,h4_clocks,width,pairs,*,step):
             "exposure_profiles":dict(sorted(grid_counts.items())),
             "unique_day_transitions":dict(sorted(Counter(v for _,v in transitions).items())),
             "exposure_transitions":dict(sorted(transition_counts.items()))}
+
+
+def blocking_grid_evidence(raw,commits,native,m5,h4,*,prior):
+    """Reconcile to P1019 exact source-only cohorts, without reconstructing gaps."""
+    from tools.mfx_p980_civil_day_deficit import m5_slot_clocks,h4_slot_clocks
+    from tools.mfx_p940_full_d1_joint import M15
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS,middle_pair_clock_census,decision_clock_coverage,
+    )
+    mc,hc=m5_slot_clocks(raw,commits),h4_slot_clocks(native)
+    census=middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS)
+    decisions=decision_clock_coverage(commits,max_hours=MAX_FULL_HOURS)
+    eligible={i for i in census.private_eligible_indices if decisions[i].complete}
+    pairs=tuple((end-3*M15,known) for known,end in commits)
+    result={}
+    for width in (1,2):
+        out={}
+        for label,first,second,step in (("m5_only",m5,h4,H4),("h4_only",h4,m5,HOUR)):
+            cohorts={}
+            for name,clocks in (("full",pairs),("m5_joint",tuple(
+                    p for i,p in enumerate(pairs) if i in eligible))):
+                value=blocker_census(first,second,mc,hc,width,clocks,step=step)
+                old=prior["widths"][str(width)][label][name]
+                if (value["setups"]!=old["transition"]["setups"] or
+                    value["witness_exposures"]!=old["original"]["exposures"] or
+                    value["unique_witnesses"]!=old["original"]["unique_witnesses"]):
+                    raise ValueError("P1029_SOURCE_DRIFT")
+                cohorts[name]=value
+            out[label]=cohorts
+        result[str(width)]=out
+    return {"widths":result,"missing_slots_backfilled":False,
+            "source_admission":False,"original_setup_reclassified":False,
+            "numeric_policy_approved":False,"native_d1_calendar_qualified":False,
+            "publisher_first_known_verified":False,"action":"NO_SIGNAL"}
