@@ -236,7 +236,10 @@ def evidence(raw, commits, native, history, *, now):
         raise ValueError("P979_DAILY_PAIR_RECONCILIATION")
     from tools.mfx_p980_civil_day_deficit import daily_deficit_evidence
     deficit = daily_deficit_evidence(raw,commits,native,m5,h4,now=now)
-    return {"daily_deficit":deficit,"m5_complete_days":len(m5),"h4_complete_days":len(h4),
+    from tools.mfx_p990_daily_pivot_deficit import daily_pivot_deficit_evidence
+    pivot_deficit = daily_pivot_deficit_evidence(commits,m5,h4,prior=deficit)
+    return {"daily_pivot_deficit":pivot_deficit,"daily_deficit":deficit,
+            "m5_complete_days":len(m5),"h4_complete_days":len(h4),
             "daily_parity":parity,"original_exposure":exposure,
             "decision_cohorts":proxy_decision_cohorts(commits,m5,h4),
             "legacy_tail_reconciled":True,
@@ -319,6 +322,20 @@ _DIAGNOSTIC_CODES = frozenset((
     "P988_DENOMINATOR",
     "P989_COHORT_DRIFT",
     "P989_PAIR_DRIFT",
+    "P990_GAP",
+    "P990_SELECTION_DRIFT",
+    "P990_WIDTH",
+    "P991_FUTURE_WITNESS",
+    "P992_CAUSAL_GRID_DRIFT",
+    "P993_MONOTONE_SUFFIX_CAPACITY",
+    "P994_INTERIOR_DENOMINATOR",
+    "P996_PREMATURE_WITNESS",
+    "P997_CLOCK_ORDER",
+    "P997_IMMUTABLE_WITNESS_DRIFT",
+    "P998_DENOMINATOR",
+    "P999_BASELINE_DRIFT",
+    "P999_SOURCE_IDENTITY_DRIFT",
+    "P999_WITNESS_CENSUS_DRIFT",
 ))
 
 _DIAGNOSTIC_STAGES = {
@@ -329,6 +346,7 @@ _DIAGNOSTIC_STAGES = {
     "tools.mfx_p890_d1_live_evidence": "D1_HISTORY",
     "tools.mfx_p940_full_d1_joint": "D1_RECONCILIATION",
     "tools.mfx_p980_civil_day_deficit": "DAILY_DEFICIT",
+    "tools.mfx_p990_daily_pivot_deficit": "DAILY_PIVOT_DEFICIT",
 }
 
 
