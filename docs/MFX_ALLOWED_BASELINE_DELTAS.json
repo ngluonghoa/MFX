@@ -5720,6 +5720,18 @@
       "change": "added",
       "expected_current_sha": "db1dbf4434393c1dd71d79e192bd58fc9b121da3",
       "reason": "MFX-only causal civil-day pivot deficit attribution motivated by P989 live; no source/numeric/trade authority."
+    },
+    {
+      "path": "tools/mfx_p1000_pivot_witness_census.py",
+      "change": "added",
+      "expected_current_sha": "bcf121f1e2d0cc4d043bcf359d971cda7e56177a",
+      "reason": "MFX-only private causal pivot witness census motivated by P999 live; no source, numeric or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1000_pivot_witness_census.py",
+      "change": "added",
+      "expected_current_sha": "bb7ad6fcb4dda31382e562268b4b80d6053fa64e",
+      "reason": "MFX-only private causal pivot witness census motivated by P999 live; no source, numeric or trading authority."
     }
   ]
 }
