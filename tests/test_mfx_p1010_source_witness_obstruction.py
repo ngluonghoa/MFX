@@ -54,3 +54,17 @@ class P1013Tests(TestCase):
         self.assertEqual(suffix_obstruction(rows, rows, slots(rows), 1,
                                             cutoff=rows[-1].known, step=H),
                          "NOT_BLOCKED")
+
+
+class P1014Tests(TestCase):
+    def test_visible_but_different_geometry_is_not_missing_data(self):
+        from tools.mfx_p1010_source_witness_obstruction import unmatched_profile
+        a = rows_for((13, 12, 11), (9, 7, 9))
+        b = rows_for((11, 13, 11), (9, 7, 9))
+        profile = unmatched_profile(("LOW", a), b, slots(b), 1,
+                                    cutoff=b[-1].known, step=H)
+        self.assertEqual(profile[:5],
+                         ("LOW", "SUFFIX_VISIBLE", "OHLC_DIFF", "DUAL_EXTREME",
+                          "NOT_BLOCKED"))
+        with self.assertRaisesRegex(ValueError, "P1014_MATCHED_WITNESS"):
+            unmatched_profile(("LOW", a), a, slots(a), 1, cutoff=a[-1].known, step=H)

@@ -64,3 +64,15 @@ def suffix_obstruction(window, rows, clocks, width, *, cutoff, step):
     if boundary <= window[-1].day:
         raise ValueError("P1013_BOUNDARY_DRIFT")
     return reason
+
+
+def unmatched_profile(witness, rows, clocks, width, *, cutoff, step):
+    """Retrospective diagnostics only; never admit an unmatched source."""
+    reason, window = witness
+    states = counterpart_day_states(window, rows, clocks, cutoff=cutoff, step=step)
+    visibility, relation, other_reason = local_window_visibility(
+        window, rows, width, cutoff=cutoff)
+    blocker = suffix_obstruction(window, rows, clocks, width, cutoff=cutoff, step=step)
+    if visibility == "SUFFIX_VISIBLE" and other_reason == reason:
+        raise ValueError("P1014_MATCHED_WITNESS")
+    return (reason, visibility, relation, other_reason or "NONE", blocker, states)
