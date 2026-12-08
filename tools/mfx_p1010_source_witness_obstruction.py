@@ -32,3 +32,21 @@ def eventual_window(window, rows, width):
     relation = ("EXACT" if tuple(r.prices for r in window) ==
                 tuple(r.prices for r in counterpart) else "OHLC_DIFF")
     return relation, reason
+
+
+def local_window_visibility(window, rows, width, *, cutoff):
+    """Never replace suffix rules with local-window availability."""
+    from tools.mfx_p1000_pivot_witness_census import candidate_windows
+    indexed = day_index(rows)
+    relation, reason = eventual_window(window, rows, width)
+    if relation == "INCOMPLETE":
+        return "INCOMPLETE", relation, reason
+    counterpart = tuple(indexed[r.day] for r in window)
+    if any(r.known > cutoff for r in counterpart):
+        return "UNSEALED", relation, reason
+    candidate = candidate_windows(rows, width, cutoff=cutoff).get(window[width].day)
+    if candidate is None:
+        return "SUFFIX_BLOCKED", relation, reason
+    if candidate != (reason, counterpart):
+        raise ValueError("P1012_LOCAL_DRIFT")
+    return "SUFFIX_VISIBLE", relation, reason

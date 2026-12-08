@@ -30,3 +30,15 @@ class P1011Tests(TestCase):
         self.assertEqual(eventual_window(rows, rows[::2], 1), ("INCOMPLETE", None))
         self.assertEqual(eventual_window(rows, rows, 1), ("EXACT", "DUAL_EXTREME"))
         self.assertEqual(eventual_window(rows, other, 1), ("OHLC_DIFF", "LOW"))
+
+
+class P1012Tests(TestCase):
+    def test_local_sealed_window_can_be_outside_latest_suffix(self):
+        from tools.mfx_p1010_source_witness_obstruction import local_window_visibility
+        rows = rows_for((13, 12, 11), (9, 7, 9))
+        self.assertEqual(local_window_visibility(rows, rows, 1,
+                                                 cutoff=rows[-1].known),
+                         ("SUFFIX_VISIBLE", "EXACT", "LOW"))
+        self.assertEqual(local_window_visibility(rows, rows, 1,
+                                                 cutoff=rows[-1].known+24*H),
+                         ("SUFFIX_BLOCKED", "EXACT", "LOW"))
