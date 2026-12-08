@@ -71,3 +71,14 @@ def blocker_grid_profile(m5_clocks,h4_clocks,day,cutoff,step):
             "absent_runs":list(runs["ABSENT"]),"late_runs":list(runs["LATE"]),
             "aligned_counts":dict(sorted(aligned.items())),
             "remaining_seal_microseconds":remaining_seal(clocks,day,cutoff,step)}
+
+
+def blocker_events(first,second,m5_clocks,h4_clocks,width,cutoff,step):
+    """Private original unmatched witness inventory and causal blocker identities."""
+    from tools.mfx_p1000_pivot_witness_census import candidate_windows
+    clocks=m5_clocks if step==HOUR else h4_clocks
+    a,b=(candidate_windows(rows,width,cutoff=cutoff) for rows in (first,second))
+    return {(day,witness[0]):blocking_days(witness,second,clocks,width,
+                                           cutoff=cutoff,step=step)
+            for day,witness in a.items() if witness[0] in ("HIGH","LOW")
+            and (day not in b or b[day][0]!=witness[0])}

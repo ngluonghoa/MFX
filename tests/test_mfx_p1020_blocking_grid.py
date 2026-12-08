@@ -59,3 +59,12 @@ class P1025Tests(TestCase):
         self.assertEqual((out["visible"],out["absent"],out["late"]),(1,23,0))
         self.assertEqual(out["aligned_counts"]["VISIBLE|1|0|3"],1)
         self.assertIsNone(out["remaining_seal_microseconds"])
+
+
+class P1026Tests(TestCase):
+    def test_unmatched_event_keeps_blocker_day_distinct_from_center(self):
+        from tools.mfx_p1020_blocking_grid import blocker_events
+        a=rows_for((13,12,11),(9,7,9))
+        out=blocker_events(a,a[:2],slots(a[:2]),{},1,a[-1].known,H)
+        self.assertEqual(out,{(a[1].day,"LOW"):
+                             (("RIGHT",a[-1].day,"NO_ARCHIVE_SLOTS"),)})
