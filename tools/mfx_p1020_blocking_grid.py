@@ -41,3 +41,18 @@ def remaining_seal(clocks, day, cutoff, step):
     from datetime import timedelta
     seal = max(clocks[day+i*step] for i in range(DAY//step))
     return max(0,(seal-cutoff)//timedelta(microseconds=1))
+
+
+def blocking_days(witness, rows, clocks, width, *, cutoff, step):
+    """Private (role,day,state) records; no alternative suffix or pivot rule."""
+    from tools.mfx_p1010_source_witness_obstruction import unmatched_profile
+    from tools.mfx_p980_civil_day_deficit import source_boundary, previous_day
+    profile = unmatched_profile(witness,rows,clocks,width,cutoff=cutoff,step=step)
+    window = witness[1]
+    result = [("LEFT" if i<width else "CENTER" if i==width else "RIGHT",
+               row.day,state) for i,(row,state) in enumerate(zip(window,profile[5]))
+              if state != "COMPLETE_VISIBLE"]
+    if profile[4] != "NOT_BLOCKED":
+        length,reason = source_boundary(clocks,rows,cutoff,step)
+        result.append(("NEWER_SUFFIX",previous_day(cutoff)-length*DAY,reason))
+    return tuple(result)

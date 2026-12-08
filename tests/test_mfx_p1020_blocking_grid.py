@@ -38,3 +38,14 @@ class P1023Tests(TestCase):
         self.assertEqual(remaining_seal(clocks,day,day+24*H,H),3600000000)
         del clocks[day]
         self.assertIsNone(remaining_seal(clocks,day,day+24*H,H))
+
+
+class P1024Tests(TestCase):
+    def test_local_window_gap_is_distinct_from_newer_suffix_block(self):
+        from tools.mfx_p1020_blocking_grid import blocking_days
+        a=rows_for((13,12,11),(9,7,9))
+        cutoff=a[-1].known
+        self.assertEqual(blocking_days(("LOW",a),a[:2],slots(a[:2]),1,cutoff=cutoff,step=H),
+                         (("RIGHT",a[-1].day,"NO_ARCHIVE_SLOTS"),))
+        self.assertEqual(blocking_days(("LOW",a),a,slots(a),1,cutoff=cutoff+24*H,step=H),
+                         (("NEWER_SUFFIX",a[-1].day+24*H,"NO_ARCHIVE_SLOTS"),))
