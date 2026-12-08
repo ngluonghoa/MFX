@@ -23,3 +23,13 @@ class P1001Tests(TestCase):
                               "unique_reasons": {"HIGH": 1},
                               "exposure_reasons": {"HIGH": 2},
                               "max_repetitions": 2})
+
+class P1002Tests(TestCase):
+    def test_low_flanks_distinguish_ties_dual_and_lower_neighbor(self):
+        from tools.mfx_p1000_pivot_witness_census import low_witness_profile
+        self.assertEqual(low_witness_profile(rows_for((11, 13, 11), (9, 7, 9)), 1),
+                         ("STRICT", "STRICT", "DUAL"))
+        self.assertEqual(low_witness_profile(rows_for((11, 12, 13), (9, 9, 8)), 1),
+                         ("TIE", "LOWER", "NOT_DUAL"))
+        self.assertEqual(low_witness_profile(rows_for((13, 12, 11), (9, 7, 9)), 1),
+                         ("STRICT", "STRICT", "NOT_DUAL"))

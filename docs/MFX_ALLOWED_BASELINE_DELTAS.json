@@ -5724,13 +5724,13 @@
     {
       "path": "tools/mfx_p1000_pivot_witness_census.py",
       "change": "added",
-      "expected_current_sha": "e1f03c71c3170be35a8fc55125fa590be351108a",
+      "expected_current_sha": "ae51588fb046d942a8fc1afa5e12c86aa5062173",
       "reason": "MFX-only private causal pivot witness census motivated by P999 live; no source, numeric or trading authority."
     },
     {
       "path": "tests/test_mfx_p1000_pivot_witness_census.py",
       "change": "added",
-      "expected_current_sha": "b1b31f11c97df4b8b95832e9bc83ac2f421d2944",
+      "expected_current_sha": "7c606e43a274218d847ab74577efea6376975f18",
       "reason": "MFX-only private causal pivot witness census motivated by P999 live; no source, numeric or trading authority."
     }
   ]

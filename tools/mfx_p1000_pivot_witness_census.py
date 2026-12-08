@@ -35,3 +35,19 @@ def candidate_multiplicity(rows, width, cutoffs):
             "unique_reasons": dict(sorted(unique.items())),
             "exposure_reasons": dict(sorted(exposures.items())),
             "max_repetitions": max(counts.values(), default=0)}
+
+def low_witness_profile(window, width):
+    """Exact strict low inequalities by flank; a dual extreme remains rejected."""
+    if type(width) is not int or width not in (1, 2) or len(window) != 2*width+1:
+        raise ValueError("P1002_WINDOW")
+    center = window[width].prices
+    left, right = window[:width], window[width+1:]
+    def flank(rows):
+        if any(row.prices[2] < center[2] for row in rows):
+            return "LOWER"
+        if any(row.prices[2] == center[2] for row in rows):
+            return "TIE"
+        return "STRICT"
+    a, b = flank(left), flank(right)
+    high = all(center[1] > row.prices[1] for row in left+right)
+    return a, b, "DUAL" if a == b == "STRICT" and high else "NOT_DUAL"
