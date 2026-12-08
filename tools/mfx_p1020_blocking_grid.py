@@ -31,3 +31,13 @@ def aligned_grid(m5_clocks, h4_clocks, day, cutoff):
     return tuple((state,a[4*i:4*i+4].count("VISIBLE"),
                   a[4*i:4*i+4].count("LATE"),a[4*i:4*i+4].count("ABSENT"))
                  for i,state in enumerate(b))
+
+
+def remaining_seal(clocks, day, cutoff, step):
+    """Exact eventual seal lag if all slots exist; never impute missing hours."""
+    states = slot_partition(clocks,day,cutoff,step)
+    if "ABSENT" in states:
+        return None
+    from datetime import timedelta
+    seal = max(clocks[day+i*step] for i in range(DAY//step))
+    return max(0,(seal-cutoff)//timedelta(microseconds=1))

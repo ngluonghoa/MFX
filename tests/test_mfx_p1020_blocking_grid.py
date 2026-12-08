@@ -28,3 +28,13 @@ class P1022Tests(TestCase):
         out=aligned_grid({day:day+H},{day:day+4*H},day,day+24*H)
         self.assertEqual(out[0],("VISIBLE",1,0,3))
         self.assertEqual(out[1],("ABSENT",0,0,4))
+
+
+class P1023Tests(TestCase):
+    def test_incomplete_day_has_no_fabricated_seal_deadline(self):
+        from tools.mfx_p1020_blocking_grid import remaining_seal
+        day=START
+        clocks={day+i*H:day+25*H for i in range(24)}
+        self.assertEqual(remaining_seal(clocks,day,day+24*H,H),3600000000)
+        del clocks[day]
+        self.assertIsNone(remaining_seal(clocks,day,day+24*H,H))
