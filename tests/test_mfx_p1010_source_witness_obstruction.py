@@ -123,3 +123,24 @@ class P1018Tests(TestCase):
                              cohort["transition"]["exposures"])
             self.assertEqual(cohort["original"]["unique_witnesses"],
                              cohort["transition"]["unique_witnesses"])
+
+
+class P1019Tests(TestCase):
+    def test_live_source_obstructions_reconcile_p1009_without_private_values(self):
+        import json
+        from test_mfx_p970_civil_day_evidence import START, source
+        from tools.mfx_p970_civil_day_evidence import evidence, m5_days
+        from tools.mfx_p1010_source_witness_obstruction import source_obstruction_evidence
+        raw, commits = source(24)
+        report = evidence(raw, commits, (), (), now=START+25*H)
+        out = report["source_witness_obstruction"]
+        self.assertEqual(out["widths"]["1"]["h4_only"]["full"]["original"]["exposures"], 0)
+        self.assertEqual(out["action"], "NO_SIGNAL")
+        self.assertFalse(out["source_admission"])
+        self.assertNotIn(START.isoformat(), json.dumps(out))
+        self.assertNotIn("prices", json.dumps(out))
+        prior = report["pivot_witness_census"]
+        prior["widths"]["1"]["cross_source"]["exposures"]["h4_only"] = 1
+        with self.assertRaisesRegex(ValueError, "P1019_SOURCE_DRIFT"):
+            source_obstruction_evidence(raw, commits, (), m5_days(raw, commits), (),
+                                        prior=prior)

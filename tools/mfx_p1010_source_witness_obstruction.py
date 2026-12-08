@@ -168,3 +168,35 @@ def obstruction_cohorts(commits, first, second, second_clocks, width, *, step):
             raise ValueError("P1018_DENOMINATOR")
         result[label] = {"original": original, "transition": transition}
     return result
+
+
+def source_obstruction_evidence(raw, commits, native, m5, h4, *, prior):
+    """Exact original-source denominators from P1009; emit aggregate profiles only."""
+    from tools.mfx_p980_civil_day_deficit import HOUR, H4, m5_slot_clocks, h4_slot_clocks
+    m5_clocks = m5_slot_clocks(raw, commits)
+    h4_clocks = h4_slot_clocks(native)
+    result = {}
+    for width in (1, 2):
+        key = str(width)
+        old = prior["widths"][key]["cross_source"]
+        cohorts = {}
+        for label, first, second, clocks, step in (
+                ("m5_only", m5, h4, h4_clocks, H4),
+                ("h4_only", h4, m5, m5_clocks, HOUR)):
+            value = obstruction_cohorts(commits, first, second, clocks, width,
+                                        step=step)
+            if value["full"]["original"]["exposures"] != old["exposures"].get(label, 0):
+                raise ValueError("P1019_SOURCE_DRIFT")
+            if value["full"]["original"]["unique_witnesses"] > old[
+                    "m5_unique" if label == "m5_only" else "h4_unique"]:
+                raise ValueError("P1019_UNIQUE_DRIFT")
+            for cohort_name, cohort in value.items():
+                if cohort["transition"]["setups"] != prior["widths"][key][
+                        "transitions"][cohort_name]["setups"]:
+                    raise ValueError("P1019_COHORT_DRIFT")
+            cohorts[label] = value
+        result[key] = cohorts
+    return {"widths": result, "counterfactual_source_selected": False,
+            "original_setup_reclassified": False, "source_admission": False,
+            "numeric_policy_approved": False, "native_d1_calendar_qualified": False,
+            "publisher_first_known_verified": False, "action": "NO_SIGNAL"}
