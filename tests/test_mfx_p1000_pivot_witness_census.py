@@ -41,3 +41,15 @@ class P1003Tests(TestCase):
         out = low_blocker_census(rows, 1, (rows[-1].known, rows[-1].known+H))
         self.assertEqual(out["unique_profiles"], {"STRICT|STRICT|DUAL": 1})
         self.assertEqual(out["exposure_profiles"], {"STRICT|STRICT|DUAL": 2})
+
+class P1004Tests(TestCase):
+    def test_same_key_can_have_different_neighbor_geometry(self):
+        from tools.mfx_p1000_pivot_witness_census import witness_relation
+        a = rows_for((11, 13, 11), (9, 9, 9))
+        b = rows_for((12, 13, 11), (9, 9, 9))
+        self.assertEqual(witness_relation(("HIGH", a), ("HIGH", b)),
+                         ("OHLC_DIFF", "SAME_SEAL"))
+        self.assertEqual(witness_relation(("HIGH", a), ("HIGH", a)),
+                         ("EXACT", "SAME_SEAL"))
+        with self.assertRaisesRegex(ValueError, "P1004_WITNESS_KEY"):
+            witness_relation(("HIGH", a), ("LOW", a))

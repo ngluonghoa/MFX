@@ -67,3 +67,13 @@ def low_blocker_census(rows, width, cutoffs):
     return {"unique_days": len(seen), "exposures": sum(counts.values()),
             "unique_profiles": dict(sorted(unique.items())),
             "exposure_profiles": dict(sorted(exposures.items()))}
+
+def witness_relation(first, second):
+    """Same pivot key does not establish matching witness OHLC."""
+    if (first[0] != second[0] or
+            tuple(r.day for r in first[1]) != tuple(r.day for r in second[1])):
+        raise ValueError("P1004_WITNESS_KEY")
+    same = tuple(r.prices for r in first[1]) == tuple(r.prices for r in second[1])
+    a, b = max(r.known for r in first[1]), max(r.known for r in second[1])
+    return ("EXACT" if same else "OHLC_DIFF",
+            "M5_EARLIER" if a < b else "H4_EARLIER" if b < a else "SAME_SEAL")
