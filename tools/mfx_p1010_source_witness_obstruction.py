@@ -144,3 +144,27 @@ def unmatched_transition_census(first, second, width, pairs):
             "exposures": sum(exposures.values()),
             "unique_transitions": dict(sorted(unique.items())),
             "exposure_transitions": dict(sorted(exposures.items()))}
+
+
+def obstruction_cohorts(commits, first, second, second_clocks, width, *, step):
+    """Use the same actual M5 eligibility and decision clock as P1009."""
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS, middle_pair_clock_census, decision_clock_coverage,
+    )
+    from tools.mfx_p940_full_d1_joint import M15
+    census = middle_pair_clock_census(commits, max_hours=MAX_FULL_HOURS)
+    decisions = decision_clock_coverage(commits, max_hours=MAX_FULL_HOURS)
+    eligible = {i for i in census.private_eligible_indices if decisions[i].complete}
+    pairs = tuple((end-3*M15, known) for known, end in commits)
+    result = {}
+    for label, clocks in (("full", pairs),
+                          ("m5_joint", tuple(p for i, p in enumerate(pairs)
+                                             if i in eligible))):
+        original = unmatched_census(first, second, second_clocks, width,
+                                    tuple(a for a, _ in clocks), step=step)
+        transition = unmatched_transition_census(first, second, width, clocks)
+        if (original["exposures"] != transition["exposures"] or
+                original["unique_witnesses"] != transition["unique_witnesses"]):
+            raise ValueError("P1018_DENOMINATOR")
+        result[label] = {"original": original, "transition": transition}
+    return result

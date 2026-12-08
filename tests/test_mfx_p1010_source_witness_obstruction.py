@@ -107,3 +107,19 @@ class P1017Tests(TestCase):
         self.assertEqual(out["unique_witnesses"], 1)
         self.assertEqual(out["exposure_transitions"], {"LOW|BOTH": 1,
                                                       "LOW|FIRST_ONLY": 1})
+
+
+class P1018Tests(TestCase):
+    def test_obstruction_cohorts_reconcile_original_and_decision_denominators(self):
+        from test_mfx_p970_civil_day_evidence import source
+        from tools.mfx_p1010_source_witness_obstruction import obstruction_cohorts
+        rows = rows_for((13, 12, 11), (9, 7, 9))
+        _, commits = source(96)
+        out = obstruction_cohorts(commits, rows, (), {}, 1, step=H)
+        self.assertEqual(out["full"]["transition"]["setups"], len(commits))
+        self.assertGreater(out["full"]["original"]["exposures"], 0)
+        for cohort in out.values():
+            self.assertEqual(cohort["original"]["exposures"],
+                             cohort["transition"]["exposures"])
+            self.assertEqual(cohort["original"]["unique_witnesses"],
+                             cohort["transition"]["unique_witnesses"])
