@@ -80,3 +80,16 @@ class P1015Tests(TestCase):
         self.assertEqual(out["unique_witnesses"], 1)
         self.assertEqual(out["exposures"], 2)
         self.assertEqual(sum(out["unique_profile_counts"].values()), 1)
+
+
+class P1016Tests(TestCase):
+    def test_late_counterpart_match_preserves_original_source_only_identity(self):
+        from dataclasses import replace
+        from tools.mfx_p1010_source_witness_obstruction import unmatched_decision
+        rows = rows_for((13, 12, 11), (9, 7, 9))
+        late = rows[:-1]+(replace(rows[-1], known=rows[-1].known+H),)
+        cutoff = rows[-1].known
+        self.assertEqual(unmatched_decision(rows, late, 1, cutoff, cutoff+H),
+                         {(rows[1].day, "LOW"): "BOTH"})
+        self.assertEqual(unmatched_decision(rows, late, 1, cutoff, cutoff+24*H),
+                         {(rows[1].day, "LOW"): "NEITHER"})

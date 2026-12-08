@@ -100,3 +100,28 @@ def unmatched_census(first, second, second_clocks, width, cutoffs, *, step):
     return {"unique_witnesses": len(keys), "exposures": sum(exposure.values()),
             "unique_profile_counts": dict(sorted(unique.items())),
             "exposure_profiles": dict(sorted(exposure.items()))}
+
+
+def unmatched_decision(first, second, width, original, decision):
+    """Original source-only identity may later match, disappear or remain unmatched."""
+    from tools.mfx_p1000_pivot_witness_census import candidate_windows
+    if decision < original:
+        raise ValueError("P1016_CLOCK_ORDER")
+    a, b = (candidate_windows(rows, width, cutoff=original)
+            for rows in (first, second))
+    c, d = (candidate_windows(rows, width, cutoff=decision)
+            for rows in (first, second))
+    out = {}
+    for day, witness in a.items():
+        reason = witness[0]
+        if reason not in ("HIGH", "LOW") or (day in b and b[day][0] == reason):
+            continue
+        first_present = day in c and c[day][0] == reason
+        second_present = day in d and d[day][0] == reason
+        if first_present and c[day] != witness:
+            raise ValueError("P1016_WITNESS_DRIFT")
+        state = ("BOTH" if first_present and second_present else
+                 "FIRST_ONLY" if first_present else
+                 "SECOND_ONLY" if second_present else "NEITHER")
+        out[(day, reason)] = state
+    return out
