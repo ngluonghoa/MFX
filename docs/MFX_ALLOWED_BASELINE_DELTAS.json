@@ -5732,6 +5732,18 @@
       "change": "added",
       "expected_current_sha": "08b89bb1e63eaf58ec8ce7a66bf3b4b94ad80776",
       "reason": "MFX-only private causal pivot witness census motivated by P999 live; no source, numeric or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1010_source_witness_obstruction.py",
+      "change": "added",
+      "expected_current_sha": "59f0dddbf1ae3d91aea5911e0f42625b7d3cf30a",
+      "reason": "MFX-only P1009 source-specific witness obstruction research; no source/numeric/trade authority."
+    },
+    {
+      "path": "tests/test_mfx_p1010_source_witness_obstruction.py",
+      "change": "added",
+      "expected_current_sha": "2efe68287a8c8c52afd7e977673c1a729786bb94",
+      "reason": "MFX-only P1009 source-specific witness obstruction research; no source/numeric/trade authority."
     }
   ]
 }
