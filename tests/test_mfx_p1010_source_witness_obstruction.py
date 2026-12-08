@@ -42,3 +42,15 @@ class P1012Tests(TestCase):
         self.assertEqual(local_window_visibility(rows, rows, 1,
                                                  cutoff=rows[-1].known+24*H),
                          ("SUFFIX_BLOCKED", "EXACT", "LOW"))
+
+
+class P1013Tests(TestCase):
+    def test_suffix_boundary_is_after_complete_local_witness(self):
+        from tools.mfx_p1010_source_witness_obstruction import suffix_obstruction
+        rows = rows_for((13, 12, 11), (9, 7, 9))
+        self.assertEqual(suffix_obstruction(rows, rows, slots(rows), 1,
+                                            cutoff=rows[-1].known+24*H, step=H),
+                         "NO_ARCHIVE_SLOTS")
+        self.assertEqual(suffix_obstruction(rows, rows, slots(rows), 1,
+                                            cutoff=rows[-1].known, step=H),
+                         "NOT_BLOCKED")

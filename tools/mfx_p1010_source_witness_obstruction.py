@@ -50,3 +50,17 @@ def local_window_visibility(window, rows, width, *, cutoff):
     if candidate != (reason, counterpart):
         raise ValueError("P1012_LOCAL_DRIFT")
     return "SUFFIX_VISIBLE", relation, reason
+
+
+def suffix_obstruction(window, rows, clocks, width, *, cutoff, step):
+    """Report whether the missing suffix predecessor is after or within the window."""
+    from tools.mfx_p980_civil_day_deficit import previous_day, source_boundary
+    state, _, _ = local_window_visibility(window, rows, width, cutoff=cutoff)
+    if state != "SUFFIX_BLOCKED":
+        return "NOT_BLOCKED"
+    length, reason = source_boundary(clocks, rows, cutoff, step)
+    from datetime import timedelta
+    boundary = previous_day(cutoff)-length*timedelta(days=1)
+    if boundary <= window[-1].day:
+        raise ValueError("P1013_BOUNDARY_DRIFT")
+    return reason
