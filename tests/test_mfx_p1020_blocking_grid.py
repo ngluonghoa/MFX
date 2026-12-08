@@ -49,3 +49,13 @@ class P1024Tests(TestCase):
                          (("RIGHT",a[-1].day,"NO_ARCHIVE_SLOTS"),))
         self.assertEqual(blocking_days(("LOW",a),a,slots(a),1,cutoff=cutoff+24*H,step=H),
                          (("NEWER_SUFFIX",a[-1].day+24*H,"NO_ARCHIVE_SLOTS"),))
+
+
+class P1025Tests(TestCase):
+    def test_partial_day_reports_missing_geometry_not_recoverability(self):
+        from tools.mfx_p1020_blocking_grid import blocker_grid_profile
+        day=START
+        out=blocker_grid_profile({day:day+H},{day:day+4*H},day,day+24*H,H)
+        self.assertEqual((out["visible"],out["absent"],out["late"]),(1,23,0))
+        self.assertEqual(out["aligned_counts"]["VISIBLE|1|0|3"],1)
+        self.assertIsNone(out["remaining_seal_microseconds"])

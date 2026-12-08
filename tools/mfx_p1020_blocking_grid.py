@@ -56,3 +56,18 @@ def blocking_days(witness, rows, clocks, width, *, cutoff, step):
         length,reason = source_boundary(clocks,rows,cutoff,step)
         result.append(("NEWER_SUFFIX",previous_day(cutoff)-length*DAY,reason))
     return tuple(result)
+
+
+def blocker_grid_profile(m5_clocks,h4_clocks,day,cutoff,step):
+    """Bounded numeric geometry only; no raw timestamps or prices."""
+    from collections import Counter
+    clocks=m5_clocks if step==HOUR else h4_clocks
+    states=slot_partition(clocks,day,cutoff,step)
+    runs=obstruction_runs(states)
+    aligned=Counter(f"{h4}|{v}|{l}|{a}" for h4,v,l,a in
+                    aligned_grid(m5_clocks,h4_clocks,day,cutoff))
+    return {"visible":states.count("VISIBLE"),"late":states.count("LATE"),
+            "absent":states.count("ABSENT"),
+            "absent_runs":list(runs["ABSENT"]),"late_runs":list(runs["LATE"]),
+            "aligned_counts":dict(sorted(aligned.items())),
+            "remaining_seal_microseconds":remaining_seal(clocks,day,cutoff,step)}
