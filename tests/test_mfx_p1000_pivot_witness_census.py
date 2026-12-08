@@ -75,3 +75,14 @@ class P1006Tests(TestCase):
         self.assertGreater(out["unique_lag_sum_microseconds"], 0)
         self.assertEqual(out["exposure_lag_sum_microseconds"],
                          2*out["unique_lag_sum_microseconds"])
+
+class P1007Tests(TestCase):
+    def test_displaced_suffix_does_not_rewrite_original_pivot(self):
+        from tools.mfx_p1000_pivot_witness_census import window_transition
+        rows = rows_for((11, 13, 11), (9, 9, 9))
+        cutoff = rows[-1].known
+        out = window_transition(rows, 1, cutoff, cutoff+24*H)
+        self.assertEqual(out["lost"], {rows[1].day})
+        self.assertEqual(out["retained"], set())
+        self.assertEqual(window_transition(rows, 1, cutoff-H, cutoff)["gained"],
+                         {rows[1].day})

@@ -127,3 +127,15 @@ def unique_witness_delays(rows, width, cutoffs):
             "unique_lag_sum_microseconds": sum(unique),
             "exposure_lag_sum_microseconds": sum(weighted),
             "publisher_first_known_verified": False}
+
+def window_transition(rows, width, original, decision):
+    """Private original/decision pivot sets without relabeling original setup."""
+    if decision < original:
+        raise ValueError("P1007_CLOCK_ORDER")
+    a, b = ({day: w for day, w in candidate_windows(rows, width, cutoff=t).items()
+             if w[0] in ("HIGH", "LOW")} for t in (original, decision))
+    for key in a.keys() & b.keys():
+        if a[key] != b[key]:
+            raise ValueError("P1007_WITNESS_DRIFT")
+    return {"retained": set(a) & set(b), "gained": set(b)-set(a),
+            "lost": set(a)-set(b)}
