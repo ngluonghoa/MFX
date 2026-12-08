@@ -20,3 +20,13 @@ class P1010Tests(TestCase):
         self.assertEqual(counterpart_day_states(rows, rows, slots(rows),
                                                 cutoff=cutoff, step=H)[-1],
                          "FULL_GRID_NOT_YET_SEALED")
+
+
+class P1011Tests(TestCase):
+    def test_eventual_window_never_bridges_missing_neighbor(self):
+        from tools.mfx_p1010_source_witness_obstruction import eventual_window
+        rows = rows_for((11, 13, 11), (9, 7, 9))
+        other = rows_for((13, 12, 11), (9, 7, 9))
+        self.assertEqual(eventual_window(rows, rows[::2], 1), ("INCOMPLETE", None))
+        self.assertEqual(eventual_window(rows, rows, 1), ("EXACT", "DUAL_EXTREME"))
+        self.assertEqual(eventual_window(rows, other, 1), ("OHLC_DIFF", "LOW"))

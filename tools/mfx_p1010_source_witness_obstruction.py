@@ -17,3 +17,18 @@ def counterpart_day_states(window, rows, clocks, *, cutoff, step):
             raise ValueError("P1010_GRID_DRIFT")
         result.append(state)
     return tuple(result)
+
+
+def eventual_window(window, rows, width):
+    """Only exact required days, no bridging or substituting neighboring bars."""
+    from tools.mfx_p990_daily_pivot_deficit import candidate_reasons
+    indexed = day_index(rows)
+    if type(width) is not int or width not in (1, 2) or len(window) != 2*width+1:
+        raise ValueError("P1011_WINDOW")
+    if any(r.day not in indexed for r in window):
+        return "INCOMPLETE", None
+    counterpart = tuple(indexed[r.day] for r in window)
+    reason = candidate_reasons(counterpart, width)[width]
+    relation = ("EXACT" if tuple(r.prices for r in window) ==
+                tuple(r.prices for r in counterpart) else "OHLC_DIFF")
+    return relation, reason
