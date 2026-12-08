@@ -139,3 +139,19 @@ def window_transition(rows, width, original, decision):
             raise ValueError("P1007_WITNESS_DRIFT")
     return {"retained": set(a) & set(b), "gained": set(b)-set(a),
             "lost": set(a)-set(b)}
+
+def transition_census(rows, width, clock_pairs):
+    """A witness can be gained at one cutoff and retained or lost at another."""
+    unique = {key: set() for key in ("retained", "gained", "lost")}
+    exposures = Counter({key: 0 for key in unique})
+    setups = 0
+    for original, decision in clock_pairs:
+        out = window_transition(rows, width, original, decision)
+        setups += 1
+        for key, days in out.items():
+            unique[key].update(days)
+            exposures[key] += len(days)
+    return {"setups": setups,
+            "unique_by_transition": {key: len(days) for key, days in unique.items()},
+            "unique_any_transition": len(set().union(*unique.values())),
+            "exposures": dict(sorted(exposures.items()))}

@@ -86,3 +86,14 @@ class P1007Tests(TestCase):
         self.assertEqual(out["retained"], set())
         self.assertEqual(window_transition(rows, 1, cutoff-H, cutoff)["gained"],
                          {rows[1].day})
+
+class P1008Tests(TestCase):
+    def test_transition_identity_can_recur_without_inflating_unique_total(self):
+        from tools.mfx_p1000_pivot_witness_census import transition_census
+        rows = rows_for((11, 13, 11), (9, 9, 9))
+        cutoff = rows[-1].known
+        out = transition_census(rows, 1, ((cutoff-H, cutoff), (cutoff, cutoff+H),
+                                           (cutoff, cutoff+24*H)))
+        self.assertEqual(out["unique_any_transition"], 1)
+        self.assertEqual(out["exposures"], {"gained": 1, "lost": 1, "retained": 1})
+        self.assertEqual(out["unique_by_transition"], out["exposures"])
