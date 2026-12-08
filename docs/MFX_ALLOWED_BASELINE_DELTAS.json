@@ -5736,13 +5736,13 @@
     {
       "path": "tools/mfx_p1010_source_witness_obstruction.py",
       "change": "added",
-      "expected_current_sha": "65cef0542f3461d227405d52797b35f07e41fc1c",
+      "expected_current_sha": "949c7577f5c2d0765c155bacef15d5dbe38f3691",
       "reason": "MFX-only P1009 source-specific witness obstruction research; no source/numeric/trade authority."
     },
     {
       "path": "tests/test_mfx_p1010_source_witness_obstruction.py",
       "change": "added",
-      "expected_current_sha": "779fb755826f6d35cd8723849e901f5e0a11c906",
+      "expected_current_sha": "128705550cdb9257a7a2e69832c4f1f59be4b808",
       "reason": "MFX-only P1009 source-specific witness obstruction research; no source/numeric/trade authority."
     }
   ]

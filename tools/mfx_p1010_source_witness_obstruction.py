@@ -125,3 +125,22 @@ def unmatched_decision(first, second, width, original, decision):
                  "SECOND_ONLY" if second_present else "NEITHER")
         out[(day, reason)] = state
     return out
+
+
+def unmatched_transition_census(first, second, width, pairs):
+    from collections import Counter
+    keys, states, exposures = set(), set(), Counter()
+    setups = 0
+    for original, decision in pairs:
+        setups += 1
+        for key, state in unmatched_decision(first, second, width, original,
+                                             decision).items():
+            label = key[1]+"|"+state
+            keys.add(key)
+            states.add((key, label))
+            exposures[label] += 1
+    unique = Counter(label for _, label in states)
+    return {"setups": setups, "unique_witnesses": len(keys),
+            "exposures": sum(exposures.values()),
+            "unique_transitions": dict(sorted(unique.items())),
+            "exposure_transitions": dict(sorted(exposures.items()))}

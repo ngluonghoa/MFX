@@ -93,3 +93,17 @@ class P1016Tests(TestCase):
                          {(rows[1].day, "LOW"): "BOTH"})
         self.assertEqual(unmatched_decision(rows, late, 1, cutoff, cutoff+24*H),
                          {(rows[1].day, "LOW"): "NEITHER"})
+
+
+class P1017Tests(TestCase):
+    def test_one_unmatched_identity_can_have_multiple_decision_states(self):
+        from dataclasses import replace
+        from tools.mfx_p1010_source_witness_obstruction import unmatched_transition_census
+        rows = rows_for((13, 12, 11), (9, 7, 9))
+        late = rows[:-1]+(replace(rows[-1], known=rows[-1].known+H),)
+        cutoff = rows[-1].known
+        out = unmatched_transition_census(rows, late, 1,
+                                          ((cutoff, cutoff), (cutoff, cutoff+H)))
+        self.assertEqual(out["unique_witnesses"], 1)
+        self.assertEqual(out["exposure_transitions"], {"LOW|BOTH": 1,
+                                                      "LOW|FIRST_ONLY": 1})
