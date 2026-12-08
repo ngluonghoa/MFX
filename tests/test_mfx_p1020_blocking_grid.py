@@ -12,3 +12,10 @@ class P1020Tests(TestCase):
         out = slot_partition({day:day+H,day+H:day+25*H},day,day+24*H,H)
         self.assertEqual(out[:3],("VISIBLE","LATE","ABSENT"))
         self.assertEqual(out.count("ABSENT"),22)
+
+
+class P1021Tests(TestCase):
+    def test_adjacent_absent_and_late_slots_remain_separate_runs(self):
+        from tools.mfx_p1020_blocking_grid import obstruction_runs
+        self.assertEqual(obstruction_runs(("ABSENT","ABSENT","LATE","VISIBLE","ABSENT")),
+                         {"ABSENT":(2,1),"LATE":(1,)})

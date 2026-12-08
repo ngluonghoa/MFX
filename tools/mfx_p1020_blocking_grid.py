@@ -12,3 +12,13 @@ def slot_partition(clocks, day, cutoff, step):
             counts["absent"], counts["visible"], counts["later_sealed"]):
         raise ValueError("P1020_GRID_DRIFT")
     return states
+
+
+def obstruction_runs(states):
+    """Contiguous absent and late runs, without exposing clock coordinates."""
+    if not states or any(x not in ("ABSENT","LATE","VISIBLE") for x in states):
+        raise ValueError("P1021_STATES")
+    from itertools import groupby
+    runs = [(k,sum(1 for _ in v)) for k,v in groupby(states)]
+    return {kind: tuple(n for k,n in runs if k == kind)
+            for kind in ("ABSENT","LATE")}
