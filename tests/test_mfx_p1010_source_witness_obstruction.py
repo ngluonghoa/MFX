@@ -68,3 +68,15 @@ class P1014Tests(TestCase):
                           "NOT_BLOCKED"))
         with self.assertRaisesRegex(ValueError, "P1014_MATCHED_WITNESS"):
             unmatched_profile(("LOW", a), a, slots(a), 1, cutoff=a[-1].known, step=H)
+
+
+class P1015Tests(TestCase):
+    def test_repeated_source_only_witness_is_one_unique_witness(self):
+        from tools.mfx_p1010_source_witness_obstruction import unmatched_census
+        a = rows_for((13, 12, 11), (9, 7, 9))
+        cutoff = a[-1].known
+        out = unmatched_census(a, a[:2], slots(a[:2]), 1,
+                               (cutoff, cutoff+H), step=H)
+        self.assertEqual(out["unique_witnesses"], 1)
+        self.assertEqual(out["exposures"], 2)
+        self.assertEqual(sum(out["unique_profile_counts"].values()), 1)

@@ -76,3 +76,27 @@ def unmatched_profile(witness, rows, clocks, width, *, cutoff, step):
     if visibility == "SUFFIX_VISIBLE" and other_reason == reason:
         raise ValueError("P1014_MATCHED_WITNESS")
     return (reason, visibility, relation, other_reason or "NONE", blocker, states)
+
+
+def unmatched_census(first, second, second_clocks, width, cutoffs, *, step):
+    from collections import Counter
+    from tools.mfx_p1000_pivot_witness_census import candidate_windows
+    keys, profiles, exposure = set(), set(), Counter()
+    for cutoff in cutoffs:
+        a, b = (candidate_windows(rows, width, cutoff=cutoff)
+                for rows in (first, second))
+        for day, witness in a.items():
+            if witness[0] not in ("HIGH", "LOW") or (
+                    day in b and b[day][0] == witness[0]):
+                continue
+            key = (day, witness[0])
+            profile = unmatched_profile(witness, second, second_clocks, width,
+                                        cutoff=cutoff, step=step)
+            label = "|".join(profile[:5]+profile[5])
+            keys.add(key)
+            profiles.add((key, label))
+            exposure[label] += 1
+    unique = Counter(label for _, label in profiles)
+    return {"unique_witnesses": len(keys), "exposures": sum(exposure.values()),
+            "unique_profile_counts": dict(sorted(unique.items())),
+            "exposure_profiles": dict(sorted(exposure.items()))}
