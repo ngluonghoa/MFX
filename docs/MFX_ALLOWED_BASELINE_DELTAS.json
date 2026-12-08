@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "d8ea3f295c48dc7c50d71c8f56c60b87cab78ca0",
+      "expected_current_sha": "99f0bd9abed4607ad0a8687d3ae64651903086ae",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow."
     },
     {
@@ -5732,6 +5732,18 @@
       "change": "added",
       "expected_current_sha": "08b89bb1e63eaf58ec8ce7a66bf3b4b94ad80776",
       "reason": "MFX-only private causal pivot witness census motivated by P999 live; no source, numeric or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1010_source_witness_obstruction.py",
+      "change": "added",
+      "expected_current_sha": "cdce0c44a6dd6c7840641ebadb0b4a75126375c5",
+      "reason": "MFX-only P1009 source-specific witness obstruction research; no source/numeric/trade authority."
+    },
+    {
+      "path": "tests/test_mfx_p1010_source_witness_obstruction.py",
+      "change": "added",
+      "expected_current_sha": "e2b0e3375faa5b501c7cfa0103f09d176132cab1",
+      "reason": "MFX-only P1009 source-specific witness obstruction research; no source/numeric/trade authority."
     }
   ]
 }
