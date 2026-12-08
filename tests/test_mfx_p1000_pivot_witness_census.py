@@ -97,3 +97,23 @@ class P1008Tests(TestCase):
         self.assertEqual(out["unique_any_transition"], 1)
         self.assertEqual(out["exposures"], {"gained": 1, "lost": 1, "retained": 1})
         self.assertEqual(out["unique_by_transition"], out["exposures"])
+
+class P1009Tests(TestCase):
+    def test_live_aggregate_reconciles_p999_and_redacts_private_witnesses(self):
+        import json
+        from test_mfx_p970_civil_day_evidence import START, source
+        from tools.mfx_p970_civil_day_evidence import evidence, m5_days
+        from tools.mfx_p1000_pivot_witness_census import pivot_witness_evidence
+        raw, commits = source(24)
+        report = evidence(raw, commits, (), (), now=START+25*H)
+        out = report["pivot_witness_census"]
+        self.assertEqual(out["widths"]["1"]["transitions"]["full"]["setups"], 24)
+        self.assertEqual(out["widths"]["1"]["agreed_delays"]["unique_pivots"], 0)
+        self.assertEqual(out["action"], "NO_SIGNAL")
+        self.assertFalse(out["source_admission"])
+        self.assertNotIn(START.isoformat(), json.dumps(out))
+        self.assertNotIn("prices", json.dumps(out))
+        prior = report["daily_pivot_deficit"]
+        prior["candidate_census"]["m5"]["1"]["interior_exposures"] += 1
+        with self.assertRaisesRegex(ValueError, "P1009_CANDIDATE_DRIFT"):
+            pivot_witness_evidence(commits, m5_days(raw, commits), (), prior=prior)

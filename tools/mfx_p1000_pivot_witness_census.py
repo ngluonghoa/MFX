@@ -155,3 +155,64 @@ def transition_census(rows, width, clock_pairs):
             "unique_by_transition": {key: len(days) for key, days in unique.items()},
             "unique_any_transition": len(set().union(*unique.values())),
             "exposures": dict(sorted(exposures.items()))}
+
+def pivot_witness_evidence(commits, m5, h4, *, prior):
+    """Reconcile unique evidence to P999 without emitting dates or raw windows."""
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS, middle_pair_clock_census, decision_clock_coverage,
+    )
+    from tools.mfx_p940_full_d1_joint import M15
+    from tools.mfx_p970_civil_day_evidence import agreed_days
+    census = middle_pair_clock_census(commits, max_hours=MAX_FULL_HOURS)
+    decisions = decision_clock_coverage(commits, max_hours=MAX_FULL_HOURS)
+    eligible = {i for i in census.private_eligible_indices if decisions[i].complete}
+    pairs = tuple((end-3*M15, known) for known, end in commits)
+    cutoffs = tuple(a for a, _ in pairs)
+    joint_pairs = tuple(pair for i, pair in enumerate(pairs) if i in eligible)
+    agreed = agreed_days(m5, h4)
+    result = {}
+    for width, name in ((1, "one_one"), (2, "two_two")):
+        key = str(width)
+        candidates, blockers = {}, {}
+        for label, rows in (("m5", m5), ("h4", h4), ("agreed", agreed)):
+            candidates[label] = candidate_multiplicity(rows, width, cutoffs)
+            blockers[label] = low_blocker_census(rows, width, cutoffs)
+            old = prior["candidate_census"][label][key]
+            new = candidates[label]
+            low = blockers[label]
+            if (new["exposures"] != old["interior_exposures"] or
+                    new["exposure_reasons"] != old["reasons"] or
+                    low["unique_days"] != new["unique_days"] or
+                    low["exposures"] != new["exposures"]):
+                raise ValueError("P1009_CANDIDATE_DRIFT")
+        matched = source_witness_census(m5, h4, width, cutoffs)
+        old_match = prior["source_identity"][name]
+        if any(matched["exposures"].get(k, 0) != old_match.get(k, 0)
+               for k in ("m5_only", "h4_only", "common")):
+            raise ValueError("P1009_SOURCE_DRIFT")
+        for label, old_key in (("M5_EARLIER", "m5_earlier"),
+                               ("H4_EARLIER", "h4_earlier"),
+                               ("SAME_SEAL", "same_seal")):
+            if sum(n for k, n in matched["exposure_relations"].items()
+                   if k.endswith("|"+label)) != old_match.get(old_key, 0):
+                raise ValueError("P1009_SOURCE_DRIFT")
+        delays = unique_witness_delays(agreed, width, cutoffs)
+        if (delays["exposure_lag_sum_microseconds"] !=
+                prior["witness_delays"][name]["archive_lag_sum_microseconds"]):
+            raise ValueError("P1009_DELAY_DRIFT")
+        cohorts = {}
+        for label, clocks in (("full", pairs), ("m5_joint", joint_pairs)):
+            summary = transition_census(agreed, width, clocks)
+            old = prior["cohort_attribution"]["widths"][key][label]
+            if (summary["setups"] != old["setups"] or
+                    any(n != old["pivots"].get(k, 0)
+                        for k, n in summary["exposures"].items())):
+                raise ValueError("P1009_TRANSITION_DRIFT")
+            cohorts[label] = summary
+        result[key] = {"candidate_multiplicity": candidates,
+                       "low_blockers": blockers, "cross_source": matched,
+                       "agreed_delays": delays, "transitions": cohorts}
+    return {"widths": result, "original_setup_reclassified": False,
+            "source_admission": False, "numeric_policy_approved": False,
+            "native_d1_calendar_qualified": False,
+            "publisher_first_known_verified": False, "action": "NO_SIGNAL"}
