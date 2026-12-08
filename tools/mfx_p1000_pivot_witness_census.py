@@ -106,3 +106,24 @@ def source_witness_census(m5, h4, width, cutoffs):
             "unique_relations": dict(sorted(unique.items())),
             "exposure_relations": dict(sorted(counts.items())),
             "exposures": dict(sorted(exposures.items()))}
+
+def unique_witness_delays(rows, width, cutoffs):
+    """Only sealed causal pivot windows; count each independent delay once."""
+    from datetime import timedelta
+    seen, counts = unique_candidates(rows, width, cutoffs)
+    unit = timedelta(microseconds=1)
+    unique, weighted = [], []
+    for day, (reason, window) in seen.items():
+        if reason not in ("HIGH", "LOW"):
+            continue
+        lag = (max(r.known for r in window)-day-timedelta(days=width+1))//unit
+        if lag < 0:
+            raise ValueError("P1006_PREMATURE_WITNESS")
+        unique.append(lag)
+        weighted.append(lag*counts[day])
+    return {"unique_pivots": len(unique),
+            "unique_lag_min_microseconds": min(unique, default=None),
+            "unique_lag_max_microseconds": max(unique, default=None),
+            "unique_lag_sum_microseconds": sum(unique),
+            "exposure_lag_sum_microseconds": sum(weighted),
+            "publisher_first_known_verified": False}

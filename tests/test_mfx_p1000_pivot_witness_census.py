@@ -64,3 +64,14 @@ class P1005Tests(TestCase):
         self.assertEqual(out["exposures"]["common"], 2)
         self.assertEqual(out["unique_relations"], {"OHLC_DIFF|SAME_SEAL": 1})
         self.assertEqual(out["exposure_relations"], {"OHLC_DIFF|SAME_SEAL": 2})
+
+class P1006Tests(TestCase):
+    def test_duplicate_setup_does_not_duplicate_independent_seal_delay(self):
+        from tools.mfx_p1000_pivot_witness_census import unique_witness_delays
+        rows = rows_for((11, 13, 11), (9, 9, 9))
+        cutoff = rows[-1].known
+        out = unique_witness_delays(rows, 1, (cutoff, cutoff+H))
+        self.assertEqual(out["unique_pivots"], 1)
+        self.assertGreater(out["unique_lag_sum_microseconds"], 0)
+        self.assertEqual(out["exposure_lag_sum_microseconds"],
+                         2*out["unique_lag_sum_microseconds"])
