@@ -22,3 +22,12 @@ def obstruction_runs(states):
     runs = [(k,sum(1 for _ in v)) for k,v in groupby(states)]
     return {kind: tuple(n for k,n in runs if k == kind)
             for kind in ("ABSENT","LATE")}
+
+
+def aligned_grid(m5_clocks, h4_clocks, day, cutoff):
+    """An H4 bar is not four verified M5 hours; count aligned support only."""
+    a = slot_partition(m5_clocks, day, cutoff, HOUR)
+    b = slot_partition(h4_clocks, day, cutoff, H4)
+    return tuple((state,a[4*i:4*i+4].count("VISIBLE"),
+                  a[4*i:4*i+4].count("LATE"),a[4*i:4*i+4].count("ABSENT"))
+                 for i,state in enumerate(b))

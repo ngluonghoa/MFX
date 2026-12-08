@@ -19,3 +19,12 @@ class P1021Tests(TestCase):
         from tools.mfx_p1020_blocking_grid import obstruction_runs
         self.assertEqual(obstruction_runs(("ABSENT","ABSENT","LATE","VISIBLE","ABSENT")),
                          {"ABSENT":(2,1),"LATE":(1,)})
+
+
+class P1022Tests(TestCase):
+    def test_h4_presence_cannot_fill_missing_m5_hours(self):
+        from tools.mfx_p1020_blocking_grid import aligned_grid
+        day=START
+        out=aligned_grid({day:day+H},{day:day+4*H},day,day+24*H)
+        self.assertEqual(out[0],("VISIBLE",1,0,3))
+        self.assertEqual(out[1],("ABSENT",0,0,4))
