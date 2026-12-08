@@ -33,3 +33,11 @@ class P1002Tests(TestCase):
                          ("TIE", "LOWER", "NOT_DUAL"))
         self.assertEqual(low_witness_profile(rows_for((13, 12, 11), (9, 7, 9)), 1),
                          ("STRICT", "STRICT", "NOT_DUAL"))
+
+class P1003Tests(TestCase):
+    def test_dual_low_opportunity_remains_rejected_and_deduplicated(self):
+        from tools.mfx_p1000_pivot_witness_census import low_blocker_census
+        rows = rows_for((11, 13, 11), (9, 7, 9))
+        out = low_blocker_census(rows, 1, (rows[-1].known, rows[-1].known+H))
+        self.assertEqual(out["unique_profiles"], {"STRICT|STRICT|DUAL": 1})
+        self.assertEqual(out["exposure_profiles"], {"STRICT|STRICT|DUAL": 2})

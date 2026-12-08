@@ -51,3 +51,19 @@ def low_witness_profile(window, width):
     a, b = flank(left), flank(right)
     high = all(center[1] > row.prices[1] for row in left+right)
     return a, b, "DUAL" if a == b == "STRICT" and high else "NOT_DUAL"
+
+def low_blocker_census(rows, width, cutoffs):
+    seen, counts = unique_candidates(rows, width, cutoffs)
+    unique, exposures = Counter(), Counter()
+    for day, (reason, window) in seen.items():
+        left, right, dual = low_witness_profile(window, width)
+        strict = left == right == "STRICT"
+        if (reason == "LOW") != (strict and dual == "NOT_DUAL") or (
+                (reason == "DUAL_EXTREME") != (dual == "DUAL")):
+            raise ValueError("P1003_LOW_REASON_DRIFT")
+        key = "|".join((left, right, dual))
+        unique[key] += 1
+        exposures[key] += counts[day]
+    return {"unique_days": len(seen), "exposures": sum(counts.values()),
+            "unique_profiles": dict(sorted(unique.items())),
+            "exposure_profiles": dict(sorted(exposures.items()))}
