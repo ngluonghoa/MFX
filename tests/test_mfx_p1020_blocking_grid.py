@@ -80,3 +80,15 @@ class P1027Tests(TestCase):
         del clocks[day]
         self.assertEqual(blocker_transition(clocks,day,day+24*H,day+25*H,H),
                          ("PARTIAL_REMAINS",23))
+
+
+class P1028Tests(TestCase):
+    def test_repeated_witness_and_blocker_day_do_not_inflate_unique_counts(self):
+        from tools.mfx_p1020_blocking_grid import blocker_census
+        a=rows_for((13,12,11),(9,7,9))
+        cutoff=a[-1].known
+        out=blocker_census(a,a[:2],slots(a[:2]),{},1,
+                           ((cutoff,cutoff),(cutoff+H,cutoff+H)),step=H)
+        self.assertEqual((out["unique_witnesses"],out["unique_blocker_days"],
+                          out["witness_exposures"],out["blocker_exposures"]),(1,1,2,2))
+        self.assertEqual(out["blocker_states"],{"RIGHT|NO_ARCHIVE_SLOTS":2})

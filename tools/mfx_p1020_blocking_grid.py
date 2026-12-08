@@ -94,3 +94,49 @@ def blocker_transition(clocks,day,original,decision,step):
     gained=sum(x=="LATE" and y=="VISIBLE" for x,y in zip(a,b))
     return ("PARTIAL_REMAINS" if "ABSENT" in b else
             "STILL_UNSEALED" if "LATE" in b else "ALL_VISIBLE"),gained
+
+
+def blocker_census(first,second,m5_clocks,h4_clocks,width,pairs,*,step):
+    """Count independently by unique witness, blocker day and repeated event."""
+    from collections import Counter
+    import json
+    clocks=m5_clocks if step==HOUR else h4_clocks
+    keys,days,roles,profiles,transitions=set(),set(),set(),set(),set()
+    counts,states,grid_counts,transition_counts=Counter(),Counter(),Counter(),Counter()
+    exposures=0
+    for original,decision in pairs:
+        if decision<original:
+            raise ValueError("P1027_CLOCK_ORDER")
+        events=blocker_events(first,second,m5_clocks,h4_clocks,width,original,step)
+        exposures+=len(events)
+        for key,blockers in events.items():
+            keys.add(key)
+            counts["blocked" if blockers else "no_grid_blocker"]+=1
+            for role,day,state in blockers:
+                days.add(day)
+                roles.add((key,role,day))
+                label=role+"|"+state
+                states[label]+=1
+                grid=blocker_grid_profile(m5_clocks,h4_clocks,day,original,step)
+                # Delay is an aggregate summary, not a clock or a unique-day ID.
+                lag=grid.pop("remaining_seal_microseconds")
+                grid["seal_status"]="INCOMPLETE" if lag is None else "LATE" if lag else "VISIBLE"
+                grid_key=label+"|"+json.dumps(grid,sort_keys=True,separators=(",",":"))
+                profiles.add((day,grid_key))
+                grid_counts[grid_key]+=1
+                status,gained=blocker_transition(clocks,day,original,decision,step)
+                transition_key=label+"|"+status+"|"+str(gained)
+                transitions.add((day,transition_key))
+                transition_counts[transition_key]+=1
+    if sum(counts.values())!=exposures or sum(states.values())!=sum(grid_counts.values()) or (
+            sum(states.values())!=sum(transition_counts.values())):
+        raise ValueError("P1028_DENOMINATOR")
+    return {"setups":len(pairs),"witness_exposures":exposures,
+            "unique_witnesses":len(keys),"unique_blocker_days":len(days),
+            "unique_witness_role_days":len(roles),"blocker_exposures":sum(states.values()),
+            "witness_states":dict(sorted(counts.items())),
+            "blocker_states":dict(sorted(states.items())),
+            "unique_day_profiles":dict(sorted(Counter(v for _,v in profiles).items())),
+            "exposure_profiles":dict(sorted(grid_counts.items())),
+            "unique_day_transitions":dict(sorted(Counter(v for _,v in transitions).items())),
+            "exposure_transitions":dict(sorted(transition_counts.items()))}
