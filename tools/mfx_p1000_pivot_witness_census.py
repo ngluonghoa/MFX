@@ -77,3 +77,32 @@ def witness_relation(first, second):
     a, b = max(r.known for r in first[1]), max(r.known for r in second[1])
     return ("EXACT" if same else "OHLC_DIFF",
             "M5_EARLIER" if a < b else "H4_EARLIER" if b < a else "SAME_SEAL")
+
+def source_witness_census(m5, h4, width, cutoffs):
+    """Count co-visible identities, not merely keys seen at different clocks."""
+    observed = [set(), set()]
+    matched = {}
+    counts = Counter()
+    exposures = Counter()
+    for cutoff in cutoffs:
+        a, b = ({(day, w[0]): w for day, w in
+                 candidate_windows(rows, width, cutoff=cutoff).items()
+                 if w[0] in ("HIGH", "LOW")} for rows in (m5, h4))
+        observed[0].update(a)
+        observed[1].update(b)
+        exposures.update({"m5_only": len(a.keys()-b.keys()),
+                          "h4_only": len(b.keys()-a.keys()),
+                          "common": len(a.keys() & b.keys())})
+        for key in a.keys() & b.keys():
+            relation = witness_relation(a[key], b[key])
+            if key in matched and matched[key] != relation:
+                raise ValueError("P1005_RELATION_DRIFT")
+            matched[key] = relation
+            counts["|".join(relation)] += 1
+    unique = Counter("|".join(v) for v in matched.values())
+    return {"m5_unique": len(observed[0]), "h4_unique": len(observed[1]),
+            "ever_shared_unique": len(observed[0] & observed[1]),
+            "co_visible_unique": len(matched),
+            "unique_relations": dict(sorted(unique.items())),
+            "exposure_relations": dict(sorted(counts.items())),
+            "exposures": dict(sorted(exposures.items()))}

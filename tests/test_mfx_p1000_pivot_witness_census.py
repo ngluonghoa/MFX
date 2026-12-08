@@ -53,3 +53,14 @@ class P1004Tests(TestCase):
                          ("EXACT", "SAME_SEAL"))
         with self.assertRaisesRegex(ValueError, "P1004_WITNESS_KEY"):
             witness_relation(("HIGH", a), ("LOW", a))
+
+class P1005Tests(TestCase):
+    def test_source_matches_count_once_per_identity(self):
+        from tools.mfx_p1000_pivot_witness_census import source_witness_census
+        a = rows_for((11, 13, 11), (9, 9, 9))
+        b = rows_for((12, 13, 11), (9, 9, 9))
+        out = source_witness_census(a, b, 1, (a[-1].known, a[-1].known+H))
+        self.assertEqual(out["co_visible_unique"], 1)
+        self.assertEqual(out["exposures"]["common"], 2)
+        self.assertEqual(out["unique_relations"], {"OHLC_DIFF|SAME_SEAL": 1})
+        self.assertEqual(out["exposure_relations"], {"OHLC_DIFF|SAME_SEAL": 2})
