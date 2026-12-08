@@ -68,3 +68,15 @@ class P1026Tests(TestCase):
         out=blocker_events(a,a[:2],slots(a[:2]),{},1,a[-1].known,H)
         self.assertEqual(out,{(a[1].day,"LOW"):
                              (("RIGHT",a[-1].day,"NO_ARCHIVE_SLOTS"),)})
+
+
+class P1027Tests(TestCase):
+    def test_decision_can_resolve_late_not_absent_slots(self):
+        from tools.mfx_p1020_blocking_grid import blocker_transition
+        day=START
+        clocks={day+i*H:day+25*H for i in range(24)}
+        self.assertEqual(blocker_transition(clocks,day,day+24*H,day+25*H,H),
+                         ("ALL_VISIBLE",24))
+        del clocks[day]
+        self.assertEqual(blocker_transition(clocks,day,day+24*H,day+25*H,H),
+                         ("PARTIAL_REMAINS",23))

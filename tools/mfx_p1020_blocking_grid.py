@@ -82,3 +82,15 @@ def blocker_events(first,second,m5_clocks,h4_clocks,width,cutoff,step):
                                            cutoff=cutoff,step=step)
             for day,witness in a.items() if witness[0] in ("HIGH","LOW")
             and (day not in b or b[day][0]!=witness[0])}
+
+
+def blocker_transition(clocks,day,original,decision,step):
+    """Later seals may become visible but cannot rewrite the original grid."""
+    if decision<original:
+        raise ValueError("P1027_CLOCK_ORDER")
+    a,b=(slot_partition(clocks,day,t,step) for t in (original,decision))
+    if any(x!=y and (x,y)!=("LATE","VISIBLE") for x,y in zip(a,b)):
+        raise ValueError("P1027_SLOT_DRIFT")
+    gained=sum(x=="LATE" and y=="VISIBLE" for x,y in zip(a,b))
+    return ("PARTIAL_REMAINS" if "ABSENT" in b else
+            "STILL_UNSEALED" if "LATE" in b else "ALL_VISIBLE"),gained
