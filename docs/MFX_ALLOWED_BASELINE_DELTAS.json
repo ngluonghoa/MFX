@@ -5442,7 +5442,7 @@
     {
       "path": "tests/test_mfx_cep002_runtime_integration.py",
       "change": "added",
-      "expected_current_sha": "4ff4b3ac78ee052c5fd0047006c0cfb8dea4f2d9",
+      "expected_current_sha": "e4ddbbaea77aa760a3b3a4446b7a3b8b4663ede6",
       "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
     },
     {
