@@ -34,3 +34,11 @@ class P1043Tests(TestCase):
         from tools.mfx_p1040_partial_window_constraints import directional_window
         self.assertEqual(directional_window(((True,13,7),(True,14,6),(False,12,8)),1,"HIGH"),
                          ("PROVEN","UNRESOLVED","UNRESOLVED"))
+
+
+class P1044Tests(TestCase):
+    def test_dual_extreme_is_not_single_direction_and_unknown_stays_unknown(self):
+        from tools.mfx_p1040_partial_window_constraints import window_constraints
+        a = (True,13,7)
+        self.assertEqual(window_constraints((a,(False,14,6),a),1)["geometry"],"DUAL_PROVEN")
+        self.assertEqual(window_constraints((a,(False,14,8),a),1)["geometry"],"UNRESOLVED")

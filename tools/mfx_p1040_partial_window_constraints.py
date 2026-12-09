@@ -43,3 +43,13 @@ def directional_window(bounds, width, reason):
     combined = ("REFUTED" if "REFUTED" in (left,right) else
                 "PROVEN" if left == right == "PROVEN" else "UNRESOLVED")
     return (left,right,combined)
+
+def window_constraints(bounds, width):
+    """Directional geometry is not a qualified pivot, even if both bounds prove it."""
+    high = directional_window(bounds,width,"HIGH")
+    low = directional_window(bounds,width,"LOW")
+    state = ("DUAL_PROVEN" if high[2] == low[2] == "PROVEN" else
+             "HIGH_ONLY_PROVEN" if high[2] == "PROVEN" and low[2] == "REFUTED" else
+             "LOW_ONLY_PROVEN" if low[2] == "PROVEN" and high[2] == "REFUTED" else
+             "NEITHER_PROVEN" if high[2] == low[2] == "REFUTED" else "UNRESOLVED")
+    return {"high":high,"low":low,"geometry":state}
