@@ -66,3 +66,15 @@ class P1046Tests(TestCase):
         out = local_with_suffix(index,rows,rows,1,rows[-1].known+24*H,H)
         self.assertEqual(out["local_reason"],"HIGH")
         self.assertFalse(out["suffix_visible"])
+
+
+class P1047Tests(TestCase):
+    def test_late_neighbor_can_resolve_but_not_rewrite_original_geometry(self):
+        from test_mfx_p990_daily_pivot_deficit import rows_for
+        from tools.mfx_p1040_partial_window_constraints import constraint_transition
+        rows = rows_for((13,14,13),(7,7,7))
+        index = {r.day+i*H: (r.known,r.prices) for r in rows for i in range(24)}
+        original = rows[-1].day+24*H
+        a,b = constraint_transition(index,rows,rows,1,original,rows[-1].known,H)
+        self.assertEqual((a["high"][2],b["high"][2]),("UNRESOLVED","PROVEN"))
+        self.assertEqual((a["complete_days"],b["complete_days"]),(2,3))

@@ -94,3 +94,15 @@ def local_with_suffix(index, rows, window, width, cutoff, step):
         out["local_reason"] = reason
         out["suffix_visible"] = visible is not None
     return out
+
+def constraint_transition(index, rows, window, width, original, decision, step):
+    if decision < original:
+        raise ValueError("P1047_CLOCK_ORDER")
+    a,b = (local_with_suffix(index,rows,window,width,t,step) for t in (original,decision))
+    if b["complete_days"] < a["complete_days"]:
+        raise ValueError("P1047_BOUND_DRIFT")
+    for direction in ("high","low"):
+        for before,after in zip(a[direction],b[direction]):
+            if before != "UNRESOLVED" and before != after:
+                raise ValueError("P1047_BOUND_DRIFT")
+    return a,b
