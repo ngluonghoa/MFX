@@ -5748,7 +5748,7 @@
     {
       "path": "tools/mfx_p1020_blocking_grid.py",
       "change": "added",
-      "expected_current_sha": "b90147e24998538c57c754b3a33cbe0edcf3cab6",
+      "expected_current_sha": "116f89991fd25e3640a2367a538c5a679fa9abc3",
       "reason": "MFX-only P1019 partial/late/suffix blocker grid research; no backfill, source/numeric/trade authority."
     },
     {

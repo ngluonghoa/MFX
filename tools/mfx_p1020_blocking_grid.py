@@ -64,7 +64,7 @@ def blocker_grid_profile(m5_clocks,h4_clocks,day,cutoff,step):
     clocks=m5_clocks if step==HOUR else h4_clocks
     states=slot_partition(clocks,day,cutoff,step)
     runs=obstruction_runs(states)
-    aligned=Counter(f"{h4}|{v}|{l}|{a}" for h4,v,l,a in
+    aligned=Counter(f"{h4}|{visible}|{late}|{absent}" for h4,visible,late,absent in
                     aligned_grid(m5_clocks,h4_clocks,day,cutoff))
     return {"visible":states.count("VISIBLE"),"late":states.count("LATE"),
             "absent":states.count("ABSENT"),
