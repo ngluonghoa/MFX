@@ -27,3 +27,10 @@ class P1042Tests(TestCase):
         center = (True,14,6)
         self.assertEqual(flank_constraint(center,((True,13,7),(False,None,None)),"LOW"),"UNRESOLVED")
         self.assertEqual(flank_constraint(center,((True,13,7),(False,15,5)),"LOW"),"REFUTED")
+
+
+class P1043Tests(TestCase):
+    def test_two_flanks_are_not_collapsed_to_one_observed_neighbor(self):
+        from tools.mfx_p1040_partial_window_constraints import directional_window
+        self.assertEqual(directional_window(((True,13,7),(True,14,6),(False,12,8)),1,"HIGH"),
+                         ("PROVEN","UNRESOLVED","UNRESOLVED"))

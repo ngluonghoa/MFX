@@ -33,3 +33,13 @@ def flank_constraint(center, neighbors, reason):
     states = tuple(directional_constraint(center, row, reason) for row in neighbors)
     return ("REFUTED" if "REFUTED_STRICT" in states else
             "PROVEN" if all(s == "PROVEN_STRICT" for s in states) else "UNRESOLVED")
+
+def directional_window(bounds, width, reason):
+    if type(width) is not int or width not in (1,2) or len(bounds) != 2*width+1:
+        raise ValueError("P1043_WINDOW")
+    center = bounds[width]
+    left = flank_constraint(center, bounds[:width], reason)
+    right = flank_constraint(center, bounds[width+1:], reason)
+    combined = ("REFUTED" if "REFUTED" in (left,right) else
+                "PROVEN" if left == right == "PROVEN" else "UNRESOLVED")
+    return (left,right,combined)
