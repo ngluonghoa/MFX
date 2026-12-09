@@ -118,3 +118,73 @@ def h4_dual_source_grid_diagnostics(
         "h4_weekend_gaps_auto_waived": False,
         "h4_coverage_diagnostics_research_only": True,
     }
+
+
+SPARSE_VERSION = "MFX_A04_P70_DUAL_SOURCE_H4_SPARSE_GRID_GAP_DIAGNOSTICS_V2"
+# The caller rechecks at most 256 raw M5 hours and native archive at most
+# 256 files with up to 120 bars each. Bound input size, not the empty span.
+MAX_SPARSE_SHADOW_LABELS = 64
+MAX_SPARSE_NATIVE_LABELS = 256 * 120
+
+
+def h4_sparse_grid_diagnostics(
+    shadow_starts_utc: tuple[str, ...],
+    native_starts_utc: tuple[str, ...],
+) -> dict[str, Any]:
+    """Exact gap arithmetic for the verified rolling window, without scanning holes.
+
+    Preserve the historical bounded diagnostic for its original domain.
+    On wider spans count every absent grid slot (including whole empty
+    weeks) in O(number of validated labels), never waive or truncate gaps.
+    """
+    if type(shadow_starts_utc) is not tuple or type(native_starts_utc) is not tuple:
+        raise ValueError("P070_TYPED_TUPLE_LABELS_REQUIRED")
+    if (len(shadow_starts_utc) > MAX_SPARSE_SHADOW_LABELS
+            or len(native_starts_utc) > MAX_SPARSE_NATIVE_LABELS):
+        raise ValueError("P070_SPARSE_LABEL_CAPACITY")
+    shadow = tuple(_shadow_label(x) for x in shadow_starts_utc)
+    native = tuple(_native_label(x) for x in native_starts_utc)
+    if (any(a >= b for a, b in zip(shadow, shadow[1:]))
+            or any(a >= b for a, b in zip(native, native[1:]))):
+        raise ValueError("P070_DUPLICATE_OR_UNSORTED_LABELS")
+    if not shadow or (shadow[-1]-shadow[0])//H4+1 <= MAX_SHADOW_SPAN_H4_SLOTS:
+        return h4_dual_source_grid_diagnostics(shadow_starts_utc, native_starts_utc)
+    first, last = shadow[0], shadow[-1]
+    a = set(shadow)
+    b = {stamp for stamp in native if first <= stamp <= last}
+    occupied = sorted(a | b)
+    count = (last-first)//H4+1
+    native_only = sorted(b-a)
+    shadow_only = sorted(a-b)
+    absent = weekend = 0
+    samples: list[str] = []
+    # Endpoints are occupied; exactly account for every interior gap.
+    for left,right in zip(occupied,occupied[1:]):
+        gap = (right-left)//H4-1
+        absent += gap
+        weeks,remainder = divmod(gap,42)
+        weekend += weeks*12
+        weekend += sum((left+i*H4).weekday() in (5,6)
+                       for i in range(1,remainder+1))
+        samples.extend((left+i*H4).isoformat()
+                       for i in range(1,min(gap,8-len(samples))+1))
+    if len(a & b)+len(native_only)+len(shadow_only)+absent != count:
+        raise ValueError("P070_SPARSE_GRID_RECONCILIATION")
+    return {
+        "h4_coverage_report_version": SPARSE_VERSION,
+        "h4_utc_grid_slots_scanned": count,
+        "h4_both_sources_present_grid_slots": len(a & b),
+        "h4_native_present_m5_missing_slots": len(native_only),
+        "h4_m5_present_native_missing_slots": len(shadow_only),
+        "h4_both_sources_absent_grid_slots": absent,
+        "h4_weekend_dual_absence_candidates": weekend,
+        "h4_weekday_dual_absence_unexplained": absent-weekend,
+        "h4_native_present_m5_missing_samples_utc":
+            [x.isoformat() for x in native_only[:8]],
+        "h4_m5_present_native_missing_samples_utc":
+            [x.isoformat() for x in shadow_only[:8]],
+        "h4_dual_absence_samples_utc": samples,
+        "h4_weekend_session_policy_proven": False,
+        "h4_weekend_gaps_auto_waived": False,
+        "h4_coverage_diagnostics_research_only": True,
+    }

@@ -3030,7 +3030,7 @@
     {
       "path": "tests/test_a04_p70_h4_session_gap_coverage.py",
       "change": "added",
-      "expected_current_sha": "a853ec7a89883afe3db177b918dd991d26787b47",
+      "expected_current_sha": "16ebeb61640f6d7087212285b2438e67dc7d9c66",
       "reason": "P0.70 16 hermetic Friday-to-Monday/weekdays ambiguous sessions, source-native only/derived only, invalid clocks/duplicate/limit/no numeric source approval tests, and unchanged owner-gated original P0.66 parity."
     },
     {
@@ -4152,7 +4152,7 @@
     {
       "path": "tools/mfx_h4_source_coverage.py",
       "change": "added",
-      "expected_current_sha": "1f5d067c140a2d3dcbf4fa8ea04229cb48f7c987",
+      "expected_current_sha": "44ac93a5045b397a68ec54faf5a16db82d574828",
       "reason": "P0.70 pure M5-derived vs independently native-H4 4h UTC time-grid gap classification into BOTH, native-only, M5-only, dual absent candidate; UTC weekend cannot be auto marked closed or waive provider source, max72 labels, no OHLC/raw/Drive/network/trades."
     },
     {
@@ -4536,7 +4536,7 @@
     {
       "path": "tools/run_mfx_m5_h4_live_parity_audit.py",
       "change": "added",
-      "expected_current_sha": "6c0b042bcd4ea89d4751b6aab577459de689fbad",
+      "expected_current_sha": "2eb90f405f825af4f52e14e9c37d90f81e2ead61",
       "reason": "P0.66 source-independent authenticated Drive read-only cross-hour full bounded M5 Chain and native H4 sealed source comparison; zero provider price requests, Drive writes, numeric signals, broker; no production H4/D1 promotion. P0.68 correct partial archive-edge H4 comparison qualification: skip incomplete first/last UTC 4h windows from candidate-domain veto, keep every skipped window visible and FAIL CLOSED on interior holes/nonconsecutive grids/native mismatch; no source/write/schedule/trade change. A04/P0.69 retain <=256 entire history raw SHA P0.66, select root-anchored ALL manifest parent SHA plus 256 latest raw chunk SHA ONLY when count>256, expose full-history raw uncertified explicitly, source-native H4 reduction always denied. P0.70 add strictly read-only M5/native-H4 UTC 4h time-grid coverage classifications; no OHLC numeric cutover/calendar-waiver logic changes, no provider/Drive writes/trading. P900 explicit independent bounded full raw M5 validation, previous 256 default preserved; no live source or release authority."
     },
     {
