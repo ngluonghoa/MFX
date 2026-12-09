@@ -55,3 +55,14 @@ class P1045Tests(TestCase):
         index[rows[1].day] = (rows[1].known,rows[1].prices)
         result = local_constraint_profile(index,rows,1,cutoff,H)
         self.assertEqual((result["center_state"],result["geometry"]),("PARTIAL","DUAL_PROVEN"))
+
+
+class P1046Tests(TestCase):
+    def test_exact_local_geometry_does_not_override_missing_newer_suffix(self):
+        from test_mfx_p990_daily_pivot_deficit import rows_for
+        from tools.mfx_p1040_partial_window_constraints import local_with_suffix
+        rows = rows_for((13,14,13),(7,7,7))
+        index = {r.day+i*H: (r.known,r.prices) for r in rows for i in range(24)}
+        out = local_with_suffix(index,rows,rows,1,rows[-1].known+24*H,H)
+        self.assertEqual(out["local_reason"],"HIGH")
+        self.assertFalse(out["suffix_visible"])

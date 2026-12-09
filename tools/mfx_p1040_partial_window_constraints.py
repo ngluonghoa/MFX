@@ -66,3 +66,31 @@ def local_constraint_profile(index, window, width, cutoff, step):
     out["center_state"] = ("COMPLETE" if bounds[width][0] else
                            "UNOBSERVED" if bounds[width][1] is None else "PARTIAL")
     return out
+
+def local_with_suffix(index, rows, window, width, cutoff, step):
+    from tools.mfx_p970_civil_day_evidence import day_index
+    from tools.mfx_p990_daily_pivot_deficit import candidate_reasons
+    from tools.mfx_p1000_pivot_witness_census import candidate_windows
+    out = local_constraint_profile(index,window,width,cutoff,step)
+    out["local_reason"] = "INCOMPLETE"
+    out["suffix_visible"] = False
+    if out["complete_days"] == len(window):
+        indexed = day_index(rows)
+        local = tuple(indexed.get(r.day) for r in window)
+        if any(r is None or r.known > cutoff for r in local):
+            raise ValueError("P1046_LOCAL_DRIFT")
+        for row in local:
+            b = visible_day_bounds(index,row.day,cutoff,step)
+            if b[1:] != (row.prices[1],row.prices[2]):
+                raise ValueError("P1046_LOCAL_DRIFT")
+        reason = candidate_reasons(local,width)[width]
+        expected = {"HIGH":"HIGH_ONLY_PROVEN","LOW":"LOW_ONLY_PROVEN",
+                    "DUAL_EXTREME":"DUAL_PROVEN"}.get(reason,"NEITHER_PROVEN")
+        if out["geometry"] != expected:
+            raise ValueError("P1046_REASON_DRIFT")
+        visible = candidate_windows(rows,width,cutoff=cutoff).get(window[width].day)
+        if visible is not None and visible != (reason,local):
+            raise ValueError("P1046_LOCAL_DRIFT")
+        out["local_reason"] = reason
+        out["suffix_visible"] = visible is not None
+    return out
