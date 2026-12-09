@@ -15,3 +15,15 @@ class P1030Tests(TestCase):
         out=m5_hour_prices(raw,commits)
         self.assertEqual(set(out),{START,START+2*H,START+3*H})
         self.assertEqual(out[START],(commits[0][0],prices()))
+
+
+class P1031Tests(TestCase):
+    def test_native_prices_keep_their_own_seal_and_no_missing_bar(self):
+        from test_a04_p66_readonly_m5_h4_live_parity import native_batch
+        from tools.mfx_p1030_partial_price_evidence import h4_bar_prices
+        labels=tuple((START+i*4*H).strftime("%Y-%m-%d %H:%M:%S") for i in (0,2))
+        bars=native_batch(labels).closed_bars
+        history=((START+5*H,(bars[0],)),(START+13*H,(bars[1],)))
+        out=h4_bar_prices(history)
+        self.assertEqual(set(out),{START,START+8*H})
+        self.assertEqual(out[START][0],START+5*H)

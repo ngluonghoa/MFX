@@ -19,3 +19,21 @@ def m5_hour_prices(raw, commits):
     if {k:v[0] for k,v in result.items()}!=clocks:
         raise ValueError("P1030_M5_CLOCK_DRIFT")
     return result
+
+
+def h4_bar_prices(history):
+    from tools.mfx_p920_full_h4_readiness import native_visibility
+    from tools.mfx_h4_source_coverage import _native_label
+    from tools.mfx_p970_civil_day_evidence import _ohlc
+    from tools.mfx_p980_civil_day_deficit import h4_slot_clocks
+    native=native_visibility(history)
+    clocks=h4_slot_clocks(history)
+    result={}
+    for _,bars in history:
+        for bar in bars:
+            stamp=_native_label(bar.native_open_label)
+            if stamp in clocks:
+                result[stamp]=(native[stamp],_ohlc(bar))
+    if {k:v[0] for k,v in result.items()}!=clocks:
+        raise ValueError("P1031_H4_CLOCK_DRIFT")
+    return result
