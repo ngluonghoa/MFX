@@ -42,3 +42,16 @@ class P1044Tests(TestCase):
         a = (True,13,7)
         self.assertEqual(window_constraints((a,(False,14,6),a),1)["geometry"],"DUAL_PROVEN")
         self.assertEqual(window_constraints((a,(False,14,8),a),1)["geometry"],"UNRESOLVED")
+
+
+class P1045Tests(TestCase):
+    def test_partial_center_is_distinct_from_unobserved_center(self):
+        from test_mfx_p990_daily_pivot_deficit import rows_for
+        from tools.mfx_p1040_partial_window_constraints import local_constraint_profile
+        rows = rows_for((13,14,13),(7,6,7))
+        index = {r.day+i*H: (r.known,r.prices) for r in (rows[0],rows[2]) for i in range(24)}
+        cutoff = rows[-1].known
+        self.assertEqual(local_constraint_profile(index,rows,1,cutoff,H)["center_state"],"UNOBSERVED")
+        index[rows[1].day] = (rows[1].known,rows[1].prices)
+        result = local_constraint_profile(index,rows,1,cutoff,H)
+        self.assertEqual((result["center_state"],result["geometry"]),("PARTIAL","DUAL_PROVEN"))

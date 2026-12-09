@@ -53,3 +53,16 @@ def window_constraints(bounds, width):
              "LOW_ONLY_PROVEN" if low[2] == "PROVEN" and high[2] == "REFUTED" else
              "NEITHER_PROVEN" if high[2] == low[2] == "REFUTED" else "UNRESOLVED")
     return {"high":high,"low":low,"geometry":state}
+
+def local_constraint_profile(index, window, width, cutoff, step):
+    """Use only counterpart observations in the exact required closed-day window."""
+    if type(width) is not int or width not in (1,2) or len(window) != 2*width+1:
+        raise ValueError("P1045_WINDOW")
+    if any(b.day-a.day != DAY for a,b in zip(window,window[1:])):
+        raise ValueError("P1045_WINDOW")
+    bounds = tuple(visible_day_bounds(index,r.day,cutoff,step) for r in window)
+    out = window_constraints(bounds,width)
+    out["complete_days"] = sum(b[0] for b in bounds)
+    out["center_state"] = ("COMPLETE" if bounds[width][0] else
+                           "UNOBSERVED" if bounds[width][1] is None else "PARTIAL")
+    return out
