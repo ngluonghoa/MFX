@@ -91,3 +91,20 @@ class P1048Tests(TestCase):
         out = constraint_census(rows,rows[:2],m5,{},1,((cutoff,cutoff),(cutoff+H,cutoff+H)),step=H)
         self.assertEqual((out["witness_exposures"],out["unique_witnesses"],out["blocker_exposures"]),(2,1,2))
         self.assertNotIn(START.isoformat(),json.dumps(out))
+
+
+class P1049Tests(TestCase):
+    def test_live_constraint_report_reconciles_p1039_without_authority(self):
+        from test_mfx_p970_civil_day_evidence import source
+        from tools.mfx_p970_civil_day_evidence import evidence,m5_days
+        from tools.mfx_p1040_partial_window_constraints import partial_window_evidence
+        raw,commits = source(24)
+        report = evidence(raw,commits,(),(),now=START+25*H)
+        out = report["partial_window_constraints"]
+        self.assertFalse(out["partial_pivot_confirmed"])
+        self.assertFalse(out["missing_prices_reconstructed"])
+        self.assertEqual(out["action"],"NO_SIGNAL")
+        prior = report["partial_price_evidence"]
+        prior["widths"]["1"]["h4_only"]["full"]["blocker_exposures"] = 1
+        with self.assertRaisesRegex(ValueError,"P1049_CENSUS_DRIFT"):
+            partial_window_evidence(raw,commits,(),m5_days(raw,commits),(),prior=prior)

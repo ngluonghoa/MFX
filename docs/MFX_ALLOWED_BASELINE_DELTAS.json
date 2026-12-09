@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "a2d007e3d5928e49bd157397ffc387786f5fc3e6",
+      "expected_current_sha": "682f16490f437b522a93c80876e5935948fae6dc",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow."
     },
     {
@@ -5768,6 +5768,18 @@
       "change": "added",
       "expected_current_sha": "929ab906f2d587d21054d18640506b3bf94216b5",
       "reason": "MFX-only P1029 partial-grid observed price evidence; no reconstructed prices, source/numeric/trade authority."
+    },
+    {
+      "path": "tools/mfx_p1040_partial_window_constraints.py",
+      "change": "added",
+      "expected_current_sha": "8ece432bee9b7673fcc356d57ce78a9124e56f6f",
+      "reason": "MFX-only P1039 causal same-source partial-window constraints; no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1040_partial_window_constraints.py",
+      "change": "added",
+      "expected_current_sha": "5b34eb2b5a4afafd5aef65d773d60be0f3c7b0cd",
+      "reason": "MFX-only P1040–P1049 constraint regressions; no authority changes."
     }
   ]
 }
