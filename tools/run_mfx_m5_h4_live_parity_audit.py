@@ -29,7 +29,7 @@ from tools.run_a04_p46_cloud_batch_cache import PrivateDriveBatchStore
 from tools.mfx_m5_rolling_manifest_audit import (
     MAX_ROOTED_MANIFESTS, audit_rooted_rolling_m5,
 )
-from tools.mfx_h4_source_coverage import h4_dual_source_grid_diagnostics
+from tools.mfx_h4_source_coverage import h4_sparse_grid_diagnostics
 
 UTC = timezone.utc
 SYMBOL = "EUR/USD"
@@ -190,7 +190,7 @@ def audit_live_m5_h4_parity(
     observed = compare_shadow_to_native(shadow,native)
     # Diagnose M5-only, native-only and BOTH-ABSENT H4 UTC grid slots.
     # A calendar/weekend candidate is NEVER a source waiver.
-    coverage = h4_dual_source_grid_diagnostics(
+    coverage = h4_sparse_grid_diagnostics(
         tuple(x.start_utc for x in shadow.candles),
         tuple(x.native_open_label for x in native),
     )

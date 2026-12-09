@@ -152,5 +152,66 @@ class H4SourceCoverageTests(unittest.TestCase):
         self.assertTrue(d["h4_coverage_diagnostics_research_only"])
 
 
+class H4SparseCoverageRepairTests(unittest.TestCase):
+    def test_legacy_72_grid_preserved_and_sparse_equals_legacy(self):
+        from tools.mfx_h4_source_coverage import h4_sparse_grid_diagnostics
+        a=(s(FIRST),s(FIRST+71*H4))
+        b=(n(FIRST),n(FIRST+7*H4),n(FIRST+71*H4))
+        self.assertEqual(h4_sparse_grid_diagnostics(a,b),h4_dual_source_grid_diagnostics(a,b))
+        with self.assertRaisesRegex(ValueError,"SPAN_BOUNDED"):
+            h4_dual_source_grid_diagnostics((s(FIRST),s(FIRST+72*H4)),b)
+
+    def test_sparse_long_span_exact_against_explicit_grid_oracle(self):
+        from tools.mfx_h4_source_coverage import h4_sparse_grid_diagnostics,SPARSE_VERSION
+        for span in (73,84,85,129,250,4201):
+            stamps=tuple(FIRST+i*H4 for i in range(span))
+            a={stamps[0],stamps[-1],stamps[3],stamps[7]}
+            b={stamps[0]-H4,stamps[2],stamps[7],stamps[-1]+H4}
+            out=h4_sparse_grid_diagnostics(tuple(map(s,sorted(a))),tuple(map(n,sorted(b))))
+            absent=[x for x in stamps if x not in a and x not in b]
+            self.assertEqual(out["h4_coverage_report_version"],SPARSE_VERSION)
+            self.assertEqual(out["h4_utc_grid_slots_scanned"],span)
+            self.assertEqual(out["h4_both_sources_present_grid_slots"],len(a&b))
+            self.assertEqual(out["h4_native_present_m5_missing_slots"],1)
+            self.assertEqual(out["h4_m5_present_native_missing_slots"],3)
+            self.assertEqual(out["h4_both_sources_absent_grid_slots"],len(absent))
+            self.assertEqual(out["h4_weekend_dual_absence_candidates"],
+                             sum(x.weekday() in (5,6) for x in absent))
+            self.assertEqual(out["h4_dual_absence_samples_utc"],list(map(s,absent[:8])))
+            self.assertFalse(out["h4_weekend_gaps_auto_waived"])
+
+    def test_sparse_capacity_and_invalid_labels_still_fail_closed(self):
+        from tools.mfx_h4_source_coverage import h4_sparse_grid_diagnostics
+        with self.assertRaisesRegex(ValueError,"SPARSE_LABEL_CAPACITY"):
+            h4_sparse_grid_diagnostics(tuple(s(FIRST+i*H4) for i in range(65)),())
+        with self.assertRaisesRegex(ValueError,"UNSORTED"):
+            h4_sparse_grid_diagnostics((s(FIRST),s(FIRST+90*H4)),(n(FIRST),n(FIRST)))
+        with self.assertRaisesRegex(ValueError,"4H_GRID"):
+            h4_sparse_grid_diagnostics((s(FIRST),s(FIRST+90*H4)),("2026-11-06 21:00:00",))
+
+    def test_sparse_live_auditor_keeps_holes_and_cutover_denied(self):
+        from test_a04_p66_readonly_m5_h4_live_parity import (
+            START,ReadOnlyStore,seed_native,
+        )
+        from unittest.mock import patch
+        from tools.mfx_h4_source_coverage import SPARSE_VERSION
+        m,nstore=ReadOnlyStore(),ReadOnlyStore()
+        # Isolate the post-archive diagnostic using eight synthetic source
+        # hours over an elapsed span exceeding 72 H4 slots.
+        with patch("tools.run_mfx_m5_h4_live_parity_audit._m5_archive") as read:
+            from test_a04_p66_readonly_m5_h4_live_parity import m5_hour
+            rows=tuple(b for i in (0,1,2,3,320,321,322,323)
+                       for b in m5_hour(START+timedelta(hours=i)))
+            read.return_value=(rows,{"m5_full_bounded_chain_verified":True})
+            seed_native(nstore,1)
+            out=audit_live_m5_h4_parity(m,nstore,now_utc=START+timedelta(hours=325))
+        self.assertEqual(out["h4_coverage_report_version"],SPARSE_VERSION)
+        self.assertEqual(out["h4_utc_grid_slots_scanned"],81)
+        self.assertEqual(out["h4_both_sources_absent_grid_slots"],79)
+        self.assertFalse(out["h4_parity_observation_threshold_met"])
+        self.assertFalse(out["may_replace_native_h4"])
+        self.assertEqual((out["drive_writes"],out["provider_api_calls"],out["broker_orders"]),(0,0,0))
+
+
 if __name__=="__main__":
     unittest.main()
