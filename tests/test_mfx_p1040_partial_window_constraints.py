@@ -78,3 +78,16 @@ class P1047Tests(TestCase):
         a,b = constraint_transition(index,rows,rows,1,original,rows[-1].known,H)
         self.assertEqual((a["high"][2],b["high"][2]),("UNRESOLVED","PROVEN"))
         self.assertEqual((a["complete_days"],b["complete_days"]),(2,3))
+
+
+class P1048Tests(TestCase):
+    def test_repeated_unmatched_window_has_one_unique_witness(self):
+        import json
+        from test_mfx_p990_daily_pivot_deficit import rows_for
+        from tools.mfx_p1040_partial_window_constraints import constraint_census
+        rows = rows_for((13,14,13),(7,7,7))
+        m5 = {r.day+i*H: (r.known,r.prices) for r in rows[:2] for i in range(24)}
+        cutoff = rows[-1].known
+        out = constraint_census(rows,rows[:2],m5,{},1,((cutoff,cutoff),(cutoff+H,cutoff+H)),step=H)
+        self.assertEqual((out["witness_exposures"],out["unique_witnesses"],out["blocker_exposures"]),(2,1,2))
+        self.assertNotIn(START.isoformat(),json.dumps(out))

@@ -106,3 +106,35 @@ def constraint_transition(index, rows, window, width, original, decision, step):
             if before != "UNRESOLVED" and before != after:
                 raise ValueError("P1047_BOUND_DRIFT")
     return a,b
+
+def constraint_census(first, second, m5, h4, width, pairs, *, step):
+    from collections import Counter
+    from tools.mfx_p1000_pivot_witness_census import candidate_windows
+    from tools.mfx_p1020_blocking_grid import blocker_events
+    from tools.mfx_p980_civil_day_deficit import HOUR
+    import json
+    index = m5 if step == HOUR else h4
+    mc,hc = ({k:v[0] for k,v in x.items()} for x in (m5,h4))
+    keys,profiles,days = set(),set(),set()
+    transitions = Counter()
+    blockers = 0
+    for original,decision in pairs:
+        if decision < original:
+            raise ValueError("P1047_CLOCK_ORDER")
+        events = blocker_events(first,second,mc,hc,width,original,step)
+        original_windows = candidate_windows(first,width,cutoff=original)
+        for key,items in events.items():
+            day,reason = key
+            keys.add(key)
+            blockers += len(items)
+            days.update(d for _,d,_ in items)
+            window = original_windows[day][1]
+            a,b = constraint_transition(index,second,window,width,original,decision,step)
+            label = reason+"|"+json.dumps((a,b),sort_keys=True,separators=(",",":"))
+            transitions[label] += 1
+            profiles.add((key,label))
+    return {"setups":len(pairs),"witness_exposures":sum(transitions.values()),
+            "unique_witnesses":len(keys),"blocker_exposures":blockers,
+            "unique_blocker_days":len(days),
+            "exposure_transitions":dict(sorted(transitions.items())),
+            "unique_witness_transitions":dict(sorted(Counter(v for _,v in profiles).items()))}
