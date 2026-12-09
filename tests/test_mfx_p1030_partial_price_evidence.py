@@ -27,3 +27,12 @@ class P1031Tests(TestCase):
         out=h4_bar_prices(history)
         self.assertEqual(set(out),{START,START+8*H})
         self.assertEqual(out[START][0],START+5*H)
+
+
+class P1032Tests(TestCase):
+    def test_partial_extrema_do_not_invent_open_close_or_late_values(self):
+        from tools.mfx_p1030_partial_price_evidence import observed_envelope
+        index={START+H:(START+2*H,prices()),START+3*H:(START+5*H,prices(10,20,1,10))}
+        out=observed_envelope(index,START,START+4*H,H,4)
+        self.assertEqual(out,{"count":1,"high":Decimal(11),"low":Decimal(9),
+                              "open":None,"close":None})

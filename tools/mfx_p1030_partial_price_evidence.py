@@ -37,3 +37,20 @@ def h4_bar_prices(history):
     if {k:v[0] for k,v in result.items()}!=clocks:
         raise ValueError("P1031_H4_CLOCK_DRIFT")
     return result
+
+
+def observed_envelope(index,start,cutoff,step,count):
+    """Private observed extrema, and endpoints only when their exact slots exist."""
+    from mfx_research.p277_civil_day_research import _utc
+    _utc(start)
+    _utc(cutoff)
+    if step not in (HOUR,H4) or count not in (4,6,24) or start+count*step>cutoff:
+        raise ValueError("P1032_CLOSED_GRID")
+    grid=tuple(start+i*step for i in range(count))
+    visible={k:index[k][1] for k in grid if k in index and index[k][0]<=cutoff}
+    if not visible:
+        return {"count":0,"high":None,"low":None,"open":None,"close":None}
+    return {"count":len(visible),"high":max(v[1] for v in visible.values()),
+            "low":min(v[2] for v in visible.values()),
+            "open":visible[grid[0]][0] if grid[0] in visible else None,
+            "close":visible[grid[-1]][3] if grid[-1] in visible else None}
