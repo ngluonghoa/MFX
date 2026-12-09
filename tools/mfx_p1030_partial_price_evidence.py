@@ -71,3 +71,15 @@ def envelope_relation(observed,native,expected):
         return ("COMPLETE_EXACT" if (observed["open"],observed["high"],
                  observed["low"],observed["close"])==native else "COMPLETE_DIFFERENT")
     return "PARTIAL_CONTAINED"
+
+
+def aligned_price_relations(m5,h4,day,cutoff):
+    from collections import Counter
+    counts=Counter()
+    for i in range(6):
+        start=day+i*H4
+        obs=observed_envelope(m5,start,cutoff,HOUR,4)
+        native=h4.get(start)
+        ref=native[1] if native is not None and native[0]<=cutoff else None
+        counts[envelope_relation(obs,ref,4)]+=1
+    return dict(sorted(counts.items()))

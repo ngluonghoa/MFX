@@ -47,3 +47,12 @@ class P1033Tests(TestCase):
                          "OBSERVED_EXTREMA_OUTSIDE")
         self.assertEqual(envelope_relation(dict(a,close=Decimal(9)),prices(),4),
                          "OBSERVED_ENDPOINT_MISMATCH")
+
+
+class P1034Tests(TestCase):
+    def test_aligned_day_counts_complete_partial_and_unobserved_separately(self):
+        from tools.mfx_p1030_partial_price_evidence import aligned_price_relations
+        m5={START+i*H:(START+(i+1)*H,prices()) for i in (0,1,2,3,4)}
+        h4={START+i*4*H:(START+(i+1)*4*H,prices()) for i in range(6)}
+        self.assertEqual(aligned_price_relations(m5,h4,START,START+24*H),
+                         {"COMPLETE_EXACT":1,"PARTIAL_CONTAINED":1,"NO_OBSERVED_SLOTS":4})
