@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "99f0bd9abed4607ad0a8687d3ae64651903086ae",
+      "expected_current_sha": "13f943f3c85091d5b3b8ad980d57cdceaeaddd85",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow."
     },
     {
@@ -5744,6 +5744,18 @@
       "change": "added",
       "expected_current_sha": "e2b0e3375faa5b501c7cfa0103f09d176132cab1",
       "reason": "MFX-only P1009 source-specific witness obstruction research; no source/numeric/trade authority."
+    },
+    {
+      "path": "tools/mfx_p1020_blocking_grid.py",
+      "change": "added",
+      "expected_current_sha": "116f89991fd25e3640a2367a538c5a679fa9abc3",
+      "reason": "MFX-only P1019 partial/late/suffix blocker grid research; no backfill, source/numeric/trade authority."
+    },
+    {
+      "path": "tests/test_mfx_p1020_blocking_grid.py",
+      "change": "added",
+      "expected_current_sha": "c67fbd8004683ba4e29c8360226121321c299b2a",
+      "reason": "MFX-only P1019 partial/late/suffix blocker grid research; no backfill, source/numeric/trade authority."
     }
   ]
 }
