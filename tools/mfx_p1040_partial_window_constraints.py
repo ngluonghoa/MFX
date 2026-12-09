@@ -11,3 +11,18 @@ def visible_day_bounds(index, day, cutoff, step):
     if obs["count"] != occupancy["visible"]:
         raise ValueError("P1040_COUNT_DRIFT")
     return (obs["count"] == occupancy["expected"], obs["high"], obs["low"])
+
+def directional_constraint(center, neighbor, reason):
+    """A complete side supplies an exact extremum; partial sides only one-sided bounds."""
+    if reason not in ("HIGH", "LOW"):
+        raise ValueError("P1041_REASON")
+    i = 1 if reason == "HIGH" else 2
+    a, b = center[i], neighbor[i]
+    if a is None or b is None:
+        return "UNOBSERVED"
+    strict = a > b if reason == "HIGH" else a < b
+    if neighbor[0] and strict:
+        return "PROVEN_STRICT"
+    if center[0] and not strict:
+        return "REFUTED_STRICT"
+    return "UNRESOLVED"

@@ -10,3 +10,12 @@ class P1040Tests(TestCase):
         index = {START: (START+H, prices()), START+H: (START+25*H, prices(10,20,1,10))}
         self.assertEqual(visible_day_bounds(index, START, START+24*H, H), (False,11,9))
         self.assertEqual(visible_day_bounds(index, START, START+25*H, H), (False,20,1))
+
+
+class P1041Tests(TestCase):
+    def test_partial_center_can_prove_only_against_complete_neighbor(self):
+        from tools.mfx_p1040_partial_window_constraints import directional_constraint as relation
+        self.assertEqual(relation((False,14,6),(True,13,7),"HIGH"),"PROVEN_STRICT")
+        self.assertEqual(relation((False,14,6),(False,13,7),"HIGH"),"UNRESOLVED")
+        self.assertEqual(relation((True,14,6),(False,15,5),"LOW"),"REFUTED_STRICT")
+        self.assertEqual(relation((True,14,6),(False,14,6),"HIGH"),"REFUTED_STRICT")
