@@ -164,3 +164,43 @@ def blocker_price_census(first,second,m5,h4,width,pairs,*,step):
             "blocker_exposures":blockers,"blocker_states":dict(sorted(states.items())),
             "exposure_price_transitions":dict(sorted(transitions.items())),
             "unique_day_price_transitions":dict(sorted(Counter(v for _,v in profiles).items()))}
+
+
+def partial_price_evidence(raw,commits,native,m5,h4,*,prior):
+    """Independent observed price evidence on exact P1029 original blockers."""
+    from tools.mfx_p940_full_d1_joint import M15
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS,middle_pair_clock_census,decision_clock_coverage,
+    )
+    mp,hp=m5_hour_prices(raw,commits),h4_bar_prices(native)
+    census=middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS)
+    decisions=decision_clock_coverage(commits,max_hours=MAX_FULL_HOURS)
+    eligible={i for i in census.private_eligible_indices if decisions[i].complete}
+    pairs=tuple((end-3*M15,known) for known,end in commits)
+    result={}
+    for width in (1,2):
+        out={}
+        for label,first,second,step in (("m5_only",m5,h4,H4),("h4_only",h4,m5,HOUR)):
+            cohorts={}
+            for name,clocks in (("full",pairs),("m5_joint",tuple(
+                    p for i,p in enumerate(pairs) if i in eligible))):
+                value=blocker_price_census(first,second,mp,hp,width,clocks,step=step)
+                old=prior["widths"][str(width)][label][name]
+                for key in ("setups","witness_exposures","unique_witnesses",
+                            "unique_blocker_days","blocker_exposures"):
+                    if value[key]!=old[key]:
+                        raise ValueError("P1039_BLOCKER_DRIFT")
+                from collections import Counter
+                states=Counter()
+                for label_key,count in value["blocker_states"].items():
+                    states[label_key.rsplit("|",1)[0]]+=count
+                if dict(states)!=old["blocker_states"]:
+                    raise ValueError("P1039_STATE_DRIFT")
+                cohorts[name]=value
+            out[label]=cohorts
+        result[str(width)]=out
+    return {"widths":result,"missing_prices_reconstructed":False,
+            "partial_pivot_confirmed":False,"source_admission":False,
+            "original_setup_reclassified":False,"numeric_policy_approved":False,
+            "native_d1_calendar_qualified":False,"publisher_first_known_verified":False,
+            "action":"NO_SIGNAL"}

@@ -244,7 +244,10 @@ def evidence(raw, commits, native, history, *, now):
     obstruction = source_obstruction_evidence(raw,commits,native,m5,h4,prior=witness_census)
     from tools.mfx_p1020_blocking_grid import blocking_grid_evidence
     blocking = blocking_grid_evidence(raw,commits,native,m5,h4,prior=obstruction)
-    return {"blocking_grid":blocking,"source_witness_obstruction":obstruction,
+    from tools.mfx_p1030_partial_price_evidence import partial_price_evidence
+    partial = partial_price_evidence(raw,commits,native,m5,h4,prior=blocking)
+    return {"partial_price_evidence":partial,"blocking_grid":blocking,
+            "source_witness_obstruction":obstruction,
             "pivot_witness_census":witness_census,
             "daily_pivot_deficit":pivot_deficit,"daily_deficit":deficit,
             "m5_complete_days":len(m5),"h4_complete_days":len(h4),
@@ -373,6 +376,15 @@ _DIAGNOSTIC_CODES = frozenset((
     "P1027_SLOT_DRIFT",
     "P1028_DENOMINATOR",
     "P1029_SOURCE_DRIFT",
+    "P1030_M5_CLOCK_DRIFT",
+    "P1031_H4_CLOCK_DRIFT",
+    "P1032_CLOSED_GRID",
+    "P1036_REASON",
+    "P1037_GRID_DRIFT",
+    "P1038_CLOCK_ORDER",
+    "P1038_DENOMINATOR",
+    "P1039_BLOCKER_DRIFT",
+    "P1039_STATE_DRIFT",
 ))
 
 _DIAGNOSTIC_STAGES = {
@@ -387,6 +399,7 @@ _DIAGNOSTIC_STAGES = {
     "tools.mfx_p1000_pivot_witness_census": "PIVOT_WITNESS_CENSUS",
     "tools.mfx_p1010_source_witness_obstruction": "SOURCE_WITNESS_OBSTRUCTION",
     "tools.mfx_p1020_blocking_grid": "BLOCKING_GRID",
+    "tools.mfx_p1030_partial_price_evidence": "PARTIAL_PRICE_EVIDENCE",
 }
 
 

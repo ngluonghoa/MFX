@@ -103,3 +103,21 @@ class P1038Tests(TestCase):
                           out["blocker_exposures"]),(1,1,2))
         self.assertNotIn(START.isoformat(),json.dumps(out))
         self.assertNotIn("prices",json.dumps(out))
+
+
+class P1039Tests(TestCase):
+    def test_live_partial_price_reconciles_p1029_and_never_reconstructs(self):
+        import json
+        from tools.mfx_p970_civil_day_evidence import evidence,m5_days
+        from tools.mfx_p1030_partial_price_evidence import partial_price_evidence
+        raw,commits=source(24)
+        report=evidence(raw,commits,(),(),now=START+25*H)
+        out=report["partial_price_evidence"]
+        self.assertEqual(out["action"],"NO_SIGNAL")
+        self.assertFalse(out["missing_prices_reconstructed"])
+        self.assertFalse(out["partial_pivot_confirmed"])
+        self.assertNotIn(START.isoformat(),json.dumps(out))
+        prior=report["blocking_grid"]
+        prior["widths"]["1"]["h4_only"]["full"]["blocker_exposures"]=1
+        with self.assertRaisesRegex(ValueError,"P1039_BLOCKER_DRIFT"):
+            partial_price_evidence(raw,commits,(),m5_days(raw,commits),(),prior=prior)
