@@ -371,6 +371,42 @@ class TestBatchNative(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CEP002_EXACT_CI_REQUIRED"):
             verify(data.__getitem__, state, records)
 
+    def test_pr476_exact_zero_credit_correction_chain(self):
+        from tools.mfx_cep002_batch import verify_group_chain
+        base = "ceba9f38cf40ce15ee94f966f1889ee466caca17"
+        final = "a5b513a41366b65f5dac7d1c2def3ef6a228b82f"
+        head = "96f8ab0ef287387870c74c069e5412f96b627dec"
+        tree = "c2d38524f099ba45ba86558a80970a959a97cacf"
+        data = {"/commits/" + base: {"commit": {"tree": {"sha": "a" * 40}}}}
+        previous = base
+        items = []
+        for number in range(1020, 1030):
+            commit = final if number == 1029 else f"{number:040x}"
+            items.append({"checkpoint": number, "commit": commit})
+            data["/commits/" + commit] = {
+                "sha": commit, "parents": [{"sha": previous}],
+                "commit": {"tree": {"sha": f"{number + 2000:040x}"},
+                           "message": f"P{number}: regression fixture"},
+            }
+            previous = commit
+        data["/commits/" + head] = {
+            "sha": head, "parents": [{"sha": final}],
+            "commit": {"tree": {"sha": tree}, "message": "lint correction"},
+        }
+        verify_group_chain(data.__getitem__, items, base, head)
+        self.assertEqual(len(items), 10)
+        with self.assertRaisesRegex(ValueError, "CEP002_GROUP_HEAD"):
+            verify_group_chain(data.__getitem__, items, base, "b" * 40)
+        for key, value in (
+            ("parents", [{"sha": base}]),
+            ("sha", "b" * 40),
+            ("commit", {"tree": {"sha": "c" * 40}}),
+        ):
+            bad = copy.deepcopy(data)
+            bad["/commits/" + head][key] = value
+            with self.assertRaisesRegex(ValueError, "CEP002_GROUP_HEAD"):
+                verify_group_chain(bad.__getitem__, items, base, head)
+
     def test_duplicate_or_skipped_checkpoint_rejected(self):
         for field, value in (("checkpoint", 999), ("commit", f"{5000:040x}"), ("tests", [])):
             state, data, records = self.native_fixture()

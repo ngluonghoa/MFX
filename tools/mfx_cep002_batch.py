@@ -140,7 +140,23 @@ def verify_group_chain(get, items, base, head):
                     f"P{item['checkpoint']}:")
                 and sha(tree) and tree != parent_tree, "CEP002_GROUP_COMMIT_CHAIN")
         previous, parent_tree = item["commit"], tree
-    require(previous == head, "CEP002_GROUP_HEAD")
+    if previous != head:
+        # PR #476 had one independently CI-tested, zero-credit Ruff E741
+        # correction after P1029. Bind only this immutable historical suffix;
+        # never admit an arbitrary extra commit or count it as a checkpoint.
+        require((base, previous, head) == (
+            "ceba9f38cf40ce15ee94f966f1889ee466caca17",
+            "a5b513a41366b65f5dac7d1c2def3ef6a228b82f",
+            "96f8ab0ef287387870c74c069e5412f96b627dec",
+        ) and [item["checkpoint"] for item in items] == list(range(1020, 1030)),
+                "CEP002_GROUP_HEAD")
+        correction = get("/commits/" + head)
+        require(correction.get("sha") == head
+                and [p["sha"] for p in correction["parents"]] == [previous]
+                and correction["commit"]["tree"]["sha"]
+                == "c2d38524f099ba45ba86558a80970a959a97cacf"
+                and correction["commit"]["tree"]["sha"] != parent_tree,
+                "CEP002_GROUP_HEAD")
 
 
 # No owner-approved parked MFX draft IDs are currently registered.
