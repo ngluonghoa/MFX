@@ -76,3 +76,15 @@ class P1036Tests(TestCase):
         self.assertEqual(partial_neighbor_constraint(prices(10,12,8,10),a,"LOW"),
                          "NOT_REFUTED_NOT_CONFIRMED")
         self.assertEqual(partial_neighbor_constraint(None,a,"HIGH"),"CENTER_UNAVAILABLE")
+
+
+class P1037Tests(TestCase):
+    def test_late_observed_extremum_cannot_refute_at_original_clock(self):
+        from tools.mfx_p1030_partial_price_evidence import blocker_price_profile
+        m5={START:(START+H,prices()),START+H:(START+25*H,prices(10,14,7,10))}
+        h4={START+i*4*H:(START+(i+1)*4*H,prices(10,14,7,10)) for i in range(6)}
+        a=blocker_price_profile(m5,h4,START,START+24*H,H,"RIGHT","LOW",prices(10,12,8,10))
+        b=blocker_price_profile(m5,h4,START,START+25*H,H,"RIGHT","LOW",prices(10,12,8,10))
+        self.assertEqual(a["constraint"],"NOT_REFUTED_NOT_CONFIRMED")
+        self.assertEqual(b["constraint"],"REFUTED_BY_OBSERVATION")
+        self.assertEqual((a["absent_slots"],b["absent_slots"]),(22,22))

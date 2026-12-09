@@ -106,3 +106,21 @@ def partial_neighbor_constraint(center,neighbor,reason):
     if reason=="LOW" and neighbor["low"]<=center[2]:
         return "REFUTED_BY_OBSERVATION"
     return "NOT_REFUTED_NOT_CONFIRMED"
+
+
+def blocker_price_profile(m5,h4,day,cutoff,step,role,reason,center):
+    """Return only finite categorical evidence, never prices or private dates."""
+    from tools.mfx_p1020_blocking_grid import slot_partition
+    index=m5 if step==HOUR else h4
+    clocks={k:v[0] for k,v in index.items()}
+    states=slot_partition(clocks,day,cutoff,step)
+    obs=observed_envelope(index,day,cutoff,step,DAY//step)
+    if obs["count"]!=states.count("VISIBLE"):
+        raise ValueError("P1037_GRID_DRIFT")
+    relation=day_price_relation(m5,h4,day,cutoff)
+    aligned=aligned_price_relations(m5,h4,day,cutoff)
+    constraint=(partial_neighbor_constraint(center,obs,reason)
+                if role in ("LEFT","RIGHT") else "NOT_NEIGHBOR")
+    return {"day_relation":relation,"aligned_relations":aligned,
+            "constraint":constraint,"visible_slots":obs["count"],
+            "absent_slots":states.count("ABSENT"),"late_slots":states.count("LATE")}
