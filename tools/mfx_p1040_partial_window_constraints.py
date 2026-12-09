@@ -26,3 +26,10 @@ def directional_constraint(center, neighbor, reason):
     if center[0] and not strict:
         return "REFUTED_STRICT"
     return "UNRESOLVED"
+
+def flank_constraint(center, neighbors, reason):
+    if not neighbors:
+        raise ValueError("P1042_EMPTY_FLANK")
+    states = tuple(directional_constraint(center, row, reason) for row in neighbors)
+    return ("REFUTED" if "REFUTED_STRICT" in states else
+            "PROVEN" if all(s == "PROVEN_STRICT" for s in states) else "UNRESOLVED")

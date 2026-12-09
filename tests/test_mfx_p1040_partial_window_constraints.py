@@ -19,3 +19,11 @@ class P1041Tests(TestCase):
         self.assertEqual(relation((False,14,6),(False,13,7),"HIGH"),"UNRESOLVED")
         self.assertEqual(relation((True,14,6),(False,15,5),"LOW"),"REFUTED_STRICT")
         self.assertEqual(relation((True,14,6),(False,14,6),"HIGH"),"REFUTED_STRICT")
+
+
+class P1042Tests(TestCase):
+    def test_one_unknown_neighbor_prevents_flank_proof(self):
+        from tools.mfx_p1040_partial_window_constraints import flank_constraint
+        center = (True,14,6)
+        self.assertEqual(flank_constraint(center,((True,13,7),(False,None,None)),"LOW"),"UNRESOLVED")
+        self.assertEqual(flank_constraint(center,((True,13,7),(False,15,5)),"LOW"),"REFUTED")
