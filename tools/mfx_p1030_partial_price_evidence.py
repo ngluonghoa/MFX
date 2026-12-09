@@ -54,3 +54,20 @@ def observed_envelope(index,start,cutoff,step,count):
             "low":min(v[2] for v in visible.values()),
             "open":visible[grid[0]][0] if grid[0] in visible else None,
             "close":visible[grid[-1]][3] if grid[-1] in visible else None}
+
+
+def envelope_relation(observed,native,expected):
+    """A contained partial envelope is not exact OHLC parity."""
+    if not observed["count"]:
+        return "NO_OBSERVED_SLOTS"
+    if native is None:
+        return "NATIVE_NOT_VISIBLE"
+    if observed["high"]>native[1] or observed["low"]<native[2]:
+        return "OBSERVED_EXTREMA_OUTSIDE"
+    if ((observed["open"] is not None and observed["open"]!=native[0]) or
+            (observed["close"] is not None and observed["close"]!=native[3])):
+        return "OBSERVED_ENDPOINT_MISMATCH"
+    if observed["count"]==expected:
+        return ("COMPLETE_EXACT" if (observed["open"],observed["high"],
+                 observed["low"],observed["close"])==native else "COMPLETE_DIFFERENT")
+    return "PARTIAL_CONTAINED"

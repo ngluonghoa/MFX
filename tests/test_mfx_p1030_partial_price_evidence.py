@@ -36,3 +36,14 @@ class P1032Tests(TestCase):
         out=observed_envelope(index,START,START+4*H,H,4)
         self.assertEqual(out,{"count":1,"high":Decimal(11),"low":Decimal(9),
                               "open":None,"close":None})
+
+
+class P1033Tests(TestCase):
+    def test_contained_partial_is_not_complete_parity(self):
+        from tools.mfx_p1030_partial_price_evidence import envelope_relation
+        a={"count":3,"high":Decimal(11),"low":Decimal(9),"open":None,"close":Decimal(10)}
+        self.assertEqual(envelope_relation(a,prices(),4),"PARTIAL_CONTAINED")
+        self.assertEqual(envelope_relation(dict(a,low=Decimal(8)),prices(),4),
+                         "OBSERVED_EXTREMA_OUTSIDE")
+        self.assertEqual(envelope_relation(dict(a,close=Decimal(9)),prices(),4),
+                         "OBSERVED_ENDPOINT_MISMATCH")
