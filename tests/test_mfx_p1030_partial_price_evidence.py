@@ -56,3 +56,13 @@ class P1034Tests(TestCase):
         h4={START+i*4*H:(START+(i+1)*4*H,prices()) for i in range(6)}
         self.assertEqual(aligned_price_relations(m5,h4,START,START+24*H),
                          {"COMPLETE_EXACT":1,"PARTIAL_CONTAINED":1,"NO_OBSERVED_SLOTS":4})
+
+
+class P1035Tests(TestCase):
+    def test_partial_native_day_is_not_a_complete_reference(self):
+        from tools.mfx_p1030_partial_price_evidence import day_price_relation
+        m5={START:(START+H,prices())}
+        h4={START+i*4*H:(START+(i+1)*4*H,prices()) for i in range(6)}
+        self.assertEqual(day_price_relation(m5,h4,START,START+24*H),"PARTIAL_CONTAINED")
+        del h4[START+20*H]
+        self.assertEqual(day_price_relation(m5,h4,START,START+24*H),"NATIVE_NOT_VISIBLE")

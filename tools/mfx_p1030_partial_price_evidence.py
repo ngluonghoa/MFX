@@ -83,3 +83,11 @@ def aligned_price_relations(m5,h4,day,cutoff):
         ref=native[1] if native is not None and native[0]<=cutoff else None
         counts[envelope_relation(obs,ref,4)]+=1
     return dict(sorted(counts.items()))
+
+
+def day_price_relation(m5,h4,day,cutoff):
+    """Do not infer the day's open, close or extremes from missing intervals."""
+    obs=observed_envelope(m5,day,cutoff,HOUR,24)
+    ref=observed_envelope(h4,day,cutoff,H4,6)
+    native=(ref["open"],ref["high"],ref["low"],ref["close"]) if ref["count"]==6 else None
+    return envelope_relation(obs,native,24)
