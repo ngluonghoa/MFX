@@ -66,3 +66,13 @@ class P1035Tests(TestCase):
         self.assertEqual(day_price_relation(m5,h4,START,START+24*H),"PARTIAL_CONTAINED")
         del h4[START+20*H]
         self.assertEqual(day_price_relation(m5,h4,START,START+24*H),"NATIVE_NOT_VISIBLE")
+
+
+class P1036Tests(TestCase):
+    def test_partial_neighbor_can_refute_but_never_confirm_strict_pivot(self):
+        from tools.mfx_p1030_partial_price_evidence import partial_neighbor_constraint
+        a={"count":1,"high":Decimal(11),"low":Decimal(9)}
+        self.assertEqual(partial_neighbor_constraint(prices(),a,"LOW"),"REFUTED_BY_OBSERVATION")
+        self.assertEqual(partial_neighbor_constraint(prices(10,12,8,10),a,"LOW"),
+                         "NOT_REFUTED_NOT_CONFIRMED")
+        self.assertEqual(partial_neighbor_constraint(None,a,"HIGH"),"CENTER_UNAVAILABLE")

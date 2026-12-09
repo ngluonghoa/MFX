@@ -91,3 +91,18 @@ def day_price_relation(m5,h4,day,cutoff):
     ref=observed_envelope(h4,day,cutoff,H4,6)
     native=(ref["open"],ref["high"],ref["low"],ref["close"]) if ref["count"]==6 else None
     return envelope_relation(obs,native,24)
+
+
+def partial_neighbor_constraint(center,neighbor,reason):
+    """Partial observations can refute but never establish a strict pivot."""
+    if reason not in ("HIGH","LOW"):
+        raise ValueError("P1036_REASON")
+    if center is None:
+        return "CENTER_UNAVAILABLE"
+    if not neighbor["count"]:
+        return "NO_NEIGHBOR_OBSERVATION"
+    if reason=="HIGH" and neighbor["high"]>=center[1]:
+        return "REFUTED_BY_OBSERVATION"
+    if reason=="LOW" and neighbor["low"]<=center[2]:
+        return "REFUTED_BY_OBSERVATION"
+    return "NOT_REFUTED_NOT_CONFIRMED"
