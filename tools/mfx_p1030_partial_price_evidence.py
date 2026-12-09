@@ -124,3 +124,43 @@ def blocker_price_profile(m5,h4,day,cutoff,step,role,reason,center):
     return {"day_relation":relation,"aligned_relations":aligned,
             "constraint":constraint,"visible_slots":obs["count"],
             "absent_slots":states.count("ABSENT"),"late_slots":states.count("LATE")}
+
+
+def blocker_price_census(first,second,m5,h4,width,pairs,*,step):
+    from collections import Counter
+    import json
+    from tools.mfx_p1020_blocking_grid import blocker_events
+    from tools.mfx_p970_civil_day_evidence import day_index
+    mc,hc=({k:v[0] for k,v in index.items()} for index in (m5,h4))
+    indexed=day_index(second)
+    keys,days,profiles=set(),set(),set()
+    states,transitions=Counter(),Counter()
+    witnesses=blockers=0
+    for original,decision in pairs:
+        if decision<original:
+            raise ValueError("P1038_CLOCK_ORDER")
+        events=blocker_events(first,second,mc,hc,width,original,step)
+        witnesses+=len(events)
+        for (center_day,reason),items in events.items():
+            keys.add((center_day,reason))
+            row=indexed.get(center_day)
+            for role,day,state in items:
+                blockers+=1
+                days.add(day)
+                result=[]
+                for cutoff in (original,decision):
+                    center=row.prices if row is not None and row.known<=cutoff else None
+                    result.append(blocker_price_profile(m5,h4,day,cutoff,step,role,reason,center))
+                label=role+"|"+state+"|"+reason
+                a,b=(json.dumps(x,sort_keys=True,separators=(",",":")) for x in result)
+                states[label]+=1
+                key=label+"|"+a+">"+b
+                profiles.add((day,key))
+                transitions[key]+=1
+    if sum(states.values())!=blockers or sum(transitions.values())!=blockers:
+        raise ValueError("P1038_DENOMINATOR")
+    return {"setups":len(pairs),"witness_exposures":witnesses,
+            "unique_witnesses":len(keys),"unique_blocker_days":len(days),
+            "blocker_exposures":blockers,"blocker_states":dict(sorted(states.items())),
+            "exposure_price_transitions":dict(sorted(transitions.items())),
+            "unique_day_price_transitions":dict(sorted(Counter(v for _,v in profiles).items()))}

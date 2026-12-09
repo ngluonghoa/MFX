@@ -88,3 +88,18 @@ class P1037Tests(TestCase):
         self.assertEqual(a["constraint"],"NOT_REFUTED_NOT_CONFIRMED")
         self.assertEqual(b["constraint"],"REFUTED_BY_OBSERVATION")
         self.assertEqual((a["absent_slots"],b["absent_slots"]),(22,22))
+
+
+class P1038Tests(TestCase):
+    def test_repeated_blocker_has_one_unique_day_without_raw_prices(self):
+        import json
+        from test_mfx_p990_daily_pivot_deficit import rows_for
+        from tools.mfx_p1030_partial_price_evidence import blocker_price_census
+        a=rows_for((13,12,11),(9,7,9))
+        m5={r.day+i*H:(r.known,r.prices) for r in a[:2] for i in range(24)}
+        cutoff=a[-1].known
+        out=blocker_price_census(a,a[:2],m5,{},1,((cutoff,cutoff),(cutoff+H,cutoff+H)),step=H)
+        self.assertEqual((out["unique_witnesses"],out["unique_blocker_days"],
+                          out["blocker_exposures"]),(1,1,2))
+        self.assertNotIn(START.isoformat(),json.dumps(out))
+        self.assertNotIn("prices",json.dumps(out))
