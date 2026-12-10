@@ -18,3 +18,14 @@ class P1060Tests(TestCase):
                          {"expected":48,"visible":23,"later_sealed":24,"absent":1})
 
 
+class P1061Tests(TestCase):
+    def test_isolated_and_adjacent_missing_days_do_not_collapse(self):
+        from tools.mfx_p1060_dependency_seal_burden import deficit_runs
+        deps = tuple((START+i*24*H,"PARTIAL_ARCHIVE" if missing else "COMPLETE_VISIBLE",
+                      None if missing else START+(i+1)*24*H)
+                     for i,missing in enumerate((True,False,True,True)))
+        self.assertEqual(deficit_runs(deps),(1,2))
+        with self.assertRaisesRegex(ValueError,"P1061_DEPENDENCY_GRID"):
+            deficit_runs(deps[::2])
+
+

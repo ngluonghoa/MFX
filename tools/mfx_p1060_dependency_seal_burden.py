@@ -20,3 +20,11 @@ def dependency_slot_burden(deps, clocks, cutoff, step):
         raise ValueError("P1060_SLOT_DRIFT")
     return dict(counts)
 
+def deficit_runs(deps):
+    """Lengths of consecutive incomplete civil days in an ordered dependency set."""
+    from itertools import groupby
+    if any(b[0]-a[0] != DAY for a,b in zip(deps,deps[1:])):
+        raise ValueError("P1061_DEPENDENCY_GRID")
+    return tuple(sum(1 for _ in group) for missing,group in
+                 groupby(deps,key=lambda row:row[2] is None) if missing)
+
