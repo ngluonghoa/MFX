@@ -104,3 +104,21 @@ def causal_horizon_profile(index, rows, window, width, original, decision, step)
         raise ValueError("P1056_VISIBILITY_DRIFT")
     return horizon,a,b
 
+def decision_obstruction(reason, horizon, decision_profile):
+    """Differentiate absence of custody from visible but different geometry."""
+    if reason not in ("HIGH","LOW"):
+        raise ValueError("P1057_REASON")
+    fixed = horizon["fixed_seal_state"]
+    if fixed == "INCOMPLETE_ARCHIVE":
+        return "FIXED_ARCHIVE_INCOMPLETE"
+    if fixed == "STILL_LATE":
+        return "FIXED_STILL_LATE"
+    if fixed not in ("ORIGINAL_VISIBLE","DECISION_VISIBLE"):
+        raise ValueError("P1057_FIXED_STATE")
+    if not _visible(horizon["decision_added_bridge"]):
+        return "NEWLY_CLOSED_DEPENDENCY_BLOCKED"
+    if not decision_profile["suffix_visible"]:
+        raise ValueError("P1057_VISIBILITY_DRIFT")
+    return ("COUNTERPART_DIRECTION_VISIBLE" if decision_profile["local_reason"] == reason
+            else "VISIBLE_DIFFERENT_GEOMETRY")
+

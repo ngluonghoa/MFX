@@ -93,3 +93,16 @@ class P1056Tests(TestCase):
         self.assertEqual(horizon["fixed_critical_role"],"INCOMPLETE_ARCHIVE")
 
 
+class P1057Tests(TestCase):
+    def test_fixed_clearance_is_not_counterpart_match_when_new_day_is_missing(self):
+        from tools.mfx_p1050_suffix_dependencies import decision_obstruction
+        base = {"fixed_seal_state":"DECISION_VISIBLE","decision_added_bridge":{"status":"INCOMPLETE_ARCHIVE"}}
+        self.assertEqual(decision_obstruction("HIGH",base,{"suffix_visible":False}),
+                         "NEWLY_CLOSED_DEPENDENCY_BLOCKED")
+        base["decision_added_bridge"] = {"status":"EMPTY"}
+        self.assertEqual(decision_obstruction("HIGH",base,{"suffix_visible":True,"local_reason":"LOW"}),
+                         "VISIBLE_DIFFERENT_GEOMETRY")
+        self.assertEqual(decision_obstruction("HIGH",base,{"suffix_visible":True,"local_reason":"HIGH"}),
+                         "COUNTERPART_DIRECTION_VISIBLE")
+
+
