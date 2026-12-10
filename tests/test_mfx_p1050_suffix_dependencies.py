@@ -54,3 +54,15 @@ class P1053Tests(TestCase):
         self.assertEqual(bridge,((rows[3].day,"NO_ARCHIVE_SLOTS",None),))
 
 
+class P1054Tests(TestCase):
+    def test_critical_seal_preserves_role_and_rejects_incomplete_deadline(self):
+        from tools.mfx_p1050_suffix_dependencies import critical_seal
+        a = ((START,"COMPLETE_VISIBLE",START+25*H),)
+        b = ((START+24*H,"FULL_GRID_NOT_YET_SEALED",START+49*H),)
+        self.assertEqual(critical_seal(a,b),(START+49*H,"NEWER_BRIDGE"))
+        self.assertEqual(critical_seal(a,()),(START+25*H,"LOCAL"))
+        self.assertEqual(critical_seal(a,((START+24*H,"PARTIAL_ARCHIVE",None),)),
+                         (None,"INCOMPLETE_ARCHIVE"))
+        self.assertEqual(critical_seal(a,((START+24*H,"COMPLETE_VISIBLE",START+25*H),))[1],"TIED")
+
+

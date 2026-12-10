@@ -50,3 +50,17 @@ def fixed_horizon_dependencies(window, rows, clocks, cutoff, step):
     return (dependency_days(local,rows,clocks,cutoff,step),
             dependency_days(bridge,rows,clocks,cutoff,step))
 
+def critical_seal(local, bridge):
+    """Private earliest all-dependency seal for this fixed set, not a session SLA."""
+    if not local:
+        raise ValueError("P1054_LOCAL_REQUIRED")
+    if any(seal is None for _,_,seal in local+bridge):
+        return None,"INCOMPLETE_ARCHIVE"
+    first = max(seal for _,_,seal in local)
+    second = max((seal for _,_,seal in bridge),default=None)
+    if second is None or first > second:
+        return first,"LOCAL"
+    if first == second:
+        return first,"TIED"
+    return second,"NEWER_BRIDGE"
+
