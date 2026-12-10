@@ -65,3 +65,16 @@ def incidence_histogram(counts):
     hist = Counter(counts.values())
     return {"unique": len(counts), "exposures": sum(counts.values()),
             "multiplicity": {str(n): hist[n] for n in sorted(hist)}}
+
+
+def role_overlap(roles):
+    """A slot may change dependency role across setups, but counts once in the union."""
+    order = ("local", "bridge", "added")
+    if set(roles) != set(order):
+        raise ValueError("P1074_ROLE_GRID")
+    universe = set().union(*(set(roles[role]) for role in order))
+    counts = Counter("+".join(role for role in order if stamp in roles[role])
+                     for stamp in universe)
+    if sum(counts.values()) != len(universe):
+        raise ValueError("P1074_ROLE_DRIFT")
+    return {"unique": len(universe), "membership": dict(sorted(counts.items()))}

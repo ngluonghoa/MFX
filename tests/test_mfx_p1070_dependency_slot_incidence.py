@@ -58,3 +58,15 @@ class P1073Tests(TestCase):
         self.assertEqual(incidence_histogram({}), {"unique": 0, "exposures": 0, "multiplicity": {}})
         with self.assertRaisesRegex(ValueError, "P1073_INCIDENCE_COUNT"):
             incidence_histogram({START: True})
+
+
+class P1074Tests(TestCase):
+    def test_overlap_between_roles_across_setups_is_not_three_physical_slots(self):
+        from tools.mfx_p1070_dependency_slot_incidence import role_overlap
+        result = role_overlap({"local": {START, START + H},
+                               "bridge": {START, START + 2 * H},
+                               "added": {START, START + 2 * H, START + 3 * H}})
+        self.assertEqual(result, {"unique": 4, "membership": {
+            "added": 1, "bridge+added": 1, "local": 1, "local+bridge+added": 1}})
+        with self.assertRaisesRegex(ValueError, "P1074_ROLE_GRID"):
+            role_overlap({"local": {START}, "bridge": set()})
