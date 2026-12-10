@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "1ca27f6e74e59a4e5e52cb102015c4fd6fe853a6",
+      "expected_current_sha": "0839d77ebdbb87c83c64b7c1b67c7a6e45def4af",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow."
     },
     {
@@ -5792,6 +5792,18 @@
       "change": "added",
       "expected_current_sha": "1aab3d38cb483d413f545a757388d7f551a3b708",
       "reason": "MFX-only P1050–P1059 causal fixed-horizon suffix dependency evidence and regressions; no source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1060_dependency_seal_burden.py",
+      "change": "added",
+      "expected_current_sha": "128ab428897fb6bdc04c767debfbc98b249daa34",
+      "reason": "MFX-only P1060–P1069 source-specific dependency seal burden and regressions; no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1060_dependency_seal_burden.py",
+      "change": "added",
+      "expected_current_sha": "839806af8de473dd1eb053500f67686b0c57765b",
+      "reason": "MFX-only P1060–P1069 source-specific dependency seal burden and regressions; no source admission or trading authority."
     }
   ]
 }
