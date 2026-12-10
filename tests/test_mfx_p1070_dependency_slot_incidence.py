@@ -17,3 +17,18 @@ class P1070Tests(TestCase):
         self.assertEqual(slots[START], "visible")
         with self.assertRaisesRegex(ValueError, "P1070_DUPLICATE_SLOT"):
             slot_partition(deps + deps, clocks, cutoff, 4 * H)
+
+
+class P1071Tests(TestCase):
+    def test_fixed_slot_clearance_never_reclassifies_absence(self):
+        from tools.mfx_p1070_dependency_slot_incidence import fixed_slot_transition
+        a = {START: "later_sealed", START + H: "absent", START + 2 * H: "visible"}
+        b = {START: "visible", START + H: "absent", START + 2 * H: "visible"}
+        self.assertEqual(fixed_slot_transition(a, b),
+                         {START: "cleared", START + H: "absent", START + 2 * H: "visible"})
+        b[START + H] = "visible"
+        with self.assertRaisesRegex(ValueError, "P1071_SLOT_TRANSITION_DRIFT"):
+            fixed_slot_transition(a, b)
+        del b[START]
+        with self.assertRaisesRegex(ValueError, "P1071_SLOT_IDENTITY_DRIFT"):
+            fixed_slot_transition(a, b)
