@@ -248,7 +248,10 @@ def evidence(raw, commits, native, history, *, now):
     partial = partial_price_evidence(raw,commits,native,m5,h4,prior=blocking)
     from tools.mfx_p1040_partial_window_constraints import partial_window_evidence
     constraints = partial_window_evidence(raw,commits,native,m5,h4,prior=partial)
-    return {"partial_window_constraints":constraints,"partial_price_evidence":partial,"blocking_grid":blocking,
+    from tools.mfx_p1050_suffix_dependencies import suffix_dependency_evidence
+    dependencies = suffix_dependency_evidence(raw,commits,native,m5,h4,prior=constraints)
+    return {"suffix_dependencies":dependencies,"partial_window_constraints":constraints,
+            "partial_price_evidence":partial,"blocking_grid":blocking,
             "source_witness_obstruction":obstruction,
             "pivot_witness_census":witness_census,
             "daily_pivot_deficit":pivot_deficit,"daily_deficit":deficit,
@@ -397,6 +400,18 @@ _DIAGNOSTIC_CODES = frozenset((
     "P1047_CLOCK_ORDER",
     "P1047_BOUND_DRIFT",
     "P1049_CENSUS_DRIFT",
+    "P1050_WINDOW",
+    "P1051_SEAL_DRIFT",
+    "P1054_LOCAL_REQUIRED",
+    "P1055_CLOCK_ORDER",
+    "P1055_DEPENDENCY_DRIFT",
+    "P1056_VISIBILITY_DRIFT",
+    "P1057_REASON",
+    "P1057_FIXED_STATE",
+    "P1057_VISIBILITY_DRIFT",
+    "P1058_DENOMINATOR",
+    "P1059_CENSUS_DRIFT",
+    "P1059_TRANSITION_DRIFT",
 ))
 
 _DIAGNOSTIC_STAGES = {
@@ -413,6 +428,7 @@ _DIAGNOSTIC_STAGES = {
     "tools.mfx_p1020_blocking_grid": "BLOCKING_GRID",
     "tools.mfx_p1030_partial_price_evidence": "PARTIAL_PRICE_EVIDENCE",
     "tools.mfx_p1040_partial_window_constraints": "PARTIAL_WINDOW_CONSTRAINTS",
+    "tools.mfx_p1050_suffix_dependencies": "SUFFIX_DEPENDENCIES",
 }
 
 

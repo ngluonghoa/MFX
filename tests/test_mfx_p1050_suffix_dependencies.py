@@ -124,3 +124,18 @@ class P1058Tests(TestCase):
         self.assertNotIn(START.isoformat(),json.dumps(out))
 
 
+class P1059Tests(TestCase):
+    def test_live_suffix_dependencies_reconcile_p1049_without_authority(self):
+        from tools.mfx_p970_civil_day_evidence import evidence,m5_days
+        from tools.mfx_p1050_suffix_dependencies import suffix_dependency_evidence
+        raw,commits = source(24)
+        report = evidence(raw,commits,(),(),now=START+25*H)
+        out = report["suffix_dependencies"]
+        self.assertFalse(out["source_admission"])
+        self.assertFalse(out["missing_days_backfilled"])
+        self.assertTrue(out["fixed_horizon_is_not_actual_suffix_qualification"])
+        self.assertEqual(out["action"],"NO_SIGNAL")
+        prior = report["partial_window_constraints"]
+        prior["widths"]["1"]["m5_only"]["full"]["exposure_transitions"] = {"invalid":1}
+        with self.assertRaisesRegex(ValueError,"P1059_TRANSITION_DRIFT"):
+            suffix_dependency_evidence(raw,commits,(),m5_days(raw,commits),(),prior=prior)
