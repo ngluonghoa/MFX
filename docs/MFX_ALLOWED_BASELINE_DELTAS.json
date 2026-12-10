@@ -5780,6 +5780,18 @@
       "change": "added",
       "expected_current_sha": "5b34eb2b5a4afafd5aef65d773d60be0f3c7b0cd",
       "reason": "MFX-only P1040–P1049 constraint regressions; no authority changes."
+    },
+    {
+      "path": "tools/mfx_p1050_suffix_dependencies.py",
+      "change": "added",
+      "expected_current_sha": "91611f075678b23c03136b8fba95659cdfcb6925",
+      "reason": "MFX-only P1050–P1059 causal fixed-horizon suffix dependency evidence and regressions; no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1050_suffix_dependencies.py",
+      "change": "added",
+      "expected_current_sha": "47f3bc7a31a813503ddf383aeac644cc9062fddb",
+      "reason": "MFX-only P1050–P1059 causal fixed-horizon suffix dependency evidence and regressions; no source admission or trading authority."
     }
   ]
 }
