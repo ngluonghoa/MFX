@@ -122,3 +122,44 @@ def decision_obstruction(reason, horizon, decision_profile):
     return ("COUNTERPART_DIRECTION_VISIBLE" if decision_profile["local_reason"] == reason
             else "VISIBLE_DIFFERENT_GEOMETRY")
 
+def horizon_census(first,second,m5,h4,width,pairs,*,step):
+    """Redacted exposure and unique-witness attribution; keep P1049 identity intact."""
+    import json
+    from tools.mfx_p1000_pivot_witness_census import candidate_windows
+    from tools.mfx_p1020_blocking_grid import blocker_events
+    index = m5 if step == HOUR else h4
+    mc,hc = ({k:v[0] for k,v in x.items()} for x in (m5,h4))
+    keys,profiles,obstructions,prior_profiles,days = set(),set(),set(),set(),set()
+    counts,causes,prior_counts = Counter(),Counter(),Counter()
+    blockers = 0
+    for original,decision in pairs:
+        if decision < original:
+            raise ValueError("P1055_CLOCK_ORDER")
+        events = blocker_events(first,second,mc,hc,width,original,step)
+        windows = candidate_windows(first,width,cutoff=original)
+        for key,items in events.items():
+            day,reason = key
+            keys.add(key)
+            blockers += len(items)
+            days.update(d for _,d,_ in items)
+            horizon,a,b = causal_horizon_profile(index,second,windows[day][1],width,original,decision,step)
+            cause = decision_obstruction(reason,horizon,b)
+            label = reason+"|"+json.dumps(horizon,sort_keys=True,separators=(",",":"))
+            old = reason+"|"+json.dumps((a,b),sort_keys=True,separators=(",",":"))
+            counts[label] += 1
+            causes[reason+"|"+cause] += 1
+            prior_counts[old] += 1
+            profiles.add((key,label))
+            obstructions.add((key,reason+"|"+cause))
+            prior_profiles.add((key,old))
+    if sum(counts.values()) != sum(causes.values()) or sum(counts.values()) != sum(prior_counts.values()):
+        raise ValueError("P1058_DENOMINATOR")
+    return {"setups":len(pairs),"witness_exposures":sum(counts.values()),
+            "unique_witnesses":len(keys),"blocker_exposures":blockers,"unique_blocker_days":len(days),
+            "exposure_profiles":dict(sorted(counts.items())),
+            "unique_witness_profiles":dict(sorted(Counter(v for _,v in profiles).items())),
+            "exposure_obstructions":dict(sorted(causes.items())),
+            "unique_witness_obstructions":dict(sorted(Counter(v for _,v in obstructions).items())),
+            "prior_exposure_transitions":dict(sorted(prior_counts.items())),
+            "prior_unique_witness_transitions":dict(sorted(Counter(v for _,v in prior_profiles).items()))}
+

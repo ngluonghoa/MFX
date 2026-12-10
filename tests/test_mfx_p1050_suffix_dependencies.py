@@ -106,3 +106,21 @@ class P1057Tests(TestCase):
                          "COUNTERPART_DIRECTION_VISIBLE")
 
 
+class P1058Tests(TestCase):
+    def test_repeated_source_only_window_retains_exact_prior_denominator(self):
+        import json
+        from tools.mfx_p1050_suffix_dependencies import horizon_census
+        from tools.mfx_p1040_partial_window_constraints import constraint_census
+        rows = rows_for((13,14,13),(7,7,7))
+        m5 = {r.day+i*H:(r.known,r.prices) for r in rows[:2] for i in range(24)}
+        cutoff = rows[-1].known
+        pairs = ((cutoff,cutoff),(cutoff+H,cutoff+H))
+        out = horizon_census(rows,rows[:2],m5,{},1,pairs,step=H)
+        prior = constraint_census(rows,rows[:2],m5,{},1,pairs,step=H)
+        self.assertEqual(out["prior_exposure_transitions"],prior["exposure_transitions"])
+        self.assertEqual(out["prior_unique_witness_transitions"],prior["unique_witness_transitions"])
+        self.assertEqual((out["witness_exposures"],out["unique_witnesses"]),(2,1))
+        self.assertEqual(out["exposure_obstructions"],{"HIGH|FIXED_ARCHIVE_INCOMPLETE":2})
+        self.assertNotIn(START.isoformat(),json.dumps(out))
+
+
