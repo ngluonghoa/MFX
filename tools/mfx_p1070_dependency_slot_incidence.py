@@ -78,3 +78,21 @@ def role_overlap(roles):
     if sum(counts.values()) != len(universe):
         raise ValueError("P1074_ROLE_DRIFT")
     return {"unique": len(universe), "membership": dict(sorted(counts.items()))}
+
+
+def slot_trajectories(observations):
+    """Collapse repeated cutoff observations without losing late-to-visible chronology."""
+    from itertools import groupby
+    allowed = {("absent",), ("visible",), ("later_sealed",), ("later_sealed", "visible")}
+    paths = Counter()
+    for samples in observations.values():
+        by_cutoff = {}
+        for cutoff, state in samples:
+            if cutoff in by_cutoff and by_cutoff[cutoff] != state:
+                raise ValueError("P1075_CLOCK_STATE_DRIFT")
+            by_cutoff[cutoff] = state
+        path = tuple(state for state, _ in groupby(by_cutoff[t] for t in sorted(by_cutoff)))
+        if path not in allowed:
+            raise ValueError("P1075_TRAJECTORY_DRIFT")
+        paths[">".join(path)] += 1
+    return dict(sorted(paths.items()))

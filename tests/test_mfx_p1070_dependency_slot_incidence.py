@@ -70,3 +70,18 @@ class P1074Tests(TestCase):
             "added": 1, "bridge+added": 1, "local": 1, "local+bridge+added": 1}})
         with self.assertRaisesRegex(ValueError, "P1074_ROLE_GRID"):
             role_overlap({"local": {START}, "bridge": set()})
+
+
+class P1075Tests(TestCase):
+    def test_repeated_observations_preserve_monotone_custody_path(self):
+        from tools.mfx_p1070_dependency_slot_incidence import slot_trajectories
+        observations = {START: [(START + 3 * H, "visible"), (START + H, "later_sealed"),
+                                (START + H, "later_sealed")],
+                        START + H: [(START + 3 * H, "absent")]}
+        self.assertEqual(slot_trajectories(observations), {"absent": 1, "later_sealed>visible": 1})
+        observations[START].append((START + 4 * H, "later_sealed"))
+        with self.assertRaisesRegex(ValueError, "P1075_TRAJECTORY_DRIFT"):
+            slot_trajectories(observations)
+        observations[START].append((START + H, "visible"))
+        with self.assertRaisesRegex(ValueError, "P1075_CLOCK_STATE_DRIFT"):
+            slot_trajectories(observations)
