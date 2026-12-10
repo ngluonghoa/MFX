@@ -43,3 +43,14 @@ class P1052Tests(TestCase):
         self.assertEqual(dependency_summary(deps[1:])["status"],"UNSEALED")
 
 
+class P1053Tests(TestCase):
+    def test_newer_missing_day_does_not_reduce_complete_local_geometry(self):
+        from tools.mfx_p1050_suffix_dependencies import fixed_horizon_dependencies, dependency_summary
+        rows = rows_for((13,14,13,12),(7,7,7,7))
+        clocks = clocks_for(rows[:3])
+        local, bridge = fixed_horizon_dependencies(rows[:3],rows[:3],clocks,rows[-1].known,H)
+        self.assertEqual(dependency_summary(local)["status"],"COMPLETE_VISIBLE")
+        self.assertEqual(dependency_summary(bridge)["status"],"INCOMPLETE_ARCHIVE")
+        self.assertEqual(bridge,((rows[3].day,"NO_ARCHIVE_SLOTS",None),))
+
+

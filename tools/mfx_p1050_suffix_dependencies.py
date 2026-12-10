@@ -43,3 +43,10 @@ def dependency_summary(deps):
     return {"days":len(deps),"states":dict(sorted(counts.items())),
             "missing_days":missing,"late_days":late,"status":state}
 
+def fixed_horizon_dependencies(window, rows, clocks, cutoff, step):
+    """A missing newer day must not be mistaken for an incomplete local pivot."""
+    bridge = bridge_days(window,cutoff)
+    local = tuple(r.day for r in window)
+    return (dependency_days(local,rows,clocks,cutoff,step),
+            dependency_days(bridge,rows,clocks,cutoff,step))
+
