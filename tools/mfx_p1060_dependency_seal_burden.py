@@ -70,3 +70,21 @@ def cohort_clearance(local, bridge, original, decision):
         result[key]["bridge_days"] += counts["bridge"]
     return result
 
+def slot_burden_transition(local,bridge,later_local,later_bridge,clocks,original,decision,step):
+    """Slot custody is immutable for original days; moving horizon is separate."""
+    fixed = later_bridge[:len(bridge)]
+    added = later_bridge[len(bridge):]
+    result = {}
+    for role,before,after in (("local",local,later_local),("bridge",bridge,fixed)):
+        if tuple(row[0] for row in before) != tuple(row[0] for row in after):
+            raise ValueError("P1065_IDENTITY_DRIFT")
+        a = dependency_slot_burden(before,clocks,original,step)
+        b = dependency_slot_burden(after,clocks,decision,step)
+        gained = b["visible"]-a["visible"]
+        if (a["expected"] != b["expected"] or a["absent"] != b["absent"] or gained < 0
+                or a["later_sealed"]-b["later_sealed"] != gained):
+            raise ValueError("P1065_SLOT_DRIFT")
+        result[role] = {"original":a,"decision":b,"newly_visible":gained}
+    result["added"] = dependency_slot_burden(added,clocks,decision,step)
+    return result
+

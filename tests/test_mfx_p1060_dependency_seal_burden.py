@@ -64,3 +64,18 @@ class P1064Tests(TestCase):
         self.assertEqual(out["still_late"]["cohorts"],0)
 
 
+class P1065Tests(TestCase):
+    def test_fixed_clearance_does_not_count_new_day_slots_as_gains(self):
+        from tools.mfx_p1050_suffix_dependencies import fixed_horizon_dependencies
+        from tools.mfx_p1060_dependency_seal_burden import slot_burden_transition
+        rows = rows_for((13,14,13,12),(7,7,7,7))
+        clocks = clocks_for(rows[:3])
+        a,b = rows[2].day+24*H,rows[3].day+24*H
+        local,bridge = fixed_horizon_dependencies(rows[:3],rows[:3],clocks,a,H)
+        later_local,later_bridge = fixed_horizon_dependencies(rows[:3],rows[:3],clocks,b,H)
+        out = slot_burden_transition(local,bridge,later_local,later_bridge,clocks,a,b,H)
+        self.assertEqual(out["local"]["newly_visible"],24)
+        self.assertEqual(out["bridge"]["newly_visible"],0)
+        self.assertEqual(out["added"]["absent"],24)
+
+
