@@ -110,3 +110,25 @@ class P1077Tests(TestCase):
         self.assertEqual(result["sealed_role_day_exposures"], {"local": 2, "bridge": 2})
         self.assertEqual(result["by_clearance"]["cleared"]["exposures"], 1)
         self.assertEqual(result["by_clearance"]["already_visible"]["exposures"], 1)
+
+
+class P1078Tests(TestCase):
+    def test_repeated_missing_physical_slots_reconcile_prior_exposures_and_fanout(self):
+        import json
+        from test_mfx_p990_daily_pivot_deficit import rows_for
+        from tools.mfx_p1060_dependency_seal_burden import burden_census
+        from tools.mfx_p1070_dependency_slot_incidence import incidence_census
+        rows = rows_for((13, 14, 13), (7, 7, 7))
+        index = {r.day + i * H: (r.known, r.prices) for r in rows[:2] for i in range(24)}
+        cutoff = rows[-1].known
+        pairs = ((cutoff, cutoff), (cutoff + H, cutoff + H))
+        old = burden_census(rows, rows[:2], index, {}, 1, pairs, step=H)
+        result = incidence_census(rows, rows[:2], index, {}, 1, pairs, step=H, prior=old)
+        missing = result["role_transition_incidence"]["local"]["absent"]
+        self.assertEqual(missing, {"unique": 24, "exposures": 48, "multiplicity": {"2": 24}})
+        self.assertEqual(result["deficit_witness_fanout"]["fixed_absent"]["unique_witnesses"], 1)
+        self.assertEqual(result["physical_custody_paths"]["absent"], 24)
+        self.assertNotIn(START.isoformat(), json.dumps(result))
+        old["burden"]["local_missing_slot_exposures"] += 1
+        with self.assertRaisesRegex(ValueError, "P1078_BURDEN_DRIFT"):
+            incidence_census(rows, rows[:2], index, {}, 1, pairs, step=H, prior=old)

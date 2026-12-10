@@ -127,3 +127,78 @@ def seal_cohort_incidence(snapshots):
     return {"all": incidence_histogram(all_seals),
             "by_clearance": {k: incidence_histogram(v) for k, v in sorted(states.items())},
             "sealed_role_day_exposures": dict(sorted(days.items()))}
+
+
+def incidence_census(first, second, m5, h4, width, pairs, *, step, prior):
+    """Exact physical incidence over the accepted source-specific witness population."""
+    from tools.mfx_p1000_pivot_witness_census import candidate_windows
+    from tools.mfx_p1020_blocking_grid import blocker_events
+    if step not in (HOUR, H4):
+        raise ValueError("P1078_STEP")
+    mc, hc = ({k: v[0] for k, v in x.items()} for x in (m5, h4))
+    clocks = mc if step == HOUR else hc
+    roles = {k: set() for k in ("local", "bridge", "added")}
+    role_counts = {k: defaultdict(Counter) for k in roles}
+    observations = defaultdict(set)
+    links = {k: defaultdict(set) for k in
+             ("fixed_absent", "fixed_late", "added_absent", "added_late")}
+    witnesses, blocker_days, fixed_days = set(), set(), set()
+    snapshots = []
+    burden = Counter()
+    exposures = blockers = 0
+    for original, decision in pairs:
+        if decision < original:
+            raise ValueError("P1072_CLOCK_ORDER")
+        events = blocker_events(first, second, mc, hc, width, original, step)
+        windows = candidate_windows(first, width, cutoff=original)
+        for witness, items in events.items():
+            witnesses.add(witness)
+            exposures += 1
+            blockers += len(items)
+            blocker_days.update(d for _, d, _ in items)
+            window = windows[witness[0]][1]
+            a, b, transitions, local, bridge = horizon_slot_maps(
+                second, window, clocks, original, decision, step)
+            fixed_days.update(d for d, _, _ in local + bridge)
+            snapshots.append((local, bridge, original, decision))
+            for role, deps in (("local", local), ("bridge", bridge)):
+                states = Counter(transitions[role].values())
+                burden[role + "_day_exposures"] += len(deps)
+                burden[role + "_missing_slot_exposures"] += states["absent"]
+                burden[role + "_late_slot_exposures"] += states["still_late"] + states["cleared"]
+                burden[role + "_newly_visible_slot_exposures"] += states["cleared"]
+                for stamp, state in a[role].items():
+                    observations[stamp].add((original, state))
+                    if state != "visible":
+                        key = "fixed_absent" if state == "absent" else "fixed_late"
+                        links[key][stamp].add(witness)
+            for role, slots in b.items():
+                roles[role].update(slots)
+                for stamp, state in slots.items():
+                    observations[stamp].add((decision, state))
+                    label = state if role == "added" else transitions[role][stamp]
+                    role_counts[role][label][stamp] += 1
+                    if role == "added" and state != "visible":
+                        key = "added_absent" if state == "absent" else "added_late"
+                        links[key][stamp].add(witness)
+    seals = seal_cohort_incidence(snapshots)
+    if snapshots:
+        burden["fixed_seal_cohort_exposures"] = seals["all"]["exposures"]
+    denominators = {"setups": len(pairs), "witness_exposures": exposures,
+                    "unique_witnesses": len(witnesses), "blocker_exposures": blockers,
+                    "unique_blocker_days": len(blocker_days),
+                    "unique_fixed_dependency_days": len(fixed_days),
+                    "unique_fixed_seal_cohorts": seals["all"]["unique"]}
+    if any(prior.get(k) != v for k, v in denominators.items()) or dict(burden) != prior.get("burden"):
+        raise ValueError("P1078_BURDEN_DRIFT")
+    overlap = role_overlap(roles)
+    paths = slot_trajectories(observations)
+    if overlap["unique"] != sum(paths.values()):
+        raise ValueError("P1078_SLOT_DENOMINATOR")
+    return {**denominators, "prior_burden_reconciled": True,
+            "physical_role_overlap": overlap, "physical_custody_paths": paths,
+            "role_transition_incidence": {role: {k: incidence_histogram(v)
+                                                 for k, v in sorted(counts.items())}
+                                          for role, counts in role_counts.items()},
+            "deficit_witness_fanout": {k: witness_fanout(v) for k, v in links.items()},
+            "fixed_archive_seal_incidence": seals}
