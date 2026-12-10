@@ -96,3 +96,13 @@ def slot_trajectories(observations):
             raise ValueError("P1075_TRAJECTORY_DRIFT")
         paths[">".join(path)] += 1
     return dict(sorted(paths.items()))
+
+
+def witness_fanout(links):
+    """Per-slot distinct witness count, independent of repeated setup occurrences."""
+    witness_sets = {stamp: set(witnesses) for stamp, witnesses in links.items()}
+    if any(not witnesses for witnesses in witness_sets.values()):
+        raise ValueError("P1076_EMPTY_WITNESS_SET")
+    result = incidence_histogram({stamp: len(w) for stamp, w in witness_sets.items()})
+    result["unique_witnesses"] = len(set().union(*witness_sets.values()))
+    return result

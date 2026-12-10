@@ -85,3 +85,14 @@ class P1075Tests(TestCase):
         observations[START].append((START + H, "visible"))
         with self.assertRaisesRegex(ValueError, "P1075_CLOCK_STATE_DRIFT"):
             slot_trajectories(observations)
+
+
+class P1076Tests(TestCase):
+    def test_shared_slot_fanout_deduplicates_same_witness_across_setups(self):
+        from tools.mfx_p1070_dependency_slot_incidence import witness_fanout
+        a, b = (START, "HIGH"), (START + H, "LOW")
+        result = witness_fanout({START: [a, a, b], START + 2 * H: [b, b]})
+        self.assertEqual(result, {"unique": 2, "exposures": 3,
+                                  "multiplicity": {"1": 1, "2": 1}, "unique_witnesses": 2})
+        with self.assertRaisesRegex(ValueError, "P1076_EMPTY_WITNESS_SET"):
+            witness_fanout({START: []})
