@@ -32,3 +32,14 @@ class P1051Tests(TestCase):
             dependency_days(tuple(r.day for r in rows),rows,clocks,cutoff,H)
 
 
+class P1052Tests(TestCase):
+    def test_missing_day_dominates_late_without_erasing_either_count(self):
+        from tools.mfx_p1050_suffix_dependencies import dependency_summary
+        deps = ((START,"NO_ARCHIVE_SLOTS",None),
+                (START+24*H,"FULL_GRID_NOT_YET_SEALED",START+49*H))
+        out = dependency_summary(deps)
+        self.assertEqual((out["status"],out["missing_days"],out["late_days"]),("INCOMPLETE_ARCHIVE",1,1))
+        self.assertEqual(dependency_summary(())["status"],"EMPTY")
+        self.assertEqual(dependency_summary(deps[1:])["status"],"UNSEALED")
+
+

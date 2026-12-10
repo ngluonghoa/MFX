@@ -33,3 +33,13 @@ def dependency_days(days, rows, clocks, cutoff, step):
         result.append((day,state,seal))
     return tuple(result)
 
+def dependency_summary(deps):
+    """Aggregate dependency burden without emitting timestamps or fabricated seals."""
+    counts = Counter(state for _,state,_ in deps)
+    missing = sum(seal is None for _,_,seal in deps)
+    late = counts["FULL_GRID_NOT_YET_SEALED"]
+    state = ("EMPTY" if not deps else "INCOMPLETE_ARCHIVE" if missing else
+             "UNSEALED" if late else "COMPLETE_VISIBLE")
+    return {"days":len(deps),"states":dict(sorted(counts.items())),
+            "missing_days":missing,"late_days":late,"status":state}
+
