@@ -18,3 +18,17 @@ class P1050Tests(TestCase):
             bridge_days(rows[:3], rows[1].known)
 
 
+class P1051Tests(TestCase):
+    def test_partial_dependency_has_no_seal_and_late_complete_has_exact_seal(self):
+        from tools.mfx_p1050_suffix_dependencies import dependency_days
+        rows = rows_for((13,14),(7,7))
+        clocks = clocks_for(rows)
+        del clocks[rows[0].day]
+        cutoff = rows[1].day+24*H
+        deps = dependency_days(tuple(r.day for r in rows),rows[1:],clocks,cutoff,H)
+        self.assertEqual(deps,((rows[0].day,"PARTIAL_ARCHIVE",None),
+                               (rows[1].day,"FULL_GRID_NOT_YET_SEALED",rows[1].known)))
+        with self.assertRaisesRegex(ValueError,"P1051_SEAL_DRIFT"):
+            dependency_days(tuple(r.day for r in rows),rows,clocks,cutoff,H)
+
+

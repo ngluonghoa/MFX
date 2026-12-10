@@ -15,3 +15,21 @@ def bridge_days(window, cutoff):
     start = window[-1].day+DAY
     return tuple(start+i*DAY for i in range((last-start)//DAY+1))
 
+def dependency_days(days, rows, clocks, cutoff, step):
+    """Private day states and exact seal iff every slot exists in the archive."""
+    indexed = day_index(rows)
+    result = []
+    for day in days:
+        counts = day_occupancy(clocks,day,cutoff,step)
+        state = day_state(clocks,day,cutoff,step)
+        row = indexed.get(day)
+        seal = None
+        if counts["absent"] == 0:
+            seal = max(clocks[day+i*step] for i in range(DAY//step))
+            if row is None or row.known != seal:
+                raise ValueError("P1051_SEAL_DRIFT")
+        elif row is not None:
+            raise ValueError("P1051_SEAL_DRIFT")
+        result.append((day,state,seal))
+    return tuple(result)
+

@@ -5784,13 +5784,13 @@
     {
       "path": "tools/mfx_p1050_suffix_dependencies.py",
       "change": "added",
-      "expected_current_sha": "91611f075678b23c03136b8fba95659cdfcb6925",
+      "expected_current_sha": "4b874cd7208cd3f2c86ed6e675802d3f5bff5e6d",
       "reason": "MFX-only P1050–P1059 causal fixed-horizon suffix dependency evidence and regressions; no source admission or trading authority."
     },
     {
       "path": "tests/test_mfx_p1050_suffix_dependencies.py",
       "change": "added",
-      "expected_current_sha": "47f3bc7a31a813503ddf383aeac644cc9062fddb",
+      "expected_current_sha": "51b742d8bb992a9c8685a1fa069ddec212afdd03",
       "reason": "MFX-only P1050–P1059 causal fixed-horizon suffix dependency evidence and regressions; no source admission or trading authority."
     }
   ]
