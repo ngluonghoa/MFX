@@ -37,3 +37,21 @@ def seal_cohorts(local, bridge):
                 cohorts.setdefault(seal,Counter())[role] += 1
     return cohorts
 
+def critical_burden(local, bridge, original, decision):
+    """No all-dependency deadline when any required day lacks archived slots."""
+    from tools.mfx_p1050_suffix_dependencies import critical_seal
+    if decision < original:
+        raise ValueError("P1063_CLOCK_ORDER")
+    seal, role = critical_seal(local,bridge)
+    if seal is None:
+        return {"role":role,"critical_days":None,"closure_lag_us":None,
+                "original_remaining_us":None,"decision_remaining_us":None}
+    unit = timedelta(microseconds=1)
+    latest_close = max(day+DAY for day,_,_ in local+bridge)
+    if seal < latest_close:
+        raise ValueError("P1063_SEAL_DRIFT")
+    return {"role":role,"critical_days":sum(seal_cohorts(local,bridge)[seal].values()),
+            "closure_lag_us":(seal-latest_close)//unit,
+            "original_remaining_us":max(0,(seal-original)//unit),
+            "decision_remaining_us":max(0,(seal-decision)//unit)}
+

@@ -39,3 +39,17 @@ class P1062Tests(TestCase):
         self.assertEqual(seal_cohorts(local,bridge),{seal:{"local":1,"bridge":1}})
 
 
+class P1063Tests(TestCase):
+    def test_critical_cohort_counts_ties_and_elapsed_closure_lag(self):
+        from tools.mfx_p1060_dependency_seal_burden import critical_burden
+        seal = START+50*H
+        local = ((START,"COMPLETE_VISIBLE",seal),)
+        bridge = ((START+24*H,"FULL_GRID_NOT_YET_SEALED",seal),)
+        out = critical_burden(local,bridge,START+48*H,START+49*H)
+        self.assertEqual(out,{"role":"TIED","critical_days":2,
+            "closure_lag_us":7200000000,"original_remaining_us":7200000000,
+            "decision_remaining_us":3600000000})
+        self.assertIsNone(critical_burden(local,((START+24*H,"PARTIAL_ARCHIVE",None),),
+                                         START+48*H,START+49*H)["critical_days"])
+
+
