@@ -5804,6 +5804,18 @@
       "change": "added",
       "expected_current_sha": "839806af8de473dd1eb053500f67686b0c57765b",
       "reason": "MFX-only P1060–P1069 source-specific dependency seal burden and regressions; no source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1070_dependency_slot_incidence.py",
+      "change": "added",
+      "expected_current_sha": "0a2916557caaef340fe4f254b864a00615a9a726",
+      "reason": "MFX-only P1070–P1079 exact private slot incidence and multiplicity research; no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1070_dependency_slot_incidence.py",
+      "change": "added",
+      "expected_current_sha": "ac82aa5aed7b3089e37a0e01a08ee54df4a627db",
+      "reason": "MFX-only P1070–P1079 exact private slot incidence and multiplicity research; no source admission or trading authority."
     }
   ]
 }
