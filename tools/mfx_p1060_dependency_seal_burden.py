@@ -55,3 +55,18 @@ def critical_burden(local, bridge, original, decision):
             "original_remaining_us":max(0,(seal-original)//unit),
             "decision_remaining_us":max(0,(seal-decision)//unit)}
 
+def cohort_clearance(local, bridge, original, decision):
+    """Exact seal cohorts, with independent day multiplicity and no raw clocks."""
+    if decision < original:
+        raise ValueError("P1064_CLOCK_ORDER")
+    cohorts = seal_cohorts(local,bridge)
+    result = {k:{"cohorts":0,"local_days":0,"bridge_days":0}
+              for k in ("already_visible","cleared","still_late")}
+    for seal,counts in cohorts.items():
+        key = ("already_visible" if seal <= original else
+               "cleared" if seal <= decision else "still_late")
+        result[key]["cohorts"] += 1
+        result[key]["local_days"] += counts["local"]
+        result[key]["bridge_days"] += counts["bridge"]
+    return result
+

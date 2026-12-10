@@ -53,3 +53,14 @@ class P1063Tests(TestCase):
                                          START+48*H,START+49*H)["critical_days"])
 
 
+class P1064Tests(TestCase):
+    def test_cleared_cohort_remains_countable_with_missing_neighbor(self):
+        from tools.mfx_p1060_dependency_seal_burden import cohort_clearance
+        local = ((START,"FULL_GRID_NOT_YET_SEALED",START+50*H),)
+        bridge = ((START+24*H,"FULL_GRID_NOT_YET_SEALED",START+50*H),
+                  (START+48*H,"PARTIAL_ARCHIVE",None))
+        out = cohort_clearance(local,bridge,START+49*H,START+50*H)
+        self.assertEqual(out["cleared"],{"cohorts":1,"local_days":1,"bridge_days":1})
+        self.assertEqual(out["still_late"]["cohorts"],0)
+
+
