@@ -5796,13 +5796,13 @@
     {
       "path": "tools/mfx_p1060_dependency_seal_burden.py",
       "change": "added",
-      "expected_current_sha": "83ce8ed9b298ccca6e78f4f50c9bebc9a91a3c5b",
+      "expected_current_sha": "dfa0b5d48e08664aef375d6d2a17a52f31e6c0f4",
       "reason": "MFX-only P1060–P1069 source-specific dependency seal burden and regressions; no source admission or trading authority."
     },
     {
       "path": "tests/test_mfx_p1060_dependency_seal_burden.py",
       "change": "added",
-      "expected_current_sha": "4d16125d2f429d38ad67438ecd6e2b59048695aa",
+      "expected_current_sha": "85bbbc4e2699a3d4cc88c01ed8d4b11730db65b9",
       "reason": "MFX-only P1060–P1069 source-specific dependency seal burden and regressions; no source admission or trading authority."
     }
   ]

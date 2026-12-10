@@ -105,3 +105,24 @@ def reconcile_cohort_days(clearance,horizon):
                 or a["missing_days"] != b["missing_days"]):
             raise ValueError("P1066_COHORT_DRIFT")
 
+def burden_profile(index,rows,window,width,reason,original,decision,step):
+    """Retain fixed-horizon cause; never impute missing prices or promote pivot."""
+    from tools.mfx_p1050_suffix_dependencies import (
+        causal_horizon_profile,decision_obstruction,fixed_horizon_dependencies,
+    )
+    clocks = {k:v[0] for k,v in index.items()}
+    horizon,_,after = causal_horizon_profile(index,rows,window,width,original,decision,step)
+    local,bridge = fixed_horizon_dependencies(window,rows,clocks,original,step)
+    later_local,later_bridge = fixed_horizon_dependencies(window,rows,clocks,decision,step)
+    clearance = cohort_clearance(local,bridge,original,decision)
+    reconcile_cohort_days(clearance,horizon)
+    profile = {"slots":slot_burden_transition(local,bridge,later_local,later_bridge,
+                                            clocks,original,decision,step),
+               "local_deficit_runs":list(deficit_runs(local)),
+               "bridge_deficit_runs":list(deficit_runs(bridge)),
+               "added_deficit_runs":list(deficit_runs(later_bridge[len(bridge):])),
+               "critical":critical_burden(local,bridge,original,decision),
+               "seal_clearance":clearance,
+               "obstruction":decision_obstruction(reason,horizon,after)}
+    return profile,horizon,local,bridge
+

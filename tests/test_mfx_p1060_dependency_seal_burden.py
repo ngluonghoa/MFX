@@ -95,3 +95,16 @@ class P1066Tests(TestCase):
             reconcile_cohort_days(counts,profile)
 
 
+class P1067Tests(TestCase):
+    def test_missing_bridge_is_not_a_late_full_seal_or_new_pivot(self):
+        from tools.mfx_p1060_dependency_seal_burden import burden_profile
+        rows = rows_for((13,14,13,12),(7,7,7,7))
+        index = {r.day+i*H:(r.known,r.prices) for r in rows[:3] for i in range(24)}
+        out,_,_,_ = burden_profile(index,rows[:3],rows[:3],1,"HIGH",
+                                   rows[-1].known,rows[-1].known,H)
+        self.assertEqual(out["obstruction"],"FIXED_ARCHIVE_INCOMPLETE")
+        self.assertEqual(out["bridge_deficit_runs"],[1])
+        self.assertEqual(out["slots"]["bridge"]["original"]["absent"],24)
+        self.assertIsNone(out["critical"]["closure_lag_us"])
+
+
