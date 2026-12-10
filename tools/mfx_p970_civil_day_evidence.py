@@ -252,7 +252,10 @@ def evidence(raw, commits, native, history, *, now):
     dependencies = suffix_dependency_evidence(raw,commits,native,m5,h4,prior=constraints)
     from tools.mfx_p1060_dependency_seal_burden import dependency_seal_evidence
     burden = dependency_seal_evidence(raw,commits,native,m5,h4,prior=dependencies)
-    return {"dependency_seal_burden":burden,"suffix_dependencies":dependencies,
+    from tools.mfx_p1070_dependency_slot_incidence import slot_incidence_evidence
+    incidence = slot_incidence_evidence(raw,commits,native,m5,h4,prior=burden)
+    return {"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+            "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
             "source_witness_obstruction":obstruction,
@@ -426,6 +429,22 @@ _DIAGNOSTIC_CODES = frozenset((
     "P1068_DENOMINATOR",
     "P1069_CENSUS_DRIFT",
     "P1069_PROFILE_DRIFT",
+    "P1070_DUPLICATE_SLOT",
+    "P1070_PARTITION_DRIFT",
+    "P1071_SLOT_IDENTITY_DRIFT",
+    "P1071_SLOT_TRANSITION_DRIFT",
+    "P1072_CLOCK_ORDER",
+    "P1072_ROLE_OVERLAP",
+    "P1073_INCIDENCE_COUNT",
+    "P1074_ROLE_GRID",
+    "P1074_ROLE_DRIFT",
+    "P1075_CLOCK_STATE_DRIFT",
+    "P1075_TRAJECTORY_DRIFT",
+    "P1076_EMPTY_WITNESS_SET",
+    "P1077_CLOCK_ORDER",
+    "P1078_STEP",
+    "P1078_BURDEN_DRIFT",
+    "P1078_SLOT_DENOMINATOR",
 ))
 
 _DIAGNOSTIC_STAGES = {
@@ -444,6 +463,7 @@ _DIAGNOSTIC_STAGES = {
     "tools.mfx_p1040_partial_window_constraints": "PARTIAL_WINDOW_CONSTRAINTS",
     "tools.mfx_p1050_suffix_dependencies": "SUFFIX_DEPENDENCIES",
     "tools.mfx_p1060_dependency_seal_burden": "DEPENDENCY_SEAL_BURDEN",
+    "tools.mfx_p1070_dependency_slot_incidence": "DEPENDENCY_SLOT_INCIDENCE",
 }
 
 

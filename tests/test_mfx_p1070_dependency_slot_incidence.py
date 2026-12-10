@@ -132,3 +132,22 @@ class P1078Tests(TestCase):
         old["burden"]["local_missing_slot_exposures"] += 1
         with self.assertRaisesRegex(ValueError, "P1078_BURDEN_DRIFT"):
             incidence_census(rows, rows[:2], index, {}, 1, pairs, step=H, prior=old)
+
+
+class P1079Tests(TestCase):
+    def test_integrated_incidence_preserves_p1069_scope_and_fails_closed_on_burden_drift(self):
+        from test_mfx_p970_civil_day_evidence import source
+        from tools.mfx_p970_civil_day_evidence import evidence, m5_days
+        from tools.mfx_p1070_dependency_slot_incidence import slot_incidence_evidence
+        raw, commits = source(24)
+        report = evidence(raw, commits, (), (), now=START + 25 * H)
+        out = report["dependency_slot_incidence"]
+        self.assertTrue(out["physical_slots_are_not_independent_setups"])
+        self.assertTrue(out["archive_seal_is_not_publisher_first_known"])
+        self.assertFalse(out["source_admission"])
+        self.assertFalse(out["missing_slots_backfilled"])
+        self.assertEqual(out["action"], "NO_SIGNAL")
+        old = report["dependency_seal_burden"]
+        old["widths"]["1"]["m5_only"]["full"]["burden"] = {"invalid": 1}
+        with self.assertRaisesRegex(ValueError, "P1078_BURDEN_DRIFT"):
+            slot_incidence_evidence(raw, commits, (), m5_days(raw, commits), (), prior=old)
