@@ -5792,6 +5792,18 @@
       "change": "added",
       "expected_current_sha": "1aab3d38cb483d413f545a757388d7f551a3b708",
       "reason": "MFX-only P1050–P1059 causal fixed-horizon suffix dependency evidence and regressions; no source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1060_dependency_seal_burden.py",
+      "change": "added",
+      "expected_current_sha": "a0d1db2786a3e2eae2660e889a3eb0f2be0da3fc",
+      "reason": "MFX-only P1060–P1069 source-specific dependency seal burden and regressions; no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1060_dependency_seal_burden.py",
+      "change": "added",
+      "expected_current_sha": "c001fbad49e872ece46d48ae8447d9a39f0f052c",
+      "reason": "MFX-only P1060–P1069 source-specific dependency seal burden and regressions; no source admission or trading authority."
     }
   ]
 }
