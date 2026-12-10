@@ -96,3 +96,17 @@ class P1076Tests(TestCase):
                                   "multiplicity": {"1": 1, "2": 1}, "unique_witnesses": 2})
         with self.assertRaisesRegex(ValueError, "P1076_EMPTY_WITNESS_SET"):
             witness_fanout({START: []})
+
+
+class P1077Tests(TestCase):
+    def test_same_seal_in_two_roles_and_two_setups_counts_once_physically(self):
+        from tools.mfx_p1070_dependency_slot_incidence import seal_cohort_incidence
+        seal = START + 50 * H
+        local = ((START, "FULL_GRID_NOT_YET_SEALED", seal),)
+        bridge = ((START + 24 * H, "FULL_GRID_NOT_YET_SEALED", seal),)
+        result = seal_cohort_incidence(((local, bridge, seal - H, seal),
+                                        (local, bridge, seal, seal)))
+        self.assertEqual(result["all"], {"unique": 1, "exposures": 2, "multiplicity": {"2": 1}})
+        self.assertEqual(result["sealed_role_day_exposures"], {"local": 2, "bridge": 2})
+        self.assertEqual(result["by_clearance"]["cleared"]["exposures"], 1)
+        self.assertEqual(result["by_clearance"]["already_visible"]["exposures"], 1)

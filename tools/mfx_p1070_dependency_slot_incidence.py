@@ -106,3 +106,24 @@ def witness_fanout(links):
     result = incidence_histogram({stamp: len(w) for stamp, w in witness_sets.items()})
     result["unique_witnesses"] = len(set().union(*witness_sets.values()))
     return result
+
+
+def seal_cohort_incidence(snapshots):
+    """Unique private seal identity multiplicity and independently counted role-day exposures."""
+    from tools.mfx_p1060_dependency_seal_burden import seal_cohorts
+    all_seals = Counter()
+    states = defaultdict(Counter)
+    days = Counter()
+    for local, bridge, original, decision in snapshots:
+        if decision < original:
+            raise ValueError("P1077_CLOCK_ORDER")
+        for seal, counts in seal_cohorts(local, bridge).items():
+            all_seals[seal] += 1
+            status = ("already_visible" if seal <= original else
+                      "cleared" if seal <= decision else "still_late")
+            states[status][seal] += 1
+            for role in ("local", "bridge"):
+                days[role] += counts[role]
+    return {"all": incidence_histogram(all_seals),
+            "by_clearance": {k: incidence_histogram(v) for k, v in sorted(states.items())},
+            "sealed_role_day_exposures": dict(sorted(days.items()))}
