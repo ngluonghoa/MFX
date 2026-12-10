@@ -88,3 +88,20 @@ def slot_burden_transition(local,bridge,later_local,later_bridge,clocks,original
     result["added"] = dependency_slot_burden(added,clocks,decision,step)
     return result
 
+def reconcile_cohort_days(clearance,horizon):
+    """Day counts are not cohort counts and incomplete days cannot have full seals."""
+    for role,original,decision in (("local","original_local","decision_local"),
+                                   ("bridge","original_bridge","decision_fixed_bridge")):
+        key = role+"_days"
+        a,b = horizon[original],horizon[decision]
+        visible = clearance["already_visible"][key]
+        cleared = clearance["cleared"][key]
+        late = clearance["still_late"][key]
+        if (visible != a["states"].get("COMPLETE_VISIBLE",0)
+                or cleared+late != a["late_days"]
+                or visible+cleared != b["states"].get("COMPLETE_VISIBLE",0)
+                or late != b["late_days"]
+                or visible+cleared+late+a["missing_days"] != a["days"]
+                or a["missing_days"] != b["missing_days"]):
+            raise ValueError("P1066_COHORT_DRIFT")
+

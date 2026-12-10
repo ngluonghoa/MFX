@@ -79,3 +79,19 @@ class P1065Tests(TestCase):
         self.assertEqual(out["added"]["absent"],24)
 
 
+class P1066Tests(TestCase):
+    def test_shared_seal_counts_days_per_role_not_number_of_cohorts(self):
+        from tools.mfx_p1050_suffix_dependencies import horizon_transition,fixed_horizon_dependencies
+        from tools.mfx_p1060_dependency_seal_burden import cohort_clearance,reconcile_cohort_days
+        rows = rows_for((13,14,13,12),(7,7,7,7))
+        clocks = clocks_for(rows)
+        a,b = rows[-1].day+24*H,rows[-1].known
+        local,bridge = fixed_horizon_dependencies(rows[:3],rows,clocks,a,H)
+        profile = horizon_transition(rows[:3],rows,clocks,a,b,H)
+        counts = cohort_clearance(local,bridge,a,b)
+        reconcile_cohort_days(counts,profile)
+        counts["cleared"]["bridge_days"] = 0
+        with self.assertRaisesRegex(ValueError,"P1066_COHORT_DRIFT"):
+            reconcile_cohort_days(counts,profile)
+
+
