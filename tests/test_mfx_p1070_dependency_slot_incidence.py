@@ -32,3 +32,19 @@ class P1071Tests(TestCase):
         del b[START]
         with self.assertRaisesRegex(ValueError, "P1071_SLOT_IDENTITY_DRIFT"):
             fixed_slot_transition(a, b)
+
+
+class P1072Tests(TestCase):
+    def test_added_closed_day_slots_do_not_enter_fixed_transition(self):
+        from test_mfx_p990_daily_pivot_deficit import rows_for
+        from test_mfx_p1050_suffix_dependencies import clocks_for
+        from tools.mfx_p1070_dependency_slot_incidence import horizon_slot_maps
+        rows = rows_for((13, 14, 13, 12), (7, 7, 7, 7))
+        clocks = clocks_for(rows[:3])
+        a, b = rows[2].day + 24 * H, rows[3].day + 24 * H
+        before, after, transition, _, _ = horizon_slot_maps(rows[:3], rows[:3], clocks, a, b, H)
+        self.assertEqual(len(before["local"]), 72)
+        self.assertEqual(len(after["added"]), 24)
+        self.assertEqual(set(after["added"].values()), {"absent"})
+        self.assertEqual(list(transition["local"].values()).count("cleared"), 24)
+        self.assertFalse(set(after["added"]) & set(transition["local"]))

@@ -37,3 +37,22 @@ def fixed_slot_transition(before, after):
             raise ValueError("P1071_SLOT_TRANSITION_DRIFT")
         result[stamp] = allowed[pair]
     return result
+
+
+def horizon_slot_maps(rows, window, clocks, original, decision, step):
+    """Private before/after maps: added slots cannot masquerade as cleared fixed slots."""
+    from tools.mfx_p1050_suffix_dependencies import fixed_horizon_dependencies
+    if decision < original:
+        raise ValueError("P1072_CLOCK_ORDER")
+    local, bridge = fixed_horizon_dependencies(window, rows, clocks, original, step)
+    later_local, later_bridge = fixed_horizon_dependencies(window, rows, clocks, decision, step)
+    fixed, added = later_bridge[:len(bridge)], later_bridge[len(bridge):]
+    a = {"local": slot_partition(local, clocks, original, step),
+         "bridge": slot_partition(bridge, clocks, original, step)}
+    b = {"local": slot_partition(later_local, clocks, decision, step),
+         "bridge": slot_partition(fixed, clocks, decision, step),
+         "added": slot_partition(added, clocks, decision, step)}
+    transitions = {role: fixed_slot_transition(a[role], b[role]) for role in a}
+    if sum(len(v) for v in b.values()) != len(set().union(*(set(v) for v in b.values()))):
+        raise ValueError("P1072_ROLE_OVERLAP")
+    return a, b, transitions, local, bridge
