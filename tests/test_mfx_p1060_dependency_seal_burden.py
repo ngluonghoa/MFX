@@ -108,3 +108,21 @@ class P1067Tests(TestCase):
         self.assertIsNone(out["critical"]["closure_lag_us"])
 
 
+class P1068Tests(TestCase):
+    def test_repeated_witness_has_distinct_unique_days_and_seal_cohorts(self):
+        import json
+        from tools.mfx_p1060_dependency_seal_burden import burden_census
+        from tools.mfx_p1050_suffix_dependencies import horizon_census
+        rows = rows_for((13,14,13),(7,7,7))
+        index = {r.day+i*H:(r.known,r.prices) for r in rows[:2] for i in range(24)}
+        cutoff = rows[-1].known
+        pairs = ((cutoff,cutoff),(cutoff+H,cutoff+H))
+        out = burden_census(rows,rows[:2],index,{},1,pairs,step=H)
+        old = horizon_census(rows,rows[:2],index,{},1,pairs,step=H)
+        self.assertEqual(out["prior_exposure_profiles"],old["exposure_profiles"])
+        self.assertEqual(out["prior_unique_witness_profiles"],old["unique_witness_profiles"])
+        self.assertEqual((out["unique_fixed_dependency_days"],out["unique_fixed_seal_cohorts"]),(3,2))
+        self.assertEqual(out["burden"]["local_missing_slot_exposures"],48)
+        self.assertNotIn(START.isoformat(),json.dumps(out))
+
+

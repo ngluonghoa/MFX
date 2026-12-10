@@ -126,3 +126,52 @@ def burden_profile(index,rows,window,width,reason,original,decision,step):
                "obstruction":decision_obstruction(reason,horizon,after)}
     return profile,horizon,local,bridge
 
+def burden_census(first,second,m5,h4,width,pairs,*,step):
+    """Aggregate repeated witness dependencies and independent archive identities."""
+    import json
+    from tools.mfx_p1000_pivot_witness_census import candidate_windows
+    from tools.mfx_p1020_blocking_grid import blocker_events
+    index = m5 if step == HOUR else h4
+    mc,hc = ({k:v[0] for k,v in x.items()} for x in (m5,h4))
+    witnesses,days,seals,blocker_days,profiles,old_profiles = set(),set(),set(),set(),set(),set()
+    counts,causes,old_counts,burden = Counter(),Counter(),Counter(),Counter()
+    blocker_exposures = 0
+    for original,decision in pairs:
+        if decision < original:
+            raise ValueError("P1064_CLOCK_ORDER")
+        events = blocker_events(first,second,mc,hc,width,original,step)
+        windows = candidate_windows(first,width,cutoff=original)
+        for key,items in events.items():
+            day,reason = key
+            witnesses.add(key)
+            blocker_exposures += len(items)
+            blocker_days.update(d for _,d,_ in items)
+            p,horizon,local,bridge = burden_profile(index,second,windows[day][1],
+                                                     width,reason,original,decision,step)
+            label = reason+"|"+json.dumps(p,sort_keys=True,separators=(",",":"))
+            old = reason+"|"+json.dumps(horizon,sort_keys=True,separators=(",",":"))
+            counts[label] += 1
+            old_counts[old] += 1
+            causes[reason+"|"+p["obstruction"]] += 1
+            profiles.add((key,label))
+            old_profiles.add((key,old))
+            days.update(d for d,_,_ in local+bridge)
+            seals.update(seal_cohorts(local,bridge))
+            for role,deps in (("local",local),("bridge",bridge)):
+                burden[role+"_day_exposures"] += len(deps)
+                burden[role+"_missing_slot_exposures"] += p["slots"][role]["original"]["absent"]
+                burden[role+"_late_slot_exposures"] += p["slots"][role]["original"]["later_sealed"]
+                burden[role+"_newly_visible_slot_exposures"] += p["slots"][role]["newly_visible"]
+            burden["fixed_seal_cohort_exposures"] += sum(v["cohorts"] for v in p["seal_clearance"].values())
+    if sum(counts.values()) != sum(causes.values()) or sum(counts.values()) != sum(old_counts.values()):
+        raise ValueError("P1068_DENOMINATOR")
+    return {"setups":len(pairs),"witness_exposures":sum(counts.values()),
+            "unique_witnesses":len(witnesses),"blocker_exposures":blocker_exposures,
+            "unique_blocker_days":len(blocker_days),"unique_fixed_dependency_days":len(days),
+            "unique_fixed_seal_cohorts":len(seals),"burden":dict(sorted(burden.items())),
+            "exposure_obstructions":dict(sorted(causes.items())),
+            "exposure_profiles":dict(sorted(counts.items())),
+            "unique_witness_profiles":dict(sorted(Counter(v for _,v in profiles).items())),
+            "prior_exposure_profiles":dict(sorted(old_counts.items())),
+            "prior_unique_witness_profiles":dict(sorted(Counter(v for _,v in old_profiles).items()))}
+
