@@ -81,3 +81,15 @@ class P1055Tests(TestCase):
             horizon_transition(rows[:3],rows[:3],clocks_for(rows[:3]),b,a,H)
 
 
+class P1056Tests(TestCase):
+    def test_exact_local_high_remains_suffix_blocked_without_newer_archive_day(self):
+        from tools.mfx_p1050_suffix_dependencies import causal_horizon_profile
+        rows = rows_for((13,14,13,12),(7,7,7,7))
+        index = {r.day+i*H:(r.known,r.prices) for r in rows[:3] for i in range(24)}
+        cutoff = rows[-1].known
+        horizon,a,b = causal_horizon_profile(index,rows[:3],rows[:3],1,cutoff,cutoff,H)
+        self.assertEqual(a["local_reason"],"HIGH")
+        self.assertFalse(b["suffix_visible"])
+        self.assertEqual(horizon["fixed_critical_role"],"INCOMPLETE_ARCHIVE")
+
+

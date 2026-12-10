@@ -85,3 +85,22 @@ def horizon_transition(window, rows, clocks, original, decision, step):
                                 "ORIGINAL_VISIBLE" if seal <= original else
                                 "DECISION_VISIBLE" if seal <= decision else "STILL_LATE")}
 
+def _visible(summary):
+    return summary["status"] in ("EMPTY","COMPLETE_VISIBLE")
+
+
+def causal_horizon_profile(index, rows, window, width, original, decision, step):
+    """Cross-check existing exact causal geometry; no counterfactual qualification."""
+    from tools.mfx_p1040_partial_window_constraints import constraint_transition
+    clocks = {k:v[0] for k,v in index.items()}
+    horizon = horizon_transition(window,rows,clocks,original,decision,step)
+    a,b = constraint_transition(index,rows,window,width,original,decision,step)
+    before = (_visible(horizon["original_local"]) and _visible(horizon["original_bridge"]))
+    after = (_visible(horizon["decision_local"]) and _visible(horizon["decision_fixed_bridge"])
+             and _visible(horizon["decision_added_bridge"]))
+    if (before != a["suffix_visible"] or after != b["suffix_visible"] or
+            a["complete_days"] != horizon["original_local"]["states"].get("COMPLETE_VISIBLE",0) or
+            b["complete_days"] != horizon["decision_local"]["states"].get("COMPLETE_VISIBLE",0)):
+        raise ValueError("P1056_VISIBILITY_DRIFT")
+    return horizon,a,b
+
