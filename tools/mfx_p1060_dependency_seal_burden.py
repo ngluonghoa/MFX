@@ -175,3 +175,39 @@ def burden_census(first,second,m5,h4,width,pairs,*,step):
             "prior_exposure_profiles":dict(sorted(old_counts.items())),
             "prior_unique_witness_profiles":dict(sorted(Counter(v for _,v in old_profiles).items()))}
 
+def dependency_seal_evidence(raw,commits,native,m5,h4,*,prior):
+    """Exact P1059 census reconciliation, with independent source denominators."""
+    from tools.mfx_p1030_partial_price_evidence import m5_hour_prices,h4_bar_prices
+    from tools.mfx_p940_full_d1_joint import M15
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS,middle_pair_clock_census,decision_clock_coverage,
+    )
+    mp,hp = m5_hour_prices(raw,commits),h4_bar_prices(native)
+    census = middle_pair_clock_census(commits,max_hours=MAX_FULL_HOURS)
+    decisions = decision_clock_coverage(commits,max_hours=MAX_FULL_HOURS)
+    eligible = {i for i in census.private_eligible_indices if decisions[i].complete}
+    pairs = tuple((end-3*M15,known) for known,end in commits)
+    joint = tuple(p for i,p in enumerate(pairs) if i in eligible)
+    result = {}
+    for width in (1,2):
+        out = {}
+        for label,first,second,step in (("m5_only",m5,h4,H4),("h4_only",h4,m5,HOUR)):
+            cohorts = {}
+            for name,clocks in (("full",pairs),("m5_joint",joint)):
+                value = burden_census(first,second,mp,hp,width,clocks,step=step)
+                old = prior["widths"][str(width)][label][name]
+                for key in ("setups","witness_exposures","unique_witnesses","blocker_exposures",
+                            "unique_blocker_days","exposure_obstructions"):
+                    if value[key] != old[key]:
+                        raise ValueError("P1069_CENSUS_DRIFT")
+                for key in ("exposure_profiles","unique_witness_profiles"):
+                    if value.pop("prior_"+key) != old[key]:
+                        raise ValueError("P1069_PROFILE_DRIFT")
+                cohorts[name] = value
+            out[label] = cohorts
+        result[str(width)] = out
+    return {"widths":result,"archive_seal_is_not_publisher_first_known":True,
+            "missing_slots_backfilled":False,"original_setup_reclassified":False,
+            "source_admission":False,"numeric_policy_approved":False,
+            "native_d1_calendar_qualified":False,"publisher_first_known_verified":False,
+            "action":"NO_SIGNAL"}

@@ -250,7 +250,10 @@ def evidence(raw, commits, native, history, *, now):
     constraints = partial_window_evidence(raw,commits,native,m5,h4,prior=partial)
     from tools.mfx_p1050_suffix_dependencies import suffix_dependency_evidence
     dependencies = suffix_dependency_evidence(raw,commits,native,m5,h4,prior=constraints)
-    return {"suffix_dependencies":dependencies,"partial_window_constraints":constraints,
+    from tools.mfx_p1060_dependency_seal_burden import dependency_seal_evidence
+    burden = dependency_seal_evidence(raw,commits,native,m5,h4,prior=dependencies)
+    return {"dependency_seal_burden":burden,"suffix_dependencies":dependencies,
+            "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
             "source_witness_obstruction":obstruction,
             "pivot_witness_census":witness_census,
@@ -412,6 +415,17 @@ _DIAGNOSTIC_CODES = frozenset((
     "P1058_DENOMINATOR",
     "P1059_CENSUS_DRIFT",
     "P1059_TRANSITION_DRIFT",
+    "P1060_SLOT_DRIFT",
+    "P1061_DEPENDENCY_GRID",
+    "P1063_CLOCK_ORDER",
+    "P1063_SEAL_DRIFT",
+    "P1064_CLOCK_ORDER",
+    "P1065_IDENTITY_DRIFT",
+    "P1065_SLOT_DRIFT",
+    "P1066_COHORT_DRIFT",
+    "P1068_DENOMINATOR",
+    "P1069_CENSUS_DRIFT",
+    "P1069_PROFILE_DRIFT",
 ))
 
 _DIAGNOSTIC_STAGES = {
@@ -429,6 +443,7 @@ _DIAGNOSTIC_STAGES = {
     "tools.mfx_p1030_partial_price_evidence": "PARTIAL_PRICE_EVIDENCE",
     "tools.mfx_p1040_partial_window_constraints": "PARTIAL_WINDOW_CONSTRAINTS",
     "tools.mfx_p1050_suffix_dependencies": "SUFFIX_DEPENDENCIES",
+    "tools.mfx_p1060_dependency_seal_burden": "DEPENDENCY_SEAL_BURDEN",
 }
 
 

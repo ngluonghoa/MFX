@@ -126,3 +126,18 @@ class P1068Tests(TestCase):
         self.assertNotIn(START.isoformat(),json.dumps(out))
 
 
+class P1069Tests(TestCase):
+    def test_live_burden_reconciles_exact_p1059_profiles_without_authority(self):
+        from tools.mfx_p970_civil_day_evidence import evidence,m5_days
+        from tools.mfx_p1060_dependency_seal_burden import dependency_seal_evidence
+        raw,commits = source(24)
+        report = evidence(raw,commits,(),(),now=START+25*H)
+        out = report["dependency_seal_burden"]
+        self.assertFalse(out["source_admission"])
+        self.assertFalse(out["missing_slots_backfilled"])
+        self.assertTrue(out["archive_seal_is_not_publisher_first_known"])
+        self.assertEqual(out["action"],"NO_SIGNAL")
+        prior = report["suffix_dependencies"]
+        prior["widths"]["1"]["m5_only"]["full"]["exposure_profiles"] = {"invalid":1}
+        with self.assertRaisesRegex(ValueError,"P1069_PROFILE_DRIFT"):
+            dependency_seal_evidence(raw,commits,(),m5_days(raw,commits),(),prior=prior)
