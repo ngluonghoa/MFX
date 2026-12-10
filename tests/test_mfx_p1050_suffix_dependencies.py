@@ -66,3 +66,18 @@ class P1054Tests(TestCase):
         self.assertEqual(critical_seal(a,((START+24*H,"COMPLETE_VISIBLE",START+25*H),))[1],"TIED")
 
 
+class P1055Tests(TestCase):
+    def test_fixed_seal_can_clear_while_newly_closed_day_blocks(self):
+        from tools.mfx_p1050_suffix_dependencies import horizon_transition
+        rows = rows_for((13,14,13,12),(7,7,7,7))
+        a = rows[2].day+24*H
+        b = rows[3].day+24*H
+        out = horizon_transition(rows[:3],rows[:3],clocks_for(rows[:3]),a,b,H)
+        self.assertEqual(out["fixed_seal_state"],"DECISION_VISIBLE")
+        self.assertEqual(out["decision_local"]["status"],"COMPLETE_VISIBLE")
+        self.assertEqual(out["decision_fixed_bridge"]["status"],"EMPTY")
+        self.assertEqual(out["decision_added_bridge"]["status"],"INCOMPLETE_ARCHIVE")
+        with self.assertRaisesRegex(ValueError,"P1055_CLOCK_ORDER"):
+            horizon_transition(rows[:3],rows[:3],clocks_for(rows[:3]),b,a,H)
+
+

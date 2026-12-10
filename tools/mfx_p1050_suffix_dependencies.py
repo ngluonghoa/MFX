@@ -64,3 +64,24 @@ def critical_seal(local, bridge):
         return first,"TIED"
     return second,"NEWER_BRIDGE"
 
+def horizon_transition(window, rows, clocks, original, decision, step):
+    """The moving decision horizon may gain new closed-day dependencies."""
+    if decision < original:
+        raise ValueError("P1055_CLOCK_ORDER")
+    local, bridge = fixed_horizon_dependencies(window,rows,clocks,original,step)
+    later_local, later_bridge = fixed_horizon_dependencies(window,rows,clocks,decision,step)
+    fixed = later_bridge[:len(bridge)]
+    added = later_bridge[len(bridge):]
+    for old,new in zip(local+bridge,later_local+fixed):
+        if old[::2] != new[::2] or (old[1] != new[1] and
+                (old[1],new[1]) != ("FULL_GRID_NOT_YET_SEALED","COMPLETE_VISIBLE")):
+            raise ValueError("P1055_DEPENDENCY_DRIFT")
+    seal,role = critical_seal(local,bridge)
+    return {"original_local":dependency_summary(local),"original_bridge":dependency_summary(bridge),
+            "decision_local":dependency_summary(later_local),"decision_fixed_bridge":dependency_summary(fixed),
+            "decision_added_bridge":dependency_summary(added),
+            "fixed_critical_role":role,
+            "fixed_seal_state":("INCOMPLETE_ARCHIVE" if seal is None else
+                                "ORIGINAL_VISIBLE" if seal <= original else
+                                "DECISION_VISIBLE" if seal <= decision else "STILL_LATE")}
+
