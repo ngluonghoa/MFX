@@ -5808,13 +5808,13 @@
     {
       "path": "tools/mfx_p1070_dependency_slot_incidence.py",
       "change": "added",
-      "expected_current_sha": "7f9411ae7c731654a0f6f4c15ca8eaff04c0ffe1",
+      "expected_current_sha": "409abba1e1fcfa005e945e50c8de48334dc62251",
       "reason": "MFX-only P1070–P1079 exact private slot incidence and multiplicity research; no source admission or trading authority."
     },
     {
       "path": "tests/test_mfx_p1070_dependency_slot_incidence.py",
       "change": "added",
-      "expected_current_sha": "e88519259dbca19a0a43d6e006e6a972a9197380",
+      "expected_current_sha": "18fabb23540ae3e0384541a5b2b2e1c6aa583c62",
       "reason": "MFX-only P1070–P1079 exact private slot incidence and multiplicity research; no source admission or trading authority."
     }
   ]

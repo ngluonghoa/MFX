@@ -56,3 +56,12 @@ def horizon_slot_maps(rows, window, clocks, original, decision, step):
     if sum(len(v) for v in b.values()) != len(set().union(*(set(v) for v in b.values()))):
         raise ValueError("P1072_ROLE_OVERLAP")
     return a, b, transitions, local, bridge
+
+
+def incidence_histogram(counts):
+    """Redacted distribution of exact positive identity multiplicities."""
+    if any(type(n) is not int or n <= 0 for n in counts.values()):
+        raise ValueError("P1073_INCIDENCE_COUNT")
+    hist = Counter(counts.values())
+    return {"unique": len(counts), "exposures": sum(counts.values()),
+            "multiplicity": {str(n): hist[n] for n in sorted(hist)}}

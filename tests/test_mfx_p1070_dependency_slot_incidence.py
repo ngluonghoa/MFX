@@ -48,3 +48,13 @@ class P1072Tests(TestCase):
         self.assertEqual(set(after["added"].values()), {"absent"})
         self.assertEqual(list(transition["local"].values()).count("cleared"), 24)
         self.assertFalse(set(after["added"]) & set(transition["local"]))
+
+
+class P1073Tests(TestCase):
+    def test_repeated_slot_exposures_have_separate_unique_denominator(self):
+        from tools.mfx_p1070_dependency_slot_incidence import incidence_histogram
+        self.assertEqual(incidence_histogram({START: 3, START + H: 1, START + 2 * H: 3}),
+                         {"unique": 3, "exposures": 7, "multiplicity": {"1": 1, "3": 2}})
+        self.assertEqual(incidence_histogram({}), {"unique": 0, "exposures": 0, "multiplicity": {}})
+        with self.assertRaisesRegex(ValueError, "P1073_INCIDENCE_COUNT"):
+            incidence_histogram({START: True})
