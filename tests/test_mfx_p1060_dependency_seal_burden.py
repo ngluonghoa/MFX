@@ -29,3 +29,13 @@ class P1061Tests(TestCase):
             deficit_runs(deps[::2])
 
 
+class P1062Tests(TestCase):
+    def test_same_seal_is_one_cohort_with_two_roles(self):
+        from tools.mfx_p1060_dependency_seal_burden import seal_cohorts
+        seal = START+50*H
+        local = ((START,"COMPLETE_VISIBLE",seal),)
+        bridge = ((START+24*H,"COMPLETE_VISIBLE",seal),
+                  (START+48*H,"PARTIAL_ARCHIVE",None))
+        self.assertEqual(seal_cohorts(local,bridge),{seal:{"local":1,"bridge":1}})
+
+

@@ -28,3 +28,12 @@ def deficit_runs(deps):
     return tuple(sum(1 for _ in group) for missing,group in
                  groupby(deps,key=lambda row:row[2] is None) if missing)
 
+def seal_cohorts(local, bridge):
+    """Private map of exact archive seal to role counts, excluding incomplete days."""
+    cohorts = {}
+    for role,deps in (("local",local),("bridge",bridge)):
+        for _,_,seal in deps:
+            if seal is not None:
+                cohorts.setdefault(seal,Counter())[role] += 1
+    return cohorts
+
