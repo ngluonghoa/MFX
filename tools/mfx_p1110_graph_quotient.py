@@ -40,3 +40,15 @@ def quotient_witness_profile(slots,witnesses,blocks):
         counts[(len(group),len(neighbors),sum(len(slots[i]) for i in neighbors))]+=1
     return [{"witness_class_size":a,"slot_classes":b,"physical_slots":c,"classes":n}
             for (a,b,c),n in sorted(counts.items())]
+
+
+def quotient_component_profile(slots,witnesses,blocks):
+    counts=Counter()
+    for sc,wc in dependency_components(set(blocks)):
+        expanded_slots=sum(len(slots[i]) for i in sc)
+        expanded_witnesses=sum(len(witnesses[j]) for j in wc)
+        weights=[n for (i,j),n in blocks.items() if i in sc and j in wc]
+        counts[(len(sc),len(wc),len(weights),expanded_slots,expanded_witnesses,sum(weights))]+=1
+    return [{"slot_classes":a,"witness_classes":b,"blocks":c,"physical_slots":d,
+             "physical_witnesses":e,"physical_edges":f,"components":n}
+            for (a,b,c,d,e,f),n in sorted(counts.items())]

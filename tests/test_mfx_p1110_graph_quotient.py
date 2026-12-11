@@ -32,3 +32,14 @@ class P1113Tests(TestCase):
         self.assertEqual(quotient_witness_profile(*q),[
             {"witness_class_size":1,"slot_classes":1,"physical_slots":1,"classes":1},
             {"witness_class_size":2,"slot_classes":1,"physical_slots":2,"classes":1}])
+
+
+class P1114Tests(TestCase):
+    def test_quotient_component_counts_expand_without_merging_disjoint_components(self):
+        from tools.mfx_p1110_graph_quotient import private_quotient,quotient_component_profile
+        q=private_quotient({(1,"a"),(1,"b"),(2,"a"),(2,"b"),(3,"c")})
+        self.assertEqual(quotient_component_profile(*q),[
+            {"slot_classes":1,"witness_classes":1,"blocks":1,"physical_slots":1,
+             "physical_witnesses":1,"physical_edges":1,"components":1},
+            {"slot_classes":1,"witness_classes":1,"blocks":1,"physical_slots":2,
+             "physical_witnesses":2,"physical_edges":4,"components":1}])
