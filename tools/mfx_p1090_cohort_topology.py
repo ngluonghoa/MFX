@@ -49,3 +49,9 @@ def component_retention(full, joint):
     return [{"full_slots": a, "full_witnesses": b, "full_edges": c,
              "joint_components": d, "joint_slots": e, "joint_witnesses": f,
              "components": n} for (a, b, c, d, e, f), n in sorted(counts.items())]
+
+
+def width_edge_partition(narrow, wide):
+    """Unlike a nested cohort, different pivot widths need not be subsets."""
+    return {"common_edges": len(narrow & wide), "narrow_only_edges": len(narrow - wide),
+            "wide_only_edges": len(wide - narrow), "union_edges": len(narrow | wide)}

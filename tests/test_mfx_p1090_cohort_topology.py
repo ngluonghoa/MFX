@@ -41,3 +41,11 @@ class P1093Tests(TestCase):
              "joint_components": 2, "joint_slots": 2, "joint_witnesses": 2,
              "components": 1}])
         self.assertEqual(component_retention(full, set())[0]["joint_components"], 0)
+
+
+class P1094Tests(TestCase):
+    def test_widths_preserve_both_directions_of_non_nested_edge_difference(self):
+        from tools.mfx_p1090_cohort_topology import width_edge_partition
+        self.assertEqual(width_edge_partition({(1, "a"), (2, "b")}, {(1, "a"), (3, "c")}),
+                         {"common_edges": 1, "narrow_only_edges": 1,
+                          "wide_only_edges": 1, "union_edges": 3})
