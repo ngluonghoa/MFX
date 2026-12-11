@@ -82,3 +82,25 @@ def typed_class_profile(relations):
     forward,reverse=typed_neighborhoods(relations)
     return {label:{str(k):v for k,v in sorted(Counter(map(len,twin_classes(side))).items())}
             for label,side in (("slot_class_sizes",forward),("witness_class_sizes",reverse))}
+
+
+def typed_block_profile(relations):
+    forward,reverse=typed_neighborhoods(relations)
+    slots,witnesses=twin_classes(forward),twin_classes(reverse)
+    si,wi=class_index(slots),class_index(witnesses)
+    edges=defaultdict(set)
+    for kind,items in relations.items():
+        for s,w in items:
+            edges[(si[s],wi[w],s,w)].add(kind)
+    cells=defaultdict(Counter)
+    for (i,j,s,w),kinds in edges.items():
+        cells[(i,j)]["+".join(k for k in KINDS if k in kinds)]+=1
+    counts=Counter()
+    for (i,j),membership in cells.items():
+        if len(membership)!=1 or sum(membership.values())!=len(slots[i])*len(witnesses[j]):
+            raise ValueError("P1117_TYPED_BLOCK_DRIFT")
+        kind,n=next(iter(membership.items()))
+        counts[(len(slots[i]),len(witnesses[j]),kind,n)]+=1
+    return [{"slot_class_size":a,"witness_class_size":b,"kinds":c,
+             "physical_edges_per_block":d,"blocks":n}
+            for (a,b,c,d),n in sorted(counts.items())]

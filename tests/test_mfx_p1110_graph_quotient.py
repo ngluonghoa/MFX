@@ -60,3 +60,14 @@ class P1116Tests(TestCase):
         r["fixed_absent"]={(1,"a")}
         r["added_absent"]={(2,"a")}
         self.assertEqual(typed_class_profile(r),{"slot_class_sizes":{"1":2},"witness_class_sizes":{"1":1}})
+
+
+class P1117Tests(TestCase):
+    def test_typed_block_retains_shared_kind_membership_without_double_count(self):
+        from tools.mfx_p1110_graph_quotient import KINDS,typed_block_profile
+        r={k:set() for k in KINDS}
+        r["fixed_absent"]={(1,"a"),(2,"a")}
+        r["added_absent"]={(1,"a"),(2,"a")}
+        self.assertEqual(typed_block_profile(r),[
+            {"slot_class_size":2,"witness_class_size":1,
+             "kinds":"fixed_absent+added_absent","physical_edges_per_block":2,"blocks":1}])
