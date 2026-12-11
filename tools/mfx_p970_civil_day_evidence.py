@@ -256,7 +256,10 @@ def evidence(raw, commits, native, history, *, now):
     incidence = slot_incidence_evidence(raw,commits,native,m5,h4,prior=burden)
     from tools.mfx_p1080_dependency_topology import topology_evidence
     topology = topology_evidence(raw,commits,native,m5,h4,prior=incidence)
-    return {"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1090_cohort_topology import cohort_topology_evidence
+    comparison = cohort_topology_evidence(raw,commits,native,m5,h4,
+                                          incidence=incidence,topology=topology)
+    return {"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
@@ -451,6 +454,10 @@ _DIAGNOSTIC_CODES = frozenset((
     "P1080_EMPTY_NEIGHBORHOOD",
     "P1088_STEP",
     "P1088_INCIDENCE_DRIFT",
+    "P1090_COHORT_EDGE_DRIFT",
+    "P1097_KIND_GRID",
+    "P1098_TOPOLOGY_GRID",
+    "P1098_TOPOLOGY_DRIFT",
 ))
 
 _DIAGNOSTIC_STAGES = {
@@ -471,6 +478,7 @@ _DIAGNOSTIC_STAGES = {
     "tools.mfx_p1060_dependency_seal_burden": "DEPENDENCY_SEAL_BURDEN",
     "tools.mfx_p1070_dependency_slot_incidence": "DEPENDENCY_SLOT_INCIDENCE",
     "tools.mfx_p1080_dependency_topology": "DEPENDENCY_TOPOLOGY",
+    "tools.mfx_p1090_cohort_topology": "COHORT_TOPOLOGY",
 }
 
 
