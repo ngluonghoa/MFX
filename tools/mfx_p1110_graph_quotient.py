@@ -104,3 +104,24 @@ def typed_block_profile(relations):
     return [{"slot_class_size":a,"witness_class_size":b,"kinds":c,
              "physical_edges_per_block":d,"blocks":n}
             for (a,b,c,d),n in sorted(counts.items())]
+
+
+def compression_profile(relations,prior):
+    from tools.mfx_p1080_dependency_topology import topology_profile,component_profile
+    if topology_profile(relations)!=prior:
+        raise ValueError("P1118_TOPOLOGY_DRIFT")
+    def profile(edges):
+        q=private_quotient(edges)
+        components=quotient_component_profile(*q)
+        expanded=Counter()
+        for row in components:
+            expanded[(row["physical_slots"],row["physical_witnesses"],row["physical_edges"])]+=row["components"]
+        original=[{"slots":a,"witnesses":b,"edges":c,"components":n}
+                  for (a,b,c),n in sorted(expanded.items())]
+        if original!=component_profile(edges):
+            raise ValueError("P1118_COMPONENT_DRIFT")
+        return {"slots":quotient_slot_profile(*q),"witnesses":quotient_witness_profile(*q),
+                "components":components,"redundancy":quotient_redundancy(*q)}
+    return {"by_kind":{k:profile(relations[k]) for k in KINDS},
+            "physical_union":profile(set().union(*relations.values())),
+            "typed_classes":typed_class_profile(relations),"typed_blocks":typed_block_profile(relations)}

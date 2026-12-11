@@ -71,3 +71,16 @@ class P1117Tests(TestCase):
         self.assertEqual(typed_block_profile(r),[
             {"slot_class_size":2,"witness_class_size":1,
              "kinds":"fixed_absent+added_absent","physical_edges_per_block":2,"blocks":1}])
+
+
+class P1118Tests(TestCase):
+    def test_compression_reconciles_original_and_rejects_prior_drift(self):
+        from tools.mfx_p1080_dependency_topology import KINDS,topology_profile
+        from tools.mfx_p1110_graph_quotient import compression_profile
+        r={k:set() for k in KINDS}
+        r["fixed_absent"]={(1,"a"),(2,"a")}
+        prior=topology_profile(r)
+        self.assertEqual(compression_profile(r,prior)["physical_union"]["redundancy"]["physical_edges"],2)
+        prior["edge_kind_overlap"]["unique_edges"]+=1
+        with self.assertRaisesRegex(ValueError,"P1118_TOPOLOGY_DRIFT"):
+            compression_profile(r,prior)
