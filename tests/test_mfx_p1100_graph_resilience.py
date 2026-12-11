@@ -30,3 +30,10 @@ class P1103Tests(TestCase):
         self.assertEqual(witness_deletion_profile({(1,"a"),(1,"b"),(2,"a")}),[
             {"removed_edges":1,"isolated_slots":0,"remaining_components":1,"witnesses":1},
             {"removed_edges":2,"isolated_slots":1,"remaining_components":1,"witnesses":1}])
+
+
+class P1104Tests(TestCase):
+    def test_bridge_counts_leaf_but_not_cycle_edges(self):
+        from tools.mfx_p1100_graph_resilience import edge_bridge_profile
+        self.assertEqual(edge_bridge_profile({(1,"a"),(1,"b"),(2,"a"),(2,"b"),(3,"a")}),
+                         {"edges":5,"bridges":1,"nonbridges":4})

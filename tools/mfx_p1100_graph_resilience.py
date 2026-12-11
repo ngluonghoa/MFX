@@ -49,3 +49,16 @@ def witness_deletion_profile(edges):
         counts[(len(slots), lost, len(dependency_components(remaining)))] += 1
     return [{"removed_edges": a, "isolated_slots": b, "remaining_components": c, "witnesses": n}
             for (a,b,c),n in sorted(counts.items())]
+
+
+def edge_bridge_profile(edges):
+    """Include isolated endpoint vertices in connectivity after an edge removal."""
+    forward, reverse = neighborhoods(edges)
+    initial = len(dependency_components(edges))
+    bridges = 0
+    for slot,witness in edges:
+        remaining = edges - {(slot,witness)}
+        components = len(dependency_components(remaining))
+        components += int(len(forward[slot]) == 1) + int(len(reverse[witness]) == 1)
+        bridges += components > initial
+    return {"edges":len(edges), "bridges":bridges, "nonbridges":len(edges)-bridges}
