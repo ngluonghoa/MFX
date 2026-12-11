@@ -52,3 +52,16 @@ def quotient_component_profile(slots,witnesses,blocks):
     return [{"slot_classes":a,"witness_classes":b,"blocks":c,"physical_slots":d,
              "physical_witnesses":e,"physical_edges":f,"components":n}
             for (a,b,c,d,e,f),n in sorted(counts.items())]
+
+
+def quotient_redundancy(slots,witnesses,blocks):
+    components=len(dependency_components(set(blocks)))
+    physical=sum(blocks.values())
+    vertices=sum(map(len,slots))+sum(map(len,witnesses))
+    quotient_rank=len(blocks)-len(slots)-len(witnesses)+components
+    expanded_rank=physical-vertices+components
+    if not 0<=quotient_rank<=expanded_rank:
+        raise ValueError("P1115_CYCLE_RANK")
+    return {"physical_edges":physical,"quotient_blocks":len(blocks),
+            "physical_cycle_rank":expanded_rank,"quotient_cycle_rank":quotient_rank,
+            "cycle_rank_difference":expanded_rank-quotient_rank}
