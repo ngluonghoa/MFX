@@ -1,0 +1,11 @@
+"""Regression tests for cross-width graph coupling."""
+from unittest import TestCase
+
+
+class P1120Tests(TestCase):
+    def test_union_component_preserves_disjoint_width_edges_on_shared_slot(self):
+        from tools.mfx_p1120_cross_width_coupling import union_edge_profile
+        self.assertEqual(union_edge_profile({(1, "a"), (2, "c")}, {(1, "b")}), [
+            {"narrow_only": 1, "wide_only": 0, "common": 0, "components": 1},
+            {"narrow_only": 1, "wide_only": 1, "common": 0, "components": 1}])
+

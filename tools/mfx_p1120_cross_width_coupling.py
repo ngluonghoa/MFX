@@ -1,0 +1,21 @@
+"""Private cross-width component coupling; only aggregate evidence is public."""
+from collections import Counter
+from tools.mfx_p1080_dependency_topology import dependency_components
+
+
+def component_edges(narrow, wide):
+    """Each physical union component retains both width-specific edge counts."""
+    result = []
+    for slots, witnesses in dependency_components(narrow | wide):
+        a = {(s, w) for s, w in narrow if s in slots and w in witnesses}
+        b = {(s, w) for s, w in wide if s in slots and w in witnesses}
+        result.append((slots, witnesses, a, b))
+    return tuple(result)
+
+
+def union_edge_profile(narrow, wide):
+    counts = Counter((len(a - b), len(b - a), len(a & b))
+                     for _, _, a, b in component_edges(narrow, wide))
+    return [{"narrow_only": a, "wide_only": b, "common": c, "components": n}
+            for (a, b, c), n in sorted(counts.items())]
+
