@@ -93,3 +93,9 @@ def equivalent_neighborhoods(adjacency):
 def slot_equivalence(edges):
     forward, _ = neighborhoods(edges)
     return equivalent_neighborhoods(forward)
+
+
+def witness_equivalence(edges):
+    """Repeated witness dependency profiles are not independent patterns."""
+    _, reverse = neighborhoods(edges)
+    return equivalent_neighborhoods(reverse)

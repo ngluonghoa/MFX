@@ -52,3 +52,11 @@ class P1084Tests(TestCase):
         edges = {(1, "a"), (2, "a"), (3, "b"), (4, "a"), (4, "b")}
         self.assertEqual(slot_equivalence(edges),
                          {"classes": 3, "class_sizes": {"1": 2, "2": 1}})
+
+
+class P1085Tests(TestCase):
+    def test_witness_equivalence_requires_identical_slots_not_degree(self):
+        from tools.mfx_p1080_dependency_topology import witness_equivalence
+        edges = {(1, "a"), (1, "b"), (2, "c"), (3, "d"), (4, "d")}
+        self.assertEqual(witness_equivalence(edges),
+                         {"classes": 3, "class_sizes": {"1": 2, "2": 1}})
