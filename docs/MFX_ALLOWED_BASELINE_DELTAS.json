@@ -5856,13 +5856,13 @@
     {
       "path": "tools/mfx_p1110_graph_quotient.py",
       "change": "added",
-      "expected_current_sha": "cec05b86e4952b9b81a69eeef22ca28352db5980",
+      "expected_current_sha": "af58bd33ea43e431e012eefe0425ba79fcbae8fa",
       "reason": "MFX-only P1110–P1119 exact graph quotient research; no source admission or trading authority."
     },
     {
       "path": "tests/test_mfx_p1110_graph_quotient.py",
       "change": "added",
-      "expected_current_sha": "93ebb15046b3b1774a166a76b82c89c1c6d4620b",
+      "expected_current_sha": "a484ac28811a647f1ae1b89a51541a09512993f9",
       "reason": "MFX-only P1110–P1119 exact graph quotient research; no source admission or trading authority."
     }
   ]
