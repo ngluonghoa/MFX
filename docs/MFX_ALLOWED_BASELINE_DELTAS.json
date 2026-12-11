@@ -5832,13 +5832,13 @@
     {
       "path": "tools/mfx_p1090_cohort_topology.py",
       "change": "added",
-      "expected_current_sha": "0d71b58c1d0f756fac3e0d1a7e1e9c59dbf255dd",
+      "expected_current_sha": "1fbd8499a9d0a3c7614b15a1270ef7412d9608c4",
       "reason": "MFX-only P1090–P1099 exact cohort graph intersections; no source admission or trading authority."
     },
     {
       "path": "tests/test_mfx_p1090_cohort_topology.py",
       "change": "added",
-      "expected_current_sha": "87c698a97dde9439d8efb0d974ef1f6276746b32",
+      "expected_current_sha": "79535c7a7f2ffdf2022d8122c4272cf805f4b3bd",
       "reason": "MFX-only P1090–P1099 exact cohort graph intersections; no source admission or trading authority."
     }
   ]
