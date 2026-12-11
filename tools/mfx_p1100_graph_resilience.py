@@ -25,3 +25,15 @@ def slot_containment(edges):
 
 def witness_containment(edges):
     return containment_profile(neighborhoods(edges)[1])
+
+
+def slot_deletion_profile(edges):
+    """Hypothetical graph deletion only; account for witnesses losing all edges."""
+    forward, reverse = neighborhoods(edges)
+    counts = Counter()
+    for slot, witnesses in forward.items():
+        remaining = {e for e in edges if e[0] != slot}
+        lost = sum(len(reverse[w]) == 1 for w in witnesses)
+        counts[(len(witnesses), lost, len(dependency_components(remaining)))] += 1
+    return [{"removed_edges": a, "isolated_witnesses": b, "remaining_components": c, "slots": n}
+            for (a,b,c),n in sorted(counts.items())]
