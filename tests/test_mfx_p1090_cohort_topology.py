@@ -80,3 +80,24 @@ class P1097Tests(TestCase):
             {"narrow_kinds": "none", "wide_kinds": "fixed_absent", "edges": 1},
             {"narrow_kinds": "added_absent", "wide_kinds": "none", "edges": 1},
             {"narrow_kinds": "added_absent", "wide_kinds": "fixed_absent", "edges": 1}])
+
+
+class P1098Tests(TestCase):
+    def test_cohort_comparison_keeps_source_grids_separate_and_reconciles_topology(self):
+        from tools.mfx_p1080_dependency_topology import KINDS, topology_profile
+        from tools.mfx_p1090_cohort_topology import cohort_profile
+        relations = {w: {s: {c: {k: set() for k in KINDS}
+                            for c in ("full", "m5_joint")}
+                         for s in ("m5_only", "h4_only")} for w in ("1", "2")}
+        relations["1"]["m5_only"]["full"]["fixed_late"] = {(1, "a"), (2, "a")}
+        relations["1"]["h4_only"]["full"]["fixed_absent"] = {(1, "a")}
+        prior = {"widths": {w: {s: {c: topology_profile(r) for c, r in cs.items()}
+                                for s, cs in ss.items()} for w, ss in relations.items()}}
+        result = cohort_profile(relations, prior)
+        self.assertEqual(result["m5_only"]["nested_cohorts"]["1"]["fixed_late"]["partition"],
+                         {"full_edges": 2, "joint_edges": 0, "full_only_edges": 2})
+        self.assertEqual(result["h4_only"]["nested_cohorts"]["1"]["fixed_late"]["partition"],
+                         {"full_edges": 0, "joint_edges": 0, "full_only_edges": 0})
+        prior["widths"]["1"]["m5_only"]["full"]["edge_kind_overlap"]["unique_edges"] += 1
+        with self.assertRaisesRegex(ValueError, "P1098_TOPOLOGY_DRIFT"):
+            cohort_profile(relations, prior)
