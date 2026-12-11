@@ -129,3 +129,17 @@ def cohort_profile(relations, prior):
                 "kind_membership": width_kind_membership(narrow, wide)}
         result[source] = {"nested_cohorts": nested, "cross_width": widths}
     return result
+
+
+def cohort_topology_evidence(raw, commits, native, m5, h4, *, incidence, topology):
+    """Independently reconcile exact graphs before reporting cohort comparisons."""
+    from tools.mfx_p1080_dependency_topology import evidence_relations
+    relations = evidence_relations(raw, commits, native, m5, h4, prior=incidence)
+    return {"sources": cohort_profile(relations, topology),
+            "prior_topology_reconciled": True,
+            "cross_source_slot_identity_not_compared": True,
+            "different_widths_are_not_independent_setups": True,
+            "missing_slots_backfilled": False, "source_admission": False,
+            "numeric_policy_approved": False, "publisher_first_known_verified": False,
+            "native_d1_calendar_qualified": False, "original_setup_reclassified": False,
+            "action": "NO_SIGNAL"}
