@@ -37,3 +37,15 @@ def slot_deletion_profile(edges):
         counts[(len(witnesses), lost, len(dependency_components(remaining)))] += 1
     return [{"removed_edges": a, "isolated_witnesses": b, "remaining_components": c, "slots": n}
             for (a,b,c),n in sorted(counts.items())]
+
+
+def witness_deletion_profile(edges):
+    """Hypothetical witness exclusion, not source or setup reclassification."""
+    forward, reverse = neighborhoods(edges)
+    counts = Counter()
+    for witness, slots in reverse.items():
+        remaining = {e for e in edges if e[1] != witness}
+        lost = sum(len(forward[s]) == 1 for s in slots)
+        counts[(len(slots), lost, len(dependency_components(remaining)))] += 1
+    return [{"removed_edges": a, "isolated_slots": b, "remaining_components": c, "witnesses": n}
+            for (a,b,c),n in sorted(counts.items())]
