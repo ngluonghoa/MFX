@@ -21,3 +21,7 @@ def containment_profile(adjacency):
 
 def slot_containment(edges):
     return containment_profile(neighborhoods(edges)[0])
+
+
+def witness_containment(edges):
+    return containment_profile(neighborhoods(edges)[1])
