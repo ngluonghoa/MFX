@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "f8a8edc0e8f0118d2967882264d150d21b0ce80a",
+      "expected_current_sha": "8834136fe39fc69cc76dad30eaf18f055b90cd32",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow."
     },
     {
@@ -5816,6 +5816,18 @@
       "change": "added",
       "expected_current_sha": "2028f61920dcf0d448ed7665281bdaf908e76e1c",
       "reason": "MFX-only P1070–P1079 exact private slot incidence and multiplicity research; no source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1080_dependency_topology.py",
+      "change": "added",
+      "expected_current_sha": "c42c0fa30871570a340f3c0c743bc79476c1363d",
+      "reason": "MFX-only P1080–P1089 private deficit graph topology; no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1080_dependency_topology.py",
+      "change": "added",
+      "expected_current_sha": "36f37aabf5d63590d1e15627d5e484fc9796a9b7",
+      "reason": "MFX-only P1080–P1089 private deficit graph topology; no source admission or trading authority."
     }
   ]
 }
