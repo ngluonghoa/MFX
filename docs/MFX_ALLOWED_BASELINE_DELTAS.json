@@ -5844,13 +5844,13 @@
     {
       "path": "tools/mfx_p1100_graph_resilience.py",
       "change": "added",
-      "expected_current_sha": "f0ab6750c9eba2f5ff9bc47881fe292322eed387",
+      "expected_current_sha": "6c1444b1d1a4f0ad05014ca7d3ee704f9f477b78",
       "reason": "MFX-only P1100–P1109 descriptive graph resilience; no source admission or trading authority."
     },
     {
       "path": "tests/test_mfx_p1100_graph_resilience.py",
       "change": "added",
-      "expected_current_sha": "6698d6c397e446d1a1d6333c55061d55ebef4ec6",
+      "expected_current_sha": "1e686fb03b1f71e580917df9571ba3f45b270777",
       "reason": "MFX-only P1100–P1109 descriptive graph resilience; no source admission or trading authority."
     }
   ]
