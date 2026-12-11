@@ -5868,13 +5868,13 @@
     {
       "path": "tools/mfx_p1120_cross_width_coupling.py",
       "change": "added",
-      "expected_current_sha": "f9fcbdbbf60e4cb0258baf54e3c5e0ff28ae64e6",
+      "expected_current_sha": "ca45c874d4f0c892d09fd898dc870799c2bd993e",
       "reason": "MFX-only P1120–P1129 cross-width component coupling based on accepted P1099 live evidence; no source admission or trading authority."
     },
     {
       "path": "tests/test_mfx_p1120_cross_width_coupling.py",
       "change": "added",
-      "expected_current_sha": "3dabde54492bad0d7dde58ce31f9b31f3f3eb488",
+      "expected_current_sha": "d6079ab3c440eb0c81d0c75bc26a982accd356dd",
       "reason": "MFX-only P1120–P1129 cross-width component coupling based on accepted P1099 live evidence; no source admission or trading authority."
     }
   ]
