@@ -125,3 +125,16 @@ def compression_profile(relations,prior):
     return {"by_kind":{k:profile(relations[k]) for k in KINDS},
             "physical_union":profile(set().union(*relations.values())),
             "typed_classes":typed_class_profile(relations),"typed_blocks":typed_block_profile(relations)}
+
+
+def quotient_evidence(raw,commits,native,m5,h4,*,incidence,topology):
+    from tools.mfx_p1080_dependency_topology import evidence_relations
+    relations=evidence_relations(raw,commits,native,m5,h4,prior=incidence)
+    return {"widths":{w:{s:{c:compression_profile(r,topology["widths"][w][s][c])
+                            for c,r in cs.items()} for s,cs in ss.items()}
+                      for w,ss in relations.items()},
+            "prior_topology_reconciled":True,"quotient_blocks_are_not_independent_setups":True,
+            "missing_slots_backfilled":False,"source_admission":False,
+            "numeric_policy_approved":False,"publisher_first_known_verified":False,
+            "native_d1_calendar_qualified":False,"original_setup_reclassified":False,
+            "action":"NO_SIGNAL"}
