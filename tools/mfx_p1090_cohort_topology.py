@@ -89,3 +89,43 @@ def width_kind_membership(narrow, wide):
                      for edge in union)
     return [{"narrow_kinds": a or "none", "wide_kinds": b or "none", "edges": n}
             for (a, b), n in sorted(counts.items())]
+
+
+def cohort_profile(relations, prior):
+    """Compare only the same source grid; reconcile each P1089 graph first."""
+    from tools.mfx_p1080_dependency_topology import topology_profile
+    if set(relations) != {"1", "2"} or set(prior.get("widths", {})) != {"1", "2"}:
+        raise ValueError("P1098_TOPOLOGY_GRID")
+    sources = ("m5_only", "h4_only")
+    cohorts = ("full", "m5_joint")
+    for width in ("1", "2"):
+        if set(relations[width]) != set(sources):
+            raise ValueError("P1098_TOPOLOGY_GRID")
+        for source in sources:
+            if set(relations[width][source]) != set(cohorts):
+                raise ValueError("P1098_TOPOLOGY_GRID")
+            for cohort in cohorts:
+                if topology_profile(relations[width][source][cohort]) != (
+                        prior["widths"][width][source][cohort]):
+                    raise ValueError("P1098_TOPOLOGY_DRIFT")
+    result = {}
+    for source in sources:
+        nested = {}
+        for width in ("1", "2"):
+            full, joint = (relations[width][source][name] for name in cohorts)
+            nested[width] = {k: {"partition": edge_partition(full[k], joint[k]),
+                                 "witness_retention": witness_retention(full[k], joint[k]),
+                                 "slot_retention": slot_retention(full[k], joint[k]),
+                                 "component_retention": component_retention(full[k], joint[k])}
+                             for k in KINDS}
+        widths = {}
+        for cohort in cohorts:
+            narrow, wide = (relations[w][source][cohort] for w in ("1", "2"))
+            widths[cohort] = {
+                "by_kind": {k: {"partition": width_edge_partition(narrow[k], wide[k]),
+                                "slot_profile": width_slot_profile(narrow[k], wide[k]),
+                                "witness_profile": width_witness_profile(narrow[k], wide[k])}
+                            for k in KINDS},
+                "kind_membership": width_kind_membership(narrow, wide)}
+        result[source] = {"nested_cohorts": nested, "cross_width": widths}
+    return result
