@@ -55,3 +55,19 @@ def width_edge_partition(narrow, wide):
     """Unlike a nested cohort, different pivot widths need not be subsets."""
     return {"common_edges": len(narrow & wide), "narrow_only_edges": len(narrow - wide),
             "wide_only_edges": len(wide - narrow), "union_edges": len(narrow | wide)}
+
+
+def cross_width_neighbor_profile(narrow, wide):
+    """Separate shared node identity from the exact retained neighbor identity."""
+    counts = Counter()
+    for node in narrow.keys() | wide.keys():
+        a, b = narrow.get(node, set()), wide.get(node, set())
+        counts[(len(a), len(b), len(a & b))] += 1
+    return [{"narrow_degree": a, "wide_degree": b, "shared_neighbors": c, "nodes": n}
+            for (a, b, c), n in sorted(counts.items())]
+
+
+def width_slot_profile(narrow, wide):
+    a, _ = neighborhoods(narrow)
+    b, _ = neighborhoods(wide)
+    return cross_width_neighbor_profile(a, b)
