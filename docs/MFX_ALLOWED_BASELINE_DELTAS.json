@@ -5840,6 +5840,18 @@
       "change": "added",
       "expected_current_sha": "7eaa527f07c2c9a1b8fe9f75306255cc24725e10",
       "reason": "MFX-only P1090–P1099 exact cohort graph intersections; no source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1100_graph_resilience.py",
+      "change": "added",
+      "expected_current_sha": "86bc643a04aa27a1ac73dbc2b9cb1b3a09288bc6",
+      "reason": "MFX-only P1100–P1109 descriptive graph resilience; no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1100_graph_resilience.py",
+      "change": "added",
+      "expected_current_sha": "539366bf04980e92fb7b85223bb69fc977afc490",
+      "reason": "MFX-only P1100–P1109 descriptive graph resilience; no source admission or trading authority."
     }
   ]
 }
