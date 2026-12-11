@@ -371,6 +371,62 @@ class TestBatchNative(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "CEP002_EXACT_CI_REQUIRED"):
             verify(data.__getitem__, state, records)
 
+    def test_pr484_exact_historical_titles_only(self):
+        from tools.mfx_cep002_batch import verify_group_chain
+        base = "f5f3af82df2aa1790fbe1beaae3b9449f903a49d"
+        head = "71e88f4dd322b8b59e1c45be7bc4dc9c5186e65b"
+        titles = (
+            ("28c89de13a340eead959dbcd52b43fd9902ba0ce",
+             "P1080 Canonical distinct typed deficit edges"),
+            ("9e34591291fe9773505996dc238d54d07bf86399",
+             "P1081 Reverse witness burden independent of slot fanout"),
+            ("8c2b46249159b7e833ecdce13b89ce05a1448b0d",
+             "P1082 Exact connected dependency components"),
+            ("c343a6645f05f03f5e52adda88e29e7aab7932f8",
+             "P1083 Pairwise witness shared dependency distribution"),
+            ("07ccb406b54b20cc490e842d92d905e49a109525",
+             "P1084 Exact equivalent slot-neighborhood classes"),
+            ("59d0f9ac54b5e88ca5b6d6b8bc462fdff82ed536",
+             "P1085 Equivalent witness dependency profiles"),
+            ("ea737ade2e8d62225dbfab09c25f71f109e272f3",
+             "P1086 Pairwise slot co-dependency distribution"),
+            ("19b0752585992044b731e3960c2a9964c9f90e03",
+             "P1087 Cross-kind exact edge overlap"),
+            ("6f98b45a25a294e79e5ed935aa2a5c716109efe9",
+             "P1088 Rebuild and reconcile exact private graph with P1079"),
+            ("71e88f4dd322b8b59e1c45be7bc4dc9c5186e65b",
+             "P1089 Integrate reconciled redacted dependency graph into read-only evidence"),
+        )
+        data = {"/commits/" + base: {"commit": {"tree": {"sha": "a" * 40}}}}
+        items, previous = [], base
+        for number, (commit, message) in enumerate(titles, 1080):
+            items.append({"checkpoint": number, "commit": commit})
+            data["/commits/" + commit] = {
+                "sha": commit, "parents": [{"sha": previous}],
+                "commit": {"tree": {"sha": f"{number + 2000:040x}"},
+                           "message": message},
+            }
+            previous = commit
+        verify_group_chain(data.__getitem__, items, base, head)
+        for bad_head in ("b" * 40,):
+            with self.assertRaisesRegex(ValueError, "CEP002_GROUP_COMMIT_CHAIN"):
+                verify_group_chain(data.__getitem__, items, base, bad_head)
+        for key, value in (("parents", []), ("sha", "b" * 40),
+                           ("commit", {"tree": {"sha": "a" * 40}, "message": titles[0][1]}),
+                           ("commit", {"tree": {"sha": "b" * 40}, "message": "P1080 other"})):
+            bad = copy.deepcopy(data)
+            bad["/commits/" + titles[0][0]][key] = value
+            with self.assertRaisesRegex(ValueError, "CEP002_GROUP_COMMIT_CHAIN"):
+                verify_group_chain(bad.__getitem__, items, base, head)
+
+    def test_future_group_requires_colon_before_acceptance(self):
+        state, data, records = self.native_fixture()
+        item = records[1]["checkpoints"][0]
+        data["/commits/" + item["commit"]]["commit"]["message"] = (
+            f"P{item['checkpoint']} missing colon")
+        with self.assertRaisesRegex(ValueError, "CEP002_GROUP_COMMIT_CHAIN"):
+            verify(data.__getitem__, state, records)
+
     def test_pr476_exact_zero_credit_correction_chain(self):
         from tools.mfx_cep002_batch import verify_group_chain
         base = "ceba9f38cf40ce15ee94f966f1889ee466caca17"

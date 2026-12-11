@@ -10,6 +10,7 @@ from tools.mfx_cep002_runtime import REVIEW_FILE, REVIEW_PIN, verifier_identity,
 HISTORICAL_VERIFIER = '44b0c89a17d47019b1ad14a08d7f5222d11cf9ff'
 WHEEL_CANDIDATE_VERIFIER = 'a3dde50c6d0efcbd43c681aa3e9785125366ab79'
 PR476_CORRECTION_VERIFIER = '5611f24862c039183547ee38099056f31422c43c'
+PR484_TITLE_CORRECTION_VERIFIER = '47f2a31a69ec9826e2d1694d317d05cbba535766'
 
 
 class RuntimeIntegrationTests(unittest.TestCase):
@@ -69,6 +70,7 @@ class RuntimeIntegrationTests(unittest.TestCase):
             self.assertIn((review["verifier_sha"], current), (
                 (HISTORICAL_VERIFIER, WHEEL_CANDIDATE_VERIFIER),
                 (WHEEL_CANDIDATE_VERIFIER, PR476_CORRECTION_VERIFIER),
+                (WHEEL_CANDIDATE_VERIFIER, PR484_TITLE_CORRECTION_VERIFIER),
             ))
             self.assert_fallback_for_actual_verifier(current)
 

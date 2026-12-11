@@ -128,7 +128,43 @@ def group_items(record, first):
     return items
 
 
+# PR #484 was protected-squash merged with full PR/Main/live QA and an atomic
+# receipt, but its immutable titles used a space instead of the required colon.
+# Bind only this exact historical base/head, ten SHAs and exact messages.
+# All parent, tree, SHA, CI and receipt checks remain mandatory.
+PR484_HISTORICAL_TITLES = (
+    ("28c89de13a340eead959dbcd52b43fd9902ba0ce",
+     "P1080 Canonical distinct typed deficit edges"),
+    ("9e34591291fe9773505996dc238d54d07bf86399",
+     "P1081 Reverse witness burden independent of slot fanout"),
+    ("8c2b46249159b7e833ecdce13b89ce05a1448b0d",
+     "P1082 Exact connected dependency components"),
+    ("c343a6645f05f03f5e52adda88e29e7aab7932f8",
+     "P1083 Pairwise witness shared dependency distribution"),
+    ("07ccb406b54b20cc490e842d92d905e49a109525",
+     "P1084 Exact equivalent slot-neighborhood classes"),
+    ("59d0f9ac54b5e88ca5b6d6b8bc462fdff82ed536",
+     "P1085 Equivalent witness dependency profiles"),
+    ("ea737ade2e8d62225dbfab09c25f71f109e272f3",
+     "P1086 Pairwise slot co-dependency distribution"),
+    ("19b0752585992044b731e3960c2a9964c9f90e03",
+     "P1087 Cross-kind exact edge overlap"),
+    ("6f98b45a25a294e79e5ed935aa2a5c716109efe9",
+     "P1088 Rebuild and reconcile exact private graph with P1079"),
+    ("71e88f4dd322b8b59e1c45be7bc4dc9c5186e65b",
+     "P1089 Integrate reconciled redacted dependency graph into read-only evidence"),
+)
+
+
 def verify_group_chain(get, items, base, head):
+    historical = ((base, head) == (
+        "f5f3af82df2aa1790fbe1beaae3b9449f903a49d",
+        "71e88f4dd322b8b59e1c45be7bc4dc9c5186e65b",
+    ) and [(item["checkpoint"], item["commit"]) for item in items] == [
+        (1080 + index, entry[0])
+        for index, entry in enumerate(PR484_HISTORICAL_TITLES)
+    ])
+    historical_titles = dict(PR484_HISTORICAL_TITLES) if historical else {}
     previous = base
     parent_tree = get("/commits/" + base)["commit"]["tree"]["sha"]
     for item in items:
@@ -136,8 +172,9 @@ def verify_group_chain(get, items, base, head):
         tree = commit["commit"]["tree"]["sha"]
         require(commit.get("sha") == item["commit"]
                 and [p["sha"] for p in commit["parents"]] == [previous]
-                and commit["commit"]["message"].splitlines()[0].startswith(
+                and (commit["commit"]["message"].splitlines()[0].startswith(
                     f"P{item['checkpoint']}:")
+                     or commit["commit"]["message"] == historical_titles.get(item["commit"]))
                 and sha(tree) and tree != parent_tree, "CEP002_GROUP_COMMIT_CHAIN")
         previous, parent_tree = item["commit"], tree
     if previous != head:

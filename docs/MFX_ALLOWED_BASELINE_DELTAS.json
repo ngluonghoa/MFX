@@ -3198,7 +3198,7 @@
     {
       "path": "tests/test_mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "d8f296684822b7bb277178334151e62eadc956e8",
+      "expected_current_sha": "a3c8f701a43fff6d347da4c8901f08f445045bd2",
       "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit."
     },
     {
@@ -4104,7 +4104,7 @@
     {
       "path": "tools/mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "bfc8d725a4f81adb7cc0c2b2f365da66ba1fd85c",
+      "expected_current_sha": "16dc030aa6c3086e0fc8283141d63b4d01703879",
       "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority. Owner-approved integrated Hosted CLI plus exact legacy/sharded Controller compatibility; independent immutable full verification, no incremental baseline authorization.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance. Owner-approved MFX-only cross-project CI capability synchronization candidate; exact independent wheel job, historical controller schema retained, no source or functional credit; full QA required before activation."
     },
     {
@@ -5442,7 +5442,7 @@
     {
       "path": "tests/test_mfx_cep002_runtime_integration.py",
       "change": "added",
-      "expected_current_sha": "e4ddbbaea77aa760a3b3a4446b7a3b8b4663ede6",
+      "expected_current_sha": "516328c7340f5d36463d2bce6041a66ebd346bf1",
       "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
     },
     {
