@@ -145,3 +145,16 @@ def coupled_cohort_profile(relations, topology, comparison):
                       (narrow, wide, narrow_joint, wide_joint)))}}
     return result
 
+
+def coupling_evidence(raw, commits, native, m5, h4, *, incidence, topology, comparison):
+    from tools.mfx_p1080_dependency_topology import evidence_relations
+    relations = evidence_relations(raw, commits, native, m5, h4, prior=incidence)
+    return {"sources": coupled_cohort_profile(relations, topology, comparison),
+            "prior_cohort_topology_reconciled": True,
+            "cross_source_slot_identity_not_compared": True,
+            "coupled_components_are_not_independent_setups": True,
+            "missing_slots_backfilled": False, "source_admission": False,
+            "numeric_policy_approved": False, "publisher_first_known_verified": False,
+            "native_d1_calendar_qualified": False, "original_setup_reclassified": False,
+            "action": "NO_SIGNAL"}
+
