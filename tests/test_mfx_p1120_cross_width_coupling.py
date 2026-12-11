@@ -26,3 +26,11 @@ class P1122Tests(TestCase):
                                                 {(1, "c"), (3, "d")}),
                          {"0": 3, "1": 1})
 
+
+class P1123Tests(TestCase):
+    def test_witness_contact_can_join_components_without_common_slots(self):
+        from tools.mfx_p1120_cross_width_coupling import witness_contact_histogram
+        self.assertEqual(witness_contact_histogram({(1, "a"), (2, "b")},
+                                                   {(3, "a"), (4, "d")}),
+                         {"0": 3, "1": 1})
+

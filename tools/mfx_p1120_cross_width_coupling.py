@@ -49,3 +49,8 @@ def slot_contact_histogram(narrow, wide):
     _, _, contacts = component_contacts(narrow, wide)
     return {str(k): v for k, v in sorted(Counter(s for s, _ in contacts.values()).items())}
 
+
+def witness_contact_histogram(narrow, wide):
+    _, _, contacts = component_contacts(narrow, wide)
+    return {str(k): v for k, v in sorted(Counter(w for _, w in contacts.values()).items())}
+
