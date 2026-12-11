@@ -32,3 +32,20 @@ def slot_retention(full, joint):
     a, _ = neighborhoods(full)
     b, _ = neighborhoods(joint)
     return retention_histogram(a, b)
+
+
+def component_retention(full, joint):
+    """Count retained connected fragments per original connected component."""
+    edge_partition(full, joint)
+    counts = Counter()
+    forward, _ = neighborhoods(full)
+    retained = dependency_components(joint)
+    for slots, witnesses in dependency_components(full):
+        fragments = [pair for pair in retained if pair[0] <= slots and pair[1] <= witnesses]
+        joint_slots = set().union(*(p[0] for p in fragments))
+        joint_witnesses = set().union(*(p[1] for p in fragments))
+        counts[(len(slots), len(witnesses), sum(len(forward[s]) for s in slots),
+                len(fragments), len(joint_slots), len(joint_witnesses))] += 1
+    return [{"full_slots": a, "full_witnesses": b, "full_edges": c,
+             "joint_components": d, "joint_slots": e, "joint_witnesses": f,
+             "components": n} for (a, b, c, d, e, f), n in sorted(counts.items())]
