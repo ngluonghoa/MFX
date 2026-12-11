@@ -101,3 +101,19 @@ class P1098Tests(TestCase):
         prior["widths"]["1"]["m5_only"]["full"]["edge_kind_overlap"]["unique_edges"] += 1
         with self.assertRaisesRegex(ValueError, "P1098_TOPOLOGY_DRIFT"):
             cohort_profile(relations, prior)
+
+
+class P1099Tests(TestCase):
+    def test_integrated_cohort_topology_is_redacted_and_cannot_promote_source(self):
+        import json
+        from test_mfx_p970_civil_day_evidence import START, H, source
+        from tools.mfx_p970_civil_day_evidence import evidence
+        raw, commits = source(24)
+        report = evidence(raw, commits, (), (), now=START + 25 * H)
+        result = report["cohort_dependency_topology"]
+        self.assertTrue(result["prior_topology_reconciled"])
+        self.assertTrue(result["cross_source_slot_identity_not_compared"])
+        self.assertEqual(set(result["sources"]), {"m5_only", "h4_only"})
+        self.assertFalse(result["source_admission"])
+        self.assertEqual(result["action"], "NO_SIGNAL")
+        self.assertNotIn(START.isoformat(), json.dumps(result))
