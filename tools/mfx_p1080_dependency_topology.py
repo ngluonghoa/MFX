@@ -19,3 +19,22 @@ def edge_relation(links):
             edges.update((slot, witness) for witness in unique)
         result[kind] = frozenset(edges)
     return result
+
+
+def neighborhoods(edges):
+    """Private forward and reverse adjacency, never serialized as evidence."""
+    forward, reverse = defaultdict(set), defaultdict(set)
+    for slot, witness in edges:
+        forward[slot].add(witness)
+        reverse[witness].add(slot)
+    return dict(forward), dict(reverse)
+
+
+def degree_histogram(adjacency):
+    return {str(k): v for k, v in sorted(Counter(map(len, adjacency.values())).items())}
+
+
+def reverse_burden(edges):
+    _, reverse = neighborhoods(edges)
+    return {"witnesses": len(reverse), "edges": len(edges),
+            "slots_per_witness": degree_histogram(reverse)}

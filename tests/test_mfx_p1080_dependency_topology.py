@@ -17,3 +17,12 @@ class P1080Tests(TestCase):
         del links["fixed_late"]
         with self.assertRaisesRegex(ValueError, "P1080_KIND_GRID"):
             edge_relation(links)
+
+
+class P1081Tests(TestCase):
+    def test_reverse_burden_preserves_asymmetric_witness_degrees(self):
+        from tools.mfx_p1080_dependency_topology import reverse_burden
+        edges = {(1, "a"), (1, "b"), (2, "a"), (3, "a")}
+        self.assertEqual(reverse_burden(edges), {"witnesses": 2, "edges": 4,
+                         "slots_per_witness": {"1": 1, "3": 1}})
+        self.assertEqual(reverse_burden(set())["slots_per_witness"], {})
