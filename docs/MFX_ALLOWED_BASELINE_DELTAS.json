@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "8834136fe39fc69cc76dad30eaf18f055b90cd32",
+      "expected_current_sha": "9e4b7639e95e0437f9d0d4541e0c2c818c94202c",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow."
     },
     {
@@ -5832,13 +5832,13 @@
     {
       "path": "tools/mfx_p1090_cohort_topology.py",
       "change": "added",
-      "expected_current_sha": "59e4f00ef1cb1383cdffc716e03e23576b36c9a4",
+      "expected_current_sha": "e212c97be2dc808a41f2a4ded7d6ad680696270d",
       "reason": "MFX-only P1090–P1099 exact cohort graph intersections; no source admission or trading authority."
     },
     {
       "path": "tests/test_mfx_p1090_cohort_topology.py",
       "change": "added",
-      "expected_current_sha": "21f334725f999264605d7e284e4d0cf75822449d",
+      "expected_current_sha": "7eaa527f07c2c9a1b8fe9f75306255cc24725e10",
       "reason": "MFX-only P1090–P1099 exact cohort graph intersections; no source admission or trading authority."
     }
   ]
