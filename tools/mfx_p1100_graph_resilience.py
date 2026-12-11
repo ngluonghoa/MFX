@@ -85,3 +85,16 @@ def component_saturation(edges):
         counts[(len(slots),len(witnesses),observed,possible-observed)]+=1
     return [{"slots":a,"witnesses":b,"observed_edges":c,"unobserved_pairs":d,"components":n}
             for (a,b,c,d),n in sorted(counts.items())]
+
+
+def node_kind_membership(relations):
+    """Classify slot and witness identity separately across deficit kinds."""
+    if set(relations)!=set(KINDS):
+        raise ValueError("P1107_KIND_GRID")
+    result={}
+    for index,label in ((0,"slots"),(1,"witnesses")):
+        nodes={kind:{e[index] for e in edges} for kind,edges in relations.items()}
+        union=set().union(*nodes.values())
+        counts=Counter("+".join(k for k in KINDS if node in nodes[k]) for node in union)
+        result[label]=dict(sorted(counts.items()))
+    return result

@@ -52,3 +52,14 @@ class P1106Tests(TestCase):
         from tools.mfx_p1100_graph_resilience import component_saturation
         self.assertEqual(component_saturation({(1,"a"),(2,"a"),(2,"b")}),
                          [{"slots":2,"witnesses":2,"observed_edges":3,"unobserved_pairs":1,"components":1}])
+
+
+class P1107Tests(TestCase):
+    def test_membership_is_at_node_level_not_edge_level(self):
+        from tools.mfx_p1100_graph_resilience import KINDS,node_kind_membership
+        r={k:set() for k in KINDS}
+        r["fixed_absent"]={(1,"a"),(1,"b")}
+        r["added_absent"]={(1,"c"),(2,"a")}
+        self.assertEqual(node_kind_membership(r),{
+            "slots":{"fixed_absent+added_absent":1,"added_absent":1},
+            "witnesses":{"fixed_absent+added_absent":1,"fixed_absent":1,"added_absent":1}})
