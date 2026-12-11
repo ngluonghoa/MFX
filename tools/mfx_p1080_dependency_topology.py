@@ -80,3 +80,16 @@ def pair_overlap(adjacency):
 def witness_overlap(edges):
     _, reverse = neighborhoods(edges)
     return pair_overlap(reverse)
+
+
+def equivalent_neighborhoods(adjacency):
+    """Count equal neighbor sets, not just equal degrees."""
+    classes = Counter(frozenset(v) for v in adjacency.values())
+    hist = Counter(classes.values())
+    return {"classes": len(classes),
+            "class_sizes": {str(k): v for k, v in sorted(hist.items())}}
+
+
+def slot_equivalence(edges):
+    forward, _ = neighborhoods(edges)
+    return equivalent_neighborhoods(forward)

@@ -44,3 +44,11 @@ class P1083Tests(TestCase):
         edges = {(1, "a"), (2, "a"), (1, "b"), (3, "c")}
         self.assertEqual(witness_overlap(edges), {"0": 2, "1": 1})
         self.assertEqual(witness_overlap({(1, "a")}), {})
+
+
+class P1084Tests(TestCase):
+    def test_equal_degree_is_not_equal_slot_neighborhood(self):
+        from tools.mfx_p1080_dependency_topology import slot_equivalence
+        edges = {(1, "a"), (2, "a"), (3, "b"), (4, "a"), (4, "b")}
+        self.assertEqual(slot_equivalence(edges),
+                         {"classes": 3, "class_sizes": {"1": 2, "2": 1}})
