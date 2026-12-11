@@ -54,3 +54,15 @@ def witness_contact_histogram(narrow, wide):
     _, _, contacts = component_contacts(narrow, wide)
     return {str(k): v for k, v in sorted(Counter(w for _, w in contacts.values()).items())}
 
+
+def contact_mechanisms(narrow, wide):
+    a, b, contacts = component_contacts(narrow, wide)
+    counts = Counter()
+    for (i, j), (slots, witnesses) in contacts.items():
+        sa, wa = a[i]
+        sb, wb = b[j]
+        shared = sum(s in sa & sb and w in wa & wb for s, w in narrow & wide)
+        counts[(slots, witnesses, shared)] += 1
+    return [{"shared_slots": s, "shared_witnesses": w, "shared_edges": e,
+             "component_pairs": n} for (s, w, e), n in sorted(counts.items())]
+

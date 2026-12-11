@@ -34,3 +34,13 @@ class P1123Tests(TestCase):
                                                    {(3, "a"), (4, "d")}),
                          {"0": 3, "1": 1})
 
+
+class P1124Tests(TestCase):
+    def test_both_vertex_types_can_overlap_without_an_exact_shared_edge(self):
+        from tools.mfx_p1120_cross_width_coupling import contact_mechanisms
+        narrow = {(1, "a"), (2, "a"), (2, "b")}
+        wide = {(1, "b"), (3, "b"), (3, "a")}
+        self.assertEqual(contact_mechanisms(narrow, wide), [
+            {"shared_slots": 1, "shared_witnesses": 2,
+             "shared_edges": 0, "component_pairs": 1}])
+
