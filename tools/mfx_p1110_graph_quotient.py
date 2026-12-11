@@ -31,3 +31,12 @@ def quotient_slot_profile(slots,witnesses,blocks):
         counts[(len(group),len(neighbors),sum(len(witnesses[j]) for j in neighbors))]+=1
     return [{"slot_class_size":a,"witness_classes":b,"physical_witnesses":c,"classes":n}
             for (a,b,c),n in sorted(counts.items())]
+
+
+def quotient_witness_profile(slots,witnesses,blocks):
+    counts=Counter()
+    for j,group in enumerate(witnesses):
+        neighbors=[i for i,b in blocks if b==j]
+        counts[(len(group),len(neighbors),sum(len(slots[i]) for i in neighbors))]+=1
+    return [{"witness_class_size":a,"slot_classes":b,"physical_slots":c,"classes":n}
+            for (a,b,c),n in sorted(counts.items())]
