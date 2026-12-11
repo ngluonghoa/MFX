@@ -36,3 +36,11 @@ class P1082Tests(TestCase):
             {"slots": 1, "witnesses": 2, "edges": 2, "components": 1},
             {"slots": 2, "witnesses": 1, "edges": 2, "components": 1}])
         self.assertEqual(component_profile(set()), [])
+
+
+class P1083Tests(TestCase):
+    def test_witness_pair_overlap_includes_disjoint_pairs(self):
+        from tools.mfx_p1080_dependency_topology import witness_overlap
+        edges = {(1, "a"), (2, "a"), (1, "b"), (3, "c")}
+        self.assertEqual(witness_overlap(edges), {"0": 2, "1": 1})
+        self.assertEqual(witness_overlap({(1, "a")}), {})

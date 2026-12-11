@@ -5820,13 +5820,13 @@
     {
       "path": "tools/mfx_p1080_dependency_topology.py",
       "change": "added",
-      "expected_current_sha": "a1d59473d4cd5cd2544f3312149daabd8925fff1",
+      "expected_current_sha": "7402515d852a8f8e2d6f3083da866211627ac89d",
       "reason": "MFX-only P1080–P1089 private deficit graph topology; no source admission or trading authority."
     },
     {
       "path": "tests/test_mfx_p1080_dependency_topology.py",
       "change": "added",
-      "expected_current_sha": "00f23e44c07c0b78e9e30474ee5ab14753a278b3",
+      "expected_current_sha": "59d47fefe71015dc7a559e54a05c67544afcac29",
       "reason": "MFX-only P1080–P1089 private deficit graph topology; no source admission or trading authority."
     }
   ]

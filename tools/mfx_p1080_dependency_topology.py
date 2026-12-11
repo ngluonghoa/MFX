@@ -69,3 +69,14 @@ def component_profile(edges):
         counts[(len(slots), len(witnesses), size)] += 1
     return [{"slots": a, "witnesses": b, "edges": c, "components": n}
             for (a, b, c), n in sorted(counts.items())]
+
+
+def pair_overlap(adjacency):
+    """Exact all-pairs intersection sizes, including zero-overlap pairs."""
+    hist = Counter(len(a & b) for a, b in combinations(adjacency.values(), 2))
+    return {str(k): v for k, v in sorted(hist.items())}
+
+
+def witness_overlap(edges):
+    _, reverse = neighborhoods(edges)
+    return pair_overlap(reverse)
