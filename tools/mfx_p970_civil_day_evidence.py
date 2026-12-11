@@ -263,7 +263,10 @@ def evidence(raw, commits, native, history, *, now):
     resilience = resilience_evidence(raw,commits,native,m5,h4,incidence=incidence,topology=topology)
     from tools.mfx_p1110_graph_quotient import quotient_evidence
     quotient = quotient_evidence(raw,commits,native,m5,h4,incidence=incidence,topology=topology)
-    return {"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1120_cross_width_coupling import coupling_evidence
+    coupling = coupling_evidence(raw,commits,native,m5,h4,incidence=incidence,
+                                 topology=topology,comparison=comparison)
+    return {"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
@@ -485,6 +488,7 @@ _DIAGNOSTIC_STAGES = {
     "tools.mfx_p1090_cohort_topology": "COHORT_TOPOLOGY",
     "tools.mfx_p1100_graph_resilience": "GRAPH_RESILIENCE",
     "tools.mfx_p1110_graph_quotient": "GRAPH_QUOTIENT",
+    "tools.mfx_p1120_cross_width_coupling": "CROSS_WIDTH_COUPLING",
 }
 
 
