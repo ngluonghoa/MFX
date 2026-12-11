@@ -65,3 +65,20 @@ def quotient_redundancy(slots,witnesses,blocks):
     return {"physical_edges":physical,"quotient_blocks":len(blocks),
             "physical_cycle_rank":expanded_rank,"quotient_cycle_rank":quotient_rank,
             "cycle_rank_difference":expanded_rank-quotient_rank}
+
+
+def typed_neighborhoods(relations):
+    if set(relations)!=set(KINDS):
+        raise ValueError("P1116_KIND_GRID")
+    forward,reverse=defaultdict(set),defaultdict(set)
+    for kind,edges in relations.items():
+        for slot,witness in edges:
+            forward[slot].add((kind,witness))
+            reverse[witness].add((kind,slot))
+    return dict(forward),dict(reverse)
+
+
+def typed_class_profile(relations):
+    forward,reverse=typed_neighborhoods(relations)
+    return {label:{str(k):v for k,v in sorted(Counter(map(len,twin_classes(side))).items())}
+            for label,side in (("slot_class_sizes",forward),("witness_class_sizes",reverse))}

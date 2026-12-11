@@ -51,3 +51,12 @@ class P1115Tests(TestCase):
         q=private_quotient({(1,"a"),(1,"b"),(2,"a"),(2,"b")})
         self.assertEqual(quotient_redundancy(*q),{"physical_edges":4,"quotient_blocks":1,
                          "physical_cycle_rank":1,"quotient_cycle_rank":0,"cycle_rank_difference":1})
+
+
+class P1116Tests(TestCase):
+    def test_same_physical_neighbors_with_different_kinds_are_not_typed_twins(self):
+        from tools.mfx_p1110_graph_quotient import KINDS,typed_class_profile
+        r={k:set() for k in KINDS}
+        r["fixed_absent"]={(1,"a")}
+        r["added_absent"]={(2,"a")}
+        self.assertEqual(typed_class_profile(r),{"slot_class_sizes":{"1":2},"witness_class_sizes":{"1":1}})
