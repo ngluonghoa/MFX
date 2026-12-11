@@ -45,3 +45,10 @@ class P1105Tests(TestCase):
         self.assertEqual(cycle_rank_profile({(1,"a"),(1,"b"),(2,"a"),(2,"b"),(3,"c")}),
                          {"edges":5,"vertices":6,"components":2,"cycle_rank":1})
         self.assertEqual(cycle_rank_profile(set())["cycle_rank"],0)
+
+
+class P1106Tests(TestCase):
+    def test_component_saturation_keeps_unobserved_pairs_separate(self):
+        from tools.mfx_p1100_graph_resilience import component_saturation
+        self.assertEqual(component_saturation({(1,"a"),(2,"a"),(2,"b")}),
+                         [{"slots":2,"witnesses":2,"observed_edges":3,"unobserved_pairs":1,"components":1}])
