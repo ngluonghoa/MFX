@@ -71,3 +71,9 @@ def width_slot_profile(narrow, wide):
     a, _ = neighborhoods(narrow)
     b, _ = neighborhoods(wide)
     return cross_width_neighbor_profile(a, b)
+
+
+def width_witness_profile(narrow, wide):
+    _, a = neighborhoods(narrow)
+    _, b = neighborhoods(wide)
+    return cross_width_neighbor_profile(a, b)
