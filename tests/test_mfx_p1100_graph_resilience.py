@@ -77,3 +77,17 @@ class P1108Tests(TestCase):
         prior["edge_kind_overlap"]["unique_edges"]+=1
         with self.assertRaisesRegex(ValueError,"P1108_TOPOLOGY_DRIFT"):
             resilience_profile(r,prior)
+
+
+class P1109Tests(TestCase):
+    def test_live_resilience_is_aggregate_and_non_authoritative(self):
+        import json
+        from test_mfx_p970_civil_day_evidence import START,H,source
+        from tools.mfx_p970_civil_day_evidence import evidence
+        raw,commits=source(24)
+        result=evidence(raw,commits,(),(),now=START+25*H)["dependency_graph_resilience"]
+        self.assertTrue(result["prior_topology_reconciled"])
+        self.assertTrue(result["deletion_is_descriptive_only"])
+        self.assertFalse(result["source_admission"])
+        self.assertEqual(result["action"],"NO_SIGNAL")
+        self.assertNotIn(START.isoformat(),json.dumps(result))
