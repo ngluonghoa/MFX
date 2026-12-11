@@ -259,7 +259,9 @@ def evidence(raw, commits, native, history, *, now):
     from tools.mfx_p1090_cohort_topology import cohort_topology_evidence
     comparison = cohort_topology_evidence(raw,commits,native,m5,h4,
                                           incidence=incidence,topology=topology)
-    return {"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1100_graph_resilience import resilience_evidence
+    resilience = resilience_evidence(raw,commits,native,m5,h4,incidence=incidence,topology=topology)
+    return {"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
@@ -479,6 +481,7 @@ _DIAGNOSTIC_STAGES = {
     "tools.mfx_p1070_dependency_slot_incidence": "DEPENDENCY_SLOT_INCIDENCE",
     "tools.mfx_p1080_dependency_topology": "DEPENDENCY_TOPOLOGY",
     "tools.mfx_p1090_cohort_topology": "COHORT_TOPOLOGY",
+    "tools.mfx_p1100_graph_resilience": "GRAPH_RESILIENCE",
 }
 
 
