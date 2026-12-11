@@ -22,3 +22,12 @@ def private_quotient(edges):
     if any(n!=len(slots[i])*len(witnesses[j]) for (i,j),n in blocks.items()):
         raise ValueError("P1111_INCOMPLETE_BLOCK")
     return slots,witnesses,dict(blocks)
+
+
+def quotient_slot_profile(slots,witnesses,blocks):
+    counts=Counter()
+    for i,group in enumerate(slots):
+        neighbors=[j for a,j in blocks if a==i]
+        counts[(len(group),len(neighbors),sum(len(witnesses[j]) for j in neighbors))]+=1
+    return [{"slot_class_size":a,"witness_classes":b,"physical_witnesses":c,"classes":n}
+            for (a,b,c),n in sorted(counts.items())]
