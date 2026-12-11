@@ -25,3 +25,10 @@ def witness_retention(full, joint):
     _, a = neighborhoods(full)
     _, b = neighborhoods(joint)
     return retention_histogram(a, b)
+
+
+def slot_retention(full, joint):
+    """Distinct physical-slot neighbors, including slots excluded by cohort."""
+    a, _ = neighborhoods(full)
+    b, _ = neighborhoods(joint)
+    return retention_histogram(a, b)
