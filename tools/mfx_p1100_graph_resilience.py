@@ -98,3 +98,20 @@ def node_kind_membership(relations):
         counts=Counter("+".join(k for k in KINDS if node in nodes[k]) for node in union)
         result[label]=dict(sorted(counts.items()))
     return result
+
+
+def resilience_profile(relations, prior):
+    from tools.mfx_p1080_dependency_topology import topology_profile
+    if topology_profile(relations)!=prior:
+        raise ValueError("P1108_TOPOLOGY_DRIFT")
+    def profile(edges):
+        return {"slot_containment":slot_containment(edges),
+                "witness_containment":witness_containment(edges),
+                "slot_deletion":slot_deletion_profile(edges),
+                "witness_deletion":witness_deletion_profile(edges),
+                "edge_bridges":edge_bridge_profile(edges),
+                "cycle_rank":cycle_rank_profile(edges),
+                "component_saturation":component_saturation(edges)}
+    return {"by_kind":{k:profile(relations[k]) for k in KINDS},
+            "physical_union":profile(set().union(*relations.values())),
+            "node_kind_membership":node_kind_membership(relations)}
