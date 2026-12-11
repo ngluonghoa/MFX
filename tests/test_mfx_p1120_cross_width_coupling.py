@@ -44,3 +44,14 @@ class P1124Tests(TestCase):
             {"shared_slots": 1, "shared_witnesses": 2,
              "shared_edges": 0, "component_pairs": 1}])
 
+
+class P1125Tests(TestCase):
+    def test_transitive_contact_merges_multiple_components_and_keeps_isolates(self):
+        from tools.mfx_p1120_cross_width_coupling import coupling_census
+        narrow = {(1, "a"), (2, "b"), (9, "z")}
+        wide = {(1, "x"), (2, "x")}
+        self.assertEqual(coupling_census(narrow, wide), {
+            "narrow_components": 3, "wide_components": 1, "contact_pairs": 2,
+            "coupled_components": 1, "isolated_narrow": 1, "isolated_wide": 0,
+            "union_components": 2})
+

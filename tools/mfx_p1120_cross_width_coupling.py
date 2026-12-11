@@ -66,3 +66,18 @@ def contact_mechanisms(narrow, wide):
     return [{"shared_slots": s, "shared_witnesses": w, "shared_edges": e,
              "component_pairs": n} for (s, w, e), n in sorted(counts.items())]
 
+
+def coupling_census(narrow, wide):
+    a, b, contacts = component_contacts(narrow, wide)
+    linked = {pair for pair, shared in contacts.items() if any(shared)}
+    coupled = dependency_components(linked)
+    isolated_a = len(a) - len({i for i, _ in linked})
+    isolated_b = len(b) - len({j for _, j in linked})
+    union_count = len(coupled) + isolated_a + isolated_b
+    if union_count != len(dependency_components(narrow | wide)):
+        raise ValueError("P1125_COMPONENT_DRIFT")
+    return {"narrow_components": len(a), "wide_components": len(b),
+            "contact_pairs": len(linked), "coupled_components": len(coupled),
+            "isolated_narrow": isolated_a, "isolated_wide": isolated_b,
+            "union_components": union_count}
+
