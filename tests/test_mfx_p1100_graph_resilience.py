@@ -14,3 +14,11 @@ class P1101Tests(TestCase):
         from tools.mfx_p1100_graph_resilience import witness_containment
         self.assertEqual(witness_containment({(1,"a"),(2,"a"),(2,"b"),(3,"b"),(4,"c")}),
                          {"disjoint":2,"partial_overlap":1})
+
+
+class P1102Tests(TestCase):
+    def test_slot_deletion_counts_isolated_witness_not_recovery(self):
+        from tools.mfx_p1100_graph_resilience import slot_deletion_profile
+        self.assertEqual(slot_deletion_profile({(1,"a"),(1,"b"),(2,"a")}),[
+            {"removed_edges":1,"isolated_witnesses":0,"remaining_components":1,"slots":1},
+            {"removed_edges":2,"isolated_witnesses":1,"remaining_components":1,"slots":1}])
