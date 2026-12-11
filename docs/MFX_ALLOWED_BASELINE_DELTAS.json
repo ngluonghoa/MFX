@@ -5828,6 +5828,18 @@
       "change": "added",
       "expected_current_sha": "36f37aabf5d63590d1e15627d5e484fc9796a9b7",
       "reason": "MFX-only P1080–P1089 private deficit graph topology; no source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1090_cohort_topology.py",
+      "change": "added",
+      "expected_current_sha": "463c47a1fb32eff5168ce586da067ab2753a8cb2",
+      "reason": "MFX-only P1090–P1099 exact cohort graph intersections; no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1090_cohort_topology.py",
+      "change": "added",
+      "expected_current_sha": "3e67e41e8cabe780fa1e0d1941f1855f77d1cf8c",
+      "reason": "MFX-only P1090–P1099 exact cohort graph intersections; no source admission or trading authority."
     }
   ]
 }
