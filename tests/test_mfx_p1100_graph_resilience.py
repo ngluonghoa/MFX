@@ -7,3 +7,10 @@ class P1100Tests(TestCase):
         from tools.mfx_p1100_graph_resilience import slot_containment
         self.assertEqual(slot_containment({(1,"a"),(2,"a"),(2,"b"),(3,"a")}),
                          {"equal":1,"strict_containment":2})
+
+
+class P1101Tests(TestCase):
+    def test_witness_containment_distinguishes_disjoint_and_partial(self):
+        from tools.mfx_p1100_graph_resilience import witness_containment
+        self.assertEqual(witness_containment({(1,"a"),(2,"a"),(2,"b"),(3,"b"),(4,"c")}),
+                         {"disjoint":2,"partial_overlap":1})
