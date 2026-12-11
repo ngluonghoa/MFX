@@ -1,7 +1,7 @@
 name: MFX CEP-002 isolated incremental proof (NO acceptance)
 on:
   push:
-    branches: [mfx-ci-admission-queue-policy-p939]
+    branches: [mfx-cep002-incremental-proof-p1079]
     paths:
       - .github/workflows/mfx-cep002-incremental-proof.yml
       - tools/mfx_cep002_batch.py
@@ -19,7 +19,7 @@ permissions:
   statuses: read
 jobs:
   candidate:
-    if: github.repository == 'ngluonghoa/MFX' && github.ref == 'refs/heads/mfx-ci-admission-queue-policy-p939'
+    if: github.repository == 'ngluonghoa/MFX' && github.ref == 'refs/heads/mfx-cep002-incremental-proof-p1079'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     strategy:

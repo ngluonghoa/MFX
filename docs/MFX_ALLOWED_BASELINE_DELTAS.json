@@ -5634,7 +5634,7 @@
     {
       "path": ".github/workflows/mfx-cep002-incremental-proof.yml",
       "change": "added",
-      "expected_current_sha": "3fcf9b133c1a20570764c6a90a132f50e22d3ab9",
+      "expected_current_sha": "874ebdfdfe65d99dcb0c9dde27427087e25b1ebc",
       "reason": "Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     },
     {
