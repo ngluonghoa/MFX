@@ -63,3 +63,17 @@ class P1107Tests(TestCase):
         self.assertEqual(node_kind_membership(r),{
             "slots":{"fixed_absent+added_absent":1,"added_absent":1},
             "witnesses":{"fixed_absent+added_absent":1,"fixed_absent":1,"added_absent":1}})
+
+
+class P1108Tests(TestCase):
+    def test_reconciliation_and_union_deduplicate_typed_edges(self):
+        from tools.mfx_p1080_dependency_topology import KINDS,topology_profile
+        from tools.mfx_p1100_graph_resilience import resilience_profile
+        r={k:set() for k in KINDS}
+        r["fixed_absent"]={(1,"a")}
+        r["added_absent"]={(1,"a"),(2,"a")}
+        prior=topology_profile(r)
+        self.assertEqual(resilience_profile(r,prior)["physical_union"]["cycle_rank"]["edges"],2)
+        prior["edge_kind_overlap"]["unique_edges"]+=1
+        with self.assertRaisesRegex(ValueError,"P1108_TOPOLOGY_DRIFT"):
+            resilience_profile(r,prior)
