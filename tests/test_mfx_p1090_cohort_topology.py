@@ -10,3 +10,12 @@ class P1090Tests(TestCase):
                          {"full_edges": 3, "joint_edges": 1, "full_only_edges": 2})
         with self.assertRaisesRegex(ValueError, "P1090_COHORT_EDGE_DRIFT"):
             edge_partition(full, {(2, "b")})
+
+
+class P1091Tests(TestCase):
+    def test_witness_retention_keeps_absent_joint_witnesses_in_denominator(self):
+        from tools.mfx_p1090_cohort_topology import witness_retention
+        full = {(1, "a"), (2, "a"), (2, "b")}
+        self.assertEqual(witness_retention(full, {(1, "a")}), [
+            {"full_degree": 1, "joint_degree": 0, "nodes": 1},
+            {"full_degree": 2, "joint_degree": 1, "nodes": 1}])
