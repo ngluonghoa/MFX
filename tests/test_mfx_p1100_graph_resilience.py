@@ -37,3 +37,11 @@ class P1104Tests(TestCase):
         from tools.mfx_p1100_graph_resilience import edge_bridge_profile
         self.assertEqual(edge_bridge_profile({(1,"a"),(1,"b"),(2,"a"),(2,"b"),(3,"a")}),
                          {"edges":5,"bridges":1,"nonbridges":4})
+
+
+class P1105Tests(TestCase):
+    def test_cycle_rank_distinguishes_cycle_from_separate_tree(self):
+        from tools.mfx_p1100_graph_resilience import cycle_rank_profile
+        self.assertEqual(cycle_rank_profile({(1,"a"),(1,"b"),(2,"a"),(2,"b"),(3,"c")}),
+                         {"edges":5,"vertices":6,"components":2,"cycle_rank":1})
+        self.assertEqual(cycle_rank_profile(set())["cycle_rank"],0)
