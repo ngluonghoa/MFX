@@ -26,3 +26,13 @@ class P1081Tests(TestCase):
         self.assertEqual(reverse_burden(edges), {"witnesses": 2, "edges": 4,
                          "slots_per_witness": {"1": 1, "3": 1}})
         self.assertEqual(reverse_burden(set())["slots_per_witness"], {})
+
+
+class P1082Tests(TestCase):
+    def test_components_do_not_conflate_equal_slot_and_witness_identifiers(self):
+        from tools.mfx_p1080_dependency_topology import component_profile
+        edges = {(1, 2), (3, 2), (2, 4), (2, 5)}
+        self.assertEqual(component_profile(edges), [
+            {"slots": 1, "witnesses": 2, "edges": 2, "components": 1},
+            {"slots": 2, "witnesses": 1, "edges": 2, "components": 1}])
+        self.assertEqual(component_profile(set()), [])

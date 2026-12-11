@@ -38,3 +38,34 @@ def reverse_burden(edges):
     _, reverse = neighborhoods(edges)
     return {"witnesses": len(reverse), "edges": len(edges),
             "slots_per_witness": degree_histogram(reverse)}
+
+
+def dependency_components(edges):
+    """Private bipartite components; slot and witness namespaces remain disjoint."""
+    forward, reverse = neighborhoods(edges)
+    unseen = set(forward)
+    result = []
+    while unseen:
+        pending = {next(iter(unseen))}
+        slots, witnesses = set(), set()
+        while pending:
+            slot = pending.pop()
+            if slot in slots:
+                continue
+            slots.add(slot)
+            for witness in forward[slot] - witnesses:
+                witnesses.add(witness)
+                pending.update(reverse[witness] - slots)
+        unseen.difference_update(slots)
+        result.append((frozenset(slots), frozenset(witnesses)))
+    return tuple(result)
+
+
+def component_profile(edges):
+    forward, _ = neighborhoods(edges)
+    counts = Counter()
+    for slots, witnesses in dependency_components(edges):
+        size = sum(len(forward[s]) for s in slots)
+        counts[(len(slots), len(witnesses), size)] += 1
+    return [{"slots": a, "witnesses": b, "edges": c, "components": n}
+            for (a, b, c), n in sorted(counts.items())]
