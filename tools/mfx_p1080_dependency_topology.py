@@ -169,3 +169,40 @@ def topology_profile(relations):
                             "witness_equivalence": witness_equivalence(e)}
                         for k, e in relations.items()},
             "edge_kind_overlap": edge_kind_overlap(relations)}
+
+
+def evidence_relations(raw, commits, native, m5, h4, *, prior):
+    """Private graphs for exactly the accepted P1079 source and cohort partitions."""
+    from tools.mfx_p980_civil_day_deficit import HOUR, H4
+    from tools.mfx_p1030_partial_price_evidence import m5_hour_prices, h4_bar_prices
+    from tools.mfx_p940_full_d1_joint import M15
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS, middle_pair_clock_census, decision_clock_coverage,
+    )
+    mp, hp = m5_hour_prices(raw, commits), h4_bar_prices(native)
+    census = middle_pair_clock_census(commits, max_hours=MAX_FULL_HOURS)
+    decisions = decision_clock_coverage(commits, max_hours=MAX_FULL_HOURS)
+    eligible = {i for i in census.private_eligible_indices if decisions[i].complete}
+    pairs = tuple((end - 3 * M15, known) for known, end in commits)
+    joint = tuple(p for i, p in enumerate(pairs) if i in eligible)
+    return {str(width): {label: {
+        name: collect_relations(first, second, mp, hp, width, clocks, step=step,
+                                prior=prior["widths"][str(width)][label][name])
+        for name, clocks in (("full", pairs), ("m5_joint", joint))}
+        for label, first, second, step in (("m5_only", m5, h4, H4),
+                                          ("h4_only", h4, m5, HOUR))}
+        for width in (1, 2)}
+
+
+def topology_evidence(raw, commits, native, m5, h4, *, prior):
+    relations = evidence_relations(raw, commits, native, m5, h4, prior=prior)
+    return {"widths": {width: {label: {name: topology_profile(r)
+                                       for name, r in cohorts.items()}
+                               for label, cohorts in sources.items()}
+                       for width, sources in relations.items()},
+            "prior_incidence_reconciled": True,
+            "graph_components_are_not_independent_setups": True,
+            "missing_slots_backfilled": False, "source_admission": False,
+            "numeric_policy_approved": False, "publisher_first_known_verified": False,
+            "native_d1_calendar_qualified": False, "original_setup_reclassified": False,
+            "action": "NO_SIGNAL"}

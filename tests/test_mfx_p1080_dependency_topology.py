@@ -101,3 +101,23 @@ class P1088Tests(TestCase):
         old["deficit_witness_fanout"]["fixed_absent"]["exposures"] += 1
         with self.assertRaisesRegex(ValueError, "P1088_INCIDENCE_DRIFT"):
             collect_relations(rows, rows[:2], index, {}, 1, pairs, step=H, prior=old)
+
+
+class P1089Tests(TestCase):
+    def test_integrated_topology_reconciles_p1079_and_never_exports_private_edges(self):
+        import json
+        from test_mfx_p970_civil_day_evidence import START, H, source
+        from tools.mfx_p970_civil_day_evidence import evidence, m5_days
+        from tools.mfx_p1080_dependency_topology import topology_evidence
+        raw, commits = source(24)
+        report = evidence(raw, commits, (), (), now=START + 25 * H)
+        result = report["dependency_topology"]
+        self.assertTrue(result["prior_incidence_reconciled"])
+        self.assertTrue(result["graph_components_are_not_independent_setups"])
+        self.assertEqual(result["action"], "NO_SIGNAL")
+        self.assertFalse(result["source_admission"])
+        self.assertNotIn(START.isoformat(), json.dumps(result))
+        prior = report["dependency_slot_incidence"]
+        prior["widths"]["1"]["m5_only"]["full"]["unique_witnesses"] += 1
+        with self.assertRaisesRegex(ValueError, "P1088_INCIDENCE_DRIFT"):
+            topology_evidence(raw, commits, (), m5_days(raw, commits), (), prior=prior)
