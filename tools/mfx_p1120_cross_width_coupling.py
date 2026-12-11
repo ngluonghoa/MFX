@@ -107,3 +107,41 @@ def union_cohort_retention(narrow, wide, narrow_joint, wide_joint):
              "joint_fragments": g, "components": n}
             for (a, b, c, d, e, f, g), n in sorted(counts.items())]
 
+
+def width_coupling_profile(narrow, wide):
+    return {"edge_membership": union_edge_profile(narrow, wide),
+            "node_membership": union_node_profile(narrow, wide),
+            "slot_contacts": slot_contact_histogram(narrow, wide),
+            "witness_contacts": witness_contact_histogram(narrow, wide),
+            "contact_mechanisms": contact_mechanisms(narrow, wide),
+            "coupling": coupling_census(narrow, wide),
+            "coalescence": coalescence_profile(narrow, wide)}
+
+
+def coupled_cohort_profile(relations, topology, comparison):
+    from tools.mfx_p1080_dependency_topology import KINDS
+    from tools.mfx_p1090_cohort_topology import cohort_profile
+    if cohort_profile(relations, topology) != comparison.get("sources"):
+        raise ValueError("P1128_COHORT_TOPOLOGY_DRIFT")
+    result = {}
+    for source in ("m5_only", "h4_only"):
+        def graphs(cohort):
+            return tuple(relations[w][source][cohort] for w in ("1", "2"))
+
+        narrow, wide = graphs("full")
+        narrow_joint, wide_joint = graphs("m5_joint")
+        result[source] = {
+            "by_kind": {k: {"full": width_coupling_profile(narrow[k], wide[k]),
+                            "m5_joint": width_coupling_profile(narrow_joint[k], wide_joint[k]),
+                            "cohort_retention": union_cohort_retention(
+                                narrow[k], wide[k], narrow_joint[k], wide_joint[k])}
+                        for k in KINDS},
+            "physical_union": {"full": width_coupling_profile(
+                set().union(*narrow.values()), set().union(*wide.values())),
+                "m5_joint": width_coupling_profile(
+                    set().union(*narrow_joint.values()), set().union(*wide_joint.values())),
+                "cohort_retention": union_cohort_retention(
+                    *(set().union(*g.values()) for g in
+                      (narrow, wide, narrow_joint, wide_joint)))}}
+    return result
+
