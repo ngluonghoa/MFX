@@ -7,3 +7,11 @@ class P1110Tests(TestCase):
         from tools.mfx_p1110_graph_quotient import twin_classes
         self.assertEqual(set(twin_classes({1:{"a"},2:{"b"},3:{"a"}})),
                          {frozenset({1,3}),frozenset({2})})
+
+
+class P1111Tests(TestCase):
+    def test_quotient_preserves_complete_block_multiplicity(self):
+        from tools.mfx_p1110_graph_quotient import private_quotient
+        slots,witnesses,blocks=private_quotient({(1,"a"),(1,"b"),(2,"a"),(2,"b")})
+        self.assertEqual((list(map(len,slots)),list(map(len,witnesses)),list(blocks.values())),
+                         ([2],[2],[4]))
