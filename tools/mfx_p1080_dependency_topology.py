@@ -105,3 +105,15 @@ def slot_overlap(edges):
     """Count shared witnesses for every pair of physical deficit slots."""
     forward, _ = neighborhoods(edges)
     return pair_overlap(forward)
+
+
+def edge_kind_overlap(relations):
+    """Separate typed edge exposures from the exact physical edge union."""
+    if set(relations) != set(KINDS):
+        raise ValueError("P1080_KIND_GRID")
+    union = set().union(*relations.values())
+    membership = Counter("+".join(k for k in KINDS if edge in relations[k])
+                         for edge in union)
+    return {"unique_edges": len(union),
+            "typed_edges": sum(map(len, relations.values())),
+            "membership": dict(sorted(membership.items()))}

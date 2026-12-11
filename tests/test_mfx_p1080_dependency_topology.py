@@ -67,3 +67,15 @@ class P1086Tests(TestCase):
         from tools.mfx_p1080_dependency_topology import slot_overlap
         edges = {(1, "a"), (1, "b"), (2, "a"), (2, "b"), (3, "c")}
         self.assertEqual(slot_overlap(edges), {"0": 2, "2": 1})
+
+
+class P1087Tests(TestCase):
+    def test_edge_kind_overlap_counts_same_edge_once_in_union(self):
+        from tools.mfx_p1080_dependency_topology import KINDS, edge_kind_overlap
+        relations = {kind: set() for kind in KINDS}
+        relations["fixed_absent"] = {(1, "a"), (2, "b")}
+        relations["added_absent"] = {(1, "a"), (1, "b")}
+        self.assertEqual(edge_kind_overlap(relations), {
+            "unique_edges": 3, "typed_edges": 4, "membership": {
+                "added_absent": 1, "fixed_absent": 1,
+                "fixed_absent+added_absent": 1}})
