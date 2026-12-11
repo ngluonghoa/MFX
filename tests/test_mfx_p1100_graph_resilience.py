@@ -22,3 +22,11 @@ class P1102Tests(TestCase):
         self.assertEqual(slot_deletion_profile({(1,"a"),(1,"b"),(2,"a")}),[
             {"removed_edges":1,"isolated_witnesses":0,"remaining_components":1,"slots":1},
             {"removed_edges":2,"isolated_witnesses":1,"remaining_components":1,"slots":1}])
+
+
+class P1103Tests(TestCase):
+    def test_witness_deletion_preserves_distinct_physical_slots(self):
+        from tools.mfx_p1100_graph_resilience import witness_deletion_profile
+        self.assertEqual(witness_deletion_profile({(1,"a"),(1,"b"),(2,"a")}),[
+            {"removed_edges":1,"isolated_slots":0,"remaining_components":1,"witnesses":1},
+            {"removed_edges":2,"isolated_slots":1,"remaining_components":1,"witnesses":1}])
