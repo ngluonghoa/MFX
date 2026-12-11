@@ -67,3 +67,16 @@ class P1096Tests(TestCase):
             {(1, "a"), (2, "a"), (3, "b")}, {(2, "a"), (4, "a"), (3, "b")}), [
             {"narrow_degree": 1, "wide_degree": 1, "shared_neighbors": 1, "nodes": 1},
             {"narrow_degree": 2, "wide_degree": 2, "shared_neighbors": 1, "nodes": 1}])
+
+
+class P1097Tests(TestCase):
+    def test_shared_edge_can_move_between_dependency_kinds(self):
+        from tools.mfx_p1080_dependency_topology import KINDS
+        from tools.mfx_p1090_cohort_topology import width_kind_membership
+        a, b = ({k: set() for k in KINDS} for _ in range(2))
+        a["added_absent"] = {(1, "a"), (2, "b")}
+        b["fixed_absent"] = {(1, "a"), (3, "c")}
+        self.assertEqual(width_kind_membership(a, b), [
+            {"narrow_kinds": "none", "wide_kinds": "fixed_absent", "edges": 1},
+            {"narrow_kinds": "added_absent", "wide_kinds": "none", "edges": 1},
+            {"narrow_kinds": "added_absent", "wide_kinds": "fixed_absent", "edges": 1}])
