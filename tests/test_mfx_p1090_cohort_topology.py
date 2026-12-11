@@ -58,3 +58,12 @@ class P1095Tests(TestCase):
             {"narrow_degree": 0, "wide_degree": 1, "shared_neighbors": 0, "nodes": 1},
             {"narrow_degree": 1, "wide_degree": 0, "shared_neighbors": 0, "nodes": 1},
             {"narrow_degree": 1, "wide_degree": 1, "shared_neighbors": 0, "nodes": 1}])
+
+
+class P1096Tests(TestCase):
+    def test_shared_witness_can_have_different_physical_dependencies(self):
+        from tools.mfx_p1090_cohort_topology import width_witness_profile
+        self.assertEqual(width_witness_profile(
+            {(1, "a"), (2, "a"), (3, "b")}, {(2, "a"), (4, "a"), (3, "b")}), [
+            {"narrow_degree": 1, "wide_degree": 1, "shared_neighbors": 1, "nodes": 1},
+            {"narrow_degree": 2, "wide_degree": 2, "shared_neighbors": 1, "nodes": 1}])
