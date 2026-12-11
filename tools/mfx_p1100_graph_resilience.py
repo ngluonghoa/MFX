@@ -73,3 +73,15 @@ def cycle_rank_profile(edges):
         raise ValueError("P1105_NEGATIVE_CYCLE_RANK")
     return {"edges":len(edges),"vertices":len(forward)+len(reverse),
             "components":len(components),"cycle_rank":rank}
+
+
+def component_saturation(edges):
+    """Possible within-component pairs are a topology denominator only."""
+    forward,_=neighborhoods(edges)
+    counts=Counter()
+    for slots,witnesses in dependency_components(edges):
+        observed=sum(len(forward[s]) for s in slots)
+        possible=len(slots)*len(witnesses)
+        counts[(len(slots),len(witnesses),observed,possible-observed)]+=1
+    return [{"slots":a,"witnesses":b,"observed_edges":c,"unobserved_pairs":d,"components":n}
+            for (a,b,c,d),n in sorted(counts.items())]
