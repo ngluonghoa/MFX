@@ -81,3 +81,13 @@ def coupling_census(narrow, wide):
             "isolated_narrow": isolated_a, "isolated_wide": isolated_b,
             "union_components": union_count}
 
+
+def coalescence_profile(narrow, wide):
+    a, b, contacts = component_contacts(narrow, wide)
+    linked = {pair for pair, shared in contacts.items() if any(shared)}
+    counts = Counter((len(na), len(wb)) for na, wb in dependency_components(linked))
+    counts[(1, 0)] += len(a) - len({i for i, _ in linked})
+    counts[(0, 1)] += len(b) - len({j for _, j in linked})
+    return [{"narrow_components": x, "wide_components": y, "union_components": n}
+            for (x, y), n in sorted(counts.items()) if n]
+

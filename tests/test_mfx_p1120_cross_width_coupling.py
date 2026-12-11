@@ -55,3 +55,12 @@ class P1125Tests(TestCase):
             "coupled_components": 1, "isolated_narrow": 1, "isolated_wide": 0,
             "union_components": 2})
 
+
+class P1126Tests(TestCase):
+    def test_coalescence_reports_many_to_one_and_uncoupled_components(self):
+        from tools.mfx_p1120_cross_width_coupling import coalescence_profile
+        self.assertEqual(coalescence_profile({(1, "a"), (2, "b")},
+                                             {(1, "x"), (2, "x"), (3, "z")}), [
+            {"narrow_components": 0, "wide_components": 1, "union_components": 1},
+            {"narrow_components": 2, "wide_components": 1, "union_components": 1}])
+
