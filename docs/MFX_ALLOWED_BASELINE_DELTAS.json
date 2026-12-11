@@ -5816,6 +5816,18 @@
       "change": "added",
       "expected_current_sha": "2028f61920dcf0d448ed7665281bdaf908e76e1c",
       "reason": "MFX-only P1070–P1079 exact private slot incidence and multiplicity research; no source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1080_dependency_topology.py",
+      "change": "added",
+      "expected_current_sha": "89c405c857bfbf1023eee4a811338b7d0abdc3e7",
+      "reason": "MFX-only P1080–P1089 private deficit graph topology; no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1080_dependency_topology.py",
+      "change": "added",
+      "expected_current_sha": "4b2bee7bdd33e4248fe0df4aa5e2a73df7436476",
+      "reason": "MFX-only P1080–P1089 private deficit graph topology; no source admission or trading authority."
     }
   ]
 }
