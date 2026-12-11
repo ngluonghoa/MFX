@@ -117,3 +117,55 @@ def edge_kind_overlap(relations):
     return {"unique_edges": len(union),
             "typed_edges": sum(map(len, relations.values())),
             "membership": dict(sorted(membership.items()))}
+
+
+def collect_relations(first, second, m5, h4, width, pairs, *, step, prior):
+    """Reconstruct exact deficit graph; fail closed on prior incidence disagreement."""
+    from tools.mfx_p980_civil_day_deficit import HOUR, H4
+    from tools.mfx_p1000_pivot_witness_census import candidate_windows
+    from tools.mfx_p1020_blocking_grid import blocker_events
+    from tools.mfx_p1070_dependency_slot_incidence import horizon_slot_maps, witness_fanout
+    if step not in (HOUR, H4):
+        raise ValueError("P1088_STEP")
+    mc, hc = ({k: v[0] for k, v in x.items()} for x in (m5, h4))
+    clocks = mc if step == HOUR else hc
+    links = {kind: defaultdict(set) for kind in KINDS}
+    witnesses = set()
+    exposures = blockers = 0
+    for original, decision in pairs:
+        events = blocker_events(first, second, mc, hc, width, original, step)
+        windows = candidate_windows(first, width, cutoff=original)
+        for witness, items in events.items():
+            witnesses.add(witness)
+            exposures += 1
+            blockers += len(items)
+            window = windows[witness[0]][1]
+            before, after, _, _, _ = horizon_slot_maps(
+                second, window, clocks, original, decision, step)
+            for slots in before.values():
+                for slot, state in slots.items():
+                    if state != "visible":
+                        kind = "fixed_absent" if state == "absent" else "fixed_late"
+                        links[kind][slot].add(witness)
+            for slot, state in after["added"].items():
+                if state != "visible":
+                    kind = "added_absent" if state == "absent" else "added_late"
+                    links[kind][slot].add(witness)
+    expected = {k: witness_fanout(v) for k, v in links.items()}
+    counts = {"setups": len(pairs), "witness_exposures": exposures,
+              "blocker_exposures": blockers, "unique_witnesses": len(witnesses)}
+    if any(prior.get(k) != v for k, v in counts.items()) or (
+            prior.get("deficit_witness_fanout") != expected):
+        raise ValueError("P1088_INCIDENCE_DRIFT")
+    return edge_relation(links)
+
+
+def topology_profile(relations):
+    return {"by_kind": {k: {"reverse_burden": reverse_burden(e),
+                            "components": component_profile(e),
+                            "witness_overlap": witness_overlap(e),
+                            "slot_overlap": slot_overlap(e),
+                            "slot_equivalence": slot_equivalence(e),
+                            "witness_equivalence": witness_equivalence(e)}
+                        for k, e in relations.items()},
+            "edge_kind_overlap": edge_kind_overlap(relations)}

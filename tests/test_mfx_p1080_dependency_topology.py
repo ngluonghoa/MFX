@@ -79,3 +79,25 @@ class P1087Tests(TestCase):
             "unique_edges": 3, "typed_edges": 4, "membership": {
                 "added_absent": 1, "fixed_absent": 1,
                 "fixed_absent+added_absent": 1}})
+
+
+class P1088Tests(TestCase):
+    def test_reconstructed_graph_matches_prior_fanout_and_rejects_drift(self):
+        from test_mfx_p970_civil_day_evidence import H
+        from test_mfx_p990_daily_pivot_deficit import rows_for
+        from tools.mfx_p1060_dependency_seal_burden import burden_census
+        from tools.mfx_p1070_dependency_slot_incidence import incidence_census
+        from tools.mfx_p1080_dependency_topology import collect_relations, topology_profile
+        rows = rows_for((13, 14, 13), (7, 7, 7))
+        index = {r.day + i * H: (r.known, r.prices) for r in rows[:2] for i in range(24)}
+        cutoff = rows[-1].known
+        pairs = ((cutoff, cutoff), (cutoff + H, cutoff + H))
+        burden = burden_census(rows, rows[:2], index, {}, 1, pairs, step=H)
+        old = incidence_census(rows, rows[:2], index, {}, 1, pairs, step=H, prior=burden)
+        relations = collect_relations(rows, rows[:2], index, {}, 1, pairs, step=H, prior=old)
+        self.assertEqual(len(relations["fixed_absent"]), 24)
+        self.assertEqual(topology_profile(relations)["by_kind"]["fixed_absent"]["components"],
+                         [{"slots": 24, "witnesses": 1, "edges": 24, "components": 1}])
+        old["deficit_witness_fanout"]["fixed_absent"]["exposures"] += 1
+        with self.assertRaisesRegex(ValueError, "P1088_INCIDENCE_DRIFT"):
+            collect_relations(rows, rows[:2], index, {}, 1, pairs, step=H, prior=old)
