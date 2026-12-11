@@ -77,3 +77,15 @@ def width_witness_profile(narrow, wide):
     _, a = neighborhoods(narrow)
     _, b = neighborhoods(wide)
     return cross_width_neighbor_profile(a, b)
+
+
+def width_kind_membership(narrow, wide):
+    """A shared physical edge may have different deficit kinds at each width."""
+    if set(narrow) != set(KINDS) or set(wide) != set(KINDS):
+        raise ValueError("P1097_KIND_GRID")
+    union = set().union(*narrow.values(), *wide.values())
+    counts = Counter(("+".join(k for k in KINDS if edge in narrow[k]),
+                      "+".join(k for k in KINDS if edge in wide[k]))
+                     for edge in union)
+    return [{"narrow_kinds": a or "none", "wide_kinds": b or "none", "edges": n}
+            for (a, b), n in sorted(counts.items())]
