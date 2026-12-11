@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "0c6279ed509ad27220d1db3cd346fabb2187154d",
+      "expected_current_sha": "153f31e124eb5f76c9047e1bb3c2d5ce473ca6a9",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow."
     },
     {
@@ -5852,6 +5852,18 @@
       "change": "added",
       "expected_current_sha": "ed4387bf0d80f94dafe6839ccc39fc9296e99649",
       "reason": "MFX-only P1100–P1109 descriptive graph resilience; no source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1110_graph_quotient.py",
+      "change": "added",
+      "expected_current_sha": "20a61b4b4dec57b65035b86c387a4ad0909ee2a6",
+      "reason": "MFX-only P1110–P1119 exact graph quotient research; no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1110_graph_quotient.py",
+      "change": "added",
+      "expected_current_sha": "e41c9c8c979239e4e88b9b261f513520eb9984de",
+      "reason": "MFX-only P1110–P1119 exact graph quotient research; no source admission or trading authority."
     }
   ]
 }
