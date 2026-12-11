@@ -49,3 +49,12 @@ class P1094Tests(TestCase):
         self.assertEqual(width_edge_partition({(1, "a"), (2, "b")}, {(1, "a"), (3, "c")}),
                          {"common_edges": 1, "narrow_only_edges": 1,
                           "wide_only_edges": 1, "union_edges": 3})
+
+
+class P1095Tests(TestCase):
+    def test_shared_slot_can_have_equal_degree_but_disjoint_witnesses(self):
+        from tools.mfx_p1090_cohort_topology import width_slot_profile
+        self.assertEqual(width_slot_profile({(1, "a"), (2, "a")}, {(1, "b"), (3, "a")}), [
+            {"narrow_degree": 0, "wide_degree": 1, "shared_neighbors": 0, "nodes": 1},
+            {"narrow_degree": 1, "wide_degree": 0, "shared_neighbors": 0, "nodes": 1},
+            {"narrow_degree": 1, "wide_degree": 1, "shared_neighbors": 0, "nodes": 1}])
