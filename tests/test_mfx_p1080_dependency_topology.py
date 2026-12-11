@@ -60,3 +60,10 @@ class P1085Tests(TestCase):
         edges = {(1, "a"), (1, "b"), (2, "c"), (3, "d"), (4, "d")}
         self.assertEqual(witness_equivalence(edges),
                          {"classes": 3, "class_sizes": {"1": 2, "2": 1}})
+
+
+class P1086Tests(TestCase):
+    def test_slot_pair_overlap_distinguishes_joint_and_disjoint_deficits(self):
+        from tools.mfx_p1080_dependency_topology import slot_overlap
+        edges = {(1, "a"), (1, "b"), (2, "a"), (2, "b"), (3, "c")}
+        self.assertEqual(slot_overlap(edges), {"0": 2, "2": 1})

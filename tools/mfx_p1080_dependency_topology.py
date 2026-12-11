@@ -99,3 +99,9 @@ def witness_equivalence(edges):
     """Repeated witness dependency profiles are not independent patterns."""
     _, reverse = neighborhoods(edges)
     return equivalent_neighborhoods(reverse)
+
+
+def slot_overlap(edges):
+    """Count shared witnesses for every pair of physical deficit slots."""
+    forward, _ = neighborhoods(edges)
+    return pair_overlap(forward)
