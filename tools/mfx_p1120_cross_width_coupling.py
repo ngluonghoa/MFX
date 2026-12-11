@@ -91,3 +91,19 @@ def coalescence_profile(narrow, wide):
     return [{"narrow_components": x, "wide_components": y, "union_components": n}
             for (x, y), n in sorted(counts.items()) if n]
 
+
+def union_cohort_retention(narrow, wide, narrow_joint, wide_joint):
+    if not narrow_joint <= narrow or not wide_joint <= wide:
+        raise ValueError("P1127_COHORT_DRIFT")
+    counts = Counter()
+    for slots, witnesses, a, b in component_edges(narrow, wide):
+        retained_a = a & narrow_joint
+        retained_b = b & wide_joint
+        fragments = dependency_components(retained_a | retained_b)
+        counts[(len(slots), len(witnesses), len(a), len(b),
+                len(retained_a), len(retained_b), len(fragments))] += 1
+    return [{"slots": a, "witnesses": b, "narrow_edges": c, "wide_edges": d,
+             "joint_narrow_edges": e, "joint_wide_edges": f,
+             "joint_fragments": g, "components": n}
+            for (a, b, c, d, e, f, g), n in sorted(counts.items())]
+

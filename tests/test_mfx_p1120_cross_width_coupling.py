@@ -64,3 +64,16 @@ class P1126Tests(TestCase):
             {"narrow_components": 0, "wide_components": 1, "union_components": 1},
             {"narrow_components": 2, "wide_components": 1, "union_components": 1}])
 
+
+class P1127Tests(TestCase):
+    def test_joint_selection_can_remove_cross_width_connector(self):
+        from tools.mfx_p1120_cross_width_coupling import union_cohort_retention
+        narrow = {(1, "a"), (2, "a")}
+        wide = {(2, "b"), (3, "b")}
+        self.assertEqual(union_cohort_retention(narrow, wide, {(1, "a")}, {(3, "b")}), [
+            {"slots": 3, "witnesses": 2, "narrow_edges": 2, "wide_edges": 2,
+             "joint_narrow_edges": 1, "joint_wide_edges": 1,
+             "joint_fragments": 2, "components": 1}])
+        with self.assertRaisesRegex(ValueError, "P1127_COHORT_DRIFT"):
+            union_cohort_retention(narrow, wide, {(9, "x")}, set())
+
