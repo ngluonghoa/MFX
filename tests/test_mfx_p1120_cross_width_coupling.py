@@ -9,3 +9,12 @@ class P1120Tests(TestCase):
             {"narrow_only": 1, "wide_only": 0, "common": 0, "components": 1},
             {"narrow_only": 1, "wide_only": 1, "common": 0, "components": 1}])
 
+
+class P1121Tests(TestCase):
+    def test_shared_slots_do_not_imply_shared_witnesses(self):
+        from tools.mfx_p1120_cross_width_coupling import union_node_profile
+        self.assertEqual(union_node_profile({(1, "a"), (2, "a")}, {(1, "b")}), [
+            {"narrow_only_slots": 1, "wide_only_slots": 0, "common_slots": 1,
+             "narrow_only_witnesses": 1, "wide_only_witnesses": 1,
+             "common_witnesses": 0, "components": 1}])
+
