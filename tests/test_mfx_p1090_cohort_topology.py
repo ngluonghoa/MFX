@@ -29,3 +29,15 @@ class P1092Tests(TestCase):
             {"full_degree": 1, "joint_degree": 0, "nodes": 1},
             {"full_degree": 1, "joint_degree": 1, "nodes": 1},
             {"full_degree": 2, "joint_degree": 1, "nodes": 1}])
+
+
+class P1093Tests(TestCase):
+    def test_removed_bridge_fragments_one_full_component(self):
+        from tools.mfx_p1090_cohort_topology import component_retention
+        full = {(1, "a"), (2, "a"), (2, "b"), (3, "b")}
+        joint = {(1, "a"), (3, "b")}
+        self.assertEqual(component_retention(full, joint), [
+            {"full_slots": 3, "full_witnesses": 2, "full_edges": 4,
+             "joint_components": 2, "joint_slots": 2, "joint_witnesses": 2,
+             "components": 1}])
+        self.assertEqual(component_retention(full, set())[0]["joint_components"], 0)
