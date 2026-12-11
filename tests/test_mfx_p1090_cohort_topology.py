@@ -19,3 +19,13 @@ class P1091Tests(TestCase):
         self.assertEqual(witness_retention(full, {(1, "a")}), [
             {"full_degree": 1, "joint_degree": 0, "nodes": 1},
             {"full_degree": 2, "joint_degree": 1, "nodes": 1}])
+
+
+class P1092Tests(TestCase):
+    def test_slot_retention_includes_slots_with_zero_joint_neighbors(self):
+        from tools.mfx_p1090_cohort_topology import slot_retention
+        full = {(1, "a"), (1, "b"), (2, "a"), (3, "b")}
+        self.assertEqual(slot_retention(full, {(1, "b"), (2, "a")}), [
+            {"full_degree": 1, "joint_degree": 0, "nodes": 1},
+            {"full_degree": 1, "joint_degree": 1, "nodes": 1},
+            {"full_degree": 2, "joint_degree": 1, "nodes": 1}])
