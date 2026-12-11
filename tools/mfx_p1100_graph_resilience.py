@@ -62,3 +62,14 @@ def edge_bridge_profile(edges):
         components += int(len(forward[slot]) == 1) + int(len(reverse[witness]) == 1)
         bridges += components > initial
     return {"edges":len(edges), "bridges":bridges, "nonbridges":len(edges)-bridges}
+
+
+def cycle_rank_profile(edges):
+    """Cycle rank describes structural redundancy, not independent setups."""
+    forward, reverse = neighborhoods(edges)
+    components = dependency_components(edges)
+    rank = len(edges)-len(forward)-len(reverse)+len(components)
+    if rank < 0:
+        raise ValueError("P1105_NEGATIVE_CYCLE_RANK")
+    return {"edges":len(edges),"vertices":len(forward)+len(reverse),
+            "components":len(components),"cycle_rank":rank}
