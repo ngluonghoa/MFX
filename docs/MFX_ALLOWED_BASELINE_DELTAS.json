@@ -5880,13 +5880,13 @@
     {
       "path": "tools/mfx_p1130_bridge_blocks.py",
       "change": "added",
-      "expected_current_sha": "9606a8a57db56731857a7ac804f1d886ece5f993",
+      "expected_current_sha": "7c0dc0e25e94e4e27d1cc8c41e279bcab8461a8d",
       "reason": "MFX-only P1130–P1139 bridge-block and articulation evidence from accepted P1109 live; descriptive only, no source admission or trading authority."
     },
     {
       "path": "tests/test_mfx_p1130_bridge_blocks.py",
       "change": "added",
-      "expected_current_sha": "30bb6cf5e6baf5f965b0793a2c5f1c80cd63ca86",
+      "expected_current_sha": "284f3b72d7ac90fa227c79309e530796dee4a244",
       "reason": "MFX-only P1130–P1139 bridge-block and articulation evidence from accepted P1109 live; descriptive only, no source admission or trading authority."
     }
   ]
