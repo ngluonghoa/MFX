@@ -59,3 +59,15 @@ class P1135Tests(TestCase):
             "pieces": [{"slots": 0, "witnesses": 1, "edges": 0},
                        {"slots": 1, "witnesses": 1, "edges": 1}],
             "articulations": 1}])
+
+
+class P1136Tests(TestCase):
+    def test_shared_witness_articulation_can_join_two_bridge_free_cycles(self):
+        from tools.mfx_p1130_bridge_blocks import bridge_edges, witness_articulation_profile
+        edges = {(1, "a"), (1, "b"), (2, "a"), (2, "b"),
+                 (3, "a"), (3, "c"), (4, "a"), (4, "c")}
+        self.assertEqual(bridge_edges(edges), set())
+        self.assertEqual(witness_articulation_profile(edges), [{
+            "pieces": [{"slots": 2, "witnesses": 1, "edges": 2},
+                       {"slots": 2, "witnesses": 1, "edges": 2}],
+            "articulations": 1}])
