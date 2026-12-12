@@ -36,3 +36,16 @@ class P1133Tests(TestCase):
         self.assertEqual(bridge_forest_profile(edges), {
             "blocks": 4, "bridges": 2, "components": 2,
             "block_degree_histogram": {"0": 1, "1": 2, "2": 1}})
+
+
+class P1134Tests(TestCase):
+    def test_oriented_bridge_split_does_not_count_unrelated_components(self):
+        from tools.mfx_p1130_bridge_blocks import bridge_split_profile
+        edges = {(1, "a"), (1, "b"), (2, "a"), (2, "b"), (3, "a"), (4, "z")}
+        self.assertEqual(bridge_split_profile(edges), [
+            {"slot_side_slots": 1, "slot_side_witnesses": 0, "slot_side_edges": 0,
+             "witness_side_slots": 0, "witness_side_witnesses": 1,
+             "witness_side_edges": 0, "bridges": 1},
+            {"slot_side_slots": 1, "slot_side_witnesses": 0, "slot_side_edges": 0,
+             "witness_side_slots": 2, "witness_side_witnesses": 2,
+             "witness_side_edges": 4, "bridges": 1}])
