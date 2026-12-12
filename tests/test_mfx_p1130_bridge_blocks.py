@@ -71,3 +71,16 @@ class P1136Tests(TestCase):
             "pieces": [{"slots": 2, "witnesses": 1, "edges": 2},
                        {"slots": 2, "witnesses": 1, "edges": 2}],
             "articulations": 1}])
+
+
+class P1137Tests(TestCase):
+    def test_typed_bridge_may_be_nonbridge_after_physical_union(self):
+        from tools.mfx_p1080_dependency_topology import KINDS
+        from tools.mfx_p1130_bridge_blocks import bridge_kind_profile
+        relations = {k: set() for k in KINDS}
+        relations["fixed_absent"] = {(1, "a"), (2, "a")}
+        relations["added_absent"] = {(1, "b"), (2, "b"), (1, "a")}
+        result = bridge_kind_profile(relations)
+        self.assertEqual(sum(x["edges"] for x in result), 4)
+        self.assertTrue(all(not x["physical_bridge"] for x in result))
+        self.assertEqual(sum(x["edges"] for x in result if "+" in x["bridge_kinds"]), 1)

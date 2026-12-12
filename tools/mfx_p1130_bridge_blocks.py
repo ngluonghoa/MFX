@@ -139,3 +139,18 @@ def slot_articulation_profile(edges):
 
 def witness_articulation_profile(edges):
     return _vertex_cut_profile(edges, 1)
+
+
+def bridge_kind_profile(relations):
+    if set(relations) != set(KINDS):
+        raise ValueError("P1137_KIND_GRID")
+    union = set().union(*relations.values())
+    physical = bridge_edges(union)
+    by_kind = {k: bridge_edges(relations[k]) for k in KINDS}
+    counts = Counter()
+    for edge in union:
+        memberships = "+".join(k for k in KINDS if edge in relations[k])
+        typed_bridges = "+".join(k for k in KINDS if edge in by_kind[k])
+        counts[memberships, typed_bridges, edge in physical] += 1
+    return [{"kinds": k, "bridge_kinds": b, "physical_bridge": p, "edges": n}
+            for (k, b, p), n in sorted(counts.items())]
