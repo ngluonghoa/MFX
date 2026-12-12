@@ -112,3 +112,26 @@ def bridge_split_profile(edges):
              "witness_side_slots": d, "witness_side_witnesses": e,
              "witness_side_edges": f, "bridges": n}
             for (a, b, c, d, e, f), n in sorted(counts.items())]
+
+
+def _vertex_cut_profile(edges, side):
+    graph = _adjacency(edges)
+    counts = Counter()
+    for node in graph:
+        if node[0] != side:
+            continue
+        remaining = _reachable(graph, node) - {node}
+        pieces = []
+        while remaining:
+            piece = _reachable(graph, next(iter(remaining)), removed_node=node)
+            remaining -= piece
+            pieces.append(piece)
+        if len(pieces) > 1:
+            sizes = tuple(sorted(_block_counts(piece, edges) for piece in pieces))
+            counts[sizes] += 1
+    return [{"pieces": [{"slots": s, "witnesses": w, "edges": e} for s, w, e in sizes],
+             "articulations": n} for sizes, n in sorted(counts.items())]
+
+
+def slot_articulation_profile(edges):
+    return _vertex_cut_profile(edges, 0)
