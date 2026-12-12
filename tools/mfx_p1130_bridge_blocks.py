@@ -54,3 +54,23 @@ def bridge_blocks(edges):
         remaining -= block
         blocks.append(frozenset(block))
     return tuple(blocks)
+
+
+def _block_counts(block, edges):
+    slots = {node for side, node in block if side == 0}
+    witnesses = {node for side, node in block if side == 1}
+    count = sum(s in slots and w in witnesses for s, w in edges)
+    return len(slots), len(witnesses), count
+
+
+def block_profile(edges):
+    counts = Counter()
+    for block in bridge_blocks(edges):
+        s, w, e = _block_counts(block, edges)
+        rank = e - s - w + 1
+        if rank < 0:
+            raise ValueError("P1132_BLOCK_RANK")
+        counts[s, w, e, rank] += 1
+    return [{"slots": s, "witnesses": w, "internal_edges": e,
+             "cycle_rank": r, "blocks": n}
+            for (s, w, e, r), n in sorted(counts.items())]

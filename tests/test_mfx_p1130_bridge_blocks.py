@@ -17,3 +17,12 @@ class P1131Tests(TestCase):
         self.assertEqual(set(bridge_blocks(edges)), {
             frozenset({(0, 1), (0, 2), (1, "a"), (1, "b")}),
             frozenset({(0, 3)}), frozenset({(0, 4)}), frozenset({(1, "z")})})
+
+
+class P1132Tests(TestCase):
+    def test_block_rank_excludes_bridges_and_preserves_singletons(self):
+        from tools.mfx_p1130_bridge_blocks import block_profile
+        edges = {(1, "a"), (1, "b"), (2, "a"), (2, "b"), (3, "a")}
+        self.assertEqual(block_profile(edges), [
+            {"slots": 1, "witnesses": 0, "internal_edges": 0, "cycle_rank": 0, "blocks": 1},
+            {"slots": 2, "witnesses": 2, "internal_edges": 4, "cycle_rank": 1, "blocks": 1}])
