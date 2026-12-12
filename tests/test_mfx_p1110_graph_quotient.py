@@ -15,3 +15,11 @@ class P1111Tests(TestCase):
         slots,witnesses,blocks=private_quotient({(1,"a"),(1,"b"),(2,"a"),(2,"b")})
         self.assertEqual((list(map(len,slots)),list(map(len,witnesses)),list(blocks.values())),
                          ([2],[2],[4]))
+
+
+class P1112Tests(TestCase):
+    def test_slot_class_preserves_weighted_witness_degree(self):
+        from tools.mfx_p1110_graph_quotient import private_quotient,quotient_slot_profile
+        q=private_quotient({(1,"a"),(1,"b"),(2,"a"),(2,"b")})
+        self.assertEqual(quotient_slot_profile(*q),[
+            {"slot_class_size":2,"witness_classes":1,"physical_witnesses":2,"classes":1}])
