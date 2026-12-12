@@ -43,3 +43,11 @@ class P1114Tests(TestCase):
              "physical_witnesses":1,"physical_edges":1,"components":1},
             {"slot_classes":1,"witness_classes":1,"blocks":1,"physical_slots":2,
              "physical_witnesses":2,"physical_edges":4,"components":1}])
+
+
+class P1115Tests(TestCase):
+    def test_twin_compression_does_not_report_expanded_cycle_as_quotient_cycle(self):
+        from tools.mfx_p1110_graph_quotient import private_quotient,quotient_redundancy
+        q=private_quotient({(1,"a"),(1,"b"),(2,"a"),(2,"b")})
+        self.assertEqual(quotient_redundancy(*q),{"physical_edges":4,"quotient_blocks":1,
+                         "physical_cycle_rank":1,"quotient_cycle_rank":0,"cycle_rank_difference":1})
