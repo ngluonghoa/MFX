@@ -84,3 +84,17 @@ class P1118Tests(TestCase):
         prior["edge_kind_overlap"]["unique_edges"]+=1
         with self.assertRaisesRegex(ValueError,"P1118_TOPOLOGY_DRIFT"):
             compression_profile(r,prior)
+
+
+class P1119Tests(TestCase):
+    def test_integrated_quotient_is_redacted_and_non_authoritative(self):
+        import json
+        from test_mfx_p970_civil_day_evidence import START,H,source
+        from tools.mfx_p970_civil_day_evidence import evidence
+        raw,commits=source(24)
+        result=evidence(raw,commits,(),(),now=START+25*H)["dependency_graph_quotient"]
+        self.assertTrue(result["prior_topology_reconciled"])
+        self.assertTrue(result["quotient_blocks_are_not_independent_setups"])
+        self.assertFalse(result["source_admission"])
+        self.assertEqual(result["action"],"NO_SIGNAL")
+        self.assertNotIn(START.isoformat(),json.dumps(result))
