@@ -103,3 +103,20 @@ class P1138Tests(TestCase):
             reconciled_graph_profile(full, prior)
         with self.assertRaisesRegex(ValueError, "P1138_COHORT_DRIFT"):
             bridge_transition_profile(full, {(9, "z")})
+
+
+class P1139Tests(TestCase):
+    def test_integrated_bridge_blocks_are_redacted_and_non_authoritative(self):
+        import json
+        from test_mfx_p970_civil_day_evidence import START, H, source
+        from tools.mfx_p970_civil_day_evidence import evidence
+        raw, commits = source(24)
+        result = evidence(raw, commits, (), (), now=START+25*H)["dependency_bridge_blocks"]
+        self.assertTrue(result["prior_resilience_reconciled"])
+        self.assertTrue(result["bridge_cuts_are_descriptive_only"])
+        self.assertTrue(result["articulation_is_not_source_recovery"])
+        self.assertFalse(result["source_admission"])
+        self.assertFalse(result["missing_slots_backfilled"])
+        self.assertFalse(result["numeric_policy_approved"])
+        self.assertEqual(result["action"], "NO_SIGNAL")
+        self.assertNotIn(START.isoformat(), json.dumps(result))

@@ -206,3 +206,16 @@ def reconciled_cohort_profile(relations, prior):
                                                             set().union(*joint.values()))}
             result[width][source] = item
     return result
+
+
+def bridge_block_evidence(raw, commits, native, m5, h4, *, incidence, resilience):
+    from tools.mfx_p1080_dependency_topology import evidence_relations
+    relations = evidence_relations(raw, commits, native, m5, h4, prior=incidence)
+    return {"widths": reconciled_cohort_profile(relations, resilience),
+            "prior_resilience_reconciled": True,
+            "bridge_cuts_are_descriptive_only": True,
+            "articulation_is_not_source_recovery": True,
+            "missing_slots_backfilled": False, "source_admission": False,
+            "numeric_policy_approved": False, "publisher_first_known_verified": False,
+            "native_d1_calendar_qualified": False, "original_setup_reclassified": False,
+            "action": "NO_SIGNAL"}
