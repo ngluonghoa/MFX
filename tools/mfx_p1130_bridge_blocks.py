@@ -154,3 +154,55 @@ def bridge_kind_profile(relations):
         counts[memberships, typed_bridges, edge in physical] += 1
     return [{"kinds": k, "bridge_kinds": b, "physical_bridge": p, "edges": n}
             for (k, b, p), n in sorted(counts.items())]
+
+
+def bridge_transition_profile(full, joint):
+    if not joint <= full:
+        raise ValueError("P1138_COHORT_DRIFT")
+    before, after = bridge_edges(full), bridge_edges(joint)
+    counts = Counter(("bridge" if e in before else "nonbridge",
+                      "excluded" if e not in joint else
+                      ("bridge" if e in after else "nonbridge")) for e in full)
+    return [{"full": a, "joint": b, "edges": n}
+            for (a, b), n in sorted(counts.items())]
+
+
+def reconciled_graph_profile(edges, prior):
+    from tools.mfx_p1100_graph_resilience import edge_bridge_profile, cycle_rank_profile
+    bridge = edge_bridge_profile(edges)
+    rank = cycle_rank_profile(edges)
+    blocks = block_profile(edges)
+    forest = bridge_forest_profile(edges)
+    if (bridge != prior["edge_bridges"] or rank != prior["cycle_rank"]
+            or forest["bridges"] != bridge["bridges"]
+            or sum(x["internal_edges"] * x["blocks"] for x in blocks) != bridge["nonbridges"]
+            or sum(x["cycle_rank"] * x["blocks"] for x in blocks) != rank["cycle_rank"]
+            or sum((x["slots"] + x["witnesses"]) * x["blocks"] for x in blocks) != rank["vertices"]):
+        raise ValueError("P1138_RESILIENCE_DRIFT")
+    return {"blocks": blocks, "forest": forest,
+            "bridge_splits": bridge_split_profile(edges),
+            "slot_articulations": slot_articulation_profile(edges),
+            "witness_articulations": witness_articulation_profile(edges)}
+
+
+def reconciled_cohort_profile(relations, prior):
+    result = {}
+    for width, sources in relations.items():
+        result[width] = {}
+        for source, cohorts in sources.items():
+            item = {}
+            for cohort, graph in cohorts.items():
+                old = prior["widths"][width][source][cohort]
+                item[cohort] = {
+                    "by_kind": {k: reconciled_graph_profile(graph[k], old["by_kind"][k])
+                                for k in KINDS},
+                    "physical_union": reconciled_graph_profile(set().union(*graph.values()),
+                                                               old["physical_union"]),
+                    "bridge_kind_membership": bridge_kind_profile(graph)}
+            full, joint = cohorts["full"], cohorts["m5_joint"]
+            item["cohort_bridge_transitions"] = {
+                "by_kind": {k: bridge_transition_profile(full[k], joint[k]) for k in KINDS},
+                "physical_union": bridge_transition_profile(set().union(*full.values()),
+                                                            set().union(*joint.values()))}
+            result[width][source] = item
+    return result
