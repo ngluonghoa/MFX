@@ -95,3 +95,20 @@ def bridge_forest_profile(edges):
     return {"blocks": len(blocks), "bridges": len(links), "components": components,
             "block_degree_histogram": {str(k): v for k, v in
                                        sorted(Counter(degrees[i] for i in range(len(blocks))).items())}}
+
+
+def bridge_split_profile(edges):
+    graph = _adjacency(edges)
+    counts = Counter()
+    for s, w in bridge_edges(edges):
+        a, b = (0, s), (1, w)
+        removed = {(a, b), (b, a)}
+        left = _reachable(graph, a, removed_edge=removed)
+        right = _reachable(graph, b, removed_edge=removed)
+        if left & right or left | right != _reachable(graph, a):
+            raise ValueError("P1134_CUT_DRIFT")
+        counts[_block_counts(left, edges) + _block_counts(right, edges)] += 1
+    return [{"slot_side_slots": a, "slot_side_witnesses": b, "slot_side_edges": c,
+             "witness_side_slots": d, "witness_side_witnesses": e,
+             "witness_side_edges": f, "bridges": n}
+            for (a, b, c, d, e, f), n in sorted(counts.items())]
