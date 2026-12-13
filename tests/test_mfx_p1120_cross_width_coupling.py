@@ -77,3 +77,28 @@ class P1127Tests(TestCase):
         with self.assertRaisesRegex(ValueError, "P1127_COHORT_DRIFT"):
             union_cohort_retention(narrow, wide, {(9, "x")}, set())
 
+
+class P1128Tests(TestCase):
+    def test_reconciled_cross_width_coupling_preserves_separate_source_grids(self):
+        from tools.mfx_p1080_dependency_topology import KINDS, topology_profile
+        from tools.mfx_p1090_cohort_topology import cohort_profile
+        from tools.mfx_p1120_cross_width_coupling import coupled_cohort_profile
+        relations = {w: {s: {c: {k: set() for k in KINDS}
+                              for c in ("full", "m5_joint")}
+                         for s in ("m5_only", "h4_only")} for w in ("1", "2")}
+        relations["1"]["h4_only"]["full"]["fixed_absent"] = {(1, "a")}
+        relations["2"]["h4_only"]["full"]["fixed_absent"] = {(1, "b")}
+        topology = {"widths": {w: {s: {c: topology_profile(g)
+                                        for c, g in cs.items()}
+                                    for s, cs in ss.items()}
+                                for w, ss in relations.items()}}
+        comparison = {"sources": cohort_profile(relations, topology)}
+        result = coupled_cohort_profile(relations, topology, comparison)
+        self.assertEqual(result["h4_only"]["physical_union"]["full"]["coupling"]
+                         ["coupled_components"], 1)
+        self.assertEqual(result["m5_only"]["physical_union"]["full"]["coupling"]
+                         ["union_components"], 0)
+        comparison["sources"] = {}
+        with self.assertRaisesRegex(ValueError, "P1128_COHORT_TOPOLOGY_DRIFT"):
+            coupled_cohort_profile(relations, topology, comparison)
+
