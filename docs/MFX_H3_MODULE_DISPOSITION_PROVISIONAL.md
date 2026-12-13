@@ -117,9 +117,9 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.p227_pretrigger_h1 | mfx_research | 148 | 27 | 68 | 5 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p228_pretrigger_native | mfx_research | 155 | 38 | 90 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p229_pretrigger_m15 | mfx_research | 177 | 27 | 80 | 3 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.p230_private_boundary_path | mfx_research | 146 | 34 | 54 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
+| mfx_research.p230_private_boundary_path | mfx_research | 231 | 34 | 54 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p231_private_trigger_identity | mfx_research | 133 | 30 | 52 | 4 | IMPROVE | HIGH_BRANCH_SCORE |
-| mfx_research.p232_delayed_middle_pairs | mfx_research | 930 | 80 | 181 | 1 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.p232_delayed_middle_pairs | mfx_research | 933 | 80 | 184 | 1 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.p237_private_setup_context_identity | mfx_research | 92 | 26 | 61 | 2 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.p249_b2s2_sim_profile | mfx_research | 108 | 11 | 35 | 4 | KEEP | none |
 | mfx_research.p250_shared_sim_mirror | mfx_research | 130 | 16 | 73 | 0 | KEEP | none |
@@ -199,7 +199,7 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.six_tf_readonly_context | mfx_research | 303 | 33 | 82 | 20 | IMPROVE | HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.six_tf_sealed_archive_consumer | mfx_research | 601 | 96 | 303 | 6 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.source_parameter_review | mfx_research | 203 | 18 | 80 | 8 | KEEP | none |
-| mfx_research.unified_modes | mfx_research | 20 | 3 | 10 | 16 | KEEP | HIGH_FAN_IN |
+| mfx_research.unified_modes | mfx_research | 20 | 3 | 10 | 17 | KEEP | HIGH_FAN_IN |
 | mfx_research.zone_catalog_gate | mfx_research | 160 | 12 | 55 | 0 | KEEP | none |
 
 ## Review gates
