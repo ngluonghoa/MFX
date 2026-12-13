@@ -40,6 +40,19 @@ class RuntimeIntegrationTests(unittest.TestCase):
         self.assertNotIn(": write", workflow)
         self.assertNotIn("schedule:", workflow)
 
+    def test_refresh_native_proof_route_is_exact_and_remains_read_only(self):
+        workflow = Path(".github/workflows/mfx-cep002-hosted.yml").read_text()
+        self.assertEqual(workflow.count("github.head_ref == 'mfx-cep002-runtime-refresh-exact-main'"), 1)
+        self.assertEqual(workflow.count('[ "$AUDIT_HEAD" = mfx-cep002-runtime-refresh-exact-main ]'), 2)
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", workflow)
+        self.assertIn('r["audit_mode"]=="INCREMENTAL_IMMUTABLE_CANDIDATE"', workflow)
+        self.assertIn('r["runtime_review_revalidated"] is True', workflow)
+        self.assertIn('r["all_mutable_receipt_checks_live"] is True', workflow)
+        self.assertIn('r["acceptance_authority"] is False', workflow)
+        self.assertIn("python -m tools.mfx_cep002_batch --issue 304 --hosted-full", workflow)
+        self.assertNotIn(": write", workflow)
+        self.assertNotIn("schedule:", workflow)
+
 
     def test_pinned_transport_and_identity_are_separate(self):
         from tools.mfx_cep002_runtime import runtime_reader, PERSISTENT_PATH, PERSISTENT_BLOB
@@ -63,7 +76,8 @@ class RuntimeIntegrationTests(unittest.TestCase):
     def assert_exact_review_or_transition(self, review):
         current = verifier_identity()
         if current == review["verifier_sha"]:
-            self.assertIn(current, (HISTORICAL_VERIFIER, WHEEL_CANDIDATE_VERIFIER))
+            self.assertIn(current, (HISTORICAL_VERIFIER, WHEEL_CANDIDATE_VERIFIER,
+                                    PR484_TITLE_CORRECTION_VERIFIER))
         else:
             # Known engineering transition only. The historical baseline cannot
             # be reused against changed verifier bytes. Unknown drift fails CI.
