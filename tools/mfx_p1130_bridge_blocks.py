@@ -1,0 +1,39 @@
+"""Descriptive bridge-block and articulation evidence, not source recovery."""
+from collections import Counter
+from tools.mfx_p1080_dependency_topology import KINDS
+
+
+def _adjacency(edges):
+    graph = {}
+    for slot, witness in edges:
+        a, b = (0, slot), (1, witness)
+        graph.setdefault(a, set()).add(b)
+        graph.setdefault(b, set()).add(a)
+    return graph
+
+
+def _reachable(graph, start, *, removed_edge=None, removed_node=None):
+    if start == removed_node:
+        return set()
+    seen, pending = {start}, [start]
+    while pending:
+        a = pending.pop()
+        for b in graph[a]:
+            if b == removed_node or b in seen:
+                continue
+            if removed_edge is not None and (a, b) in removed_edge:
+                continue
+            seen.add(b)
+            pending.append(b)
+    return seen
+
+
+def bridge_edges(edges):
+    """Return exact private bridge identities, including leaf edges."""
+    graph = _adjacency(edges)
+    result = set()
+    for s, w in edges:
+        a, b = (0, s), (1, w)
+        if b not in _reachable(graph, a, removed_edge={(a, b), (b, a)}):
+            result.add((s, w))
+    return result
