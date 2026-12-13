@@ -825,6 +825,9 @@ class PrivateDelayedMiddleReplay:
             raise ValueError("P233_MISSING_CLOCK_CENSUS")
         summary["delayed_trigger_slot_accounting"] = summarize_private_trigger_slots(
             tuple(row.trigger_identity for row in self.samples+self.clock_eligible_samples))
+        from mfx_research.p230_private_boundary_path import summarize_private_buffer_research
+        summary["option_b_buffered_invalidation_research"] = summarize_private_buffer_research(
+            tuple(row.boundary for row in self.joint_clock_samples))
         summary["boundary_invalidation_buffer_selected"] = False
         summary["post_entry_monitoring_verified"] = False
         summary["delayed_decision_expiry_policy_selected"] = False
