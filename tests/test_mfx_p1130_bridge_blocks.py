@@ -26,3 +26,13 @@ class P1132Tests(TestCase):
         self.assertEqual(block_profile(edges), [
             {"slots": 1, "witnesses": 0, "internal_edges": 0, "cycle_rank": 0, "blocks": 1},
             {"slots": 2, "witnesses": 2, "internal_edges": 4, "cycle_rank": 1, "blocks": 1}])
+
+
+class P1133Tests(TestCase):
+    def test_bridge_forest_contraction_keeps_isolated_cyclic_block(self):
+        from tools.mfx_p1130_bridge_blocks import bridge_forest_profile
+        edges = {(1, "a"), (1, "b"), (2, "a"), (2, "b"),
+                 (3, "a"), (3, "c"), (4, "d"), (4, "e"), (5, "d"), (5, "e")}
+        self.assertEqual(bridge_forest_profile(edges), {
+            "blocks": 4, "bridges": 2, "components": 2,
+            "block_degree_histogram": {"0": 1, "1": 2, "2": 1}})

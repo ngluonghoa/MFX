@@ -74,3 +74,24 @@ def block_profile(edges):
     return [{"slots": s, "witnesses": w, "internal_edges": e,
              "cycle_rank": r, "blocks": n}
             for (s, w, e, r), n in sorted(counts.items())]
+
+
+def bridge_forest_profile(edges):
+    from tools.mfx_p1080_dependency_topology import dependency_components
+    blocks = bridge_blocks(edges)
+    membership = {node: i for i, block in enumerate(blocks) for node in block}
+    degrees = Counter()
+    links = set()
+    for s, w in bridge_edges(edges):
+        a, b = membership[0, s], membership[1, w]
+        link = frozenset((a, b))
+        if a == b or link in links:
+            raise ValueError("P1133_BRIDGE_FOREST_DRIFT")
+        links.add(link)
+        degrees.update((a, b))
+    components = len(dependency_components(edges))
+    if len(links) != len(blocks) - components:
+        raise ValueError("P1133_BRIDGE_FOREST_DRIFT")
+    return {"blocks": len(blocks), "bridges": len(links), "components": components,
+            "block_degree_histogram": {str(k): v for k, v in
+                                       sorted(Counter(degrees[i] for i in range(len(blocks))).items())}}
