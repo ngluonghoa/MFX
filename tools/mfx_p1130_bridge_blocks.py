@@ -37,3 +37,20 @@ def bridge_edges(edges):
         if b not in _reachable(graph, a, removed_edge={(a, b), (b, a)}):
             result.add((s, w))
     return result
+
+
+def bridge_blocks(edges):
+    """Partition all original tagged vertices after deleting every bridge."""
+    graph = _adjacency(edges)
+    bridges = bridge_edges(edges)
+    removed = set()
+    for s, w in bridges:
+        a, b = (0, s), (1, w)
+        removed.update(((a, b), (b, a)))
+    remaining = set(graph)
+    blocks = []
+    while remaining:
+        block = _reachable(graph, next(iter(remaining)), removed_edge=removed)
+        remaining -= block
+        blocks.append(frozenset(block))
+    return tuple(blocks)
