@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "c9f86542b82d40d85ab9ff4877263bbbfd73559f",
+      "expected_current_sha": "f4801617079d23621effd86feec6d2ce9f2a9db2",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority."
     },
     {
@@ -5900,6 +5900,12 @@
       "change": "added",
       "expected_current_sha": "b5d488f281a2c4cd38e50ad12e03fd3177ccfaae",
       "reason": "P1141 exact six upstream stages literal-code completeness and private-payload rejection regression."
+    },
+    {
+      "path": "tests/test_mfx_p1142_auth_diagnostic_integrity.py",
+      "change": "added",
+      "expected_current_sha": "287eec77c6f1157eb9f2c2daeaf85a983851ee1e",
+      "reason": "MFX P1142: preserve exact fixed auth configuration diagnostics and redact all values and unapproved names; no source, access or trading authority."
     }
   ]
 }
