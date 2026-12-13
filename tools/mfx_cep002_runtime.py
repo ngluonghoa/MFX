@@ -12,7 +12,7 @@ import zipfile
 REVIEW_FILE = Path('docs/MFX_CEP002_BASELINE_REVIEW_CANDIDATE.json')
 # Independently reviewed CI-capability candidate baseline; exact native provenance is revalidated
 # each invocation. Protected integration gates precede official activation.
-REVIEW_PIN = '7299041e1be595d906d576684baae7fd7ff3dbedadefa7742fb01f0a2719e5cc'
+REVIEW_PIN = 'fcf51437ef430cf0015529c4050593e7d1a5b038d7585303f59cf9fc64c3fbd7'
 MAX_ARCHIVE = 32 * 1024 * 1024
 PERSISTENT_PATH = Path('tools/mfx_cep002_persistent.py')
 PERSISTENT_BLOB = '2d327a0a00ed9febb53dd4c618d5f96da9d99f5e'

@@ -160,3 +160,33 @@ class BaselineReviewTests(unittest.TestCase):
         self.run["head_branch"] = BRANCH
         with self.assertRaisesRegex(ValueError, "BASELINE_NATIVE_WORKFLOW"):
             self.review()
+
+    def test_refresh_proof_requires_new_exact_blob_without_reusing_old_provenance(self):
+        from tools.mfx_cep002_baseline_review import (
+            REFRESH_CANDIDATE_BRANCH, REFRESH_CANDIDATE_WORKFLOW_BLOB,
+            WHEEL_CANDIDATE_WORKFLOW_BLOB)
+        self.run["head_branch"] = REFRESH_CANDIDATE_BRANCH
+        original = self.get
+
+        def stale(path):
+            if path.startswith("/contents/"):
+                return {"sha": WHEEL_CANDIDATE_WORKFLOW_BLOB}
+            return original(path)
+
+        self.get = stale
+        with self.assertRaisesRegex(ValueError, "BASELINE_NATIVE_WORKFLOW"):
+            self.review()
+
+        def refreshed(path):
+            if path.startswith("/contents/"):
+                return {"sha": REFRESH_CANDIDATE_WORKFLOW_BLOB}
+            return original(path)
+
+        self.get = refreshed
+        raw, reviewed = self.review()
+        self.assertEqual(raw, self.raw)
+        self.assertFalse(json.loads(reviewed)["incremental_baseline_authorized"])
+        self.assertFalse(json.loads(reviewed)["acceptance_authority"])
+        self.run["head_branch"] = BRANCH
+        with self.assertRaisesRegex(ValueError, "BASELINE_NATIVE_WORKFLOW"):
+            self.review()
