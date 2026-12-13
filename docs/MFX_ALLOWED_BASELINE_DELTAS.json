@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "f8f22e8d8575ed4301100ca0d156d2217bd6e9c8",
+      "expected_current_sha": "fad00de053fa2f9e1498637681202833aee4f994",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow."
     },
     {
@@ -5876,6 +5876,18 @@
       "change": "added",
       "expected_current_sha": "1cd3ed6e6167e2ad667ffa1b84c9be8143dbd0ec",
       "reason": "MFX-only P1120–P1129 cross-width component coupling based on accepted P1099 live evidence; no source admission or trading authority."
+    },
+    {
+      "path": "tools/mfx_p1130_bridge_blocks.py",
+      "change": "added",
+      "expected_current_sha": "40542c4a68bab5d87fac16f9a2c6cd780d03f4d3",
+      "reason": "MFX-only P1130–P1139 bridge-block and articulation evidence from accepted P1109 live; descriptive only, no source admission or trading authority."
+    },
+    {
+      "path": "tests/test_mfx_p1130_bridge_blocks.py",
+      "change": "added",
+      "expected_current_sha": "d95b83ae3f6b53614092041a566f26cb4e591df7",
+      "reason": "MFX-only P1130–P1139 bridge-block and articulation evidence from accepted P1109 live; descriptive only, no source admission or trading authority."
     }
   ]
 }
