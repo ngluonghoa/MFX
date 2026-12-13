@@ -84,3 +84,22 @@ class P1137Tests(TestCase):
         self.assertEqual(sum(x["edges"] for x in result), 4)
         self.assertTrue(all(not x["physical_bridge"] for x in result))
         self.assertEqual(sum(x["edges"] for x in result if "+" in x["bridge_kinds"]), 1)
+
+
+class P1138Tests(TestCase):
+    def test_cohort_bridge_transitions_and_prior_reconciliation_fail_closed(self):
+        from tools.mfx_p1100_graph_resilience import cycle_rank_profile, edge_bridge_profile
+        from tools.mfx_p1130_bridge_blocks import bridge_transition_profile, reconciled_graph_profile
+        full = {(1, "a"), (1, "b"), (2, "a"), (2, "b"), (3, "a")}
+        joint = {(1, "a"), (1, "b"), (2, "a")}
+        self.assertEqual(bridge_transition_profile(full, joint), [
+            {"full": "bridge", "joint": "excluded", "edges": 1},
+            {"full": "nonbridge", "joint": "bridge", "edges": 3},
+            {"full": "nonbridge", "joint": "excluded", "edges": 1}])
+        prior = {"edge_bridges": edge_bridge_profile(full), "cycle_rank": cycle_rank_profile(full)}
+        self.assertEqual(reconciled_graph_profile(full, prior)["forest"]["bridges"], 1)
+        prior["cycle_rank"]["cycle_rank"] = 2
+        with self.assertRaisesRegex(ValueError, "P1138_RESILIENCE_DRIFT"):
+            reconciled_graph_profile(full, prior)
+        with self.assertRaisesRegex(ValueError, "P1138_COHORT_DRIFT"):
+            bridge_transition_profile(full, {(9, "z")})
