@@ -135,3 +135,7 @@ def _vertex_cut_profile(edges, side):
 
 def slot_articulation_profile(edges):
     return _vertex_cut_profile(edges, 0)
+
+
+def witness_articulation_profile(edges):
+    return _vertex_cut_profile(edges, 1)
