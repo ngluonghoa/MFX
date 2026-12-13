@@ -5214,7 +5214,7 @@
     {
       "path": ".github/workflows/mfx-cep002-hosted.yml",
       "change": "added",
-      "expected_current_sha": "ae5aa75a6fbb816197a3752f7c12195103b8c7ce",
+      "expected_current_sha": "8b73fe4e24dfff9e812c86211cd5f5c1c7357462",
       "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate. Exact integrated PR preflight branch guard; manual main only after cutover.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
     },
     {
@@ -5412,19 +5412,19 @@
     {
       "path": "tools/mfx_cep002_baseline_review.py",
       "change": "added",
-      "expected_current_sha": "b3a433aa6ccfaa9847d255536dc4b2a3da9594fe",
+      "expected_current_sha": "a9a6adb8a3ea0d63e4a1fcd938ae4aa1de45e083",
       "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     },
     {
       "path": "tools/mfx_cep002_runtime.py",
       "change": "added",
-      "expected_current_sha": "510497ea3f3993caa9c96f41065ccec908864031",
+      "expected_current_sha": "bf7654f4ce7ab5d0a37104351035a26c07484e03",
       "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
     },
     {
       "path": "tests/test_mfx_cep002_baseline_review.py",
       "change": "added",
-      "expected_current_sha": "815767aa8877aab30e6ed0b839eebd89f22be784",
+      "expected_current_sha": "655f255fbf26466bce3299b035a00b43a436dc75",
       "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     },
     {
@@ -5436,13 +5436,13 @@
     {
       "path": "docs/MFX_CEP002_BASELINE_REVIEW_CANDIDATE.json",
       "change": "added",
-      "expected_current_sha": "9b90f412f4d1a358bc153b313d0f5ae0393f12b9",
+      "expected_current_sha": "e7b48b68f94d80b8764dd8167dc32b90ede50123",
       "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
     },
     {
       "path": "tests/test_mfx_cep002_runtime_integration.py",
       "change": "added",
-      "expected_current_sha": "516328c7340f5d36463d2bce6041a66ebd346bf1",
+      "expected_current_sha": "e65534984720a62ec86159886283349c5d92749d",
       "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
     },
     {
@@ -5634,7 +5634,7 @@
     {
       "path": ".github/workflows/mfx-cep002-incremental-proof.yml",
       "change": "added",
-      "expected_current_sha": "3fcf9b133c1a20570764c6a90a132f50e22d3ab9",
+      "expected_current_sha": "d4cc3a95a90019a2bbcbff6f28d376f673135877",
       "reason": "Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit."
     },
     {
