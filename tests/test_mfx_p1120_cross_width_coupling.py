@@ -102,3 +102,18 @@ class P1128Tests(TestCase):
         with self.assertRaisesRegex(ValueError, "P1128_COHORT_TOPOLOGY_DRIFT"):
             coupled_cohort_profile(relations, topology, comparison)
 
+
+class P1129Tests(TestCase):
+    def test_integrated_coupling_is_redacted_and_non_authoritative(self):
+        import json
+        from test_mfx_p970_civil_day_evidence import START, H, source
+        from tools.mfx_p970_civil_day_evidence import evidence
+        raw, commits = source(24)
+        result = evidence(raw, commits, (), (), now=START+25*H)["cross_width_coupling"]
+        self.assertTrue(result["prior_cohort_topology_reconciled"])
+        self.assertTrue(result["coupled_components_are_not_independent_setups"])
+        self.assertFalse(result["source_admission"])
+        self.assertFalse(result["missing_slots_backfilled"])
+        self.assertEqual(result["action"], "NO_SIGNAL")
+        self.assertNotIn(START.isoformat(), json.dumps(result))
+
