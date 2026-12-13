@@ -54,6 +54,16 @@ class RuntimeIntegrationTests(unittest.TestCase):
         self.assertNotIn("schedule:", workflow)
 
 
+    def test_gateway_diagnostic_native_proof_is_exact_read_only(self):
+        workflow = Path(".github/workflows/mfx-cep002-hosted.yml").read_text()
+        self.assertEqual(workflow.count("github.head_ref == 'mfx-cep002-gateway-diagnostic-native-proof'"), 1)
+        self.assertEqual(workflow.count('[ "$AUDIT_HEAD" = mfx-cep002-gateway-diagnostic-native-proof ]'), 2)
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", workflow)
+        self.assertIn('r["all_mutable_receipt_checks_live"] is True', workflow)
+        self.assertIn('r["acceptance_authority"] is False', workflow)
+        self.assertNotIn(": write", workflow)
+        self.assertNotIn("schedule:", workflow)
+
     def test_pinned_transport_and_identity_are_separate(self):
         from tools.mfx_cep002_runtime import runtime_reader, PERSISTENT_PATH, PERSISTENT_BLOB
         from tools.mfx_cep002_batch import api

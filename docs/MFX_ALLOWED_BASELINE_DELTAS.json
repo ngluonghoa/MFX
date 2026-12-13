@@ -5214,8 +5214,8 @@
     {
       "path": ".github/workflows/mfx-cep002-hosted.yml",
       "change": "added",
-      "expected_current_sha": "8b73fe4e24dfff9e812c86211cd5f5c1c7357462",
-      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate. Exact integrated PR preflight branch guard; manual main only after cutover.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
+      "expected_current_sha": "8f847adae8d2d0d5b9ad8cb2c954e387269066ca",
+      "reason": "Owner-approved hosted foreground CLI audit, exact existing full verifier, read-only token and immutable within-run commit batching; no new acceptance or execution gate. Exact integrated PR preflight branch guard; manual main only after cutover.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance. Exact same-repository read-only native gateway incident proof on the designated candidate branch; no new schedule, permissions or acceptance authority."
     },
     {
       "path": "tools/mfx_p887_h4_incident_review.py",
@@ -5418,8 +5418,8 @@
     {
       "path": "tools/mfx_cep002_runtime.py",
       "change": "added",
-      "expected_current_sha": "bf7654f4ce7ab5d0a37104351035a26c07484e03",
-      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
+      "expected_current_sha": "025e4d9ca7ab0ceee280d0645357b534b354b6c7",
+      "reason": "Owner-approved MFX-only staged baseline native provenance review/runtime fallback, exact candidate workflow and archive comparison, no active protected pin or official integration; native regression and independent Docs review pending; zero functional credit. Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance. Repeated hosted HTTP 502 incident: bounded spacing of existing retries and safe gateway diagnostic, no verifier identity, evidence, request-count or acceptance gate change; staged engineering only."
     },
     {
       "path": "tests/test_mfx_cep002_baseline_review.py",
@@ -5442,8 +5442,8 @@
     {
       "path": "tests/test_mfx_cep002_runtime_integration.py",
       "change": "added",
-      "expected_current_sha": "e65534984720a62ec86159886283349c5d92749d",
-      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
+      "expected_current_sha": "349f0d7eaa014166643258779bb8c943d7aa7c65",
+      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance. Exact same-repository read-only native gateway incident proof on the designated candidate branch; no new schedule, permissions or acceptance authority."
     },
     {
       "path": "tools/mfx_ci_v2_multilane_advisory.py",
@@ -5472,14 +5472,14 @@
     {
       "path": "tools/mfx_cep002_persistent.py",
       "change": "added",
-      "expected_current_sha": "2d327a0a00ed9febb53dd4c618d5f96da9d99f5e",
-      "reason": "Owner-approved HTTPS connection reuse; exact qualified adapter, no mutable-response cache, no verifier identity or evidence waiver. Full qualification pending."
+      "expected_current_sha": "fd0ee5dd3c915966e449873399d85819b18d49c3",
+      "reason": "Owner-approved HTTPS connection reuse; exact qualified adapter, no mutable-response cache, no verifier identity or evidence waiver. Full qualification pending. Repeated hosted HTTP 502 incident: bounded spacing of existing retries and safe gateway diagnostic, no verifier identity, evidence, request-count or acceptance gate change; staged engineering only."
     },
     {
       "path": "tests/test_mfx_cep002_persistent.py",
       "change": "added",
-      "expected_current_sha": "892691a58be2ba26284210c1aca6109bc9092d14",
-      "reason": "Owner-approved HTTPS connection reuse; exact qualified adapter, no mutable-response cache, no verifier identity or evidence waiver. Full qualification pending."
+      "expected_current_sha": "1074119d1a15d548f2c32860c248f48928882636",
+      "reason": "Owner-approved HTTPS connection reuse; exact qualified adapter, no mutable-response cache, no verifier identity or evidence waiver. Full qualification pending. Repeated hosted HTTP 502 incident: bounded spacing of existing retries and safe gateway diagnostic, no verifier identity, evidence, request-count or acceptance gate change; staged engineering only. Exact same-repository read-only native gateway incident proof on the designated candidate branch; no new schedule, permissions or acceptance authority."
     },
     {
       "path": "tools/run_mfx_p889_h4_orphan_recovery.py",
