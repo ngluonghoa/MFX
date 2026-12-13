@@ -19,3 +19,18 @@ def union_edge_profile(narrow, wide):
     return [{"narrow_only": a, "wide_only": b, "common": c, "components": n}
             for (a, b, c), n in sorted(counts.items())]
 
+
+def union_node_profile(narrow, wide):
+    from tools.mfx_p1080_dependency_topology import neighborhoods
+    counts = Counter()
+    for _, _, a, b in component_edges(narrow, wide):
+        af, ar = neighborhoods(a)
+        bf, br = neighborhoods(b)
+        counts[(len(af.keys() - bf.keys()), len(bf.keys() - af.keys()),
+                len(af.keys() & bf.keys()), len(ar.keys() - br.keys()),
+                len(br.keys() - ar.keys()), len(ar.keys() & br.keys()))] += 1
+    return [{"narrow_only_slots": a, "wide_only_slots": b, "common_slots": c,
+             "narrow_only_witnesses": d, "wide_only_witnesses": e,
+             "common_witnesses": f, "components": n}
+            for (a, b, c, d, e, f), n in sorted(counts.items())]
+
