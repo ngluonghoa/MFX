@@ -161,6 +161,8 @@ class P979Tests(TestCase):
                    "tools.mfx_p890_d1_live_evidence.audit_snapshot_records", return_value=()):
             result = read_civil_day_evidence(None, now=NOW, m5_pins=pins, h4_pin=hpin)
         self.assertEqual(result["original_exposure"]["setups"], 8)
+        self.assertEqual(result["option_b_ordinal_trend_research"]["setups"], 8)
+        self.assertEqual(result["option_b_ordinal_trend_research"]["widths"]["1"]["full"]["NO_ORDINAL_CAPACITY"], 8)
         self.assertTrue(result["legacy_tail_reconciled"])
         self.assertFalse(result["may_trade"])
         self.assertNotIn("1.10000", json.dumps(result))

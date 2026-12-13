@@ -269,7 +269,9 @@ def evidence(raw, commits, native, history, *, now):
     from tools.mfx_p1130_bridge_blocks import bridge_block_evidence
     blocks = bridge_block_evidence(raw,commits,native,m5,h4,incidence=incidence,
                                    resilience=resilience)
-    return {"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1144_option_b_ordinal_research import observed_ordinal_trend_research
+    option_b = observed_ordinal_trend_research(commits, native, history)
+    return {"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
