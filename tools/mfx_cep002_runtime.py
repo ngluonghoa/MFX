@@ -15,7 +15,7 @@ REVIEW_FILE = Path('docs/MFX_CEP002_BASELINE_REVIEW_CANDIDATE.json')
 REVIEW_PIN = 'fcf51437ef430cf0015529c4050593e7d1a5b038d7585303f59cf9fc64c3fbd7'
 MAX_ARCHIVE = 32 * 1024 * 1024
 PERSISTENT_PATH = Path('tools/mfx_cep002_persistent.py')
-PERSISTENT_BLOB = '2d327a0a00ed9febb53dd4c618d5f96da9d99f5e'
+PERSISTENT_BLOB = 'fd0ee5dd3c915966e449873399d85819b18d49c3'
 VERIFIER_PATHS = ('tools/mfx_cep002_batch.py', 'tools/mfx_cep002_hosted.py',
                   'tools/mfx_cep002_transport.py', 'tools/mfx_cep002_incremental.py')
 
@@ -142,14 +142,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--issue', required=True, type=int)
     args = parser.parse_args()
+    get = None
     try:
         reader, route = runtime_reader()
         with reader as get:
             result = audit_with_reader(get, args.issue)
         result = {**result, 'runtime_transport': route}
     except (ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
-        print(json.dumps({'bcg': 'UNVERIFIED', 'turn_gate': 'UNVERIFIED',
-                          'pre_end': 'NOT_MET', 'error': str(exc)}))
+        failure = {'bcg': 'UNVERIFIED', 'turn_gate': 'UNVERIFIED',
+                   'pre_end': 'NOT_MET', 'error': str(exc)}
+        diagnostic = getattr(get, 'gateway_diagnostic', None)
+        if (diagnostic is not None and isinstance(exc, ValueError)
+                and exc.args == ('CEP002_GITHUB_HTTP_' + str(diagnostic['http_status']),)):
+            failure['runtime_gateway_diagnostic'] = diagnostic
+        print(json.dumps(failure, sort_keys=True))
         return 2
     print(json.dumps(result, sort_keys=True))
     return 0 if result['pre_end'] == 'REVIEW_REQUIRED' else 1

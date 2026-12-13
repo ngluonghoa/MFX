@@ -35,7 +35,7 @@ class FakeConnection:
 
 
 class PersistentReadTests(unittest.TestCase):
-    def reader(self, batches):
+    def reader(self, batches, *, sleep=lambda delay: None):
         connections = []
         batches = iter(batches)
 
@@ -45,7 +45,7 @@ class PersistentReadTests(unittest.TestCase):
             connections.append(connection)
             return connection
 
-        return PersistentGitHubRead(factory), connections
+        return PersistentGitHubRead(factory, sleep=sleep), connections
 
     def test_repeated_path_reads_live_and_context_closes(self):
         reader, connections = self.reader([[
@@ -86,3 +86,55 @@ class PersistentReadTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "CEP002_API_PATH"):
                     reader(path)
         self.assertEqual(connections, [])
+
+    def test_gateway_backoff_does_not_add_gets_and_success_clears_diagnostic(self):
+        delays = []
+        reader, connections = self.reader([
+            [FakeResponse(502, b'{}')], [FakeResponse(503, b'{}')],
+            [FakeResponse(200, b'{"fresh":true}')],
+        ], sleep=delays.append)
+        outer = []
+        with reader:
+            self.assertEqual(retry_get(reader, "/actions/runs/1", sleep=outer.append),
+                             {"fresh": True})
+            self.assertIsNone(reader.gateway_diagnostic)
+        self.assertEqual(delays, [2.0, 4.0])
+        self.assertEqual(outer, [0.25, 0.5])
+        self.assertEqual(len(connections), 3)
+        self.assertTrue(all(c.requests == [("GET", "/repos/ngluonghoa/MFX/actions/runs/1")]
+                            and c.closed for c in connections))
+
+    def test_gateway_exhaustion_reports_safe_endpoint_without_body_or_query(self):
+        delays = []
+        reader, connections = self.reader([
+            [FakeResponse(502, b'private payload')],
+            [FakeResponse(502, b'private payload')],
+            [FakeResponse(504, b'private payload')],
+        ], sleep=delays.append)
+        with reader:
+            with self.assertRaisesRegex(ValueError, "^CEP002_GITHUB_HTTP_504$"):
+                retry_get(reader, "/pulls/123?untrusted=private-query",
+                          sleep=lambda delay: None)
+        self.assertEqual(reader.gateway_diagnostic, {
+            "endpoint": "/pulls/123", "http_status": 504, "consecutive_attempts": 3,
+        })
+        self.assertEqual(delays, [2.0, 4.0])
+        self.assertEqual(len(connections), 3)
+        self.assertTrue(all(c.closed for c in connections))
+
+    def test_gateway_diagnostic_redacts_unknown_route_and_resets_on_different_path(self):
+        delays = []
+        reader, connections = self.reader([
+            [FakeResponse(502, b'private payload')], [FakeResponse(403, b'{}')],
+        ], sleep=delays.append)
+        with reader:
+            with self.assertRaisesRegex(ValueError, "CEP002_GITHUB_HTTP_502"):
+                reader("/unexpected/private-path")
+            self.assertEqual(reader.gateway_diagnostic, {
+                "endpoint": "UNKNOWN", "http_status": 502, "consecutive_attempts": 1,
+            })
+            with self.assertRaisesRegex(ValueError, "CEP002_GITHUB_HTTP_403"):
+                retry_get(reader, "/pulls/1", sleep=lambda delay: None)
+            self.assertIsNone(reader.gateway_diagnostic)
+        self.assertEqual(delays, [])
+        self.assertEqual(len(connections), 2)
