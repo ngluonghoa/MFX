@@ -63,7 +63,8 @@ class RuntimeIntegrationTests(unittest.TestCase):
     def assert_exact_review_or_transition(self, review):
         current = verifier_identity()
         if current == review["verifier_sha"]:
-            self.assertIn(current, (HISTORICAL_VERIFIER, WHEEL_CANDIDATE_VERIFIER))
+            self.assertIn(current, (HISTORICAL_VERIFIER, WHEEL_CANDIDATE_VERIFIER,
+                                    PR484_TITLE_CORRECTION_VERIFIER))
         else:
             # Known engineering transition only. The historical baseline cannot
             # be reused against changed verifier bytes. Unknown drift fails CI.
