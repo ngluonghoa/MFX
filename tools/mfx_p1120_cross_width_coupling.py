@@ -34,3 +34,18 @@ def union_node_profile(narrow, wide):
              "common_witnesses": f, "components": n}
             for (a, b, c, d, e, f), n in sorted(counts.items())]
 
+
+def component_contacts(narrow, wide):
+    """Private cross-width component contacts; indices are internal only."""
+    a, b = dependency_components(narrow), dependency_components(wide)
+    contacts = {}
+    for i, (sa, wa) in enumerate(a):
+        for j, (sb, wb) in enumerate(b):
+            contacts[i, j] = (len(sa & sb), len(wa & wb))
+    return a, b, contacts
+
+
+def slot_contact_histogram(narrow, wide):
+    _, _, contacts = component_contacts(narrow, wide)
+    return {str(k): v for k, v in sorted(Counter(s for s, _ in contacts.values()).items())}
+

@@ -18,3 +18,11 @@ class P1121Tests(TestCase):
              "narrow_only_witnesses": 1, "wide_only_witnesses": 1,
              "common_witnesses": 0, "components": 1}])
 
+
+class P1122Tests(TestCase):
+    def test_slot_contact_counts_zero_and_nonzero_component_pairs(self):
+        from tools.mfx_p1120_cross_width_coupling import slot_contact_histogram
+        self.assertEqual(slot_contact_histogram({(1, "a"), (2, "b")},
+                                                {(1, "c"), (3, "d")}),
+                         {"0": 3, "1": 1})
+
