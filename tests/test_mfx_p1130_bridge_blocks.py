@@ -49,3 +49,13 @@ class P1134Tests(TestCase):
             {"slot_side_slots": 1, "slot_side_witnesses": 0, "slot_side_edges": 0,
              "witness_side_slots": 2, "witness_side_witnesses": 2,
              "witness_side_edges": 4, "bridges": 1}])
+
+
+class P1135Tests(TestCase):
+    def test_slot_articulation_preserves_singleton_witness_piece(self):
+        from tools.mfx_p1130_bridge_blocks import slot_articulation_profile
+        edges = {(1, "a"), (1, "b"), (2, "b"), (3, "z")}
+        self.assertEqual(slot_articulation_profile(edges), [{
+            "pieces": [{"slots": 0, "witnesses": 1, "edges": 0},
+                       {"slots": 1, "witnesses": 1, "edges": 1}],
+            "articulations": 1}])
