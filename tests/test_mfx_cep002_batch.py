@@ -419,6 +419,31 @@ class TestBatchNative(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "CEP002_GROUP_COMMIT_CHAIN"):
                 verify_group_chain(bad.__getitem__, items, base, head)
 
+    def test_exact_reconciled_historical_groups_and_tamper_rejection(self):
+        from tools.mfx_cep002_batch import _RECONCILED_GROUPS, verify_group_chain
+        self.assertEqual({key[2] for key in _RECONCILED_GROUPS}, {1146, 1147})
+        for (base, head, checkpoint, functional), chain in _RECONCILED_GROUPS.items():
+            items = [{"checkpoint": checkpoint, "commit": functional}]
+            data = {"/commits/" + ident: {
+                "sha": ident, "parents": [{"sha": p} for p in parents],
+                "commit": {"tree": {"sha": tree}, "message": f"P{checkpoint}: fixture"},
+            } for ident, parents, tree in chain}
+            verify_group_chain(data.__getitem__, items, base, head)
+            for ident, _, _ in chain:
+                for field in ("parents", "tree", "sha"):
+                    changed = copy.deepcopy(data)
+                    row = changed["/commits/" + ident]
+                    if field == "tree":
+                        row["commit"]["tree"]["sha"] = "f" * 40
+                    else:
+                        row[field] = [] if field == "parents" else "f" * 40
+                    with self.assertRaisesRegex(ValueError, "CEP002_GROUP_COMMIT_CHAIN"):
+                        verify_group_chain(changed.__getitem__, items, base, head)
+            with self.assertRaisesRegex(ValueError, "CEP002_GROUP_COMMIT_CHAIN"):
+                verify_group_chain(data.__getitem__, items, base, "f" * 40)
+            with self.assertRaisesRegex(ValueError, "CEP002_GROUP_COMMIT_CHAIN"):
+                verify_group_chain(data.__getitem__, items + items, base, head)
+
     def test_future_group_requires_colon_before_acceptance(self):
         state, data, records = self.native_fixture()
         item = records[1]["checkpoints"][0]

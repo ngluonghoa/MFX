@@ -156,7 +156,79 @@ PR484_HISTORICAL_TITLES = (
 )
 
 
+# Exact immutable already-merged historical reconciliation chains.  The
+# functional commits are not rewritten; correction and merge commits earn
+# zero credit.  All live squash, exact CI, status and receipt gates still run.
+_RECONCILED_GROUPS = {
+    ("bf79b70c842b03799740a5857a5efea1b9abd80f",
+     "b3bbc922767420ed8a508dfca75a4b0970ca6f27", 1146,
+     "0945e8cb78bf96adddb0ca1e4f55ee542273b944"): (
+        ("bcd70956f1ee0143fab890caaaf91a14639380e7",
+         ("417eae05478e6ae5a1b3a13a1fc6077b42a79df9",),
+         "4f46c4adc502226a6af5f93cc1f5648a14bbbf53"),
+        ("bf79b70c842b03799740a5857a5efea1b9abd80f",
+         ("bcd70956f1ee0143fab890caaaf91a14639380e7",),
+         "bdb9bdf18c94b35c11eb2bf1d0297367fcf24a81"),
+        ("0945e8cb78bf96adddb0ca1e4f55ee542273b944",
+         ("bcd70956f1ee0143fab890caaaf91a14639380e7",),
+         "e6ff3ebab4dee28363067f082a697c6f4282c304"),
+        ("b3bbc922767420ed8a508dfca75a4b0970ca6f27",
+         ("0945e8cb78bf96adddb0ca1e4f55ee542273b944",
+          "bf79b70c842b03799740a5857a5efea1b9abd80f"),
+         "d9e3441c1f80085b11872ce3d51f7898dbbd83da"),
+    ),
+    ("6e01b57d321b85f8b048c6c033f5b55b86555cbe",
+     "90ce1cf1304ad2eb225986bd6336fdebad7596a4", 1147,
+     "912aa9fb89fa98c8154c61effb47c4ea3aeda769"): (
+        ("bcd70956f1ee0143fab890caaaf91a14639380e7",
+         ("417eae05478e6ae5a1b3a13a1fc6077b42a79df9",),
+         "4f46c4adc502226a6af5f93cc1f5648a14bbbf53"),
+        ("bf79b70c842b03799740a5857a5efea1b9abd80f",
+         ("bcd70956f1ee0143fab890caaaf91a14639380e7",),
+         "bdb9bdf18c94b35c11eb2bf1d0297367fcf24a81"),
+        ("6e01b57d321b85f8b048c6c033f5b55b86555cbe",
+         ("bf79b70c842b03799740a5857a5efea1b9abd80f",),
+         "d9e3441c1f80085b11872ce3d51f7898dbbd83da"),
+        ("912aa9fb89fa98c8154c61effb47c4ea3aeda769",
+         ("bcd70956f1ee0143fab890caaaf91a14639380e7",),
+         "07f963324af2ed8ff688a0fd84ffa3b1fa19ff6b"),
+        ("6168d92b9404b45f32182ccd1f4fdc637b668059",
+         ("912aa9fb89fa98c8154c61effb47c4ea3aeda769",),
+         "ff8ccf760462d0f578060ec68cd7df1e9c5476a2"),
+        ("6eab4c2629e211f9182885cc0d510fae0bd7a8af",
+         ("6168d92b9404b45f32182ccd1f4fdc637b668059",
+          "bf79b70c842b03799740a5857a5efea1b9abd80f"),
+         "dc972522e23c3239e6374040b860a354b6a16fd8"),
+        ("90ce1cf1304ad2eb225986bd6336fdebad7596a4",
+         ("6eab4c2629e211f9182885cc0d510fae0bd7a8af",
+          "6e01b57d321b85f8b048c6c033f5b55b86555cbe"),
+         "319f4f879e814e4982d07bee9aa2c8c76aeb5bb0"),
+    ),
+}
+
+
+def _verify_reconciled_group(get, items, base, head):
+    if len(items) != 1:
+        return False
+    item = items[0]
+    chain = _RECONCILED_GROUPS.get((base, head, item["checkpoint"], item["commit"]))
+    if chain is None:
+        return False
+    for ident, parents, tree in chain:
+        commit = get("/commits/" + ident)
+        require(commit.get("sha") == ident
+                and tuple(p["sha"] for p in commit["parents"]) == parents
+                and commit["commit"]["tree"]["sha"] == tree,
+                "CEP002_GROUP_COMMIT_CHAIN")
+        if ident == item["commit"]:
+            require(commit["commit"]["message"].splitlines()[0].startswith(
+                f"P{item['checkpoint']}:"), "CEP002_GROUP_COMMIT_CHAIN")
+    return True
+
+
 def verify_group_chain(get, items, base, head):
+    if _verify_reconciled_group(get, items, base, head):
+        return
     historical = ((base, head) == (
         "f5f3af82df2aa1790fbe1beaae3b9449f903a49d",
         "71e88f4dd322b8b59e1c45be7bc4dc9c5186e65b",

@@ -411,6 +411,8 @@ def read_civil_day_evidence(session, *, now: datetime, m5_pins=None, h4_pin=None
               "canonical_d1_revision_approved":False,"may_publish_buy_sell":False,
               "may_trade":False,"action":"NO_SIGNAL","provider_price_requests":0,
               "drive_writes":0,"broker_orders":0}
+    from tools.mfx_p890_d1_live_evidence import current_evidence
+    report["p1147_revision_episode_runtime"] = current_evidence(d1, cutoff=now)["revision_episode_followup"]
     report["p1145_legacy_buffer_runtime"] = legacy_buffer_runtime_evidence(raw, commits, native, d1)
     if _original_root(session) != root or capture() != before:
         raise ValueError("P979_LIVE_CUSTODY_CHANGED")

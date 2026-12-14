@@ -160,6 +160,7 @@ class P979Tests(TestCase):
                    "tools.mfx_p940_full_d1_joint._original_root", return_value=("root", None)), patch(
                    "tools.mfx_p890_d1_live_evidence.audit_snapshot_records", return_value=()):
             result = read_civil_day_evidence(None, now=NOW, m5_pins=pins, h4_pin=hpin)
+            self.assertEqual(result["p1147_revision_episode_runtime"]["episodes_started"], 0)
         self.assertEqual(result["original_exposure"]["setups"], 8)
         self.assertEqual(result["option_b_ordinal_trend_research"]["setups"], 8)
         buffers = result["option_b_buffered_invalidation_research"]
