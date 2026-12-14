@@ -19,3 +19,29 @@ def private_dataset(raw, commits, native, history, *, mode=MfxMode.RESEARCH):
         if row.archive_decision_utc != known or row.trigger_end_utc != end-timedelta(minutes=15):
             raise ValueError("P1168_ORIGINAL_CLOCK_DRIFT")
     return len(joint), tuple(zip(selected, rows))
+
+
+@dataclass(frozen=True, slots=True)
+class ResearchProfile:
+    width: int
+    buffer: Decimal
+
+    def __post_init__(self):
+        if (type(self.width) is not int or self.width not in (1, 2)
+                or type(self.buffer) is not Decimal or self.buffer not in
+                (Decimal("0"), Decimal("0.00005"), Decimal("0.0001"))):
+            raise ValueError("P1169_FIXED_RESEARCH_PROFILE")
+
+    @property
+    def key(self):
+        return f"{self.width}:{self.buffer}"
+
+
+# Reuse the already investigated width and buffer grids. Fixed before any
+# outcome inspection; this is a research hypothesis, not a production policy.
+PROFILES = tuple(ResearchProfile(w, b) for w in (1, 2)
+                 for b in (Decimal("0"), Decimal("0.00005"), Decimal("0.0001")))
+HORIZON = 12  # one hour of whole, subsequent M5 bars
+ROUND_TRIP_COSTS = (Decimal("0"), Decimal("0.0001"))
+TARGET_R = Decimal("2")
+MIN_CALIBRATION_EVENTS = 20  # conservative provisional research screen
