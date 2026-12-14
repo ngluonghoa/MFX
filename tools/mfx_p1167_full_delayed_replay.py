@@ -20,7 +20,7 @@ from mfx_cache.v2_engine import derive_intraday
 from tools.mfx_p910_full_m5_readiness import _validate_raw
 
 
-def full_delayed_replay(raw, commits, native, history):
+def full_delayed_rows(raw, commits, native, history):
     """Select only original joint clocks, not successful geometries or outcomes."""
     _validate_raw(raw, commits)
     census = middle_pair_clock_census(commits, max_hours=MAX_FULL_HOURS)
@@ -61,7 +61,11 @@ def full_delayed_replay(raw, commits, native, history):
         rows.append(PrivateDelayedMiddlePair(
             known, trigger_end, h1, context, geometry, boundary, identity,
             delayed, setup, ema))
-    receipts = tuple(rows)
+    return joint, tuple(rows)
+
+
+def full_delayed_replay(raw, commits, native, history):
+    joint, receipts = full_delayed_rows(raw, commits, native, history)
     summary = PrivateDelayedMiddleReplay._summary(receipts)
     slots = summarize_private_trigger_slots(tuple(row.trigger_identity for row in receipts))
     if slots["distinct_paired_trigger_slots"] != len(receipts):

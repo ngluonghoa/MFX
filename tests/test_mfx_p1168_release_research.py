@@ -1,0 +1,23 @@
+"""Release-first regression fixtures, not actual market results."""
+from datetime import timedelta
+from decimal import Decimal
+from unittest import TestCase
+
+from test_mfx_p232_delayed_middle_pairs import shaped
+from test_mfx_p970_civil_day_evidence import source, START, H
+from mfx_research.unified_modes import MfxMode
+from tools.mfx_p1168_release_research import private_dataset
+
+
+class P1168Tests(TestCase):
+    def test_original_clock_dataset_and_mode(self):
+        raw, clocks = shaped()
+        n, rows = private_dataset(raw, clocks, (), ())
+        self.assertEqual(n, 1)
+        self.assertEqual(len(rows), 1)
+        i, row = rows[0]
+        self.assertEqual(row.archive_decision_utc, clocks[i][0])
+        self.assertEqual(row.trigger_end_utc, clocks[i][1]-timedelta(minutes=15))
+        self.assertEqual(private_dataset((), (), (), ()), (0, ()))
+        with self.assertRaises(ValueError):
+            private_dataset(raw, clocks, (), (), mode=MfxMode.PRODUCTION)
