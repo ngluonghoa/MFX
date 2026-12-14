@@ -3198,8 +3198,8 @@
     {
       "path": "tests/test_mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "a3c8f701a43fff6d347da4c8901f08f445045bd2",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit."
+      "expected_current_sha": "6262cfcb37662e07d94dab7dd20f3df100316cff",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness."
     },
     {
       "path": "tests/test_mfx_h2_h3_audit.py",
@@ -4104,8 +4104,8 @@
     {
       "path": "tools/mfx_cep002_batch.py",
       "change": "added",
-      "expected_current_sha": "16dc030aa6c3086e0fc8283141d63b4d01703879",
-      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority. Owner-approved integrated Hosted CLI plus exact legacy/sharded Controller compatibility; independent immutable full verification, no incremental baseline authorization.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance. Owner-approved MFX-only cross-project CI capability synchronization candidate; exact independent wheel job, historical controller schema retained, no source or functional credit; full QA required before activation."
+      "expected_current_sha": "20d031ae92d2b317bfd2f02f0e3559fc43a4c4e7",
+      "reason": "Owner-approved MFX-CEP-002 foreground batch controller; governance-only, no frozen source or trading authority. Fixed-host HTTPS transport and regression; no audit suppression. Owner-approved MST-aligned MFX Unified CI governance: exact evidence, coverage and pinned-build security; no source or release authority. Owner-approved MST-aligned per-turn Controller, no functional credit or source authority. Owner-approved integrated Hosted CLI plus exact legacy/sharded Controller compatibility; independent immutable full verification, no incremental baseline authorization.; owner-approved MFX-only MST Controller parity: owner comment, exact CI schema/attempt/check evidence and full audit drift guards; zero functional credit.; owner-approved measured Adaptive CI V2 candidate with exact historical workflow schema retained and all required QA/publisher jobs unchanged.; staged owner-approved parallel QA candidate with exact prior QA step multiset, new pinned 15-job schema and historical 13/5-job evidence unchanged; not activated before predecessor acceptance. Owner-approved MFX-only cross-project CI capability synchronization candidate; exact independent wheel job, historical controller schema retained, no source or functional credit; full QA required before activation. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness."
     },
     {
       "path": "tools/mfx_drive_single_slot.py",
@@ -5442,8 +5442,8 @@
     {
       "path": "tests/test_mfx_cep002_runtime_integration.py",
       "change": "added",
-      "expected_current_sha": "e65534984720a62ec86159886283349c5d92749d",
-      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance."
+      "expected_current_sha": "cae8b506bb0f1f527091f9212d1ca1d057fe1f9b",
+      "reason": "Owner-approved MFX-only incremental integration; exact #451 docs and native baseline, protected PR + independent main CI required, live provenance revalidation, no functional credit or QA waiver. Owner-approved MFX-only CI capability candidate corrective baseline transition; historical pin preserved, exact new verifier proof and native provenance required; no acceptance or functional credit. Owner-approved CI capability candidate exact independent baseline review and hosted runtime proof; no active acceptance. Engineering exact observed verifier transition 47f2a31 ->8458352; retained historical review pin and mandatory full live fallback regression, no authorization."
     },
     {
       "path": "tools/mfx_ci_v2_multilane_advisory.py",
@@ -5682,14 +5682,14 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "1f9c51699164337c92ea8773126d97715311253c",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors."
+      "expected_current_sha": "d2063f42eabed58ac83f456077a7781170f26fbd",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "ffc8e97f230d074fe67936d36e6e287b53603920",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P1144 existing full-root read-only integration verifies ordinal trend research denominator without D1. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority."
+      "expected_current_sha": "7a8b568695862e9fee40a2b20eebb6202a1afdfc",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P1144 existing full-root read-only integration verifies ordinal trend research denominator without D1. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness."
     },
     {
       "path": ".github/workflows/mfx-p979-civil-day-evidence.yml",
