@@ -1,0 +1,160 @@
+"""Release-first regression fixtures, not actual market results."""
+from datetime import timedelta
+from decimal import Decimal
+from unittest import TestCase
+
+from test_mfx_p232_delayed_middle_pairs import shaped
+from test_mfx_p970_civil_day_evidence import source, START, H
+from mfx_research.unified_modes import MfxMode
+from tools.mfx_p1168_release_research import private_dataset
+
+
+class P1168Tests(TestCase):
+    def test_original_clock_dataset_and_mode(self):
+        raw, clocks = shaped()
+        n, rows = private_dataset(raw, clocks, (), ())
+        self.assertEqual(n, 1)
+        self.assertEqual(len(rows), 1)
+        i, row = rows[0]
+        self.assertEqual(row.archive_decision_utc, clocks[i][0])
+        self.assertEqual(row.trigger_end_utc, clocks[i][1]-timedelta(minutes=15))
+        self.assertEqual(private_dataset((), (), (), ()), (0, ()))
+        with self.assertRaises(ValueError):
+            private_dataset(raw, clocks, (), (), mode=MfxMode.PRODUCTION)
+
+
+class P1169Tests(TestCase):
+    def test_fixed_profiles_and_no_arbitrary_candidates(self):
+        from tools.mfx_p1168_release_research import ResearchProfile, PROFILES
+        self.assertEqual(len({p.key for p in PROFILES}), 6)
+        with self.assertRaises(ValueError):
+            ResearchProfile(True, Decimal("0"))
+        with self.assertRaises(ValueError):
+            ResearchProfile(1, Decimal("0.0002"))
+
+
+class P1170Tests(TestCase):
+    def test_actual_receipt_without_d1_cannot_candidate(self):
+        from tools.mfx_p1168_release_research import candidate_at_original_clock, PROFILES
+        raw, clocks = shaped()
+        _, rows = private_dataset(raw, clocks, (), ())
+        for p in PROFILES:
+            self.assertEqual(candidate_at_original_clock(rows[0][1], None, p),
+                             ("D1_UNAVAILABLE", ()))
+
+
+class P1171Tests(TestCase):
+    def test_future_path_and_gap_censoring(self):
+        from tools.mfx_p1168_release_research import subsequent_mid_path
+        raw, clocks = source(4)
+        decision = START+H+timedelta(minutes=7)
+        path = subsequent_mid_path(raw, clocks, decision, asof=clocks[-1][0])
+        self.assertEqual(path.start, START+H+timedelta(minutes=10))
+        self.assertTrue(path.complete)
+        self.assertFalse(subsequent_mid_path(raw, clocks, decision, asof=decision).complete)
+        raw, clocks = source(4, missing=(2,))
+        path = subsequent_mid_path(raw, clocks, decision, asof=clocks[-1][0])
+        self.assertEqual(len(path.bars), 10)
+        self.assertFalse(path.complete)
+
+
+class P1172Tests(TestCase):
+    def test_mirrored_structural_plan_and_invalid_risk(self):
+        from tools.mfx_p1168_release_research import Candidate, subsequent_mid_path, structural_mid_plan
+        raw, clocks = source(4)
+        decision = START+H+timedelta(minutes=7)
+        path = subsequent_mid_path(raw, clocks, decision, asof=clocks[-1][0])
+        entry = Decimal(path.bars[0].open)
+        for rule, direction in (("B2", Decimal(1)), ("S2", Decimal(-1))):
+            c = Candidate(rule, decision, "fixture", entry-direction, Decimal("0"))
+            plan = structural_mid_plan(c, path)
+            self.assertEqual(plan.risk, 1)
+            self.assertEqual(plan.target, entry+2*direction)
+            self.assertIsNone(structural_mid_plan(
+                Candidate(rule, decision, "fixture", entry, Decimal("0")), path))
+
+
+class P1173Tests(TestCase):
+    def test_lifecycle_no_fabricated_intrabar_order(self):
+        from dataclasses import replace
+        from tools.mfx_p1168_release_research import (
+            ForwardPath, MidPlan, replay_mid_lifecycle,
+        )
+        raw, _ = source(1)
+        b = replace(raw[0], open="10", low="8", high="13", close="10")
+        plan = MidPlan("B2", Decimal(10), Decimal(9), Decimal(12), Decimal(1))
+        self.assertEqual(replay_mid_lifecycle(plan, ForwardPath(START,(b,),False)).status,
+                         "AMBIGUOUS_INTRABAR")
+        tp = replace(b, low="9.5")
+        result = replay_mid_lifecycle(plan, ForwardPath(START,(tp,),False))
+        self.assertEqual(result.status, "TP")
+        self.assertEqual(result.net_r, (Decimal(2), Decimal("1.9999")))
+        safe = replace(b, low="9.5", high="11")
+        self.assertEqual(replay_mid_lifecycle(plan, ForwardPath(START,(safe,),False)).status,
+                         "CENSORED")
+
+
+class P1174Tests(TestCase):
+    def test_dedup_overlap_and_drawdown(self):
+        from tools.mfx_p1168_release_research import Candidate, ForwardPath, MidOutcome, score_mid_events
+        a = Candidate("B2", START, "a", Decimal(9), Decimal(0))
+        b = Candidate("B2", START+timedelta(minutes=30), "b", Decimal(9), Decimal(0))
+        c = Candidate("S2", START+H, "c", Decimal(11), Decimal(0))
+        win = MidOutcome("TP", Decimal(2), (Decimal(2), Decimal("1.9")))
+        loss = MidOutcome("SL", Decimal(-1), (Decimal(-1), Decimal("-1.1")))
+        rows = ((a,ForwardPath(START,(),False),win),
+                (b,ForwardPath(b.decision,(),False),win),
+                (c,ForwardPath(c.decision,(),False),loss))
+        report = score_mid_events(rows+(rows[0],))
+        self.assertEqual(report["resolved"],2)
+        self.assertEqual(report["states"]["DUPLICATE"],1)
+        self.assertEqual(report["states"]["OVERLAP"],1)
+        self.assertEqual(report["net_r_total"],["1","0.8"])
+        self.assertEqual(report["max_drawdown_r"],["1","1.1"])
+
+
+class P1175Tests(TestCase):
+    def test_clock_partition_and_embargo(self):
+        from tools.mfx_p1168_release_research import retrospective_partition, calibration_path_allowed, ForwardPath
+        _, clocks = source(6)
+        a,b,boundary = retrospective_partition(clocks)
+        self.assertEqual((a,b,boundary),(4,2,clocks[4][0]))
+        self.assertFalse(calibration_path_allowed(ForwardPath(boundary-H,(),False),boundary))
+        self.assertTrue(calibration_path_allowed(ForwardPath(boundary-2*H,(),False),boundary))
+        self.assertEqual(retrospective_partition(()),(0,0,None))
+
+
+class P1176Tests(TestCase):
+    def test_selection_calibration_only_insufficient_or_unresolved(self):
+        from tools.mfx_p1168_release_research import PROFILES, select_research_profile
+        scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
+        self.assertIsNone(select_research_profile(scores))
+        p,q = PROFILES[:2]
+        scores[p.key] = {"resolved":20,"nonoverlapping_events":21,"mean_net_r":["2","1"]}
+        scores[q.key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["1","0.5"]}
+        self.assertEqual(select_research_profile(scores),q)
+        scores[p.key]["nonoverlapping_events"] = 20
+        self.assertEqual(select_research_profile(scores),p)
+        scores[p.key]["mean_net_r"] = ["2","-1"]
+        self.assertEqual(select_research_profile(scores),q)
+
+
+class P1177Tests(TestCase):
+    def test_private_real_path_no_d1_no_selection_and_redaction(self):
+        import json
+        from tools.mfx_p1168_release_research import release_research_with_technical
+        from tools.mfx_p1167_full_delayed_replay import full_delayed_replay
+        raw, clocks = shaped()
+        technical, report = release_research_with_technical(raw,clocks,(),(),now=clocks[-1][0])
+        self.assertEqual(technical,full_delayed_replay(raw,clocks,(),()))
+        self.assertEqual(report["sampled_setups"],1)
+        self.assertIsNone(report["selected_research_profile"])
+        self.assertIsNone(report["retrospective_evaluation"])
+        self.assertFalse(report["historical_oos_qualified"])
+        self.assertEqual(report["action"],"NO_SIGNAL")
+        public = json.dumps(report)
+        for fragment in ('slot_sha256','"B2"','"S2"','2026-'):
+            self.assertNotIn(fragment,public)
+        empty = release_research_with_technical((),(),(),(),now=START)[1]
+        self.assertEqual(empty["sampled_setups"],0)
+        self.assertIsNone(empty["selected_research_profile"])
