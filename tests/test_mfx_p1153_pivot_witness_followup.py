@@ -4,7 +4,7 @@ from unittest import TestCase
 
 from mfx_research.unified_modes import MfxMode
 from test_mfx_p940_full_d1_joint import clocks
-from test_mfx_p278_d1_vintage_research import BASE, H, row, snap
+from test_mfx_p278_d1_vintage_research import BASE, H, snap
 from test_mfx_p1144_option_b_ordinal_research import candidate
 from tools.mfx_p1153_pivot_witness_followup import pivot_witness_followup
 

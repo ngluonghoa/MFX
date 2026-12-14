@@ -333,7 +333,9 @@ def evidence(raw, commits, native, history, *, now):
     pivot_revision = pivot_support_revision(commits, history)
     from tools.mfx_p1153_pivot_witness_followup import pivot_witness_followup
     pivot_followup = pivot_witness_followup(commits, history)
-    return {"p1153_pivot_witness_followup":pivot_followup,"p1152_pivot_support_revision":pivot_revision,"p1151_ordinal_clock_stability":clock_stability,"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1154_cross_width_direction import cross_width_direction
+    width_direction = cross_width_direction(commits, history)
+    return {"p1154_cross_width_direction":width_direction,"p1153_pivot_witness_followup":pivot_followup,"p1152_pivot_support_revision":pivot_revision,"p1151_ordinal_clock_stability":clock_stability,"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,

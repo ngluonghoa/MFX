@@ -5682,8 +5682,8 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "cf71c9e873c154ceb723d0406471de93ed82017b",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. P1151 original/decision ordinal transition evidence. P1152 exact original pivot support revision exposure. P1153 original pivot support uninterrupted witness duration."
+      "expected_current_sha": "108188b8b982ed30f39e8bf975eccc5240f59e52",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. P1151 original/decision ordinal transition evidence. P1152 exact original pivot support revision exposure. P1153 original pivot support uninterrupted witness duration. P1154 paired width direction comparison or unused import cleanup."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
@@ -5964,8 +5964,20 @@
     {
       "path": "tests/test_mfx_p1153_pivot_witness_followup.py",
       "change": "added",
-      "expected_current_sha": "64b30d8e3492b6ec06ae4016582ce80396f76fae",
-      "reason": "P1153 private original pivot witness follow-up and regression; no source/trade authority."
+      "expected_current_sha": "f9977873569e0818d39085f5de8d68cb4bad7641",
+      "reason": "P1153 private original pivot witness follow-up and regression; no source/trade authority. P1154 paired width direction comparison or unused import cleanup."
+    },
+    {
+      "path": "tools/mfx_p1154_cross_width_direction.py",
+      "change": "added",
+      "expected_current_sha": "cca4f8b95f04a23a8fc108a02325070775eb0c8a",
+      "reason": "P1154 private paired ordinal width direction agreement and regression; no source/trade authority."
+    },
+    {
+      "path": "tests/test_mfx_p1154_cross_width_direction.py",
+      "change": "added",
+      "expected_current_sha": "f16087687053d3a5dbc267a8ce45b10a625b5dca",
+      "reason": "P1154 private paired ordinal width direction agreement and regression; no source/trade authority."
     }
   ]
 }
