@@ -10,7 +10,7 @@ from tools.mfx_p1167_full_delayed_replay import full_delayed_rows
 def private_dataset(raw, commits, native, history, *, mode=MfxMode.RESEARCH):
     """Return internally bound source receipts; never serialize raw data."""
     require_candidate_mode(mode)
-    joint, rows = full_delayed_rows(raw, commits, native, history)
+    joint, rows = full_delayed_rows(raw, commits, native, history, full_scope=True)
     selected = joint[-len(rows):] if rows else ()
     if len(selected) != len(rows):
         raise ValueError("P1168_DATASET_DENOMINATOR")
@@ -293,6 +293,7 @@ def release_research_with_technical(raw, commits, native, history, *, now,
     """
     from collections import Counter
     from tools.mfx_p1167_full_delayed_replay import _full_delayed_summary
+    from mfx_research.p232_delayed_middle_pairs import MAX_SAMPLE
     from tools.mfx_p940_full_d1_joint import vintage_pairs
 
     require_candidate_mode(mode)
@@ -301,7 +302,9 @@ def release_research_with_technical(raw, commits, native, history, *, now,
         raise ValueError("P1177_ASOF_ROOT_CLOCK")
     joint_count, dataset = private_dataset(raw, commits, native, history, mode=mode)
     technical = _full_delayed_summary(len(commits), joint_count,
-                                      tuple(row for _,row in dataset))
+                                      tuple(row for _,row in dataset[-MAX_SAMPLE:]))
+    if joint_count != len(dataset):
+        raise ValueError("P1178_FULL_COHORT_DENOMINATOR")
     train_blocks, eval_blocks, boundary = retrospective_partition(commits)
     pairs = vintage_pairs(commits, history)
     train = tuple((i,row) for i,row in dataset if boundary is None or row.archive_decision_utc < boundary)

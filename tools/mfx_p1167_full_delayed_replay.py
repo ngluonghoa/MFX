@@ -20,14 +20,16 @@ from mfx_cache.v2_engine import derive_intraday
 from tools.mfx_p910_full_m5_readiness import _validate_raw
 
 
-def full_delayed_rows(raw, commits, native, history):
+def full_delayed_rows(raw, commits, native, history, *, full_scope=False):
     """Select only original joint clocks, not successful geometries or outcomes."""
     _validate_raw(raw, commits)
     census = middle_pair_clock_census(commits, max_hours=MAX_FULL_HOURS)
     decisions = decision_clock_coverage(commits, max_hours=MAX_FULL_HOURS)
     joint = tuple(i for i in census.private_eligible_indices if decisions[i].complete)
+    if type(full_scope) is not bool:
+        raise TypeError("P1178_EXACT_REPLAY_SCOPE")
     rows = []
-    for i in joint[-MAX_SAMPLE:]:
+    for i in (joint if full_scope else joint[-MAX_SAMPLE:]):
         known, end = commits[i]
         cutoff, latest_open, trigger_end = end-3*M15, end-2*M15, end-M15
         lo = max(0, i+1-MAX_HOURS)
