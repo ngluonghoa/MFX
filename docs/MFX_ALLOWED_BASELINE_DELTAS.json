@@ -5682,8 +5682,8 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "bd9f14b6c586b604f47382b07410f8b7ae741b1a",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. P1157 paired same-receipt buffer transition reconciliation. P1158 paired exact buffer evidence. P1159 paired exact buffer evidence. P1160 exact same-setup D1 capacity and buffer outcomes. P1161 exact buffer custody. P1162 exact buffer custody."
+      "expected_current_sha": "9d67c4475666efbea5e64c069a3d2dc6a4a76ed9",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. P1157 paired same-receipt buffer transition reconciliation. P1158 paired exact buffer evidence. P1159 paired exact buffer evidence. P1160 exact same-setup D1 capacity and buffer outcomes. P1161 exact buffer custody. P1162 exact buffer custody. P1163 original-clock boundary evidence."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
@@ -6002,6 +6002,18 @@
       "change": "added",
       "expected_current_sha": "a3dd6e4d2dbf6f0d191ef19afaa50f8fc8c36c09",
       "reason": "P1162 exact private buffer custody and regression; no source/trade authority."
+    },
+    {
+      "path": "tools/mfx_p1163_aligned_boundary_evidence.py",
+      "change": "added",
+      "expected_current_sha": "57c53d994c6d79c14d57f0e0210f4206aeae262f",
+      "reason": "P1163 original-clock private boundary evidence and regression; no policy/source authority."
+    },
+    {
+      "path": "tests/test_mfx_p1163_aligned_boundary_evidence.py",
+      "change": "added",
+      "expected_current_sha": "f83eb7e3596e0cc592536682173907e12072b26f",
+      "reason": "P1163 original-clock private boundary evidence and regression; no policy/source authority."
     }
   ]
 }
