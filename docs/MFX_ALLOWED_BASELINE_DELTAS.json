@@ -6174,14 +6174,14 @@
     {
       "path": "tools/mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "6d12f8600cd5d60f083aeb2f5eee5dd6134d5712",
-      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay."
+      "expected_current_sha": "b4d0f9cc6b3f64ee8f434fb95bdb490e4a670bff",
+      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay.; P1175 exact staged functional delta, consolidated replay."
     },
     {
       "path": "tests/test_mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "bebaab6d5102104fe82161ca52299cfab832c462",
-      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay."
+      "expected_current_sha": "554c740063af25f684dff20cfd61455cacbd4fae",
+      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay.; P1175 exact staged functional delta, consolidated replay."
     }
   ]
 }

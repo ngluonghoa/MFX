@@ -244,3 +244,20 @@ def score_mid_events(events):
             "max_drawdown_r":[str(x) for x in drawdowns],
             "mean_net_r":[str(x/len(resolved)) for x in totals] if resolved else None,
             "independent_samples_proven":False}
+
+
+def retrospective_partition(commits):
+    """Fixed clock-block 2/3 split; never split a simultaneous catch-up block."""
+    from mfx_research.p232_delayed_middle_pairs import middle_pair_clock_census, MAX_FULL_HOURS
+    middle_pair_clock_census(commits, max_hours=MAX_FULL_HOURS)
+    clocks = tuple(dict.fromkeys(known for known, _ in commits))
+    count = max(1,2*len(clocks)//3) if clocks else 0
+    boundary = clocks[count] if count < len(clocks) else None
+    return count, len(clocks)-count, boundary
+
+
+def calibration_path_allowed(path, boundary):
+    """Embargo the whole proposed holding window at the split."""
+    if type(path) is not ForwardPath:
+        raise TypeError("P1175_TYPED_PATH")
+    return boundary is None or path.start+timedelta(minutes=5*HORIZON) < boundary
