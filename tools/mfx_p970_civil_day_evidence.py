@@ -327,7 +327,12 @@ def evidence(raw, commits, native, history, *, now):
     buffers = full_buffer_research(raw, commits, native, history)
     if buffers["joint_clock_setups"] != option_b["m5_joint_setups"]:
         raise ValueError("P1146_ORDINAL_JOINT_DENOMINATOR")
-    return {"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1167_full_delayed_replay import full_delayed_replay
+    delayed = full_delayed_replay(raw, commits, native, history)
+    if (delayed["joint_clock_setups"] != buffers["joint_clock_setups"]
+            or any(buffers[key] != value for key, value in delayed["buffer_research"].items())):
+        raise ValueError("P1167_BUFFER_RECONCILIATION_DRIFT")
+    return {"p1167_full_delayed_replay":delayed,"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
@@ -425,6 +430,8 @@ _DIAGNOSTIC_CODES = frozenset((
     "P1146_BOUNDARY_CLOCK_DRIFT",
     "P1146_BUFFER_DENOMINATOR",
     "P1146_ORDINAL_JOINT_DENOMINATOR",
+    "P1167_JOINT_RAW_CLOCK_DRIFT", "P1167_DISTINCT_TRIGGER_CLOCK_DRIFT",
+    "P1167_BUFFER_RECONCILIATION_DRIFT",
     "MFX_V1_READONLY_INVALID_GET_SESSION",
     "MFX_V1_READONLY_GET_ARGUMENTS_DENIED",
     "MFX_V1_READONLY_GOOGLE_DRIVE_HOST_REQUIRED",
