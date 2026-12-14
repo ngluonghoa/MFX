@@ -31,3 +31,13 @@ class P1169Tests(TestCase):
             ResearchProfile(True, Decimal("0"))
         with self.assertRaises(ValueError):
             ResearchProfile(1, Decimal("0.0002"))
+
+
+class P1170Tests(TestCase):
+    def test_actual_receipt_without_d1_cannot_candidate(self):
+        from tools.mfx_p1168_release_research import candidate_at_original_clock, PROFILES
+        raw, clocks = shaped()
+        _, rows = private_dataset(raw, clocks, (), ())
+        for p in PROFILES:
+            self.assertEqual(candidate_at_original_clock(rows[0][1], None, p),
+                             ("D1_UNAVAILABLE", ()))
