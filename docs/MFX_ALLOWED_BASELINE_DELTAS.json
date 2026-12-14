@@ -5946,14 +5946,14 @@
     {
       "path": "tools/mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "4e01b6bd73299fc1be226a038dff6c6302f191ab",
-      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority."
+      "expected_current_sha": "b0a629819df5a4064491ac32e80183768a5c4429",
+      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority.; P1169 Release-first freeze existing Option B width and buffer search grid; private MID research only; no source or production authority."
     },
     {
       "path": "tests/test_mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "5afe1a75b1a9f06589962f7ac767f0216fb0e82b",
-      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority."
+      "expected_current_sha": "374a3daf7cd48f6299d7ceeb635b80b53b65636c",
+      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority.; P1169 Release-first freeze existing Option B width and buffer search grid; private MID research only; no source or production authority."
     }
   ]
 }

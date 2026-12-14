@@ -21,3 +21,13 @@ class P1168Tests(TestCase):
         self.assertEqual(private_dataset((), (), (), ()), (0, ()))
         with self.assertRaises(ValueError):
             private_dataset(raw, clocks, (), (), mode=MfxMode.PRODUCTION)
+
+
+class P1169Tests(TestCase):
+    def test_fixed_profiles_and_no_arbitrary_candidates(self):
+        from tools.mfx_p1168_release_research import ResearchProfile, PROFILES
+        self.assertEqual(len({p.key for p in PROFILES}), 6)
+        with self.assertRaises(ValueError):
+            ResearchProfile(True, Decimal("0"))
+        with self.assertRaises(ValueError):
+            ResearchProfile(1, Decimal("0.0002"))
