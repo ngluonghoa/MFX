@@ -111,3 +111,14 @@ class P1174Tests(TestCase):
         self.assertEqual(report["states"]["OVERLAP"],1)
         self.assertEqual(report["net_r_total"],["1","0.8"])
         self.assertEqual(report["max_drawdown_r"],["1","1.1"])
+
+
+class P1175Tests(TestCase):
+    def test_clock_partition_and_embargo(self):
+        from tools.mfx_p1168_release_research import retrospective_partition, calibration_path_allowed, ForwardPath
+        _, clocks = source(6)
+        a,b,boundary = retrospective_partition(clocks)
+        self.assertEqual((a,b,boundary),(4,2,clocks[4][0]))
+        self.assertFalse(calibration_path_allowed(ForwardPath(boundary-H,(),False),boundary))
+        self.assertTrue(calibration_path_allowed(ForwardPath(boundary-2*H,(),False),boundary))
+        self.assertEqual(retrospective_partition(()),(0,0,None))
