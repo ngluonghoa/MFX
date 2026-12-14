@@ -15,7 +15,7 @@ class P1141Tests(TestCase):
             "mfx_p901_m5_full_evidence": 33,
             "mfx_p910_full_m5_readiness": 11,
             "mfx_p920_full_h4_readiness": 33,
-            "mfx_p890_d1_live_evidence": 4,
+            "mfx_p890_d1_live_evidence": 6,
             "mfx_p940_full_d1_joint": 21,
         }
         for module, count in counts.items():
