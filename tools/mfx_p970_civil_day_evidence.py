@@ -233,6 +233,7 @@ def full_buffer_research(raw, commits, native, history):
     joint = tuple(i for i in census.private_eligible_indices if decisions[i].complete)
     selected = joint[-MAX_SAMPLE:]
     boundaries = []
+    native_contexts = []
     for i in selected:
         decision, end = commits[i]
         cutoff = end - 3 * M15
@@ -254,10 +255,35 @@ def full_buffer_research(raw, commits, native, history):
         if boundary.cutoff_utc != cutoff:
             raise ValueError("P1146_BOUNDARY_CLOCK_DRIFT")
         boundaries.append(boundary)
+        native_contexts.append(context)
     report = summarize_private_buffer_research(tuple(boundaries), mode=MfxMode.VALIDATION)
     if report["setups"] != len(selected):
         raise ValueError("P1146_BUFFER_DENOMINATOR")
-    return {"rooted_hours": len(commits), "joint_clock_setups": len(joint),
+    from tools.mfx_p1157_buffer_transition import buffer_transitions
+    transitions = buffer_transitions(tuple(boundaries), mode=MfxMode.VALIDATION)
+    from tools.mfx_p1158_buffer_frame_attribution import frame_attribution
+    attribution = frame_attribution(tuple(boundaries), mode=MfxMode.VALIDATION)
+    from tools.mfx_p1159_paired_side_census import paired_side_census
+    paired = paired_side_census(tuple(boundaries), mode=MfxMode.VALIDATION)
+    from tools.mfx_p1160_buffer_d1_joint import buffer_d1_joint
+    d1_joint = buffer_d1_joint(tuple(boundaries), commits, history, selected, mode=MfxMode.VALIDATION)
+    from tools.mfx_p1161_boundary_grid_custody import boundary_grid_custody
+    grid_custody = boundary_grid_custody(tuple(boundaries), mode=MfxMode.VALIDATION)
+    from tools.mfx_p1162_buffer_sample_custody import buffer_sample_custody
+    sample_custody = buffer_sample_custody(commits, history, selected, mode=MfxMode.VALIDATION)
+    from tools.mfx_p1163_aligned_boundary_evidence import aligned_boundary_evidence
+    aligned = aligned_boundary_evidence(tuple(boundaries), commits, history, selected,
+                                        tuple(native_contexts), mode=MfxMode.VALIDATION)
+    from tools.mfx_p1164_archive_lag_outcomes import archive_lag_outcomes
+    lag_outcomes = archive_lag_outcomes(tuple(boundaries), commits, selected, mode=MfxMode.VALIDATION)
+    from tools.mfx_p1165_vintage_outcome_concentration import vintage_outcome_concentration
+    concentration = vintage_outcome_concentration(tuple(boundaries), commits, history, selected,
+                                                  mode=MfxMode.VALIDATION)
+    from tools.mfx_p1166_chronological_buffer_custody import chronological_buffer_custody
+    chronology = chronological_buffer_custody(tuple(boundaries), commits, selected,
+                                               mode=MfxMode.VALIDATION)
+    return {"p1166_chronological_buffer_custody": chronology, "p1165_vintage_outcome_concentration": concentration, "p1164_archive_lag_outcomes": lag_outcomes, "p1163_aligned_boundary_evidence": aligned, "p1162_buffer_sample_custody": sample_custody, "p1161_boundary_grid_custody": grid_custody, "p1160_buffer_d1_joint": d1_joint, "p1159_paired_side_census": paired, "p1158_frame_attribution": attribution, "p1157_buffer_transitions": transitions,
+            "rooted_hours": len(commits), "joint_clock_setups": len(joint),
             "not_replayed_due_to_limit": len(joint) - len(selected),
             "selection_uses_prices_or_outcomes": False,
             "source_admission": False, **report}
