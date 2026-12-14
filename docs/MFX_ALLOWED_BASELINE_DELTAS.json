@@ -5682,8 +5682,8 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "7d1ad515f7733318b623fc4c3e4bf926cec3d2fe",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority."
+      "expected_current_sha": "42749e7e6ea28514d49d3abb1bff84ee30356cea",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1149 exact retrospective M5 archive dependency overlap; no policy selection."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
@@ -5930,6 +5930,18 @@
       "change": "added",
       "expected_current_sha": "2c587a568584ae6ae5fe5f74228ad91200451664",
       "reason": "P1145 strict mirrored boundary, incomplete path, sensitivity, privacy, source authority and replay integration regression."
+    },
+    {
+      "path": "tools/mfx_p1149_clock_window_custody.py",
+      "change": "added",
+      "expected_current_sha": "eae5c739e6e0c49e1d2626a1f6f9bc3cf7e5377a",
+      "reason": "P1149 exact private clock-window custody and regression; no source or trade authority."
+    },
+    {
+      "path": "tests/test_mfx_p1149_clock_window_custody.py",
+      "change": "added",
+      "expected_current_sha": "84800c0c75468f1245487ae8e9dfad9f8a0e78e8",
+      "reason": "P1149 exact private clock-window custody and regression; no source or trade authority."
     }
   ]
 }
