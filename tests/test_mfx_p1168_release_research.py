@@ -72,3 +72,23 @@ class P1172Tests(TestCase):
             self.assertEqual(plan.target, entry+2*direction)
             self.assertIsNone(structural_mid_plan(
                 Candidate(rule, decision, "fixture", entry, Decimal("0")), path))
+
+
+class P1173Tests(TestCase):
+    def test_lifecycle_no_fabricated_intrabar_order(self):
+        from dataclasses import replace
+        from tools.mfx_p1168_release_research import (
+            ForwardPath, MidPlan, replay_mid_lifecycle,
+        )
+        raw, _ = source(1)
+        b = replace(raw[0], open="10", low="8", high="13", close="10")
+        plan = MidPlan("B2", Decimal(10), Decimal(9), Decimal(12), Decimal(1))
+        self.assertEqual(replay_mid_lifecycle(plan, ForwardPath(START,(b,),False)).status,
+                         "AMBIGUOUS_INTRABAR")
+        tp = replace(b, low="9.5")
+        result = replay_mid_lifecycle(plan, ForwardPath(START,(tp,),False))
+        self.assertEqual(result.status, "TP")
+        self.assertEqual(result.net_r, (Decimal(2), Decimal("1.9999")))
+        safe = replace(b, low="9.5", high="11")
+        self.assertEqual(replay_mid_lifecycle(plan, ForwardPath(START,(safe,),False)).status,
+                         "CENSORED")

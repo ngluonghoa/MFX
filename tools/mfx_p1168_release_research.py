@@ -161,3 +161,40 @@ def structural_mid_plan(candidate, path):
     if not all(x.is_finite() and x > 0 for x in (entry, stop, risk, target)):
         return None
     return MidPlan(candidate.rule, entry, stop, target, risk)
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class MidOutcome:
+    status: str
+    gross_r: Decimal | None = field(repr=False)
+    net_r: tuple = field(repr=False)
+
+
+def replay_mid_lifecycle(plan, path):
+    """No assumed intrabar ordering or executable fill. Cost stress is hypothetical."""
+    if type(path) is not ForwardPath or (plan is not None and type(plan) is not MidPlan):
+        raise TypeError("P1173_TYPED_MID_REPLAY")
+    if plan is None:
+        return MidOutcome("NO_PLAN", None, ())
+    direction = Decimal(1) if plan.rule == "B2" else Decimal(-1)
+    exit_price = None
+    status = "CENSORED"
+    for bar in path.bars:
+        opening, high, low = map(Decimal, (bar.open, bar.high, bar.low))
+        # Gap beyond either level is not a known fill; never reward an
+        # unobserved jump, nor replace a missing open with the target.
+        if direction*(opening-plan.stop) <= 0 or direction*(opening-plan.target) >= 0:
+            return MidOutcome("GAP_AT_LEVEL", None, ())
+        sl = low <= plan.stop if direction == 1 else high >= plan.stop
+        tp = high >= plan.target if direction == 1 else low <= plan.target
+        if sl and tp:
+            return MidOutcome("AMBIGUOUS_INTRABAR", None, ())
+        if sl or tp:
+            status, exit_price = ("SL", plan.stop) if sl else ("TP", plan.target)
+            break
+    if exit_price is None and path.complete and path.bars:
+        status, exit_price = "TIME_EXIT", Decimal(path.bars[-1].close)
+    if exit_price is None:
+        return MidOutcome(status, None, ())
+    gross = direction*(exit_price-plan.entry)/plan.risk
+    return MidOutcome(status, gross, tuple(gross-cost/plan.risk for cost in ROUND_TRIP_COSTS))
