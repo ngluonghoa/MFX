@@ -6162,8 +6162,8 @@
     {
       "path": "tools/mfx_p1167_full_delayed_replay.py",
       "change": "added",
-      "expected_current_sha": "f393c4700fcc8f78afc5c9ec0cfcf67233316736",
-      "reason": "P1167 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1168 exact staged functional delta, consolidated replay.; P1177 exact staged functional delta and regression, consolidated replay; no duplicate credit."
+      "expected_current_sha": "fbde56b5e8d95c038a3f8dc1cac56e187e7ce087",
+      "reason": "P1167 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1168 exact staged functional delta, consolidated replay.; P1177 exact staged functional delta and regression, consolidated replay; no duplicate credit.; P1178 exact staged functional delta and regression, consolidated replay; no duplicate credit."
     },
     {
       "path": "tests/test_mfx_p1167_full_delayed_replay.py",
@@ -6174,14 +6174,14 @@
     {
       "path": "tools/mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "2c39e06dce413277cacb5e5e676bd659a7d2e496",
-      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay.; P1175 exact staged functional delta, consolidated replay.; P1176 exact staged functional delta, consolidated replay.; P1177 exact staged functional delta and regression, consolidated replay; no duplicate credit."
+      "expected_current_sha": "059bd92765b65efe403a2f46a01d0034b8353364",
+      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay.; P1175 exact staged functional delta, consolidated replay.; P1176 exact staged functional delta, consolidated replay.; P1177 exact staged functional delta and regression, consolidated replay; no duplicate credit.; P1178 exact staged functional delta and regression, consolidated replay; no duplicate credit."
     },
     {
       "path": "tests/test_mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "5d37a6d62f9cc4c4b86fc1d847dc9623303a1603",
-      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay.; P1175 exact staged functional delta, consolidated replay.; P1176 exact staged functional delta, consolidated replay.; P1177 exact staged functional delta and regression, consolidated replay; no duplicate credit."
+      "expected_current_sha": "dc9cbfc99fd92cafa3c30a8f9135975faee8f025",
+      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay.; P1175 exact staged functional delta, consolidated replay.; P1176 exact staged functional delta, consolidated replay.; P1177 exact staged functional delta and regression, consolidated replay; no duplicate credit.; P1178 exact staged functional delta and regression, consolidated replay; no duplicate credit."
     }
   ]
 }

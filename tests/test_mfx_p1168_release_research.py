@@ -158,3 +158,18 @@ class P1177Tests(TestCase):
         empty = release_research_with_technical((),(),(),(),now=START)[1]
         self.assertEqual(empty["sampled_setups"],0)
         self.assertIsNone(empty["selected_research_profile"])
+
+
+class P1178Tests(TestCase):
+    def test_full_research_cohort_preserves_legacy_bounded_technical_summary(self):
+        from tools.mfx_p1168_release_research import release_research_with_technical
+        from tools.mfx_p1167_full_delayed_replay import full_delayed_replay
+        raw, clocks = source(48)
+        technical, report = release_research_with_technical(raw,clocks,(),(),now=clocks[-1][0])
+        self.assertEqual(report["joint_clock_setups"],44)
+        self.assertEqual(report["sampled_setups"],44)
+        self.assertEqual(report["not_sampled"],0)
+        self.assertGreater(report["calibration_setups"],0)
+        self.assertGreater(report["evaluation_setups"],0)
+        self.assertEqual(technical,full_delayed_replay(raw,clocks,(),()))
+        self.assertEqual(technical["technical_coverage"]["middle_pairs_replayed"],32)
