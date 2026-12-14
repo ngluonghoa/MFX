@@ -5946,14 +5946,14 @@
     {
       "path": "tools/mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "5c81bf3008fab857a13189aea15f486e060fef78",
-      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority.; P1169 Release-first freeze existing Option B width and buffer search grid; private MID research only; no source or production authority.; P1170 Release-first evaluate private original-clock B2/S2 using shared decision core; private MID research only; no source or production authority.; P1171 Release-first extract causal subsequent MID path with missing-grid censoring; private MID research only; no source or production authority.; P1172 Release-first construct mirrored structural SL and fixed-R hypothetical MID plan; private MID research only; no source or production authority."
+      "expected_current_sha": "ddf77e7deae823c96e902f0419092e23a58d5119",
+      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority.; P1169 Release-first freeze existing Option B width and buffer search grid; private MID research only; no source or production authority.; P1170 Release-first evaluate private original-clock B2/S2 using shared decision core; private MID research only; no source or production authority.; P1171 Release-first extract causal subsequent MID path with missing-grid censoring; private MID research only; no source or production authority.; P1172 Release-first construct mirrored structural SL and fixed-R hypothetical MID plan; private MID research only; no source or production authority.; P1173 Release-first evaluate causal MID lifecycle with ambiguity and cost stress; private MID research only; no source or production authority."
     },
     {
       "path": "tests/test_mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "27bafd21e9ba095b8323344120e484d41c93c2b8",
-      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority.; P1169 Release-first freeze existing Option B width and buffer search grid; private MID research only; no source or production authority.; P1170 Release-first evaluate private original-clock B2/S2 using shared decision core; private MID research only; no source or production authority.; P1171 Release-first extract causal subsequent MID path with missing-grid censoring; private MID research only; no source or production authority.; P1172 Release-first construct mirrored structural SL and fixed-R hypothetical MID plan; private MID research only; no source or production authority."
+      "expected_current_sha": "9d3cbafd12f217313bd67a95ea354264ca3a4ec0",
+      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority.; P1169 Release-first freeze existing Option B width and buffer search grid; private MID research only; no source or production authority.; P1170 Release-first evaluate private original-clock B2/S2 using shared decision core; private MID research only; no source or production authority.; P1171 Release-first extract causal subsequent MID path with missing-grid censoring; private MID research only; no source or production authority.; P1172 Release-first construct mirrored structural SL and fixed-R hypothetical MID plan; private MID research only; no source or production authority.; P1173 Release-first evaluate causal MID lifecycle with ambiguity and cost stress; private MID research only; no source or production authority."
     }
   ]
 }
