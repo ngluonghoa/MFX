@@ -5682,8 +5682,8 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "0b19235dc1d29f2fce01236cc5aab765c05b767c",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence."
+      "expected_current_sha": "81da01377d765a5149b7153f05fc209efb3e5614",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
@@ -5898,8 +5898,8 @@
     {
       "path": "tests/test_mfx_p1141_archive_diagnostic_integrity.py",
       "change": "added",
-      "expected_current_sha": "b5d488f281a2c4cd38e50ad12e03fd3177ccfaae",
-      "reason": "P1141 exact six upstream stages literal-code completeness and private-payload rejection regression."
+      "expected_current_sha": "8d7bb409b7ce1bdb97ab524f2706a14c5b0804f0",
+      "reason": "P1141 exact six upstream stages literal-code completeness and private-payload rejection regression. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors."
     },
     {
       "path": "tests/test_mfx_p1142_auth_diagnostic_integrity.py",
