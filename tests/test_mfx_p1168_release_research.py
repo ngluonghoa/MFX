@@ -193,3 +193,48 @@ class P1179Tests(TestCase):
             _require_original_d1_context(replace(receipt,d1_context_sha256="0"*64),snapshot)
         with self.assertRaisesRegex(ValueError,"FUTURE_D1_VINTAGE"):
             _require_original_d1_context(receipt,replace(snapshot,observed=cutoff+timedelta(seconds=1)))
+
+
+    def test_positive_shared_decision_hypothesis_and_delayed_chase_gate(self):
+        # Hermetic positive-path unit fixture; not market or source approval.
+        from dataclasses import replace
+        from test_mfx_p1144_option_b_ordinal_research import candidate, BASE, clocks
+        from mfx_research.p228_pretrigger_native import calculate_pretrigger_native
+        from mfx_research.p227_pretrigger_h1 import PrivatePretriggerH1
+        from mfx_research.p229_pretrigger_m15 import PrivatePretriggerM15, PrivateM15Geometry
+        from mfx_research.p230_private_boundary_path import PrivateBoundaryPath, PrivateSetupBoundary, PrivateBoundaryReceipt
+        from mfx_research.p231_private_trigger_identity import PrivateTriggerSlot, PrivateTriggerIdentity
+        from mfx_research.p232_delayed_middle_pairs import PrivateDelayedMiddlePair, PrivateDelayedDecision, PrivateDecisionSide
+        from mfx_research.p237_private_setup_context_identity import PrivateSetupContextIdentity
+        from tools.mfx_p1168_release_research import candidate_at_original_clock, PROFILES
+        snapshot = candidate()
+        decision,end = clocks()[0]
+        cutoff = end-timedelta(minutes=45)
+        trigger = end-timedelta(minutes=15)
+        native = calculate_pretrigger_native((),((BASE,snapshot),),
+                                             cutoff=cutoff,decision=decision)
+        native = replace(native,h4_status="PRETRIGGER_H4_DRAFT_STRUCTURE_COMPUTED",h4_trend="UP")
+        h1 = PrivatePretriggerH1("PRETRIGGER_H1_DRAFT_CONTEXT_COMPUTED",4,cutoff,
+                                  Decimal("0.01"),(Decimal("1.10"),Decimal("1.11")),
+                                  (Decimal("1.12"),Decimal("1.13")))
+        sides = tuple(PrivateM15Geometry(rule,Decimal("1.11"),True,True,True)
+                      for rule in ("B2","S2"))
+        m15 = PrivatePretriggerM15(cutoff,"PRIVATE_M15_DRAFT_GEOMETRY_COMPUTED",True,sides)
+        path = PrivateBoundaryPath(1,True,Decimal("0.01"),False)
+        boundary = PrivateBoundaryReceipt(cutoff,tuple(PrivateSetupBoundary(rule,path,path)
+                                                        for rule in ("B2","S2")))
+        identity = PrivateTriggerIdentity((PrivateTriggerSlot("1"*64,"2"*64),
+                                          PrivateTriggerSlot("3"*64,"4"*64)))
+        delayed = PrivateDelayedDecision(trigger,decision,1,True,
+                    (PrivateDecisionSide("B2",Decimal("0.001"),True),
+                     PrivateDecisionSide("S2",Decimal("0.001"),True)))
+        row = PrivateDelayedMiddlePair(decision,trigger,h1,native,m15,boundary,identity,
+                                       delayed,PrivateSetupContextIdentity("5"*64))
+        reason, choices = candidate_at_original_clock(row,snapshot,PROFILES[0])
+        self.assertEqual(reason,"RESEARCH_CANDIDATE")
+        self.assertEqual(tuple(c.rule for c in choices),("B2",))
+        self.assertEqual(choices[0].anchor,Decimal("1.10"))
+        late = replace(row,delayed_decision=replace(delayed,sides=(
+            replace(delayed.sides[0],within_draft_chase_window=False),delayed.sides[1])))
+        self.assertEqual(candidate_at_original_clock(late,snapshot,PROFILES[0]),
+                         ("SHARED_ENGINE_REJECTED",()))
