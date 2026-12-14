@@ -5682,8 +5682,8 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "7d1ad515f7733318b623fc4c3e4bf926cec3d2fe",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority."
+      "expected_current_sha": "d64fdd63e06fb0ee5a89299e6944aea3f8c742ba",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1148 retrospective chronological D1 context custody, no untouched OOS claim."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
@@ -5930,6 +5930,18 @@
       "change": "added",
       "expected_current_sha": "2c587a568584ae6ae5fe5f74228ad91200451664",
       "reason": "P1145 strict mirrored boundary, incomplete path, sensitivity, privacy, source authority and replay integration regression."
+    },
+    {
+      "path": "tools/mfx_p1148_chronological_vintage_custody.py",
+      "change": "added",
+      "expected_current_sha": "2ca7171ecce76626a4d338fc2b24dd87d65d37cb",
+      "reason": "P1148 chronological decision-block split feasibility and D1 context reuse accounting; no outcome fit, source or production authority."
+    },
+    {
+      "path": "tests/test_mfx_p1148_chronological_vintage_custody.py",
+      "change": "added",
+      "expected_current_sha": "5edb594b644fa0e592909a7931093e3f841bb217",
+      "reason": "P1148 chronological decision-block split feasibility and D1 context reuse accounting; no outcome fit, source or production authority."
     }
   ]
 }
