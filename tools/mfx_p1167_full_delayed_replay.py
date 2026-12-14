@@ -66,14 +66,18 @@ def full_delayed_rows(raw, commits, native, history):
 
 def full_delayed_replay(raw, commits, native, history):
     joint, receipts = full_delayed_rows(raw, commits, native, history)
+    return _full_delayed_summary(len(commits), len(joint), receipts)
+
+
+def _full_delayed_summary(rooted_hours, joint_count, receipts):
     summary = PrivateDelayedMiddleReplay._summary(receipts)
     slots = summarize_private_trigger_slots(tuple(row.trigger_identity for row in receipts))
     if slots["distinct_paired_trigger_slots"] != len(receipts):
         raise ValueError("P1167_DISTINCT_TRIGGER_CLOCK_DRIFT")
     buffers = summarize_private_buffer_research(
         tuple(row.boundary for row in receipts), mode=MfxMode.VALIDATION)
-    return {"rooted_hours": len(commits), "joint_clock_setups": len(joint),
-            "not_replayed_due_to_limit": len(joint)-len(receipts),
+    return {"rooted_hours": rooted_hours, "joint_clock_setups": joint_count,
+            "not_replayed_due_to_limit": joint_count-len(receipts),
             "technical_coverage": summary, "trigger_slot_accounting": slots,
             "buffer_research": buffers, "selection_uses_prices_or_outcomes": False,
             "source_admission": False, "historical_oos_qualified": False,
