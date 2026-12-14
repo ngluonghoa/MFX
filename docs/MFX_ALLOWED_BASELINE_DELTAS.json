@@ -5682,8 +5682,8 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "4d3ef1f0f11a0f0e9aa4eba026128a0febd2c393",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness. P1148 retrospective chronological D1 context custody, no untouched OOS claim."
+      "expected_current_sha": "da28411792b04b5a2be10675dc33460cd44187e1",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness. P1148 retrospective chronological D1 context custody, no untouched OOS claim.; P1149 exact linear replay on P1148 main; preserve original source/test blobs and no duplicate credit.; P1150 exact linear replay on P1148 main; preserve original source/test blobs and no duplicate credit."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
@@ -5942,6 +5942,30 @@
       "change": "added",
       "expected_current_sha": "2ca7171ecce76626a4d338fc2b24dd87d65d37cb",
       "reason": "P1148 chronological decision-block split feasibility and D1 context reuse accounting; no outcome fit, source or production authority."
+    },
+    {
+      "path": "tests/test_mfx_p1149_clock_window_custody.py",
+      "change": "added",
+      "expected_current_sha": "84800c0c75468f1245487ae8e9dfad9f8a0e78e8",
+      "reason": "P1149 exact private clock-window custody and regression; no source or trade authority."
+    },
+    {
+      "path": "tools/mfx_p1149_clock_window_custody.py",
+      "change": "added",
+      "expected_current_sha": "eae5c739e6e0c49e1d2626a1f6f9bc3cf7e5377a",
+      "reason": "P1149 exact private clock-window custody and regression; no source or trade authority."
+    },
+    {
+      "path": "tests/test_mfx_p1150_ordinal_terminal_sensitivity.py",
+      "change": "added",
+      "expected_current_sha": "941babbe94429e74acfe33083513b97ee5e994a7",
+      "reason": "P1150 exact private terminal trend sensitivity and regression; no source or trade authority."
+    },
+    {
+      "path": "tools/mfx_p1150_ordinal_terminal_sensitivity.py",
+      "change": "added",
+      "expected_current_sha": "01d0c86fdbb1a72b5ef8da35ebb74141cd461b59",
+      "reason": "P1150 exact private terminal trend sensitivity and regression; no source or trade authority."
     }
   ]
 }
