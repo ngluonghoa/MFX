@@ -122,3 +122,18 @@ class P1175Tests(TestCase):
         self.assertFalse(calibration_path_allowed(ForwardPath(boundary-H,(),False),boundary))
         self.assertTrue(calibration_path_allowed(ForwardPath(boundary-2*H,(),False),boundary))
         self.assertEqual(retrospective_partition(()),(0,0,None))
+
+
+class P1176Tests(TestCase):
+    def test_selection_calibration_only_insufficient_or_unresolved(self):
+        from tools.mfx_p1168_release_research import PROFILES, select_research_profile
+        scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
+        self.assertIsNone(select_research_profile(scores))
+        p,q = PROFILES[:2]
+        scores[p.key] = {"resolved":20,"nonoverlapping_events":21,"mean_net_r":["2","1"]}
+        scores[q.key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["1","0.5"]}
+        self.assertEqual(select_research_profile(scores),q)
+        scores[p.key]["nonoverlapping_events"] = 20
+        self.assertEqual(select_research_profile(scores),p)
+        scores[p.key]["mean_net_r"] = ["2","-1"]
+        self.assertEqual(select_research_profile(scores),q)

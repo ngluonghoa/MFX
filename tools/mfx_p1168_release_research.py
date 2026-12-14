@@ -261,3 +261,24 @@ def calibration_path_allowed(path, boundary):
     if type(path) is not ForwardPath:
         raise TypeError("P1175_TYPED_PATH")
     return boundary is None or path.start+timedelta(minutes=5*HORIZON) < boundary
+
+
+def select_research_profile(calibration):
+    """Provisional screen: adequate resolved nonoverlapping events and positive
+    mean net R under both fixed stress scenarios. No evaluation inputs.
+    """
+    if set(calibration) != {p.key for p in PROFILES}:
+        raise ValueError("P1176_EXACT_PROFILE_GRID")
+    ranked = []
+    for profile in PROFILES:
+        score = calibration[profile.key]
+        means = score["mean_net_r"]
+        if (score["resolved"] < MIN_CALIBRATION_EVENTS
+                or score["resolved"] != score["nonoverlapping_events"] or means is None):
+            continue
+        values = tuple(map(Decimal, means))
+        if len(values) != len(ROUND_TRIP_COSTS) or not all(v.is_finite() and v > 0 for v in values):
+            continue
+        # Higher worst-case mean, then fixed profile order, no evaluation fit.
+        ranked.append((min(values), -PROFILES.index(profile), profile))
+    return max(ranked,key=lambda x:(x[0],x[1]))[2] if ranked else None
