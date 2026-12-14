@@ -162,6 +162,11 @@ class P979Tests(TestCase):
             result = read_civil_day_evidence(None, now=NOW, m5_pins=pins, h4_pin=hpin)
         self.assertEqual(result["original_exposure"]["setups"], 8)
         self.assertEqual(result["option_b_ordinal_trend_research"]["setups"], 8)
+        buffers = result["option_b_buffered_invalidation_research"]
+        self.assertEqual(buffers["rooted_hours"], 8)
+        self.assertEqual(buffers["joint_clock_setups"],
+                         result["option_b_ordinal_trend_research"]["m5_joint_setups"])
+        self.assertFalse(buffers["parameter_selected"])
         self.assertEqual(result["option_b_ordinal_trend_research"]["widths"]["1"]["full"]["NO_ORDINAL_CAPACITY"], 8)
         self.assertTrue(result["legacy_tail_reconciled"])
         proof = result["p1145_legacy_buffer_runtime"]
@@ -185,6 +190,31 @@ class P979Tests(TestCase):
         self.assertNotIn("\n  schedule:",workflow)
         self.assertNotIn("TWELVE_DATA_API_KEY",workflow)
         self.assertIn("queue: max",workflow)
+
+
+class P1146Tests(TestCase):
+    def test_p1146_exact_legacy_replay_buffer_parity_and_full_root_census(self):
+        import json
+        from test_mfx_p232_delayed_middle_pairs import shaped
+        from mfx_research.p232_delayed_middle_pairs import replay_delayed_middle_pairs
+        from tools.mfx_p970_civil_day_evidence import full_buffer_research
+        raw, clocks = shaped()
+        expected = replay_delayed_middle_pairs(raw, clocks, (), ()).public_summary()[
+            "option_b_buffered_invalidation_research"]
+        actual = full_buffer_research(raw, clocks, (), ())
+        self.assertEqual({key: actual[key] for key in expected}, expected)
+        self.assertEqual(actual["joint_clock_setups"], 1)
+        self.assertNotIn("1.17", json.dumps(actual))
+        self.assertNotIn('"B2"', json.dumps(actual))
+        self.assertFalse(actual["source_admission"])
+        full_raw, full_clocks = source(300)
+        full = full_buffer_research(full_raw, full_clocks, (), ())
+        self.assertEqual(full["rooted_hours"], 300)
+        self.assertEqual(full["joint_clock_setups"], 296)
+        self.assertEqual(full["setups"], 32)
+        self.assertEqual(full["not_replayed_due_to_limit"], 264)
+        self.assertEqual(full["side_observations_per_profile"], 64)
+        self.assertFalse(full["parameter_selected"])
 
 
 class P1145RuntimeProofTests(TestCase):
