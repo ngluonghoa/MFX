@@ -137,3 +137,24 @@ class P1176Tests(TestCase):
         self.assertEqual(select_research_profile(scores),p)
         scores[p.key]["mean_net_r"] = ["2","-1"]
         self.assertEqual(select_research_profile(scores),q)
+
+
+class P1177Tests(TestCase):
+    def test_private_real_path_no_d1_no_selection_and_redaction(self):
+        import json
+        from tools.mfx_p1168_release_research import release_research_with_technical
+        from tools.mfx_p1167_full_delayed_replay import full_delayed_replay
+        raw, clocks = shaped()
+        technical, report = release_research_with_technical(raw,clocks,(),(),now=clocks[-1][0])
+        self.assertEqual(technical,full_delayed_replay(raw,clocks,(),()))
+        self.assertEqual(report["sampled_setups"],1)
+        self.assertIsNone(report["selected_research_profile"])
+        self.assertIsNone(report["retrospective_evaluation"])
+        self.assertFalse(report["historical_oos_qualified"])
+        self.assertEqual(report["action"],"NO_SIGNAL")
+        public = json.dumps(report)
+        for fragment in ('slot_sha256','"B2"','"S2"','2026-'):
+            self.assertNotIn(fragment,public)
+        empty = release_research_with_technical((),(),(),(),now=START)[1]
+        self.assertEqual(empty["sampled_setups"],0)
+        self.assertIsNone(empty["selected_research_profile"])
