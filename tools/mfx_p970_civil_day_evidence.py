@@ -257,7 +257,10 @@ def full_buffer_research(raw, commits, native, history):
     report = summarize_private_buffer_research(tuple(boundaries), mode=MfxMode.VALIDATION)
     if report["setups"] != len(selected):
         raise ValueError("P1146_BUFFER_DENOMINATOR")
-    return {"rooted_hours": len(commits), "joint_clock_setups": len(joint),
+    from tools.mfx_p1157_buffer_transition import buffer_transitions
+    transitions = buffer_transitions(tuple(boundaries), mode=MfxMode.VALIDATION)
+    return {"p1157_buffer_transitions": transitions,
+            "rooted_hours": len(commits), "joint_clock_setups": len(joint),
             "not_replayed_due_to_limit": len(joint) - len(selected),
             "selection_uses_prices_or_outcomes": False,
             "source_admission": False, **report}
