@@ -233,6 +233,7 @@ def full_buffer_research(raw, commits, native, history):
     joint = tuple(i for i in census.private_eligible_indices if decisions[i].complete)
     selected = joint[-MAX_SAMPLE:]
     boundaries = []
+    native_contexts = []
     for i in selected:
         decision, end = commits[i]
         cutoff = end - 3 * M15
@@ -254,10 +255,34 @@ def full_buffer_research(raw, commits, native, history):
         if boundary.cutoff_utc != cutoff:
             raise ValueError("P1146_BOUNDARY_CLOCK_DRIFT")
         boundaries.append(boundary)
+        native_contexts.append(context)
     report = summarize_private_buffer_research(tuple(boundaries), mode=MfxMode.VALIDATION)
     if report["setups"] != len(selected):
         raise ValueError("P1146_BUFFER_DENOMINATOR")
-    return {"rooted_hours": len(commits), "joint_clock_setups": len(joint),
+    from tools.mfx_p1157_buffer_transition import buffer_transitions
+    transitions = buffer_transitions(tuple(boundaries), mode=MfxMode.VALIDATION)
+    from tools.mfx_p1158_buffer_frame_attribution import frame_attribution
+    attribution = frame_attribution(tuple(boundaries), mode=MfxMode.VALIDATION)
+    from tools.mfx_p1159_paired_side_census import paired_side_census
+    paired = paired_side_census(tuple(boundaries), mode=MfxMode.VALIDATION)
+    from tools.mfx_p1160_buffer_d1_joint import buffer_d1_joint
+    d1_joint = buffer_d1_joint(tuple(boundaries), commits, history, selected, mode=MfxMode.VALIDATION)
+    from tools.mfx_p1161_boundary_grid_custody import boundary_grid_custody
+    grid_custody = boundary_grid_custody(tuple(boundaries), mode=MfxMode.VALIDATION)
+    from tools.mfx_p1162_buffer_sample_custody import buffer_sample_custody
+    sample_custody = buffer_sample_custody(commits, history, selected, mode=MfxMode.VALIDATION)
+    from tools.mfx_p1163_aligned_boundary_evidence import aligned_boundary_evidence
+    aligned = aligned_boundary_evidence(tuple(boundaries), commits, history, selected,
+                                        tuple(native_contexts), mode=MfxMode.VALIDATION)
+    from tools.mfx_p1164_archive_lag_outcomes import archive_lag_outcomes
+    lag_outcomes = archive_lag_outcomes(tuple(boundaries), commits, selected, mode=MfxMode.VALIDATION)
+    from tools.mfx_p1165_vintage_outcome_concentration import vintage_outcome_concentration
+    concentration = vintage_outcome_concentration(tuple(boundaries), commits, history, selected,
+                                                  mode=MfxMode.VALIDATION)
+    from tools.mfx_p1166_chronological_buffer_custody import chronological_buffer_custody
+    chronology = chronological_buffer_custody(tuple(boundaries), commits, selected,
+                                               mode=MfxMode.VALIDATION)
+    return {"p1166_chronological_buffer_custody": chronology, "p1165_vintage_outcome_concentration": concentration, "p1164_archive_lag_outcomes": lag_outcomes, "p1163_aligned_boundary_evidence": aligned, "p1162_buffer_sample_custody": sample_custody, "p1161_boundary_grid_custody": grid_custody, "p1160_buffer_d1_joint": d1_joint, "p1159_paired_side_census": paired, "p1158_frame_attribution": attribution, "p1157_buffer_transitions": transitions, "rooted_hours": len(commits), "joint_clock_setups": len(joint),
             "not_replayed_due_to_limit": len(joint) - len(selected),
             "selection_uses_prices_or_outcomes": False,
             "source_admission": False, **report}
@@ -336,7 +361,24 @@ def evidence(raw, commits, native, history, *, now):
     clock_custody = clock_window_custody(commits)
     from tools.mfx_p1150_ordinal_terminal_sensitivity import ordinal_terminal_sensitivity
     terminal_sensitivity = ordinal_terminal_sensitivity(commits, history)
-    return {"p1150_ordinal_terminal_sensitivity":terminal_sensitivity,"p1149_clock_window_custody":clock_custody,"option_b_chronological_vintage_custody":partition,"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1151_ordinal_clock_stability import ordinal_clock_stability
+    clock_stability = ordinal_clock_stability(commits, history)
+    from tools.mfx_p1152_pivot_support_revision import pivot_support_revision
+    pivot_revision = pivot_support_revision(commits, history)
+    from tools.mfx_p1153_pivot_witness_followup import pivot_witness_followup
+    pivot_followup = pivot_witness_followup(commits, history)
+    from tools.mfx_p1154_cross_width_direction import cross_width_direction
+    width_direction = cross_width_direction(commits, history)
+    from tools.mfx_p1155_frozen_h4_agreement import frozen_h4_agreement
+    frozen_h4 = frozen_h4_agreement(commits, native, history)
+    from tools.mfx_p1156_frozen_d1_probe_agreement import frozen_d1_probe_agreement
+    frozen_d1 = frozen_d1_probe_agreement(commits, native, history)
+    from tools.mfx_p1168_release_research import release_research_with_technical
+    delayed, release_research = release_research_with_technical(raw, commits, native, history, now=now)
+    if (delayed["joint_clock_setups"] != buffers["joint_clock_setups"]
+            or any(buffers[key] != value for key, value in delayed["buffer_research"].items())):
+        raise ValueError("P1167_BUFFER_RECONCILIATION_DRIFT")
+    return {"release_first_private_mid_research":release_research,"p1167_full_delayed_replay":delayed,"p1156_frozen_d1_probe_agreement": frozen_d1, "p1155_frozen_h4_agreement": frozen_h4, "p1154_cross_width_direction":width_direction,"p1153_pivot_witness_followup":pivot_followup,"p1152_pivot_support_revision":pivot_revision,"p1151_ordinal_clock_stability":clock_stability,"p1150_ordinal_terminal_sensitivity":terminal_sensitivity,"p1149_clock_window_custody":clock_custody,"option_b_chronological_vintage_custody":partition,"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
@@ -434,6 +476,8 @@ _DIAGNOSTIC_CODES = frozenset((
     "P1146_BOUNDARY_CLOCK_DRIFT",
     "P1146_BUFFER_DENOMINATOR",
     "P1146_ORDINAL_JOINT_DENOMINATOR",
+    "P1167_JOINT_RAW_CLOCK_DRIFT", "P1167_DISTINCT_TRIGGER_CLOCK_DRIFT",
+    "P1167_BUFFER_RECONCILIATION_DRIFT",
     "MFX_V1_READONLY_INVALID_GET_SESSION",
     "MFX_V1_READONLY_GET_ARGUMENTS_DENIED",
     "MFX_V1_READONLY_GOOGLE_DRIVE_HOST_REQUIRED",

@@ -5682,8 +5682,8 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "da28411792b04b5a2be10675dc33460cd44187e1",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness. P1148 retrospective chronological D1 context custody, no untouched OOS claim.; P1149 exact linear replay on P1148 main; preserve original source/test blobs and no duplicate credit.; P1150 exact linear replay on P1148 main; preserve original source/test blobs and no duplicate credit."
+      "expected_current_sha": "1d167d15241682849d5f5abaec9745de38587665",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness. P1148 retrospective chronological D1 context custody, no untouched OOS claim.; P1149 exact linear replay on P1148 main; preserve original source/test blobs and no duplicate credit.; P1150 exact linear replay on P1148 main; preserve original source/test blobs and no duplicate credit.; P1151 exact existing integration preserved in consolidated replay.; P1152 exact existing integration preserved in consolidated replay.; P1153 exact existing integration preserved in consolidated replay.; P1154 exact existing integration preserved in consolidated replay.; P1155 exact existing integration preserved in consolidated replay.; P1156 exact existing integration preserved in consolidated replay.; P1157 exact existing integration preserved in consolidated replay.; P1158 exact existing integration preserved in consolidated replay.; P1159 exact existing integration preserved in consolidated replay.; P1160 exact existing integration preserved in consolidated replay.; P1161 exact existing integration preserved in consolidated replay.; P1162 exact existing integration preserved in consolidated replay.; P1163 exact existing integration preserved in consolidated replay.; P1164 exact existing integration preserved in consolidated replay.; P1165 exact existing integration preserved in consolidated replay.; P1166 exact existing integration preserved in consolidated replay.; P1167 exact staged functional delta, consolidated replay.; P1177 exact staged functional delta and regression, consolidated replay; no duplicate credit."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
@@ -5966,6 +5966,222 @@
       "change": "added",
       "expected_current_sha": "01d0c86fdbb1a72b5ef8da35ebb74141cd461b59",
       "reason": "P1150 exact private terminal trend sensitivity and regression; no source or trade authority."
+    },
+    {
+      "path": "tools/mfx_p1151_ordinal_clock_stability.py",
+      "change": "added",
+      "expected_current_sha": "6423751870ea9d954b63153a1a9d6cd8eb1bcc9e",
+      "reason": "P1151 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1151_ordinal_clock_stability.py",
+      "change": "added",
+      "expected_current_sha": "8452d1d4dc06fb79efb91a5aa778f6ea7b1da1cd",
+      "reason": "P1151 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1152_pivot_support_revision.py",
+      "change": "added",
+      "expected_current_sha": "9d527473e26f11ea164ae29b9edb1e3ddf57d8fc",
+      "reason": "P1152 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1152_pivot_support_revision.py",
+      "change": "added",
+      "expected_current_sha": "816c73c8630200da6d47ebb8658e97be7557d44f",
+      "reason": "P1152 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1153_pivot_witness_followup.py",
+      "change": "added",
+      "expected_current_sha": "3726a8d14bfbd98878cd067cd283ef5ec105608d",
+      "reason": "P1153 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1153_pivot_witness_followup.py",
+      "change": "added",
+      "expected_current_sha": "f9977873569e0818d39085f5de8d68cb4bad7641",
+      "reason": "P1153 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit.; P1154 original regression correction replay."
+    },
+    {
+      "path": "tools/mfx_p1154_cross_width_direction.py",
+      "change": "added",
+      "expected_current_sha": "cca4f8b95f04a23a8fc108a02325070775eb0c8a",
+      "reason": "P1154 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1154_cross_width_direction.py",
+      "change": "added",
+      "expected_current_sha": "f16087687053d3a5dbc267a8ce45b10a625b5dca",
+      "reason": "P1154 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1155_frozen_h4_agreement.py",
+      "change": "added",
+      "expected_current_sha": "434f105ee21081249481a1cf456070f7a600208b",
+      "reason": "P1155 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1155_frozen_h4_agreement.py",
+      "change": "added",
+      "expected_current_sha": "35053b0b682e0e6323d05da23a09e8633e0eae7d",
+      "reason": "P1155 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1156_frozen_d1_probe_agreement.py",
+      "change": "added",
+      "expected_current_sha": "3c9aa8c972ff538a69b27715046bcd04749c9df1",
+      "reason": "P1156 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1156_frozen_d1_probe_agreement.py",
+      "change": "added",
+      "expected_current_sha": "62a4800cf44a2c39629510bab7947003d902ad33",
+      "reason": "P1156 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1157_buffer_transition.py",
+      "change": "added",
+      "expected_current_sha": "0ffbe24a83b752c6a45ed1e4f1df92d56db900bd",
+      "reason": "P1157 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1157_buffer_transition.py",
+      "change": "added",
+      "expected_current_sha": "38525b2c104fdf250e33f38e96110445c378af81",
+      "reason": "P1157 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1158_buffer_frame_attribution.py",
+      "change": "added",
+      "expected_current_sha": "2dda860727b14e7d5d8355b2021bb4e108888d57",
+      "reason": "P1158 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1158_buffer_frame_attribution.py",
+      "change": "added",
+      "expected_current_sha": "7293c8d75a8764633c5af336b469e7fe7df4e6e2",
+      "reason": "P1158 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1159_paired_side_census.py",
+      "change": "added",
+      "expected_current_sha": "26cbfa128be6d1f5b7830e7c348030b953b821a6",
+      "reason": "P1159 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1159_paired_side_census.py",
+      "change": "added",
+      "expected_current_sha": "25c98060786e32d5beb4f77170160cf6f6730505",
+      "reason": "P1159 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1160_buffer_d1_joint.py",
+      "change": "added",
+      "expected_current_sha": "d937a39cc5fba81eeac95251a08c196cad5190e8",
+      "reason": "P1160 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1160_buffer_d1_joint.py",
+      "change": "added",
+      "expected_current_sha": "bce841a178265ab0f4c30d307279041599cc8d7a",
+      "reason": "P1160 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1161_boundary_grid_custody.py",
+      "change": "added",
+      "expected_current_sha": "158b412798a489bcaa6e1c5f35666eb7c7931e63",
+      "reason": "P1161 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1161_boundary_grid_custody.py",
+      "change": "added",
+      "expected_current_sha": "02c251b54e1c51ca1b5b2ee660221584742731c0",
+      "reason": "P1161 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1162_buffer_sample_custody.py",
+      "change": "added",
+      "expected_current_sha": "835f7f33531cac8edb6694ae7b9bd8b35ed88183",
+      "reason": "P1162 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1162_buffer_sample_custody.py",
+      "change": "added",
+      "expected_current_sha": "a3dd6e4d2dbf6f0d191ef19afaa50f8fc8c36c09",
+      "reason": "P1162 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1163_aligned_boundary_evidence.py",
+      "change": "added",
+      "expected_current_sha": "57c53d994c6d79c14d57f0e0210f4206aeae262f",
+      "reason": "P1163 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1163_aligned_boundary_evidence.py",
+      "change": "added",
+      "expected_current_sha": "f83eb7e3596e0cc592536682173907e12072b26f",
+      "reason": "P1163 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1164_archive_lag_outcomes.py",
+      "change": "added",
+      "expected_current_sha": "dae77f4a2d70a0c67b66b2f32a8ee2b7cdcc987f",
+      "reason": "P1164 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1164_archive_lag_outcomes.py",
+      "change": "added",
+      "expected_current_sha": "30510f84acbe54dac8728d572edda21ef6b8af45",
+      "reason": "P1164 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1165_vintage_outcome_concentration.py",
+      "change": "added",
+      "expected_current_sha": "4c9f4f142a718de8b02adf2ed424f3c1eb292217",
+      "reason": "P1165 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1165_vintage_outcome_concentration.py",
+      "change": "added",
+      "expected_current_sha": "e229bbebf37113252b35fc5abb1f66124dd6e642",
+      "reason": "P1165 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1166_chronological_buffer_custody.py",
+      "change": "added",
+      "expected_current_sha": "d2c7e1703a77e0554f2b125e2371baa0fee5493d",
+      "reason": "P1166 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1166_chronological_buffer_custody.py",
+      "change": "added",
+      "expected_current_sha": "b2d07f338012797f2c6407a230e86199a2fcbd10",
+      "reason": "P1166 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1167_full_delayed_replay.py",
+      "change": "added",
+      "expected_current_sha": "fbde56b5e8d95c038a3f8dc1cac56e187e7ce087",
+      "reason": "P1167 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1168 exact staged functional delta, consolidated replay.; P1177 exact staged functional delta and regression, consolidated replay; no duplicate credit.; P1178 exact staged functional delta and regression, consolidated replay; no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1167_full_delayed_replay.py",
+      "change": "added",
+      "expected_current_sha": "4aa00ff81b4f72721bc8fb6d80062beaf3f2b634",
+      "reason": "P1167 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1168_release_research.py",
+      "change": "added",
+      "expected_current_sha": "88eddea40f511a7766c858cb9d50e9ac6a994cc7",
+      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay.; P1175 exact staged functional delta, consolidated replay.; P1176 exact staged functional delta, consolidated replay.; P1177 exact staged functional delta and regression, consolidated replay; no duplicate credit.; P1178 exact staged functional delta and regression, consolidated replay; no duplicate credit.; P1179 exact staged functional delta and regression, consolidated replay; no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1168_release_research.py",
+      "change": "added",
+      "expected_current_sha": "f0133b0e859d333644c0ffc0db316df024a2664c",
+      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay.; P1175 exact staged functional delta, consolidated replay.; P1176 exact staged functional delta, consolidated replay.; P1177 exact staged functional delta and regression, consolidated replay; no duplicate credit.; P1178 exact staged functional delta and regression, consolidated replay; no duplicate credit.; P1179 exact staged functional delta and regression, consolidated replay; no duplicate credit."
     }
   ]
 }
