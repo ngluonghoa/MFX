@@ -56,3 +56,19 @@ class P1171Tests(TestCase):
         path = subsequent_mid_path(raw, clocks, decision, asof=clocks[-1][0])
         self.assertEqual(len(path.bars), 10)
         self.assertFalse(path.complete)
+
+
+class P1172Tests(TestCase):
+    def test_mirrored_structural_plan_and_invalid_risk(self):
+        from tools.mfx_p1168_release_research import Candidate, subsequent_mid_path, structural_mid_plan
+        raw, clocks = source(4)
+        decision = START+H+timedelta(minutes=7)
+        path = subsequent_mid_path(raw, clocks, decision, asof=clocks[-1][0])
+        entry = Decimal(path.bars[0].open)
+        for rule, direction in (("B2", Decimal(1)), ("S2", Decimal(-1))):
+            c = Candidate(rule, decision, "fixture", entry-direction, Decimal("0"))
+            plan = structural_mid_plan(c, path)
+            self.assertEqual(plan.risk, 1)
+            self.assertEqual(plan.target, entry+2*direction)
+            self.assertIsNone(structural_mid_plan(
+                Candidate(rule, decision, "fixture", entry, Decimal("0")), path))

@@ -134,3 +134,30 @@ def subsequent_mid_path(raw, commits, decision, *, asof):
     if rows:
         validate_m5(tuple(rows), asof_utc=asof)
     return ForwardPath(start, tuple(rows), len(rows) == HORIZON)
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class MidPlan:
+    rule: str
+    entry: Decimal = field(repr=False)
+    stop: Decimal = field(repr=False)
+    target: Decimal = field(repr=False)
+    risk: Decimal = field(repr=False)
+
+
+def structural_mid_plan(candidate, path):
+    """Hypothetical next-whole-bar MID open, frozen zone anchor and fixed 2R."""
+    if type(candidate) is not Candidate or type(path) is not ForwardPath:
+        raise TypeError("P1172_TYPED_PLAN_INPUT")
+    if candidate.rule not in ("B2", "S2") or path.start < candidate.decision:
+        raise ValueError("P1172_CAUSAL_SIDE")
+    if not path.bars:
+        return None
+    entry = Decimal(path.bars[0].open)
+    direction = Decimal(1) if candidate.rule == "B2" else Decimal(-1)
+    stop = candidate.anchor-direction*candidate.buffer
+    risk = direction*(entry-stop)
+    target = entry+direction*TARGET_R*risk
+    if not all(x.is_finite() and x > 0 for x in (entry, stop, risk, target)):
+        return None
+    return MidPlan(candidate.rule, entry, stop, target, risk)
