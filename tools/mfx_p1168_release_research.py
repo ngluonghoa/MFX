@@ -282,3 +282,65 @@ def select_research_profile(calibration):
         # Higher worst-case mean, then fixed profile order, no evaluation fit.
         ranked.append((min(values), -PROFILES.index(profile), profile))
     return max(ranked,key=lambda x:(x[0],x[1]))[2] if ranked else None
+
+
+def release_research_with_technical(raw, commits, native, history, *, now,
+                                    mode=MfxMode.RESEARCH):
+    """Actual private archive research; only aggregate results leave P979.
+
+    Fit on calibration only. Later retrospective evaluation is not untouched
+    OOS, even if a candidate is selected. No actual executable price or cost.
+    """
+    from collections import Counter
+    from tools.mfx_p1167_full_delayed_replay import _full_delayed_summary
+    from tools.mfx_p940_full_d1_joint import vintage_pairs
+
+    require_candidate_mode(mode)
+    if (type(now) is not datetime or now.utcoffset() != timedelta(0)
+            or (commits and commits[-1][0] > now)):
+        raise ValueError("P1177_ASOF_ROOT_CLOCK")
+    joint_count, dataset = private_dataset(raw, commits, native, history, mode=mode)
+    technical = _full_delayed_summary(len(commits), joint_count,
+                                      tuple(row for _,row in dataset))
+    train_blocks, eval_blocks, boundary = retrospective_partition(commits)
+    pairs = vintage_pairs(commits, history)
+    train = tuple((i,row) for i,row in dataset if boundary is None or row.archive_decision_utc < boundary)
+    evaluation = tuple((i,row) for i,row in dataset if boundary is not None and row.archive_decision_utc >= boundary)
+
+    def evaluate(profile, rows, *, training):
+        events, states = [], Counter()
+        asof = min(now,boundary-timedelta(microseconds=1)) if training and boundary is not None else now
+        for index,row in rows:
+            reason,candidates = candidate_at_original_clock(row,pairs[index][0],profile,mode=mode)
+            states[reason] += 1
+            for candidate in candidates:
+                path = subsequent_mid_path(raw,commits,candidate.decision,asof=asof)
+                if training and not calibration_path_allowed(path,boundary):
+                    states["EMBARGOED_CANDIDATE"] += 1
+                    continue
+                plan = structural_mid_plan(candidate,path)
+                events.append((candidate,path,replay_mid_lifecycle(plan,path)))
+        score = score_mid_events(tuple(events))
+        return {**score,"setup_states":dict(sorted(states.items())),"setups":len(rows)}
+
+    calibration = {p.key:evaluate(p,train,training=True) for p in PROFILES}
+    selected = select_research_profile(calibration)
+    holdout = evaluate(selected,evaluation,training=False) if selected is not None else None
+    report = {
+        "schema":"MFX_RELEASE_FIRST_PRIVATE_MID_RESEARCH_V1",
+        "rooted_hours":len(commits),"joint_clock_setups":joint_count,
+        "sampled_setups":len(dataset),"not_sampled":joint_count-len(dataset),
+        "calibration_clock_blocks":train_blocks,"evaluation_clock_blocks":eval_blocks,
+        "calibration_setups":len(train),"evaluation_setups":len(evaluation),
+        "fixed_horizon_m5":HORIZON,"fixed_target_r":str(TARGET_R),
+        "hypothetical_round_trip_costs":[str(c) for c in ROUND_TRIP_COSTS],
+        "provisional_min_resolved":MIN_CALIBRATION_EVENTS,
+        "calibration":calibration,"selected_research_profile":selected.key if selected else None,
+        "retrospective_evaluation":holdout,
+        "status":"RESEARCH_PROFILE_SELECTED_UNQUALIFIED" if selected else "INSUFFICIENT_OR_UNQUALIFIED_CALIBRATION",
+        "untouched_oos_claimed":False,"historical_oos_qualified":False,
+        "executable_quote_or_cost_verified":False,"source_admission":False,
+        "numeric_policy_approved":False,"may_publish_buy_sell":False,
+        "may_trade":False,"action":"NO_SIGNAL",
+    }
+    return technical,report
