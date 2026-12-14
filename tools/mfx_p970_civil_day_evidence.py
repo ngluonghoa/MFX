@@ -327,7 +327,19 @@ def evidence(raw, commits, native, history, *, now):
     buffers = full_buffer_research(raw, commits, native, history)
     if buffers["joint_clock_setups"] != option_b["m5_joint_setups"]:
         raise ValueError("P1146_ORDINAL_JOINT_DENOMINATOR")
-    return {"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1151_ordinal_clock_stability import ordinal_clock_stability
+    clock_stability = ordinal_clock_stability(commits, history)
+    from tools.mfx_p1152_pivot_support_revision import pivot_support_revision
+    pivot_revision = pivot_support_revision(commits, history)
+    from tools.mfx_p1153_pivot_witness_followup import pivot_witness_followup
+    pivot_followup = pivot_witness_followup(commits, history)
+    from tools.mfx_p1154_cross_width_direction import cross_width_direction
+    width_direction = cross_width_direction(commits, history)
+    from tools.mfx_p1155_frozen_h4_agreement import frozen_h4_agreement
+    frozen_h4 = frozen_h4_agreement(commits, native, history)
+    from tools.mfx_p1156_frozen_d1_probe_agreement import frozen_d1_probe_agreement
+    frozen_d1 = frozen_d1_probe_agreement(commits, native, history)
+    return {"p1156_frozen_d1_probe_agreement":frozen_d1,"p1155_frozen_h4_agreement":frozen_h4,"p1154_cross_width_direction":width_direction,"p1153_pivot_witness_followup":pivot_followup,"p1152_pivot_support_revision":pivot_revision,"p1151_ordinal_clock_stability":clock_stability,"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
