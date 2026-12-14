@@ -92,3 +92,22 @@ class P1173Tests(TestCase):
         safe = replace(b, low="9.5", high="11")
         self.assertEqual(replay_mid_lifecycle(plan, ForwardPath(START,(safe,),False)).status,
                          "CENSORED")
+
+
+class P1174Tests(TestCase):
+    def test_dedup_overlap_and_drawdown(self):
+        from tools.mfx_p1168_release_research import Candidate, ForwardPath, MidOutcome, score_mid_events
+        a = Candidate("B2", START, "a", Decimal(9), Decimal(0))
+        b = Candidate("B2", START+timedelta(minutes=30), "b", Decimal(9), Decimal(0))
+        c = Candidate("S2", START+H, "c", Decimal(11), Decimal(0))
+        win = MidOutcome("TP", Decimal(2), (Decimal(2), Decimal("1.9")))
+        loss = MidOutcome("SL", Decimal(-1), (Decimal(-1), Decimal("-1.1")))
+        rows = ((a,ForwardPath(START,(),False),win),
+                (b,ForwardPath(b.decision,(),False),win),
+                (c,ForwardPath(c.decision,(),False),loss))
+        report = score_mid_events(rows+(rows[0],))
+        self.assertEqual(report["resolved"],2)
+        self.assertEqual(report["states"]["DUPLICATE"],1)
+        self.assertEqual(report["states"]["OVERLAP"],1)
+        self.assertEqual(report["net_r_total"],["1","0.8"])
+        self.assertEqual(report["max_drawdown_r"],["1","1.1"])

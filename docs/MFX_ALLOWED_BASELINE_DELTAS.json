@@ -6174,14 +6174,14 @@
     {
       "path": "tools/mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "ddf77e7deae823c96e902f0419092e23a58d5119",
-      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay."
+      "expected_current_sha": "6d12f8600cd5d60f083aeb2f5eee5dd6134d5712",
+      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay."
     },
     {
       "path": "tests/test_mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "9d3cbafd12f217313bd67a95ea354264ca3a4ec0",
-      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay."
+      "expected_current_sha": "bebaab6d5102104fe82161ca52299cfab832c462",
+      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay.; P1171 exact staged functional delta, consolidated replay.; P1172 exact staged functional delta, consolidated replay.; P1173 exact staged functional delta, consolidated replay.; P1174 exact staged functional delta, consolidated replay."
     }
   ]
 }

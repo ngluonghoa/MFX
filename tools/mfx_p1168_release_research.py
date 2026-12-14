@@ -198,3 +198,49 @@ def replay_mid_lifecycle(plan, path):
         return MidOutcome(status, None, ())
     gross = direction*(exit_price-plan.entry)/plan.risk
     return MidOutcome(status, gross, tuple(gross-cost/plan.risk for cost in ROUND_TRIP_COSTS))
+
+
+def score_mid_events(events):
+    """Deduplicate slots and reserve whole horizons, independent of outcomes.
+
+    Nonoverlapping price windows do not establish independent D1 context.
+    No resolved-only selection when censored events remain.
+    """
+    from collections import Counter
+
+    seen, outcomes = {}, []
+    blocked_until = None
+    states = Counter()
+    for candidate, path, result in sorted(events, key=lambda e: (e[0].decision,e[0].slot,e[0].rule)):
+        if (type(candidate) is not Candidate or type(path) is not ForwardPath
+                or type(result) is not MidOutcome or path.start < candidate.decision):
+            raise ValueError("P1174_TYPED_EVENT")
+        key = (candidate.slot, candidate.rule)
+        if key in seen:
+            if seen[key] != (candidate, path, result):
+                raise ValueError("P1174_CONFLICTING_SLOT")
+            states["DUPLICATE"] += 1
+            continue
+        seen[key] = (candidate, path, result)
+        if blocked_until is not None and path.start < blocked_until:
+            states["OVERLAP"] += 1
+            continue
+        blocked_until = path.start+timedelta(minutes=5*HORIZON)
+        states[result.status] += 1
+        outcomes.append(result)
+    resolved = tuple(o for o in outcomes if o.gross_r is not None)
+    totals, drawdowns = [], []
+    for i in range(len(ROUND_TRIP_COSTS)):
+        equity = peak = drawdown = Decimal(0)
+        for o in resolved:
+            equity += o.net_r[i]
+            peak = max(peak, equity)
+            drawdown = max(drawdown, peak-equity)
+        totals.append(equity)
+        drawdowns.append(drawdown)
+    return {"input_events":len(events),"nonoverlapping_events":len(outcomes),
+            "resolved":len(resolved),"states":dict(sorted(states.items())),
+            "net_r_total":[str(x) for x in totals],
+            "max_drawdown_r":[str(x) for x in drawdowns],
+            "mean_net_r":[str(x/len(resolved)) for x in totals] if resolved else None,
+            "independent_samples_proven":False}
