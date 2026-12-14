@@ -5682,7 +5682,7 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "d2063f42eabed58ac83f456077a7781170f26fbd",
+      "expected_current_sha": "e2714409dbce967891f4644d89e932adb345009a",
       "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness."
     },
     {
@@ -5930,6 +5930,18 @@
       "change": "added",
       "expected_current_sha": "2c587a568584ae6ae5fe5f74228ad91200451664",
       "reason": "P1145 strict mirrored boundary, incomplete path, sensitivity, privacy, source authority and replay integration regression."
+    },
+    {
+      "path": "tools/mfx_p1167_full_delayed_replay.py",
+      "change": "added",
+      "expected_current_sha": "5cbd7f5bd49d408b1a7b3c2fe8ad21c8f6a53b32",
+      "reason": "P1167 full-rooted original joint-clock delayed technical replay; bounded private receipts, no signal or source admission."
+    },
+    {
+      "path": "tests/test_mfx_p1167_full_delayed_replay.py",
+      "change": "added",
+      "expected_current_sha": "4aa00ff81b4f72721bc8fb6d80062beaf3f2b634",
+      "reason": "P1167 full-rooted original joint-clock delayed technical replay; bounded private receipts, no signal or source admission."
     }
   ]
 }
