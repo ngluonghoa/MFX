@@ -273,7 +273,9 @@ def evidence(raw, commits, native, history, *, now):
     option_b = observed_ordinal_trend_research(commits, native, history)
     from tools.mfx_p1149_clock_window_custody import clock_window_custody
     clock_custody = clock_window_custody(commits)
-    return {"p1149_clock_window_custody":clock_custody,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1150_ordinal_terminal_sensitivity import ordinal_terminal_sensitivity
+    terminal_sensitivity = ordinal_terminal_sensitivity(commits, history)
+    return {"p1150_ordinal_terminal_sensitivity":terminal_sensitivity,"p1149_clock_window_custody":clock_custody,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
