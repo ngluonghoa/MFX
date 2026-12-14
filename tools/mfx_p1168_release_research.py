@@ -45,3 +45,54 @@ HORIZON = 12  # one hour of whole, subsequent M5 bars
 ROUND_TRIP_COSTS = (Decimal("0"), Decimal("0.0001"))
 TARGET_R = Decimal("2")
 MIN_CALIBRATION_EVENTS = 20  # conservative provisional research screen
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class Candidate:
+    rule: str
+    decision: datetime = field(repr=False)
+    slot: str = field(repr=False)
+    anchor: Decimal = field(repr=False)
+    buffer: Decimal
+
+
+def candidate_at_original_clock(row, snapshot, profile, *, mode=MfxMode.RESEARCH):
+    """Use the shared engine on a private ordinal D1 hypothesis, not admission."""
+    from mfx_cache.td_m5_codec import digest
+    from mfx_research.p230_private_boundary_path import evaluate_private_buffered_invalidation
+    from mfx_research.shared_b2s2_decision import decide_b2s2
+    from tools.mfx_p940_full_d1_joint import d1_state
+    from tools.mfx_p1144_option_b_ordinal_research import _ordinal_profile
+
+    require_candidate_mode(mode)
+    if type(profile) is not ResearchProfile:
+        raise TypeError("P1170_TYPED_PROFILE")
+    cutoff = row.h1.cutoff_utc
+    if d1_state(snapshot, cutoff=cutoff) != "VINTAGE_PRESENT_CALENDAR_UNQUALIFIED":
+        return "D1_UNAVAILABLE", ()
+    capacity, trend = _ordinal_profile(snapshot, profile.width)
+    if not capacity:
+        return "D1_NO_ORDINAL_CAPACITY", ()
+    if (row.setup_context_identity is None or not row.delayed_decision.closed_grid_complete
+            or row.native.h4_status != "PRETRIGGER_H4_DRAFT_STRUCTURE_COMPUTED"):
+        return "CONTEXT_UNAVAILABLE", ()
+    invalidation = dict(evaluate_private_buffered_invalidation(
+        row.boundary, buffer=profile.buffer, mode=mode))
+    chase = {s.rule_id: s.within_draft_chase_window for s in row.delayed_decision.sides}
+    slot = digest([s.slot_sha256 for s in row.trigger_identity.private_slots])
+    candidates = []
+    for side in row.m15.sides:
+        result = decide_b2s2(side.rule_id, trend, row.native.h4_trend,
+                            invalidation[side.rule_id],
+                            lambda: (side.near, side.crossed,
+                                     side.anti_chase and chase.get(side.rule_id, False)))
+        if result.action == "NO_SIGNAL":
+            continue
+        zone = row.h1.support_zone if side.rule_id == "B2" else row.h1.resistance_zone
+        if zone is None:
+            raise ValueError("P1170_MISSING_ANCHOR")
+        anchor = zone[0] if side.rule_id == "B2" else zone[1]
+        candidates.append(Candidate(side.rule_id, row.archive_decision_utc,
+                                    slot, anchor, profile.buffer))
+    return ("RESEARCH_CANDIDATE" if candidates else "SHARED_ENGINE_REJECTED",
+            tuple(candidates))

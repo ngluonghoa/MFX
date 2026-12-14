@@ -6174,14 +6174,14 @@
     {
       "path": "tools/mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "b0a629819df5a4064491ac32e80183768a5c4429",
-      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay."
+      "expected_current_sha": "073845d09d5cf1e251c65982beab5d5c3c9c2bcb",
+      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay."
     },
     {
       "path": "tests/test_mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "374a3daf7cd48f6299d7ceeb635b80b53b65636c",
-      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay."
+      "expected_current_sha": "aed2aa6769ae73d5f1152ed05909d8c7f0ede934",
+      "reason": "P1168 exact staged functional source/test; Release-first R1–R7 consolidated replay, no duplicate credit.; P1169 exact staged functional delta, consolidated replay.; P1170 exact staged functional delta, consolidated replay."
     }
   ]
 }
