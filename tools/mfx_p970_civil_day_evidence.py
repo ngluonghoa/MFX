@@ -342,6 +342,34 @@ def evidence(raw, commits, native, history, *, now):
             "native_d1_replacement_authorized":False,"historical_oos_qualified":False}
 
 
+def legacy_buffer_runtime_evidence(raw, commits, native, history):
+    """Exercise the already merged P1145 P232 path on the exact audited suffix.
+
+    This is runtime evidence for P1145 only, not the full-root P1146 census.
+    Do not reclassify earlier clocks or export private setup/price identities.
+    """
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_HOURS, replay_delayed_middle_pairs,
+    )
+    _validate_raw(raw, commits)
+    tail = commits[-MAX_HOURS:]
+    replay = replay_delayed_middle_pairs(raw[-12*MAX_HOURS:], tail, native, history)
+    buffers = replay.public_summary()["option_b_buffered_invalidation_research"]
+    if (replay.verified_hours != len(tail)
+            or buffers["schema"] != "MFX_P1145_PRIVATE_BUFFER_RESEARCH_V1"
+            or buffers["setups"] != len(replay.joint_clock_samples)
+            or buffers["side_observations_per_profile"] != 2 * buffers["setups"]
+            or buffers["parameter_selected"] is not False
+            or buffers["may_publish_buy_sell"] is not False
+            or buffers["may_trade"] is not False
+            or buffers["action"] != "NO_SIGNAL"):
+        raise ValueError("P1145_RUNTIME_RECEIPT_DRIFT")
+    return {"rooted_hours": len(commits), "replayed_hours": len(tail),
+            "older_hours_excluded": len(commits) - len(tail),
+            "full_root_census": False, "source_admission": False,
+            "buffer_research": buffers}
+
+
 def read_civil_day_evidence(session, *, now: datetime, m5_pins=None, h4_pin=None) -> dict[str, Any]:
     """Independently reconstruct all three private archives and recheck custody."""
     from tools.mfx_private_observed_replay_drive import _metadata
@@ -383,6 +411,7 @@ def read_civil_day_evidence(session, *, now: datetime, m5_pins=None, h4_pin=None
               "canonical_d1_revision_approved":False,"may_publish_buy_sell":False,
               "may_trade":False,"action":"NO_SIGNAL","provider_price_requests":0,
               "drive_writes":0,"broker_orders":0}
+    report["p1145_legacy_buffer_runtime"] = legacy_buffer_runtime_evidence(raw, commits, native, d1)
     if _original_root(session) != root or capture() != before:
         raise ValueError("P979_LIVE_CUSTODY_CHANGED")
     return report
@@ -681,6 +710,7 @@ _DIAGNOSTIC_CODES = frozenset((
     "P1137_KIND_GRID",
     "P1138_COHORT_DRIFT",
     "P1138_RESILIENCE_DRIFT",
+    "P1145_RUNTIME_RECEIPT_DRIFT",
 ))
 
 _DIAGNOSTIC_STAGES = {

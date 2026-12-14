@@ -169,6 +169,11 @@ class P979Tests(TestCase):
         self.assertFalse(buffers["parameter_selected"])
         self.assertEqual(result["option_b_ordinal_trend_research"]["widths"]["1"]["full"]["NO_ORDINAL_CAPACITY"], 8)
         self.assertTrue(result["legacy_tail_reconciled"])
+        proof = result["p1145_legacy_buffer_runtime"]
+        self.assertEqual(proof["rooted_hours"], 8)
+        self.assertEqual(proof["replayed_hours"], 8)
+        self.assertFalse(proof["full_root_census"])
+        self.assertFalse(proof["buffer_research"]["parameter_selected"])
         self.assertFalse(result["may_trade"])
         self.assertNotIn("1.10000", json.dumps(result))
         self.assertNotIn("manifest-0", json.dumps(result))
@@ -210,3 +215,43 @@ class P1146Tests(TestCase):
         self.assertEqual(full["not_replayed_due_to_limit"], 264)
         self.assertEqual(full["side_observations_per_profile"], 64)
         self.assertFalse(full["parameter_selected"])
+
+
+class P1145RuntimeProofTests(TestCase):
+    def test_existing_p232_runtime_receipt_exact_and_redacted(self):
+        import json
+        from test_mfx_p232_delayed_middle_pairs import shaped
+        from mfx_research.p232_delayed_middle_pairs import replay_delayed_middle_pairs
+        from tools.mfx_p970_civil_day_evidence import legacy_buffer_runtime_evidence
+        raw, clocks = shaped()
+        expected = replay_delayed_middle_pairs(raw, clocks, (), ()).public_summary()[
+            "option_b_buffered_invalidation_research"]
+        actual = legacy_buffer_runtime_evidence(raw, clocks, (), ())
+        self.assertEqual(actual["buffer_research"], expected)
+        self.assertEqual(actual["replayed_hours"], len(clocks))
+        self.assertEqual(actual["older_hours_excluded"], 0)
+        self.assertFalse(actual["full_root_census"])
+        self.assertFalse(actual["source_admission"])
+        self.assertNotIn('"B2"', json.dumps(actual))
+        self.assertNotIn("1.17", json.dumps(actual))
+
+    def test_bounded_exact_suffix_and_fail_closed_receipt(self):
+        from unittest.mock import Mock, patch
+        from mfx_research.p232_delayed_middle_pairs import MAX_HOURS
+        from tools.mfx_p970_civil_day_evidence import legacy_buffer_runtime_evidence
+        raw, clocks = source(300)
+        receipt = Mock(verified_hours=MAX_HOURS, joint_clock_samples=())
+        receipt.public_summary.return_value = {"option_b_buffered_invalidation_research": {
+            "schema": "MFX_P1145_PRIVATE_BUFFER_RESEARCH_V1", "setups": 0,
+            "side_observations_per_profile": 0, "parameter_selected": False,
+            "may_publish_buy_sell": False, "may_trade": False, "action": "NO_SIGNAL"}}
+        with patch("mfx_research.p232_delayed_middle_pairs.replay_delayed_middle_pairs",
+                   return_value=receipt) as replay:
+            result = legacy_buffer_runtime_evidence(raw, clocks, (), ())
+            replay.assert_called_once_with(raw[-12*MAX_HOURS:], clocks[-MAX_HOURS:], (), ())
+            self.assertEqual(result["older_hours_excluded"], 300-MAX_HOURS)
+            self.assertEqual(result["rooted_hours"], 300)
+            receipt.public_summary.return_value["option_b_buffered_invalidation_research"][
+                "may_trade"] = True
+            with self.assertRaisesRegex(ValueError, "P1145_RUNTIME_RECEIPT_DRIFT"):
+                legacy_buffer_runtime_evidence(raw, clocks, (), ())
