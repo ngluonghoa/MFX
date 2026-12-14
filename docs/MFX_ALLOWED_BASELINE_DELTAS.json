@@ -5682,8 +5682,8 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "fbe4930b33027045326c99f23c827a311a01d781",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness. P1148 retrospective chronological D1 context custody, no untouched OOS claim.; P1149 exact linear replay on P1148 main; preserve original source/test blobs and no duplicate credit.; P1150 exact linear replay on P1148 main; preserve original source/test blobs and no duplicate credit.; P1151 exact existing integration preserved in consolidated replay.; P1152 exact existing integration preserved in consolidated replay.; P1153 exact existing integration preserved in consolidated replay.; P1154 exact existing integration preserved in consolidated replay.; P1155 exact existing integration preserved in consolidated replay.; P1156 exact existing integration preserved in consolidated replay.; P1157 exact existing integration preserved in consolidated replay.; P1158 exact existing integration preserved in consolidated replay.; P1159 exact existing integration preserved in consolidated replay.; P1160 exact existing integration preserved in consolidated replay.; P1161 exact existing integration preserved in consolidated replay.; P1162 exact existing integration preserved in consolidated replay.; P1163 exact existing integration preserved in consolidated replay."
+      "expected_current_sha": "be8150497b795523f92ce3b61b33dcd7af14aaaa",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority. P1146 full-rooted original-clock joint buffer research, bounded latest32, exact legacy parity and GET-only integration; no source/trading authority. P1147: retain exact redacted archive diagnostic coverage for both new episode integrity errors. Engineering zero-credit exact immutable P1146/P1147 reconciliation verification and existing GET-only P1147 runtime witness. P1148 retrospective chronological D1 context custody, no untouched OOS claim.; P1149 exact linear replay on P1148 main; preserve original source/test blobs and no duplicate credit.; P1150 exact linear replay on P1148 main; preserve original source/test blobs and no duplicate credit.; P1151 exact existing integration preserved in consolidated replay.; P1152 exact existing integration preserved in consolidated replay.; P1153 exact existing integration preserved in consolidated replay.; P1154 exact existing integration preserved in consolidated replay.; P1155 exact existing integration preserved in consolidated replay.; P1156 exact existing integration preserved in consolidated replay.; P1157 exact existing integration preserved in consolidated replay.; P1158 exact existing integration preserved in consolidated replay.; P1159 exact existing integration preserved in consolidated replay.; P1160 exact existing integration preserved in consolidated replay.; P1161 exact existing integration preserved in consolidated replay.; P1162 exact existing integration preserved in consolidated replay.; P1163 exact existing integration preserved in consolidated replay.; P1164 exact existing integration preserved in consolidated replay."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
@@ -6122,6 +6122,18 @@
       "change": "added",
       "expected_current_sha": "f83eb7e3596e0cc592536682173907e12072b26f",
       "reason": "P1163 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tools/mfx_p1164_archive_lag_outcomes.py",
+      "change": "added",
+      "expected_current_sha": "dae77f4a2d70a0c67b66b2f32a8ee2b7cdcc987f",
+      "reason": "P1164 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
+    },
+    {
+      "path": "tests/test_mfx_p1164_archive_lag_outcomes.py",
+      "change": "added",
+      "expected_current_sha": "30510f84acbe54dac8728d572edda21ef6b8af45",
+      "reason": "P1164 exact original staged functional source/test; Release-first R1 consolidated replay, no duplicate credit."
     }
   ]
 }
