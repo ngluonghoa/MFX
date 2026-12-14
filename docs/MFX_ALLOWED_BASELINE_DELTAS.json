@@ -5934,14 +5934,26 @@
     {
       "path": "tools/mfx_p1167_full_delayed_replay.py",
       "change": "added",
-      "expected_current_sha": "5cbd7f5bd49d408b1a7b3c2fe8ad21c8f6a53b32",
-      "reason": "P1167 full-rooted original joint-clock delayed technical replay; bounded private receipts, no signal or source admission."
+      "expected_current_sha": "eb96f8e210eab2c73e78ba5116e983ff311074cb",
+      "reason": "P1167 full-rooted original joint-clock delayed technical replay; bounded private receipts, no signal or source admission.; P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority."
     },
     {
       "path": "tests/test_mfx_p1167_full_delayed_replay.py",
       "change": "added",
       "expected_current_sha": "4aa00ff81b4f72721bc8fb6d80062beaf3f2b634",
       "reason": "P1167 full-rooted original joint-clock delayed technical replay; bounded private receipts, no signal or source admission."
+    },
+    {
+      "path": "tools/mfx_p1168_release_research.py",
+      "change": "added",
+      "expected_current_sha": "4e01b6bd73299fc1be226a038dff6c6302f191ab",
+      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority."
+    },
+    {
+      "path": "tests/test_mfx_p1168_release_research.py",
+      "change": "added",
+      "expected_current_sha": "5afe1a75b1a9f06589962f7ac767f0216fb0e82b",
+      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority."
     }
   ]
 }
