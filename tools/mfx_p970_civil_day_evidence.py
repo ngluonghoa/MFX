@@ -327,7 +327,11 @@ def evidence(raw, commits, native, history, *, now):
     buffers = full_buffer_research(raw, commits, native, history)
     if buffers["joint_clock_setups"] != option_b["m5_joint_setups"]:
         raise ValueError("P1146_ORDINAL_JOINT_DENOMINATOR")
-    return {"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1149_clock_window_custody import clock_window_custody
+    clock_custody = clock_window_custody(commits)
+    from tools.mfx_p1150_ordinal_terminal_sensitivity import ordinal_terminal_sensitivity
+    terminal_sensitivity = ordinal_terminal_sensitivity(commits, history)
+    return {"p1150_ordinal_terminal_sensitivity":terminal_sensitivity,"p1149_clock_window_custody":clock_custody,"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
