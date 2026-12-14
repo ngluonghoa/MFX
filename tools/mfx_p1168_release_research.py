@@ -96,3 +96,41 @@ def candidate_at_original_clock(row, snapshot, profile, *, mode=MfxMode.RESEARCH
                                     slot, anchor, profile.buffer))
     return ("RESEARCH_CANDIDATE" if candidates else "SHARED_ENGINE_REJECTED",
             tuple(candidates))
+
+
+@dataclass(frozen=True, slots=True, repr=False)
+class ForwardPath:
+    start: datetime = field(repr=False)
+    bars: tuple = field(repr=False)
+    complete: bool
+
+
+def subsequent_mid_path(raw, commits, decision, *, asof):
+    """First whole M5 bar after decision; never fill a gap or predecision bar."""
+    from tools.mfx_p910_full_m5_readiness import _validate_raw
+    from mfx_cache.v2_engine import validate_m5
+
+    _validate_raw(raw, commits)
+    if any(type(t) is not datetime or t.utcoffset() != timedelta(0)
+           for t in (decision, asof)) or asof < decision:
+        raise ValueError("P1171_EXACT_CAUSAL_CLOCK")
+    step = timedelta(minutes=5)
+    start = decision.replace(second=0, microsecond=0, minute=decision.minute//5*5)
+    if start < decision:
+        start += step
+    visible = {}
+    for i, (known, _) in enumerate(commits):
+        if known <= asof:
+            for bar in raw[i*12:(i+1)*12]:
+                clock = datetime.fromisoformat(bar.start_utc)
+                if start <= clock < start + HORIZON*step and known > decision:
+                    visible[clock] = bar
+    rows = []
+    for i in range(HORIZON):
+        bar = visible.get(start+i*step)
+        if bar is None:
+            break
+        rows.append(bar)
+    if rows:
+        validate_m5(tuple(rows), asof_utc=asof)
+    return ForwardPath(start, tuple(rows), len(rows) == HORIZON)
