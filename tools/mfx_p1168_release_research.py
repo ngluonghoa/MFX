@@ -56,19 +56,45 @@ class Candidate:
     buffer: Decimal
 
 
+def _require_original_d1_context(native, snapshot):
+    """Bind the exact P228 whole-vintage digest before any ordinal evaluation."""
+    from mfx_cache.td_m5_codec import digest
+    from tools.mfx_p940_full_d1_joint import d1_state
+
+    cutoff = native.cutoff_utc
+    if snapshot is not None and snapshot.observed > cutoff:
+        raise ValueError("P1179_FUTURE_D1_VINTAGE")
+    state = d1_state(snapshot, cutoff=cutoff)
+    available = state == "VINTAGE_PRESENT_CALENDAR_UNQUALIFIED"
+    if not available:
+        if native.d1_context_sha256 is not None or native.d1_status == "PRETRIGGER_D1_VINTAGE_PRESENT_CALENDAR_UNQUALIFIED":
+            raise ValueError("P1179_D1_CONTEXT_DRIFT")
+        return False
+    expected = digest({"schema":"P237_D1_PRIVATE_VINTAGE_V1",
+                       "cutoff":cutoff.isoformat(),"snapshot":snapshot.identity,
+                       "observed":snapshot.observed.isoformat(),
+                       "source":[b.sha256() for b in snapshot.rows]})
+    if (native.d1_status != "PRETRIGGER_D1_VINTAGE_PRESENT_CALENDAR_UNQUALIFIED"
+            or native.d1_context_sha256 != expected or native.d1_calendar_qualified
+            or native.publisher_first_known_verified or native.numeric_policy_approved
+            or native.action != "NO_SIGNAL" or native.may_publish_buy_sell or native.may_trade):
+        raise ValueError("P1179_D1_CONTEXT_DRIFT")
+    return True
+
+
 def candidate_at_original_clock(row, snapshot, profile, *, mode=MfxMode.RESEARCH):
     """Use the shared engine on a private ordinal D1 hypothesis, not admission."""
     from mfx_cache.td_m5_codec import digest
     from mfx_research.p230_private_boundary_path import evaluate_private_buffered_invalidation
     from mfx_research.shared_b2s2_decision import decide_b2s2
-    from tools.mfx_p940_full_d1_joint import d1_state
     from tools.mfx_p1144_option_b_ordinal_research import _ordinal_profile
 
     require_candidate_mode(mode)
     if type(profile) is not ResearchProfile:
         raise TypeError("P1170_TYPED_PROFILE")
-    cutoff = row.h1.cutoff_utc
-    if d1_state(snapshot, cutoff=cutoff) != "VINTAGE_PRESENT_CALENDAR_UNQUALIFIED":
+    if row.h1.cutoff_utc != row.native.cutoff_utc:
+        raise ValueError("P1179_SETUP_CUTOFF_DRIFT")
+    if not _require_original_d1_context(row.native, snapshot):
         return "D1_UNAVAILABLE", ()
     capacity, trend = _ordinal_profile(snapshot, profile.width)
     if not capacity:

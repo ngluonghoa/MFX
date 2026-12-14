@@ -173,3 +173,23 @@ class P1178Tests(TestCase):
         self.assertGreater(report["evaluation_setups"],0)
         self.assertEqual(technical,full_delayed_replay(raw,clocks,(),()))
         self.assertEqual(technical["technical_coverage"]["middle_pairs_replayed"],32)
+
+
+class P1179Tests(TestCase):
+    def test_original_d1_binding_rejects_revised_or_future_vintage(self):
+        from dataclasses import replace
+        from test_mfx_p1144_option_b_ordinal_research import candidate, BASE, clocks
+        from mfx_research.p228_pretrigger_native import calculate_pretrigger_native
+        from tools.mfx_p1168_release_research import _require_original_d1_context
+        snapshot = candidate()
+        decision,end = clocks()[0]
+        cutoff = end-timedelta(minutes=45)
+        receipt = calculate_pretrigger_native((),((BASE,snapshot),),
+                                              cutoff=cutoff,decision=decision)
+        self.assertTrue(_require_original_d1_context(receipt,snapshot))
+        with self.assertRaisesRegex(ValueError,"D1_CONTEXT_DRIFT"):
+            _require_original_d1_context(receipt,None)
+        with self.assertRaisesRegex(ValueError,"D1_CONTEXT_DRIFT"):
+            _require_original_d1_context(replace(receipt,d1_context_sha256="0"*64),snapshot)
+        with self.assertRaisesRegex(ValueError,"FUTURE_D1_VINTAGE"):
+            _require_original_d1_context(receipt,replace(snapshot,observed=cutoff+timedelta(seconds=1)))
