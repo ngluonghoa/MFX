@@ -127,3 +127,52 @@ class LiveD1Tests(TestCase):
         self.assertIn("receipt[\"p899_live_d1_evidence\"] = current_evidence(", text)
         self.assertIn("GetOnlyDriveSession(_session(auth))", text)
         self.assertIn('_metadata(session, "revised_d1_times")', text)
+
+
+class P1147Tests(TestCase):
+    def test_p1147_revision_after_unchanged_witness_and_censored_removal(self):
+        a = snap(BASE, (row(18), row(19)))
+        b = snap(BASE+H, (row(18), row(19)))
+        c = snap(BASE+2*H, (row(18, high="12"),))
+        d = snap(BASE+3*H, (row(18), row(19)))
+        out = live.revision_episode_followup(
+            ((BASE, a), (BASE+H, b), (BASE+2*H, c), (BASE+3*H, d)))
+        self.assertEqual(out["episodes_started"], 5)
+        self.assertEqual(out["unchanged_overlap_witnesses"], 2)
+        self.assertEqual(out["outcomes"]["revised"],
+                         {"episodes": 2, "with_unchanged_followup": 1,
+                          "maximum_observed_unchanged_seconds": 3600})
+        self.assertEqual(out["outcomes"]["removed"],
+                         {"episodes": 1, "with_unchanged_followup": 1,
+                          "maximum_observed_unchanged_seconds": 3600})
+        self.assertEqual(out["outcomes"]["last_visible"],
+                         {"episodes": 2, "with_unchanged_followup": 0,
+                          "maximum_observed_unchanged_seconds": 0})
+        self.assertTrue(out["removal_and_last_visible_are_censored"])
+        self.assertFalse(out["maturity_policy_selected"])
+
+    def test_p1147_asof_ignores_future_and_redacts_variant_identity(self):
+        import json
+        a = snap(BASE, (row(18),))
+        b = snap(BASE+H, (row(18, high="12"),))
+        hist = ((BASE, a), (BASE+2*H, b))
+        out = live.current_evidence(hist, cutoff=BASE+H)["revision_episode_followup"]
+        self.assertEqual(out["outcomes"]["revised"]["episodes"], 0)
+        self.assertEqual(out["outcomes"]["last_visible"]["episodes"], 1)
+        self.assertEqual(out["outcomes"]["last_visible"]["maximum_observed_unchanged_seconds"], 0)
+        self.assertNotIn(a.rows[0].sha256(), json.dumps(out))
+        self.assertNotIn("2026-11-18", json.dumps(out))
+        self.assertFalse(out["source_admission"])
+        empty = live.revision_episode_followup(())
+        self.assertEqual(empty["episodes_started"], 0)
+        self.assertIsNone(empty["outcomes"]["last_visible"]["maximum_observed_unchanged_seconds"])
+
+    def test_p1147_nonincreasing_clock_denied_and_reconciliation_guard(self):
+        a = snap(BASE, (row(18),))
+        with self.assertRaisesRegex(ValueError, "P1147_EPISODE_CLOCK"):
+            live.revision_episode_followup(((BASE, a), (BASE, a)))
+        out = live.revision_episode_followup(((BASE, a),))
+        out["outcomes"]["revised"]["episodes"] = 1
+        with patch.object(live, "revision_episode_followup", return_value=out):
+            with self.assertRaisesRegex(ValueError, "P899_INDEPENDENT"):
+                live.current_evidence(((BASE, a),), cutoff=BASE)
