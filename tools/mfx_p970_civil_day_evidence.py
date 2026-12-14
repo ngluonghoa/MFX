@@ -210,6 +210,59 @@ def proxy_decision_cohorts(commits, m5, h4):
             "original_setup_reclassified":False}
 
 
+def full_buffer_research(raw, commits, native, history):
+    """Replay P1145 buffers for the latest 32 full-rooted joint-clock setups.
+
+    No selection by prices or outcomes. Keep the P227 bounded pretrigger
+    context and reconstruct only the H1 path after the frozen anchor clock.
+    The full H4 and D1 histories remain private and as-observed.
+    """
+    from mfx_research.p227_pretrigger_h1 import _calculate_archive_h1_at_cutoff
+    from mfx_research.p228_pretrigger_native import calculate_pretrigger_native
+    from mfx_research.p230_private_boundary_path import (
+        inspect_private_setup_boundaries, summarize_private_buffer_research,
+    )
+    from mfx_research.p232_delayed_middle_pairs import (
+        MAX_FULL_HOURS, MAX_HOURS, MAX_SAMPLE, M15,
+        middle_pair_clock_census, decision_clock_coverage,
+    )
+    from mfx_research.unified_modes import MfxMode
+    _validate_raw(raw, commits)
+    census = middle_pair_clock_census(commits, max_hours=MAX_FULL_HOURS)
+    decisions = decision_clock_coverage(commits, max_hours=MAX_FULL_HOURS)
+    joint = tuple(i for i in census.private_eligible_indices if decisions[i].complete)
+    selected = joint[-MAX_SAMPLE:]
+    boundaries = []
+    for i in selected:
+        decision, end = commits[i]
+        cutoff = end - 3 * M15
+        lo = max(0, i + 1 - MAX_HOURS)
+        visible = sum(known <= decision for known, _ in commits)
+        # H1 path starts at the preceding closed H1 endpoint (the start of
+        # source hour i); retain every later hour visible at decision.
+        if not i < visible or visible - i > MAX_HOURS:
+            raise ValueError("P1146_BOUNDARY_PATH_WINDOW")
+        h1 = _calculate_archive_h1_at_cutoff(
+            raw[12*lo:12*(i+1)], commits[lo:i+1],
+            cutoff=cutoff, decision_utc=decision)
+        h4 = tuple((known, bars) for known, bars in native if known <= decision)
+        d1 = tuple((known, snap) for known, snap in history if known <= decision)
+        context = calculate_pretrigger_native(h4, d1, cutoff=cutoff, decision=decision)
+        boundary = inspect_private_setup_boundaries(
+            raw[12*i:12*visible], tuple(b for _, bars in h4 for b in bars),
+            h1, context, decision=decision)
+        if boundary.cutoff_utc != cutoff:
+            raise ValueError("P1146_BOUNDARY_CLOCK_DRIFT")
+        boundaries.append(boundary)
+    report = summarize_private_buffer_research(tuple(boundaries), mode=MfxMode.VALIDATION)
+    if report["setups"] != len(selected):
+        raise ValueError("P1146_BUFFER_DENOMINATOR")
+    return {"rooted_hours": len(commits), "joint_clock_setups": len(joint),
+            "not_replayed_due_to_limit": len(joint) - len(selected),
+            "selection_uses_prices_or_outcomes": False,
+            "source_admission": False, **report}
+
+
 def evidence(raw, commits, native, history, *, now):
     from mfx_research.p277_civil_day_research import study_civil_days
     from tools.mfx_p940_full_d1_joint import setup_capacity_exposure
@@ -271,7 +324,10 @@ def evidence(raw, commits, native, history, *, now):
                                    resilience=resilience)
     from tools.mfx_p1144_option_b_ordinal_research import observed_ordinal_trend_research
     option_b = observed_ordinal_trend_research(commits, native, history)
-    return {"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    buffers = full_buffer_research(raw, commits, native, history)
+    if buffers["joint_clock_setups"] != option_b["m5_joint_setups"]:
+        raise ValueError("P1146_ORDINAL_JOINT_DENOMINATOR")
+    return {"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
@@ -334,6 +390,10 @@ def read_civil_day_evidence(session, *, now: datetime, m5_pins=None, h4_pin=None
 
 # Only exact, reviewed constants can cross the private archive boundary.
 _DIAGNOSTIC_CODES = frozenset((
+    "P1146_BOUNDARY_PATH_WINDOW",
+    "P1146_BOUNDARY_CLOCK_DRIFT",
+    "P1146_BUFFER_DENOMINATOR",
+    "P1146_ORDINAL_JOINT_DENOMINATOR",
     "MFX_V1_READONLY_INVALID_GET_SESSION",
     "MFX_V1_READONLY_GET_ARGUMENTS_DENIED",
     "MFX_V1_READONLY_GOOGLE_DRIVE_HOST_REQUIRED",
