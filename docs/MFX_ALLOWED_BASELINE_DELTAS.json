@@ -5946,14 +5946,14 @@
     {
       "path": "tools/mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "073845d09d5cf1e251c65982beab5d5c3c9c2bcb",
-      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority.; P1169 Release-first freeze existing Option B width and buffer search grid; private MID research only; no source or production authority.; P1170 Release-first evaluate private original-clock B2/S2 using shared decision core; private MID research only; no source or production authority."
+      "expected_current_sha": "77592e8e589be0c43f8420772634c072270773dd",
+      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority.; P1169 Release-first freeze existing Option B width and buffer search grid; private MID research only; no source or production authority.; P1170 Release-first evaluate private original-clock B2/S2 using shared decision core; private MID research only; no source or production authority.; P1171 Release-first extract causal subsequent MID path with missing-grid censoring; private MID research only; no source or production authority."
     },
     {
       "path": "tests/test_mfx_p1168_release_research.py",
       "change": "added",
-      "expected_current_sha": "aed2aa6769ae73d5f1152ed05909d8c7f0ede934",
-      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority.; P1169 Release-first freeze existing Option B width and buffer search grid; private MID research only; no source or production authority.; P1170 Release-first evaluate private original-clock B2/S2 using shared decision core; private MID research only; no source or production authority."
+      "expected_current_sha": "04e08f58a6d9b0a96c09f5cdee293154cdfc43b5",
+      "reason": "P1168 Release-first expose original-clock typed private replay dataset; private MID research only; no source or production authority.; P1169 Release-first freeze existing Option B width and buffer search grid; private MID research only; no source or production authority.; P1170 Release-first evaluate private original-clock B2/S2 using shared decision core; private MID research only; no source or production authority.; P1171 Release-first extract causal subsequent MID path with missing-grid censoring; private MID research only; no source or production authority."
     }
   ]
 }
