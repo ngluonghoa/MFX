@@ -86,3 +86,56 @@ class PersistentReadTests(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "CEP002_API_PATH"):
                     reader(path)
         self.assertEqual(connections, [])
+
+
+    def test_exact_attempt_recovery_reads_all_pages_and_rechecks_live_run(self):
+        from unittest.mock import patch
+        reader = PersistentGitHubRead()
+        path = "/actions/runs/7/jobs?filter=latest&per_page=100"
+        run = dict(id=7, run_attempt=2, head_sha="a"*40,
+                   status="completed", conclusion="success")
+        rows = [dict(id=i, run_id=7, run_attempt=2, head_sha="a"*40)
+                for i in (10, 11)]
+        responses = [ValueError("CEP002_GITHUB_HTTP_502"), run,
+                     {"total_count": 2, "jobs": rows[:1]},
+                     {"total_count": 2, "jobs": rows[1:]}, dict(run)]
+        with patch.object(reader, "_read", side_effect=responses) as get:
+            self.assertEqual(reader(path), {"total_count": 2, "jobs": rows})
+            self.assertEqual([c.args[0] for c in get.call_args_list], [
+                path, "/actions/runs/7",
+                "/actions/runs/7/attempts/2/jobs?per_page=1&page=1",
+                "/actions/runs/7/attempts/2/jobs?per_page=1&page=2",
+                "/actions/runs/7"])
+        self.assertEqual(reader.job_recoveries, 1)
+
+    def test_attempt_recovery_rejects_duplicate_or_drift(self):
+        from unittest.mock import patch
+        path = "/actions/runs/7/jobs?filter=latest&per_page=100"
+        run = dict(id=7, run_attempt=2, head_sha="a"*40,
+                   status="completed", conclusion="success")
+        row = dict(id=10, run_id=7, run_attempt=2, head_sha="a"*40)
+        page = {"total_count": 2, "jobs": [row]}
+        for second, after, code in (
+            (page, run, "RECOVERY_JOB"),
+            ({"total_count": 3, "jobs": [dict(row, id=11)]}, run, "RECOVERY_PAGE"),
+            ({"total_count": 2, "jobs": [dict(row, id=11, run_attempt=1)]}, run, "RECOVERY_JOB"),
+            ({"total_count": 2, "jobs": [dict(row, id=11)]},
+             dict(run, run_attempt=3), "RECOVERY_DRIFT"),
+        ):
+            reader = PersistentGitHubRead()
+            with patch.object(reader, "_read", side_effect=[
+                    ValueError("CEP002_GITHUB_HTTP_502"), run, page, second, after]):
+                with self.assertRaisesRegex(ValueError, code):
+                    reader(path)
+            self.assertEqual(reader.job_recoveries, 0)
+
+    def test_recovery_not_used_for_other_paths_or_errors(self):
+        from unittest.mock import patch
+        reader = PersistentGitHubRead()
+        for path, error in (("/pulls/7", "CEP002_GITHUB_HTTP_502"),
+                            ("/actions/runs/7/jobs?filter=latest&per_page=100",
+                             "CEP002_GITHUB_HTTP_404")):
+            with patch.object(reader, "_read", side_effect=ValueError(error)) as get:
+                with self.assertRaisesRegex(ValueError, error):
+                    reader(path)
+                get.assert_called_once_with(path)
