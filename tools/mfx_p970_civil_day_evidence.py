@@ -261,7 +261,9 @@ def full_buffer_research(raw, commits, native, history):
     transitions = buffer_transitions(tuple(boundaries), mode=MfxMode.VALIDATION)
     from tools.mfx_p1158_buffer_frame_attribution import frame_attribution
     attribution = frame_attribution(tuple(boundaries), mode=MfxMode.VALIDATION)
-    return {"p1158_frame_attribution": attribution, "p1157_buffer_transitions": transitions, "rooted_hours": len(commits), "joint_clock_setups": len(joint),
+    from tools.mfx_p1159_paired_side_census import paired_side_census
+    paired = paired_side_census(tuple(boundaries), mode=MfxMode.VALIDATION)
+    return {"p1159_paired_side_census": paired, "p1158_frame_attribution": attribution, "p1157_buffer_transitions": transitions, "rooted_hours": len(commits), "joint_clock_setups": len(joint),
             "not_replayed_due_to_limit": len(joint) - len(selected),
             "selection_uses_prices_or_outcomes": False,
             "source_admission": False, **report}
