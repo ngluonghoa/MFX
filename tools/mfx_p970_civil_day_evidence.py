@@ -279,7 +279,10 @@ def full_buffer_research(raw, commits, native, history):
     from tools.mfx_p1165_vintage_outcome_concentration import vintage_outcome_concentration
     concentration = vintage_outcome_concentration(tuple(boundaries), commits, history, selected,
                                                   mode=MfxMode.VALIDATION)
-    return {"p1165_vintage_outcome_concentration": concentration, "p1164_archive_lag_outcomes": lag_outcomes, "p1163_aligned_boundary_evidence": aligned, "p1162_buffer_sample_custody": sample_custody, "p1161_boundary_grid_custody": grid_custody, "p1160_buffer_d1_joint": d1_joint, "p1159_paired_side_census": paired, "p1158_frame_attribution": attribution, "p1157_buffer_transitions": transitions, "rooted_hours": len(commits), "joint_clock_setups": len(joint),
+    from tools.mfx_p1166_chronological_buffer_custody import chronological_buffer_custody
+    chronology = chronological_buffer_custody(tuple(boundaries), commits, selected,
+                                               mode=MfxMode.VALIDATION)
+    return {"p1166_chronological_buffer_custody": chronology, "p1165_vintage_outcome_concentration": concentration, "p1164_archive_lag_outcomes": lag_outcomes, "p1163_aligned_boundary_evidence": aligned, "p1162_buffer_sample_custody": sample_custody, "p1161_boundary_grid_custody": grid_custody, "p1160_buffer_d1_joint": d1_joint, "p1159_paired_side_census": paired, "p1158_frame_attribution": attribution, "p1157_buffer_transitions": transitions, "rooted_hours": len(commits), "joint_clock_setups": len(joint),
             "not_replayed_due_to_limit": len(joint) - len(selected),
             "selection_uses_prices_or_outcomes": False,
             "source_admission": False, **report}
