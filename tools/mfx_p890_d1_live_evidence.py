@@ -141,6 +141,67 @@ def stable_followup(active: History) -> dict[str, int | None]:
             "maximum_observed_followup_seconds": durations[-1] if durations else None}
 
 
+def revision_episode_followup(active: History) -> dict[str, Any]:
+    """Account for every uninterrupted observed variant episode, not maturity.
+
+    A revision ends the prior episode at its last unchanged witness, not at
+    the revision clock. Removal and final observation are censoring, not
+    evidence of a future unchanged price. A return starts a new episode.
+    """
+    from collections import Counter
+    opened: dict[str, tuple[str, datetime, datetime]] = {}
+    counts: Counter[str] = Counter()
+    spans: dict[str, list[int]] = {
+        "revised": [], "removed": [], "last_visible": [],
+    }
+
+    def finish(episode: tuple[str, datetime, datetime], kind: str) -> None:
+        _, first, last = episode
+        seconds = (last - first) // timedelta(seconds=1)
+        if seconds < 0:
+            raise ValueError("P1147_EPISODE_CLOCK")
+        spans[kind].append(seconds)
+        counts[kind + "_with_unchanged_followup"] += int(last > first)
+
+    previous_clock: datetime | None = None
+    for clock, snap in active:
+        if previous_clock is not None and clock <= previous_clock:
+            raise ValueError("P1147_EPISODE_CLOCK")
+        previous_clock = clock
+        current = {r.native_open_label: r.sha256() for r in snap.rows}
+        for label in opened.keys() - current.keys():
+            finish(opened[label], "removed")
+        following: dict[str, tuple[str, datetime, datetime]] = {}
+        for label, sha in current.items():
+            prior = opened.get(label)
+            if prior is not None and prior[0] == sha:
+                following[label] = (sha, prior[1], clock)
+                counts["unchanged_overlap_witnesses"] += 1
+            else:
+                if prior is not None:
+                    finish(prior, "revised")
+                following[label] = (sha, clock, clock)
+                counts["episodes_started"] += 1
+        opened = following
+    for episode in opened.values():
+        finish(episode, "last_visible")
+    if counts["episodes_started"] != sum(map(len, spans.values())):
+        raise ValueError("P1147_EPISODE_DENOMINATOR")
+    return {
+        "episodes_started": counts["episodes_started"],
+        "unchanged_overlap_witnesses": counts["unchanged_overlap_witnesses"],
+        "outcomes": {
+            kind: {"episodes": len(values),
+                   "with_unchanged_followup": counts[kind + "_with_unchanged_followup"],
+                   "maximum_observed_unchanged_seconds": max(values, default=None)}
+            for kind, values in spans.items()
+        },
+        "removal_and_last_visible_are_censored": True,
+        "maturity_policy_selected": False,
+        "source_admission": False,
+    }
+
+
 def terminal_sensitivity(active: History) -> dict[str, int | bool]:
     """Compare structural capacity, not directions or a selected filter."""
     from mfx_research.p278_d1_vintage_research import _capacity, _prices
@@ -192,12 +253,20 @@ def current_evidence(history: History, *, cutoff: datetime) -> dict[str, Any]:
     exposure = age_exposure(active)
     sensitivity = terminal_sensitivity(active)
     continuity = label_continuity(active)
+    episodes = revision_episode_followup(active)
+    stable = stable_followup(active)
     if (len(active) != study.distinct_active_vintages
             or sum(exposure["overlap_exposures_by_age_bin"]) != study.overlap_comparisons
             or sum(exposure["changed_overlaps_by_age_bin"]) != study.changed_overlap_rows
             or tuple(exposure["changed_overlaps_by_age_bin"]) !=
                 study.revision_profile.observed_age_bins
             or continuity["removal_events"] != study.removed_rows
+            or episodes["outcomes"]["revised"]["episodes"] != study.changed_overlap_rows
+            or episodes["outcomes"]["removed"]["episodes"] != study.removed_rows
+            or episodes["unchanged_overlap_witnesses"] != study.overlap_comparisons - study.changed_overlap_rows
+            or episodes["outcomes"]["last_visible"]["episodes"] != stable["latest_labels"]
+            or episodes["outcomes"]["last_visible"]["with_unchanged_followup"] !=
+                stable["latest_labels_with_unchanged_followup"]
             or sensitivity["one_one_full_capacity"] != study.one_one_capacity_vintages
             or sensitivity["two_two_full_capacity"] != study.two_two_capacity_vintages):
         raise ValueError("P899_INDEPENDENT_VINTAGE_RECONCILIATION_FAILED")
@@ -211,7 +280,8 @@ def current_evidence(history: History, *, cutoff: datetime) -> dict[str, Any]:
                           "12_to_lt24", "24_or_more"],
         "label_continuity": continuity,
         "variant_churn": variant_churn(active),
-        "stable_followup": stable_followup(active),
+        "stable_followup": stable,
+        "revision_episode_followup": episodes,
         "terminal_sensitivity": sensitivity,
         "calendar_coverage": calendar_coverage(active),
         "current_metadata_proxy_only": True,
