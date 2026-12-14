@@ -267,7 +267,9 @@ def full_buffer_research(raw, commits, native, history):
     d1_joint = buffer_d1_joint(tuple(boundaries), commits, history, selected, mode=MfxMode.VALIDATION)
     from tools.mfx_p1161_boundary_grid_custody import boundary_grid_custody
     grid_custody = boundary_grid_custody(tuple(boundaries), mode=MfxMode.VALIDATION)
-    return {"p1161_boundary_grid_custody": grid_custody, "p1160_buffer_d1_joint": d1_joint, "p1159_paired_side_census": paired, "p1158_frame_attribution": attribution, "p1157_buffer_transitions": transitions,
+    from tools.mfx_p1162_buffer_sample_custody import buffer_sample_custody
+    sample_custody = buffer_sample_custody(commits, history, selected, mode=MfxMode.VALIDATION)
+    return {"p1162_buffer_sample_custody": sample_custody, "p1161_boundary_grid_custody": grid_custody, "p1160_buffer_d1_joint": d1_joint, "p1159_paired_side_census": paired, "p1158_frame_attribution": attribution, "p1157_buffer_transitions": transitions,
             "rooted_hours": len(commits), "joint_clock_setups": len(joint),
             "not_replayed_due_to_limit": len(joint) - len(selected),
             "selection_uses_prices_or_outcomes": False,
