@@ -108,3 +108,14 @@ class RuntimeIntegrationTests(unittest.TestCase):
 
     def test_unreviewed_fingerprint_never_reuses_baseline(self):
         self.assert_fallback_for_actual_verifier("0" * 40)
+
+
+    def test_attempt_recovery_native_proof_is_exact_read_only(self):
+        workflow = Path(".github/workflows/mfx-cep002-hosted.yml").read_text()
+        self.assertEqual(workflow.count("github.head_ref == 'mfx-cep002-attempt-job-recovery-proof'"), 1)
+        self.assertEqual(workflow.count('[ "$AUDIT_HEAD" = mfx-cep002-attempt-job-recovery-proof ]'), 2)
+        self.assertIn("github.event.pull_request.head.repo.full_name == github.repository", workflow)
+        self.assertIn('r["all_mutable_receipt_checks_live"] is True', workflow)
+        self.assertIn('r["acceptance_authority"] is False', workflow)
+        self.assertNotIn(": write", workflow)
+        self.assertNotIn("schedule:", workflow)

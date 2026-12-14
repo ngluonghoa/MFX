@@ -15,7 +15,7 @@ REVIEW_FILE = Path('docs/MFX_CEP002_BASELINE_REVIEW_CANDIDATE.json')
 REVIEW_PIN = 'fcf51437ef430cf0015529c4050593e7d1a5b038d7585303f59cf9fc64c3fbd7'
 MAX_ARCHIVE = 32 * 1024 * 1024
 PERSISTENT_PATH = Path('tools/mfx_cep002_persistent.py')
-PERSISTENT_BLOB = '2d327a0a00ed9febb53dd4c618d5f96da9d99f5e'
+PERSISTENT_BLOB = '518cadcb1ddca76748738019e06e02d286f128b7'
 VERIFIER_PATHS = ('tools/mfx_cep002_batch.py', 'tools/mfx_cep002_hosted.py',
                   'tools/mfx_cep002_transport.py', 'tools/mfx_cep002_incremental.py')
 
@@ -146,10 +146,14 @@ def main():
         reader, route = runtime_reader()
         with reader as get:
             result = audit_with_reader(get, args.issue)
-        result = {**result, 'runtime_transport': route}
+        result = {**result, 'runtime_transport': route,
+                  'runtime_transport_http_requests': getattr(get, 'http_requests', None),
+                  'runtime_attempt_job_recoveries': getattr(get, 'job_recoveries', 0)}
     except (ValueError, KeyError, TypeError, OSError, HTTPException) as exc:
         print(json.dumps({'bcg': 'UNVERIFIED', 'turn_gate': 'UNVERIFIED',
-                          'pre_end': 'NOT_MET', 'error': str(exc)}))
+                          'pre_end': 'NOT_MET', 'error': str(exc),
+                          'runtime_transport_http_requests': getattr(locals().get('get'), 'http_requests', None),
+                          'runtime_attempt_job_recoveries': getattr(locals().get('get'), 'job_recoveries', 0)}))
         return 2
     print(json.dumps(result, sort_keys=True))
     return 0 if result['pre_end'] == 'REVIEW_REQUIRED' else 1
