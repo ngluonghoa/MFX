@@ -41,3 +41,18 @@ class P1170Tests(TestCase):
         for p in PROFILES:
             self.assertEqual(candidate_at_original_clock(rows[0][1], None, p),
                              ("D1_UNAVAILABLE", ()))
+
+
+class P1171Tests(TestCase):
+    def test_future_path_and_gap_censoring(self):
+        from tools.mfx_p1168_release_research import subsequent_mid_path
+        raw, clocks = source(4)
+        decision = START+H+timedelta(minutes=7)
+        path = subsequent_mid_path(raw, clocks, decision, asof=clocks[-1][0])
+        self.assertEqual(path.start, START+H+timedelta(minutes=10))
+        self.assertTrue(path.complete)
+        self.assertFalse(subsequent_mid_path(raw, clocks, decision, asof=decision).complete)
+        raw, clocks = source(4, missing=(2,))
+        path = subsequent_mid_path(raw, clocks, decision, asof=clocks[-1][0])
+        self.assertEqual(len(path.bars), 10)
+        self.assertFalse(path.complete)
