@@ -327,7 +327,12 @@ def evidence(raw, commits, native, history, *, now):
     buffers = full_buffer_research(raw, commits, native, history)
     if buffers["joint_clock_setups"] != option_b["m5_joint_setups"]:
         raise ValueError("P1146_ORDINAL_JOINT_DENOMINATOR")
-    return {"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    from tools.mfx_p1148_chronological_vintage_custody import (
+        chronological_vintage_custody, reconcile_ordinal_capacity,
+    )
+    partition = chronological_vintage_custody(commits, history)
+    reconcile_ordinal_capacity(partition, option_b)
+    return {"option_b_chronological_vintage_custody":partition,"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
@@ -715,6 +720,8 @@ _DIAGNOSTIC_CODES = frozenset((
     "P1138_COHORT_DRIFT",
     "P1138_RESILIENCE_DRIFT",
     "P1145_RUNTIME_RECEIPT_DRIFT",
+    "P1148_CHRONOLOGICAL_DENOMINATOR",
+    "P1148_ORDINAL_CAPACITY_DRIFT",
 ))
 
 _DIAGNOSTIC_STAGES = {
@@ -740,6 +747,7 @@ _DIAGNOSTIC_STAGES = {
     "tools.mfx_p1110_graph_quotient": "GRAPH_QUOTIENT",
     "tools.mfx_p1120_cross_width_coupling": "CROSS_WIDTH_COUPLING",
     "tools.mfx_p1130_bridge_blocks": "BRIDGE_BLOCKS",
+    "tools.mfx_p1148_chronological_vintage_custody": "CHRONOLOGICAL_CUSTODY",
 }
 
 
