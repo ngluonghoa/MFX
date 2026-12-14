@@ -5682,14 +5682,14 @@
     {
       "path": "tools/mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "0b19235dc1d29f2fce01236cc5aab765c05b767c",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence."
+      "expected_current_sha": "7d1ad515f7733318b623fc4c3e4bf926cec3d2fe",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P989: integrated exact daily deficit live evidence under existing protected read-only workflow. P1140 exact graph diagnostic code completeness and privacy-safe fail-closed regression; no source or trade authority. P1141 explicit 115 safe fixed upstream archive diagnostic codes; unchanged fail-closed/redaction and no source authority. P1144 integrate original-clock Option B ordinal trend research into existing GET-only archive evidence. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority."
     },
     {
       "path": "tests/test_mfx_p970_civil_day_evidence.py",
       "change": "added",
-      "expected_current_sha": "fbd02850e86cff2b705195d5e50fefc7a74160ff",
-      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P1144 existing full-root read-only integration verifies ordinal trend research denominator without D1."
+      "expected_current_sha": "a75599549739dfbdf76a1dba9d6e09617781425b",
+      "reason": "MFX-only causal civil-day research; no source admission or trade authority. P1144 existing full-root read-only integration verifies ordinal trend research denominator without D1. Engineering P1145 exact bounded legacy runtime evidence via existing P979 GET-only protected-main path; no functional credit or source authority."
     },
     {
       "path": ".github/workflows/mfx-p979-civil-day-evidence.yml",
