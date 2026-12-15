@@ -285,3 +285,25 @@ class P1192Tests(TestCase):
             altered[field] = value
             with self.assertRaisesRegex(ValueError,"P1192"):
                 release_signal_from_research(altered)
+
+
+class P1195Tests(TestCase):
+    def test_projection_rejects_wrong_policy_root_and_cohort_denominators(self):
+        from copy import deepcopy
+        from tools.mfx_p1168_release_research import release_research_with_technical
+        from tools.mfx_p970_civil_day_evidence import release_signal_from_research
+        raw, clocks = source(6)
+        report = release_research_with_technical(raw,clocks,(),(),now=clocks[-1][0])[1]
+        self.assertEqual(release_signal_from_research(report)["action"],"NO_SIGNAL")
+        for field,value in (("research_policy_sha256","0"*64),
+                            ("archive_prefix_sha256","unbound"),
+                            ("not_sampled",1),("rooted_hours",True),
+                            ("evaluation_setups",report["evaluation_setups"]+1)):
+            invalid = deepcopy(report)
+            invalid[field] = value
+            with self.assertRaisesRegex(ValueError,"P1195"):
+                release_signal_from_research(invalid)
+        invalid = deepcopy(report)
+        next(iter(invalid["calibration"].values()))["setups"] += 1
+        with self.assertRaisesRegex(ValueError,"P1195"):
+            release_signal_from_research(invalid)

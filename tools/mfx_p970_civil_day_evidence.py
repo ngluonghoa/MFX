@@ -400,7 +400,10 @@ def release_signal_from_research(report):
         CalibrationDisposition, ReleaseEvidenceScope, unqualified_release_output,
     )
     from mfx_research.unified_modes import MfxMode
-    from tools.mfx_p1168_release_research import select_research_profile
+    from tools.mfx_p1168_release_research import (
+        research_policy_fingerprint, select_research_profile,
+    )
+    from re import fullmatch
 
     flags = ("untouched_oos_claimed", "historical_oos_qualified",
              "executable_quote_or_cost_verified", "source_admission",
@@ -412,6 +415,22 @@ def release_signal_from_research(report):
             or any(report.get(flag) is not False for flag in flags)
             or type(report.get("calibration")) is not dict):
         raise ValueError("P1192_UNQUALIFIED_RESEARCH_RECEIPT_REQUIRED")
+    root = report.get("archive_prefix_sha256")
+    counts = tuple(report.get(k) for k in (
+        "rooted_hours", "joint_clock_setups", "sampled_setups", "not_sampled",
+        "calibration_clock_blocks", "evaluation_clock_blocks",
+        "calibration_setups", "evaluation_setups",
+    ))
+    if (type(root) is not str or fullmatch(r"[0-9a-f]{64}", root) is None
+            or report.get("research_policy_sha256") != research_policy_fingerprint()
+            or any(type(n) is not int or n < 0 for n in counts)):
+        raise ValueError("P1195_RESEARCH_CUSTODY_DRIFT")
+    rooted, joint, sampled, omitted, train_blocks, eval_blocks, train, evaluation = counts
+    if (joint != sampled or omitted != 0 or train + evaluation != sampled
+            or joint > rooted or train_blocks + eval_blocks > rooted
+            or any(type(score) is not dict or type(score.get("setups")) is not int
+                   or score["setups"] != train for score in report["calibration"].values())):
+        raise ValueError("P1195_RESEARCH_DENOMINATOR_DRIFT")
     selected = select_research_profile(report["calibration"])
     key = selected.key if selected is not None else None
     status = ("RESEARCH_PROFILE_SELECTED_UNQUALIFIED" if selected is not None
