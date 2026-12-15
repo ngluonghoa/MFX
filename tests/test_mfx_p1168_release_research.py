@@ -445,3 +445,16 @@ class P1194Tests(TestCase):
         self.assertNotEqual(report["archive_prefix_sha256"],
             archive_prefix_fingerprint(changed,clocks,(),(),asof=now)[1])
         self.assertEqual(report["action"],"NO_SIGNAL")
+
+
+class P1196Tests(TestCase):
+    def test_nonfinite_malformed_or_improving_cost_stress_cannot_select(self):
+        from tools.mfx_p1168_release_research import PROFILES, select_research_profile
+        scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
+        for means in (["1","2"],["1","NaN"],["Infinity","1"],["invalid","1"]):
+            for count in (1,20):
+                scores[PROFILES[0].key] = {"resolved":count,"nonoverlapping_events":count,"mean_net_r":means}
+                with self.assertRaisesRegex(ValueError,"P1196"):
+                    select_research_profile(scores)
+        scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
+        self.assertEqual(select_research_profile(scores),PROFILES[0])
