@@ -94,6 +94,31 @@ def m5_prefix_fingerprint(raw, commits, *, asof):
     return len(blocks), digest({"schema":"MFX_M5_FREEZE_PREFIX_V1","blocks":blocks})
 
 
+def archive_prefix_fingerprint(raw, commits, native, history, *, asof):
+    """Bind the M5 prefix and exact observed H4/D1 vintage payload identities."""
+    from mfx_cache.td_m5_codec import digest
+    from mfx_cache.native_fx_htf import NativeFXBar
+    from tools.audit_mfx_p209_d1_private_cache import PrivateSnapshot
+
+    count, m5 = m5_prefix_fingerprint(raw, commits, asof=asof)
+    h4, d1 = [], []
+    for clock, bars in native:
+        _require_utc(clock)
+        if type(bars) is not tuple or any(type(b) is not NativeFXBar for b in bars):
+            raise ValueError("P1185_TYPED_H4_SOURCE")
+        if clock <= asof:
+            h4.append([clock.isoformat(), [b.sha256() for b in bars]])
+    for clock, snapshot in history:
+        _require_utc(clock)
+        if type(snapshot) is not PrivateSnapshot or snapshot.observed != clock:
+            raise ValueError("P1185_D1_OBSERVATION_DRIFT")
+        if clock <= asof:
+            d1.append([clock.isoformat(), snapshot.identity,
+                       [b.sha256() for b in snapshot.rows]])
+    return count, digest({"schema":"MFX_SIX_TF_FREEZE_PREFIX_V1",
+                          "m5":m5, "h4":h4, "d1":d1})
+
+
 @dataclass(frozen=True, slots=True, repr=False)
 class Candidate:
     rule: str

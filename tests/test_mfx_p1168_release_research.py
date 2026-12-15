@@ -308,3 +308,20 @@ class P1184Tests(TestCase):
         self.assertNotEqual(expected,m5_prefix_fingerprint(revised,clocks,asof=asof))
         with self.assertRaises(ValueError):
             m5_prefix_fingerprint(raw,clocks,asof=asof.replace(tzinfo=None))
+
+
+class P1185Tests(TestCase):
+    def test_native_vintage_revision_changes_frozen_identity(self):
+        from dataclasses import replace
+        from test_mfx_p1144_option_b_ordinal_research import candidate
+        from tools.mfx_p1168_release_research import archive_prefix_fingerprint
+        snap = candidate()
+        raw, clocks = source(4)
+        asof = max(clocks[-1][0],snap.observed)
+        root = archive_prefix_fingerprint(raw,clocks,(),((snap.observed,snap),),asof=asof)
+        revised = replace(snap, rows=(replace(snap.rows[0],close="1.123456"),)+snap.rows[1:])
+        self.assertNotEqual(root,archive_prefix_fingerprint(raw,clocks,(),((snap.observed,revised),),asof=asof))
+        future = replace(snap,observed=asof+H)
+        self.assertEqual(root,archive_prefix_fingerprint(raw,clocks,(),((snap.observed,snap),(future.observed,future)),asof=asof))
+        with self.assertRaisesRegex(ValueError,"P1185"):
+            archive_prefix_fingerprint(raw,clocks,(),((snap.observed+H,snap),),asof=asof)
