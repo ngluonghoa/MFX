@@ -466,6 +466,14 @@ def release_signal_from_research(report):
     if (report.get("selected_research_profile") != key or report.get("status") != status
             or report.get("private_profile_freeze_proposed") is not (selected is not None)):
         raise ValueError("P1192_RESEARCH_SELECTION_DRIFT")
+    holdout = report.get("retrospective_evaluation")
+    if selected is None:
+        if holdout is not None:
+            raise ValueError("P1199_RETROSPECTIVE_SELECTION_DRIFT")
+    else:
+        _require_release_score_cohort(holdout, evaluation)
+        if holdout["setup_states"].get("EMBARGOED_CANDIDATE", 0):
+            raise ValueError("P1199_RETROSPECTIVE_SELECTION_DRIFT")
     disposition = (CalibrationDisposition.PRIVATE_PROFILE if selected is not None
                    else CalibrationDisposition.NO_PROFILE)
     return unqualified_release_output(
