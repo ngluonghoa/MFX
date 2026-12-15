@@ -378,3 +378,29 @@ class P1188Tests(TestCase):
                             and row.archive_decision_utc > receipt.frozen_at for i,row in rows))
         with self.assertRaisesRegex(ValueError,"P1188"):
             prospective_research_rows(receipt,scores,raw,clocks,(),(),now=clocks[-2][0])
+
+
+class P1189Tests(TestCase):
+    def test_prospective_output_reuses_frozen_profile_without_oos_authority(self):
+        from tools.mfx_p1168_release_research import (
+            PROFILES, freeze_research_profile, evaluate_frozen_prospective,
+            release_research_with_technical,
+        )
+        raw, clocks = source(24)
+        scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
+        scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
+        frozen = freeze_research_profile(scores,raw[:48],clocks[:4],(),(),asof=clocks[3][0])
+        result = evaluate_frozen_prospective(frozen,scores,raw,clocks,(),(),now=clocks[-1][0])
+        self.assertEqual(result["profile"],PROFILES[0].key)
+        self.assertGreater(result["score"]["setups"],0)
+        self.assertEqual(result["score"]["resolved"],0)
+        self.assertFalse(result["untouched_oos_claimed"])
+        self.assertFalse(result["historical_oos_qualified"])
+        self.assertFalse(result["may_publish_buy_sell"])
+        self.assertEqual(result["action"],"NO_SIGNAL")
+        report = release_research_with_technical(raw,clocks,(),(),now=clocks[-1][0])[1]
+        self.assertFalse(report["private_profile_freeze_proposed"])
+        self.assertFalse(report["profile_freeze_persisted"])
+        self.assertFalse(report["profile_freeze_independent_time_verified"])
+        with self.assertRaises(ValueError):
+            evaluate_frozen_prospective(frozen,scores,raw,clocks,(),(),now=clocks[-1][0],mode=MfxMode.PRODUCTION)

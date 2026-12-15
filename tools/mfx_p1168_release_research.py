@@ -483,6 +483,47 @@ def prospective_research_rows(frozen, calibration, raw, commits, native, history
                  and row.archive_decision_utc > frozen.frozen_at)
 
 
+def _evaluate_research_rows(profile, rows, raw, commits, pairs, *, now,
+                            boundary=None, training=False, mode=MfxMode.RESEARCH):
+    from collections import Counter
+
+    events, states = [], Counter()
+    asof = min(now,boundary-timedelta(microseconds=1)) if training and boundary is not None else now
+    for index,row in rows:
+        reason,candidates = candidate_at_original_clock(row,pairs[index][0],profile,mode=mode)
+        states[reason] += 1
+        for candidate in candidates:
+            path = subsequent_mid_path(raw,commits,candidate.decision,asof=asof)
+            if training and not calibration_path_allowed(path,boundary):
+                states["EMBARGOED_CANDIDATE"] += 1
+                continue
+            plan = structural_mid_plan(candidate,path)
+            events.append((candidate,path,replay_mid_lifecycle(plan,path)))
+    score = score_mid_events(tuple(events))
+    return {**score,"setup_states":dict(sorted(states.items())),"setups":len(rows)}
+
+
+def evaluate_frozen_prospective(frozen, calibration, raw, commits, native, history, *,
+                                now, mode=MfxMode.VALIDATION):
+    """Use only the frozen profile and the existing decision/lifecycle scorer.
+
+    The receipt is private and not independently timestamped. These results
+    cannot establish untouched OOS, executable economics or market authority.
+    """
+    from tools.mfx_p940_full_d1_joint import vintage_pairs
+
+    rows = prospective_research_rows(
+        frozen,calibration,raw,commits,native,history,now=now,mode=mode)
+    score = _evaluate_research_rows(
+        frozen.profile,rows,raw,commits,vintage_pairs(commits,history),now=now,mode=mode)
+    return {"schema":"MFX_PROSPECTIVE_FROZEN_RESEARCH_V1",
+            "status":"PROSPECTIVE_RESEARCH_ONLY_NOT_QUALIFIED" if rows else "NO_NEW_ELIGIBLE_SETUP",
+            "profile":frozen.profile.key,"score":score,
+            "freeze_independent_time_verified":False,"source_dependency_independence_proven":False,
+            "untouched_oos_claimed":False,"historical_oos_qualified":False,
+            "source_admission":False,"may_publish_buy_sell":False,"may_trade":False,"action":"NO_SIGNAL"}
+
+
 def release_research_with_technical(raw, commits, native, history, *, now,
                                     mode=MfxMode.RESEARCH):
     """Actual private archive research; only aggregate results leave P979.
@@ -490,7 +531,6 @@ def release_research_with_technical(raw, commits, native, history, *, now,
     Fit on calibration only. Later retrospective evaluation is not untouched
     OOS, even if a candidate is selected. No actual executable price or cost.
     """
-    from collections import Counter
     from tools.mfx_p1167_full_delayed_replay import _full_delayed_summary
     from mfx_research.p232_delayed_middle_pairs import MAX_SAMPLE
     from tools.mfx_p940_full_d1_joint import vintage_pairs
@@ -509,25 +549,13 @@ def release_research_with_technical(raw, commits, native, history, *, now,
     train = tuple((i,row) for i,row in dataset if boundary is None or row.archive_decision_utc < boundary)
     evaluation = tuple((i,row) for i,row in dataset if boundary is not None and row.archive_decision_utc >= boundary)
 
-    def evaluate(profile, rows, *, training):
-        events, states = [], Counter()
-        asof = min(now,boundary-timedelta(microseconds=1)) if training and boundary is not None else now
-        for index,row in rows:
-            reason,candidates = candidate_at_original_clock(row,pairs[index][0],profile,mode=mode)
-            states[reason] += 1
-            for candidate in candidates:
-                path = subsequent_mid_path(raw,commits,candidate.decision,asof=asof)
-                if training and not calibration_path_allowed(path,boundary):
-                    states["EMBARGOED_CANDIDATE"] += 1
-                    continue
-                plan = structural_mid_plan(candidate,path)
-                events.append((candidate,path,replay_mid_lifecycle(plan,path)))
-        score = score_mid_events(tuple(events))
-        return {**score,"setup_states":dict(sorted(states.items())),"setups":len(rows)}
-
-    calibration = {p.key:evaluate(p,train,training=True) for p in PROFILES}
-    selected = select_research_profile(calibration)
-    holdout = evaluate(selected,evaluation,training=False) if selected is not None else None
+    calibration = {p.key:_evaluate_research_rows(
+        p,train,raw,commits,pairs,now=now,boundary=boundary,training=True,mode=mode)
+        for p in PROFILES}
+    frozen = freeze_research_profile(calibration,raw,commits,native,history,asof=now,mode=mode)
+    selected = frozen.profile if frozen is not None else None
+    holdout = _evaluate_research_rows(
+        selected,evaluation,raw,commits,pairs,now=now,mode=mode) if selected is not None else None
     report = {
         "schema":"MFX_RELEASE_FIRST_PRIVATE_MID_RESEARCH_V1",
         "research_policy_sha256":research_policy_fingerprint(),
@@ -540,6 +568,9 @@ def release_research_with_technical(raw, commits, native, history, *, now,
         "provisional_min_resolved":MIN_CALIBRATION_EVENTS,
         "calibration":calibration,"selected_research_profile":selected.key if selected else None,
         "retrospective_evaluation":holdout,
+        "private_profile_freeze_proposed":frozen is not None,
+        "profile_freeze_persisted":False,
+        "profile_freeze_independent_time_verified":False,
         "status":"RESEARCH_PROFILE_SELECTED_UNQUALIFIED" if selected else "INSUFFICIENT_OR_UNQUALIFIED_CALIBRATION",
         "untouched_oos_claimed":False,"historical_oos_qualified":False,
         "executable_quote_or_cost_verified":False,"source_admission":False,
