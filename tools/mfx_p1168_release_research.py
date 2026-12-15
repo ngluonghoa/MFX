@@ -322,6 +322,12 @@ def score_mid_events(events):
                     or result.net_r[0] != result.gross_r
                     or result.net_r[1] > result.net_r[0]):
                 raise ValueError("P1183_INVALID_RESOLVED_OUTCOME")
+            # The fixed MID lifecycle has exact stop/target returns. A time
+            # exit is strictly between them; a hit at either level is not TIME_EXIT.
+            if ((result.status == "SL" and result.gross_r != -1)
+                    or (result.status == "TP" and result.gross_r != TARGET_R)
+                    or (result.status == "TIME_EXIT" and not -1 < result.gross_r < TARGET_R)):
+                raise ValueError("P1198_OUTCOME_LEVEL_DRIFT")
         elif (result.status not in ("NO_PLAN", "CENSORED", "GAP_AT_LEVEL", "AMBIGUOUS_INTRABAR")
                 or result.gross_r is not None or result.net_r != ()):
             raise ValueError("P1183_INVALID_UNRESOLVED_OUTCOME")

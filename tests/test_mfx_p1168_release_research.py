@@ -458,3 +458,19 @@ class P1196Tests(TestCase):
                     select_research_profile(scores)
         scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
         self.assertEqual(select_research_profile(scores),PROFILES[0])
+
+
+class P1198Tests(TestCase):
+    def test_fixed_lifecycle_rejects_impossible_resolved_returns(self):
+        from tools.mfx_p1168_release_research import Candidate, ForwardPath, MidOutcome, score_mid_events
+        c = Candidate("B2", START, "a", Decimal(9), Decimal(0))
+        path = ForwardPath(START, (), False)
+        for status, gross in (("SL", "1"), ("TP", "3"), ("TIME_EXIT", "-1"), ("TIME_EXIT", "2")):
+            value = Decimal(gross)
+            outcome = MidOutcome(status, value, (value, value - Decimal("0.1")))
+            with self.assertRaisesRegex(ValueError, "P1198"):
+                score_mid_events(((c, path, outcome),))
+        for status, gross in (("SL", "-1"), ("TP", "2"), ("TIME_EXIT", "0.5")):
+            value = Decimal(gross)
+            outcome = MidOutcome(status, value, (value, value - Decimal("0.1")))
+            self.assertEqual(score_mid_events(((c, path, outcome),))["resolved"], 1)
