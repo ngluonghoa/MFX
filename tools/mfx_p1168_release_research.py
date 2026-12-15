@@ -98,8 +98,11 @@ def archive_prefix_fingerprint(raw, commits, native, history, *, asof):
     """Bind the M5 prefix and exact observed H4/D1 vintage payload identities."""
     from mfx_cache.td_m5_codec import digest
     from mfx_cache.native_fx_htf import NativeFXBar
-    from tools.audit_mfx_p209_d1_private_cache import PrivateSnapshot
+    from mfx_research.p254_d1_research_vintage import select_private_d1_research_vintage
 
+    # Drive creation is the availability clock, distinct from first runner
+    # observation. Reuse P254's whole-vintage clock validation; never backdate.
+    select_private_d1_research_vintage(history, cutoff=asof)
     count, m5 = m5_prefix_fingerprint(raw, commits, asof=asof)
     h4, d1 = [], []
     for clock, bars in native:
@@ -110,10 +113,8 @@ def archive_prefix_fingerprint(raw, commits, native, history, *, asof):
             h4.append([clock.isoformat(), [b.sha256() for b in bars]])
     for clock, snapshot in history:
         _require_utc(clock)
-        if type(snapshot) is not PrivateSnapshot or snapshot.observed != clock:
-            raise ValueError("P1185_D1_OBSERVATION_DRIFT")
         if clock <= asof:
-            d1.append([clock.isoformat(), snapshot.identity,
+            d1.append([clock.isoformat(), snapshot.observed.isoformat(), snapshot.identity,
                        [b.sha256() for b in snapshot.rows]])
     return count, digest({"schema":"MFX_SIX_TF_FREEZE_PREFIX_V1",
                           "m5":m5, "h4":h4, "d1":d1})

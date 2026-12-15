@@ -194,12 +194,12 @@ these require separate consumer, migration and rollback evidence.
 | mfx_research.shared_h1_features | mfx_research | 47 | 6 | 12 | 8 | KEEP | none |
 | mfx_research.shared_pivot_selection | mfx_research | 24 | 8 | 15 | 9 | KEEP | none |
 | mfx_research.shared_pivot_trend | mfx_research | 21 | 7 | 11 | 5 | KEEP | none |
-| mfx_research.signal_only_six_tf_response | mfx_research | 290 | 93 | 117 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
+| mfx_research.signal_only_six_tf_response | mfx_research | 340 | 93 | 117 | 4 | IMPROVE | FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.six_tf_private_candle_geometry | mfx_research | 237 | 25 | 56 | 0 | IMPROVE | HIGH_BRANCH_SCORE |
 | mfx_research.six_tf_readonly_context | mfx_research | 303 | 33 | 82 | 20 | IMPROVE | HIGH_BRANCH_SCORE, HIGH_FAN_IN |
 | mfx_research.six_tf_sealed_archive_consumer | mfx_research | 601 | 96 | 303 | 6 | IMPROVE | FILE_500_PLUS, FUNCTION_90_PLUS, HIGH_BRANCH_SCORE |
 | mfx_research.source_parameter_review | mfx_research | 203 | 18 | 80 | 8 | KEEP | none |
-| mfx_research.unified_modes | mfx_research | 20 | 3 | 10 | 17 | KEEP | HIGH_FAN_IN |
+| mfx_research.unified_modes | mfx_research | 20 | 3 | 10 | 18 | KEEP | HIGH_FAN_IN |
 | mfx_research.zone_catalog_gate | mfx_research | 160 | 12 | 55 | 0 | KEEP | none |
 
 ## Review gates

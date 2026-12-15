@@ -323,8 +323,8 @@ class P1185Tests(TestCase):
         self.assertNotEqual(root,archive_prefix_fingerprint(raw,clocks,(),((snap.observed,revised),),asof=asof))
         future = replace(snap,observed=asof+H)
         self.assertEqual(root,archive_prefix_fingerprint(raw,clocks,(),((snap.observed,snap),(future.observed,future)),asof=asof))
-        with self.assertRaisesRegex(ValueError,"P1185"):
-            archive_prefix_fingerprint(raw,clocks,(),((snap.observed+H,snap),),asof=asof)
+        with self.assertRaisesRegex(ValueError,"P254"):
+            archive_prefix_fingerprint(raw,clocks,(),((snap.observed-H,snap),),asof=asof)
 
 
 class P1186Tests(TestCase):
@@ -404,3 +404,24 @@ class P1189Tests(TestCase):
         self.assertFalse(report["profile_freeze_independent_time_verified"])
         with self.assertRaises(ValueError):
             evaluate_frozen_prospective(frozen,scores,raw,clocks,(),(),now=clocks[-1][0],mode=MfxMode.PRODUCTION)
+
+
+class P1193Tests(TestCase):
+    def test_freeze_uses_actual_drive_visibility_not_runner_observation(self):
+        from dataclasses import replace
+        from test_mfx_p1144_option_b_ordinal_research import candidate
+        from tools.mfx_p1168_release_research import archive_prefix_fingerprint
+        snap = candidate()
+        raw, clocks = source(4)
+        cutoff = max(clocks[-1][0],snap.observed)
+        visible = cutoff + timedelta(seconds=121)
+        history = ((visible,snap),)
+        before = archive_prefix_fingerprint(raw,clocks,(),(),asof=cutoff)
+        self.assertEqual(before,archive_prefix_fingerprint(raw,clocks,(),history,asof=cutoff))
+        after = archive_prefix_fingerprint(raw,clocks,(),history,asof=visible)
+        self.assertNotEqual(after,before)
+        shifted = replace(snap,observed=snap.observed-timedelta(seconds=1))
+        self.assertNotEqual(after,archive_prefix_fingerprint(
+            raw,clocks,(),((visible,shifted),),asof=visible))
+        with self.assertRaisesRegex(ValueError,"P254"):
+            archive_prefix_fingerprint(raw,clocks,(),((snap.observed-H,snap),),asof=visible)
