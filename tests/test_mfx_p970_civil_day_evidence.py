@@ -307,3 +307,25 @@ class P1195Tests(TestCase):
         next(iter(invalid["calibration"].values()))["setups"] += 1
         with self.assertRaisesRegex(ValueError,"P1195"):
             release_signal_from_research(invalid)
+
+
+class P1197Tests(TestCase):
+    def test_projection_rejects_invented_events_outside_setup_cohort(self):
+        from copy import deepcopy
+        from tools.mfx_p1168_release_research import PROFILES, release_research_with_technical
+        from tools.mfx_p970_civil_day_evidence import release_signal_from_research
+        report = release_research_with_technical((), (), (), (), now=START)[1]
+        self.assertEqual(release_signal_from_research(report)["action"], "NO_SIGNAL")
+        invalid = deepcopy(report)
+        score = invalid["calibration"][PROFILES[0].key]
+        score.update(input_events=20, nonoverlapping_events=20, resolved=20,
+                     states={"TP": 20}, mean_net_r=["2", "1"])
+        invalid.update(selected_research_profile=PROFILES[0].key,
+                       status="RESEARCH_PROFILE_SELECTED_UNQUALIFIED",
+                       private_profile_freeze_proposed=True)
+        with self.assertRaisesRegex(ValueError, "P1197"):
+            release_signal_from_research(invalid)
+        invalid = deepcopy(report)
+        invalid["calibration"][PROFILES[0].key]["setup_states"] = {"D1_UNAVAILABLE": 1}
+        with self.assertRaisesRegex(ValueError, "P1197"):
+            release_signal_from_research(invalid)
