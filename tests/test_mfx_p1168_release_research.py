@@ -425,3 +425,36 @@ class P1193Tests(TestCase):
             raw,clocks,(),((visible,shifted),),asof=visible))
         with self.assertRaisesRegex(ValueError,"P254"):
             archive_prefix_fingerprint(raw,clocks,(),((snap.observed-H,snap),),asof=visible)
+
+
+class P1194Tests(TestCase):
+    def test_unselected_report_binds_exact_observed_archive_prefix(self):
+        from dataclasses import replace
+        from tools.mfx_p1168_release_research import (
+            archive_prefix_fingerprint, release_research_with_technical,
+        )
+        raw, clocks = source(6)
+        now = clocks[-1][0]
+        report = release_research_with_technical(raw,clocks,(),(),now=now)[1]
+        self.assertIsNone(report["selected_research_profile"])
+        self.assertEqual(report["archive_prefix_sha256"],
+                         archive_prefix_fingerprint(raw,clocks,(),(),asof=now)[1])
+        earlier = release_research_with_technical(raw[:48],clocks[:4],(),(),now=now)[1]
+        self.assertNotEqual(report["archive_prefix_sha256"], earlier["archive_prefix_sha256"])
+        changed = (replace(raw[0],close="1.123456"),)+raw[1:]
+        self.assertNotEqual(report["archive_prefix_sha256"],
+            archive_prefix_fingerprint(changed,clocks,(),(),asof=now)[1])
+        self.assertEqual(report["action"],"NO_SIGNAL")
+
+
+class P1196Tests(TestCase):
+    def test_nonfinite_malformed_or_improving_cost_stress_cannot_select(self):
+        from tools.mfx_p1168_release_research import PROFILES, select_research_profile
+        scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
+        for means in (["1","2"],["1","NaN"],["Infinity","1"],["invalid","1"]):
+            for count in (1,20):
+                scores[PROFILES[0].key] = {"resolved":count,"nonoverlapping_events":count,"mean_net_r":means}
+                with self.assertRaisesRegex(ValueError,"P1196"):
+                    select_research_profile(scores)
+        scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
+        self.assertEqual(select_research_profile(scores),PROFILES[0])
