@@ -268,6 +268,17 @@ def score_mid_events(events):
         if (type(candidate) is not Candidate or type(path) is not ForwardPath
                 or type(result) is not MidOutcome or path.start < candidate.decision):
             raise ValueError("P1174_TYPED_EVENT")
+        if result.status in ("SL", "TP", "TIME_EXIT"):
+            if (type(result.gross_r) is not Decimal or not result.gross_r.is_finite()
+                    or type(result.net_r) is not tuple
+                    or len(result.net_r) != len(ROUND_TRIP_COSTS)
+                    or any(type(v) is not Decimal or not v.is_finite() for v in result.net_r)
+                    or result.net_r[0] != result.gross_r
+                    or result.net_r[1] > result.net_r[0]):
+                raise ValueError("P1183_INVALID_RESOLVED_OUTCOME")
+        elif (result.status not in ("NO_PLAN", "CENSORED", "GAP_AT_LEVEL", "AMBIGUOUS_INTRABAR")
+                or result.gross_r is not None or result.net_r != ()):
+            raise ValueError("P1183_INVALID_UNRESOLVED_OUTCOME")
         key = (candidate.slot, candidate.rule)
         if key in seen:
             if seen[key] != (candidate, path, result):

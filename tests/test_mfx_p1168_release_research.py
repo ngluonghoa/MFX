@@ -277,3 +277,19 @@ class P1182Tests(TestCase):
             scores[PROFILES[0].key] = invalid
             with self.assertRaisesRegex(ValueError,"P1182"):
                 select_research_profile(scores)
+
+
+class P1183Tests(TestCase):
+    def test_censored_returns_and_nonfinite_stress_are_rejected(self):
+        from tools.mfx_p1168_release_research import Candidate, ForwardPath, MidOutcome, score_mid_events
+        c = Candidate("B2", START, "a", Decimal(9), Decimal(0))
+        path = ForwardPath(START, (), False)
+        for outcome in (
+            MidOutcome("CENSORED", Decimal(1), (Decimal(1),Decimal(1))),
+            MidOutcome("TP", Decimal(2), (Decimal(2),Decimal("NaN"))),
+            MidOutcome("TP", Decimal(2), (Decimal(2),Decimal(3))),
+            MidOutcome("UNKNOWN", None, ()),
+        ):
+            with self.assertRaisesRegex(ValueError,"P1183"):
+                score_mid_events(((c,path,outcome),))
+        self.assertEqual(score_mid_events(((c,path,MidOutcome("CENSORED",None,())),))["resolved"],0)
