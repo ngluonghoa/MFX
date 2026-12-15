@@ -326,8 +326,16 @@ def select_research_profile(calibration):
     for profile in PROFILES:
         score = calibration[profile.key]
         means = score["mean_net_r"]
-        if (score["resolved"] < MIN_CALIBRATION_EVENTS
-                or score["resolved"] != score["nonoverlapping_events"] or means is None):
+        resolved, total = score["resolved"], score["nonoverlapping_events"]
+        if (type(resolved) is not int or type(total) is not int
+                or not 0 <= resolved <= total
+                or (resolved == 0) != (means is None)
+                or (means is not None and (
+                    type(means) is not list or len(means) != len(ROUND_TRIP_COSTS)
+                    or any(type(v) is not str for v in means)))):
+            raise ValueError("P1182_CALIBRATION_SCORE_DENOMINATOR")
+        if (resolved < MIN_CALIBRATION_EVENTS
+                or resolved != total or means is None):
             continue
         values = tuple(map(Decimal, means))
         if len(values) != len(ROUND_TRIP_COSTS) or not all(v.is_finite() and v > 0 for v in values):

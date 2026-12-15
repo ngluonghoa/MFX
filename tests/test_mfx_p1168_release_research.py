@@ -261,3 +261,19 @@ class P1181Tests(TestCase):
         with patch.object(research, "HORIZON", 13):
             self.assertNotEqual(research.research_policy_fingerprint(), expected)
         self.assertEqual(research.research_policy_fingerprint(), expected)
+
+
+class P1182Tests(TestCase):
+    def test_invalid_calibration_denominators_cannot_be_ranked(self):
+        from tools.mfx_p1168_release_research import PROFILES, select_research_profile
+        for invalid in (
+            {"resolved":True,"nonoverlapping_events":1,"mean_net_r":["1","1"]},
+            {"resolved":21,"nonoverlapping_events":20,"mean_net_r":["1","1"]},
+            {"resolved":0,"nonoverlapping_events":0,"mean_net_r":["1","1"]},
+            {"resolved":20,"nonoverlapping_events":20,"mean_net_r":None},
+            {"resolved":20,"nonoverlapping_events":20,"mean_net_r":[1,1]},
+        ):
+            scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
+            scores[PROFILES[0].key] = invalid
+            with self.assertRaisesRegex(ValueError,"P1182"):
+                select_research_profile(scores)
