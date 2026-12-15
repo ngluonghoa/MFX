@@ -238,3 +238,13 @@ class P1179Tests(TestCase):
             replace(delayed.sides[0],within_draft_chase_window=False),delayed.sides[1])))
         self.assertEqual(candidate_at_original_clock(late,snapshot,PROFILES[0]),
                          ("SHARED_ENGINE_REJECTED",()))
+
+
+class P1180Tests(TestCase):
+    def test_equivalent_decimal_encodings_have_one_profile_identity(self):
+        from tools.mfx_p1168_release_research import ResearchProfile, PROFILES
+        self.assertEqual(ResearchProfile(1, Decimal("-0.00000")).key, PROFILES[0].key)
+        self.assertEqual(ResearchProfile(1, Decimal("0.000050")).key, PROFILES[1].key)
+        for value in ("NaN", "sNaN", "Infinity", "-Infinity"):
+            with self.assertRaises(ValueError):
+                ResearchProfile(1, Decimal(value))

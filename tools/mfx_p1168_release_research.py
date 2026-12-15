@@ -27,10 +27,13 @@ class ResearchProfile:
     buffer: Decimal
 
     def __post_init__(self):
+        allowed = (Decimal("0"), Decimal("0.00005"), Decimal("0.0001"))
         if (type(self.width) is not int or self.width not in (1, 2)
-                or type(self.buffer) is not Decimal or self.buffer not in
-                (Decimal("0"), Decimal("0.00005"), Decimal("0.0001"))):
+                or type(self.buffer) is not Decimal or not self.buffer.is_finite()
+                or self.buffer not in allowed):
             raise ValueError("P1169_FIXED_RESEARCH_PROFILE")
+        # Equal Decimal values must not acquire distinct profile identifiers.
+        object.__setattr__(self, "buffer", allowed[allowed.index(self.buffer)])
 
     @property
     def key(self):
