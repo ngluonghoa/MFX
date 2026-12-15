@@ -362,3 +362,19 @@ class P1187Tests(TestCase):
         scores[PROFILES[0].key]["mean_net_r"] = ["1","0.5"]
         with self.assertRaisesRegex(ValueError,"P1187"):
             verify_profile_freeze(receipt,scores,raw,clocks,(),(),now=clocks[-1][0])
+
+
+class P1188Tests(TestCase):
+    def test_prospective_cohort_excludes_original_and_delayed_old_setups(self):
+        from tools.mfx_p1168_release_research import PROFILES, freeze_research_profile, prospective_research_rows
+        raw, clocks = source(24)
+        scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
+        scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
+        receipt = freeze_research_profile(scores,raw[:48],clocks[:4],(),(),asof=clocks[3][0])
+        self.assertEqual(prospective_research_rows(receipt,scores,raw[:48],clocks[:4],(),(),now=clocks[3][0]),())
+        rows = prospective_research_rows(receipt,scores,raw,clocks,(),(),now=clocks[-1][0])
+        self.assertTrue(rows)
+        self.assertTrue(all(i >= 4 and row.h1.cutoff_utc > receipt.frozen_at
+                            and row.archive_decision_utc > receipt.frozen_at for i,row in rows))
+        with self.assertRaisesRegex(ValueError,"P1188"):
+            prospective_research_rows(receipt,scores,raw,clocks,(),(),now=clocks[-2][0])

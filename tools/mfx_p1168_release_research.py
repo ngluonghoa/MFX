@@ -465,6 +465,24 @@ def verify_profile_freeze(frozen, calibration, raw, commits, native, history, *,
     return frozen
 
 
+def prospective_research_rows(frozen, calibration, raw, commits, native, history, *,
+                              now, mode=MfxMode.VALIDATION):
+    """Require a new original decision AND pretrigger cutoff after the freeze.
+
+    This excludes all already observed decisions, including retrospective
+    holdout. Shared source dependencies and independent timing are not proven.
+    """
+    verify_profile_freeze(frozen,calibration,raw,commits,native,history,now=now,mode=mode)
+    if commits and commits[-1][0] > now:
+        raise ValueError("P1188_FUTURE_ARCHIVE_DECISION")
+    _, dataset = private_dataset(raw,commits,native,history,mode=mode)
+    return tuple((i,row) for i,row in dataset
+                 if i >= frozen.rooted_hours
+                 and row.h1.cutoff_utc > frozen.frozen_at
+                 and row.trigger_end_utc > frozen.frozen_at
+                 and row.archive_decision_utc > frozen.frozen_at)
+
+
 def release_research_with_technical(raw, commits, native, history, *, now,
                                     mode=MfxMode.RESEARCH):
     """Actual private archive research; only aggregate results leave P979.
