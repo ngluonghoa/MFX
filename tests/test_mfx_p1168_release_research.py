@@ -325,3 +325,21 @@ class P1185Tests(TestCase):
         self.assertEqual(root,archive_prefix_fingerprint(raw,clocks,(),((snap.observed,snap),(future.observed,future)),asof=asof))
         with self.assertRaisesRegex(ValueError,"P1185"):
             archive_prefix_fingerprint(raw,clocks,(),((snap.observed+H,snap),),asof=asof)
+
+
+class P1186Tests(TestCase):
+    def test_freeze_requires_selection_and_binds_calibration_scores(self):
+        from tools.mfx_p1168_release_research import PROFILES, freeze_research_profile
+        raw, clocks = source(4)
+        scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
+        asof = clocks[-1][0]
+        self.assertIsNone(freeze_research_profile(scores,raw,clocks,(),(),asof=asof))
+        scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
+        receipt = freeze_research_profile(scores,raw,clocks,(),(),asof=asof)
+        self.assertEqual(receipt.profile,PROFILES[0])
+        self.assertEqual(receipt.rooted_hours,4)
+        self.assertEqual(receipt,freeze_research_profile(scores,raw,clocks,(),(),asof=asof))
+        scores[PROFILES[0].key]["mean_net_r"] = ["2","0.5"]
+        self.assertNotEqual(receipt.freeze_sha256,freeze_research_profile(scores,raw,clocks,(),(),asof=asof).freeze_sha256)
+        with self.assertRaisesRegex(ValueError,"P1186"):
+            freeze_research_profile(scores,raw,clocks,(),(),asof=clocks[1][0])

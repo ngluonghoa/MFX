@@ -401,6 +401,44 @@ def select_research_profile(calibration):
     return max(ranked,key=lambda x:(x[0],x[1]))[2] if ranked else None
 
 
+@dataclass(frozen=True, slots=True, repr=False)
+class PrivateProfileFreeze:
+    profile: ResearchProfile
+    frozen_at: datetime = field(repr=False)
+    rooted_hours: int
+    archive_sha256: str = field(repr=False)
+    policy_sha256: str = field(repr=False)
+    calibration_sha256: str = field(repr=False)
+    freeze_sha256: str = field(repr=False)
+
+
+def _freeze_digest(profile, asof, count, archive, policy, calibration):
+    from mfx_cache.td_m5_codec import digest
+
+    return digest({"schema":"MFX_PRIVATE_PROFILE_FREEZE_V1","profile":profile.key,
+                   "frozen_at":asof.isoformat(),"rooted_hours":count,
+                   "archive":archive,"policy":policy,"calibration":calibration})
+
+
+def freeze_research_profile(calibration, raw, commits, native, history, *, asof,
+                            mode=MfxMode.RESEARCH):
+    """Private reproducible freeze proposal; not persisted or independently timed."""
+    from mfx_cache.td_m5_codec import digest
+
+    require_candidate_mode(mode)
+    _require_utc(asof)
+    selected = select_research_profile(calibration)
+    if selected is None:
+        return None
+    count, archive = archive_prefix_fingerprint(raw, commits, native, history, asof=asof)
+    if count != len(commits) or not count:
+        raise ValueError("P1186_FREEZE_REQUIRES_FULL_OBSERVED_ROOT")
+    policy = research_policy_fingerprint()
+    scores = digest(calibration)
+    return PrivateProfileFreeze(selected,asof,count,archive,policy,scores,
+                                _freeze_digest(selected,asof,count,archive,policy,scores))
+
+
 def release_research_with_technical(raw, commits, native, history, *, now,
                                     mode=MfxMode.RESEARCH):
     """Actual private archive research; only aggregate results leave P979.
