@@ -202,3 +202,19 @@ class P0150ManualSignalOnlyIntegrationTests(TestCase):
         self.assertEqual(context.exception.code,1)
         self.assertEqual(output.getvalue().strip(),
                          "MFX_V1_MANUAL_DRIVE_GET_ONLY_FAILED_FAIL_CLOSED")
+
+
+class P1191Tests(TestCase):
+    def test_manual_get_only_view_keeps_existing_schema_and_explicit_calibration_not_run(self):
+        for asof in (ASOF, ASOF + timedelta(minutes=18)):
+            report = safe_summary(mocked(asof=asof), drive_gets=3)
+            nested = report["signal_only_output"]
+            gate = nested["release_gate"]
+            self.assertEqual(gate["mode"],"RESEARCH")
+            self.assertEqual(gate["evidence_scope"],"CURRENT_SIX_TF_TECHNICAL")
+            self.assertEqual(gate["calibration_status"],"NOT_EVALUATED")
+            self.assertEqual(gate["release_status"],"NOT_QUALIFIED")
+            self.assertEqual(gate["action"],nested["action"])
+            self.assertEqual(report["drive_reads"],3)
+            self.assertIsNone(gate["entry_price"])
+            self.assertIs(gate["may_trade"],False)

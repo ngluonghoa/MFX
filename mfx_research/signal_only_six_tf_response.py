@@ -7,12 +7,14 @@ economics, live first-known custody or trading. No provider/Drive/broker I/O.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from datetime import datetime, timedelta
 from hashlib import sha256
 import json
 import re
 
 from mfx_cache.td_m5_codec import PROVIDER, SYMBOL
+from mfx_research.unified_modes import MfxMode
 from mfx_research.six_tf_readonly_context import (
     FRAMES, VERSION as TECH_VERSION, ReadonlyTimeframeEvidence,
     SixTimeframeResearchReceipt,
@@ -288,3 +290,51 @@ def build_signal_only_research_response(
         reason_codes=tuple(reasons), source_manifest_tips=tips,
         evidence_fingerprint_sha256=fingerprint,
     )
+
+
+class ReleaseEvidenceScope(str, Enum):
+    CURRENT_SIX_TF = "CURRENT_SIX_TF_TECHNICAL"
+    ORIGINAL_CLOCK_REPLAY = "ORIGINAL_CLOCK_ARCHIVE_REPLAY"
+
+
+class CalibrationDisposition(str, Enum):
+    NOT_EVALUATED = "NOT_EVALUATED"
+    NO_PROFILE = "NO_QUALIFIED_PROFILE"
+    PRIVATE_PROFILE = "PRIVATE_PROFILE_UNQUALIFIED"
+
+
+def unqualified_release_output(
+    *, mode: MfxMode, scope: ReleaseEvidenceScope,
+    calibration: CalibrationDisposition,
+) -> dict[str, object]:
+    """One safe signal-only contract for Research, Validation and Production.
+
+    Rendering a denied Production state is not running a production candidate.
+    A private selected profile never establishes release authority.
+    """
+    if (type(mode) is not MfxMode or type(scope) is not ReleaseEvidenceScope
+            or type(calibration) is not CalibrationDisposition):
+        raise TypeError("P1190_TYPED_RELEASE_OUTPUT_REQUIRED")
+    if ((scope is ReleaseEvidenceScope.CURRENT_SIX_TF)
+            != (calibration is CalibrationDisposition.NOT_EVALUATED)):
+        raise ValueError("P1190_CALIBRATION_SCOPE_DRIFT")
+    reasons = list(_STATIC_BLOCKERS)
+    reasons.append("OPTION_B_" + calibration.value)
+    reasons.extend(("INDEPENDENT_PROFILE_FREEZE_UNVERIFIED",
+                    "D1_SESSION_REVISION_AND_SOURCE_CUSTODY_UNQUALIFIED"))
+    if mode is MfxMode.PRODUCTION:
+        reasons.append("PRODUCTION_PROFILE_NOT_QUALIFIED")
+    return {
+        "schema_version": "MFX_RELEASE_SIGNAL_ONLY_V1",
+        "instrument": SYMBOL, "mode": mode.value, "evidence_scope": scope.value,
+        "calibration_status": calibration.value,
+        "action": "NO_SIGNAL", "stage": "UNVERIFIED",
+        "release_status": "NOT_QUALIFIED", "quote_side": "MID",
+        "reason_codes": reasons,
+        "zone_label": None, "entry_price": None, "stop_loss": None,
+        "take_profit": None, "net_risk_reward": None,
+        "publisher_first_known_utc": None,
+        "source_admission": False, "historical_oos_qualified": False,
+        "numeric_policy_approved": False, "may_publish_buy_sell": False,
+        "may_trade": False, "broker_orders": 0,
+    }

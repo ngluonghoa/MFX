@@ -312,3 +312,31 @@ class SignalOnlySixTFResponseTests(TestCase):
         with self.assertRaisesRegex(ValueError, "FRAME_AUTHORITY_OR_SIDE"):
             build_signal_only_research_response(sealed(replace(t, frames=(bad,)+t.frames[1:])))
         self.assertEqual(build_signal_only_research_response(sealed()).broker_orders, 0)
+
+
+class P1190Tests(TestCase):
+    def test_one_release_contract_across_modes_never_promotes_private_profile(self):
+        from mfx_research.unified_modes import MfxMode
+        from mfx_research.signal_only_six_tf_response import (
+            ReleaseEvidenceScope, CalibrationDisposition, unqualified_release_output,
+        )
+        for mode in MfxMode:
+            result = unqualified_release_output(
+                mode=mode,scope=ReleaseEvidenceScope.ORIGINAL_CLOCK_REPLAY,
+                calibration=CalibrationDisposition.PRIVATE_PROFILE)
+            self.assertEqual(result["mode"],mode.value)
+            self.assertEqual(result["action"],"NO_SIGNAL")
+            self.assertEqual(result["release_status"],"NOT_QUALIFIED")
+            self.assertIs(result["may_publish_buy_sell"],False)
+            self.assertIsNone(result["entry_price"])
+            self.assertIsNone(result["net_risk_reward"])
+            self.assertEqual("PRODUCTION_PROFILE_NOT_QUALIFIED" in result["reason_codes"],
+                             mode is MfxMode.PRODUCTION)
+        with self.assertRaises(TypeError):
+            unqualified_release_output(mode="PRODUCTION",
+                scope=ReleaseEvidenceScope.CURRENT_SIX_TF,
+                calibration=CalibrationDisposition.NOT_EVALUATED)
+        with self.assertRaises(ValueError):
+            unqualified_release_output(mode=MfxMode.RESEARCH,
+                scope=ReleaseEvidenceScope.CURRENT_SIX_TF,
+                calibration=CalibrationDisposition.PRIVATE_PROFILE)

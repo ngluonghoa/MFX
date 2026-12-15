@@ -27,10 +27,13 @@ class ResearchProfile:
     buffer: Decimal
 
     def __post_init__(self):
+        allowed = (Decimal("0"), Decimal("0.00005"), Decimal("0.0001"))
         if (type(self.width) is not int or self.width not in (1, 2)
-                or type(self.buffer) is not Decimal or self.buffer not in
-                (Decimal("0"), Decimal("0.00005"), Decimal("0.0001"))):
+                or type(self.buffer) is not Decimal or not self.buffer.is_finite()
+                or self.buffer not in allowed):
             raise ValueError("P1169_FIXED_RESEARCH_PROFILE")
+        # Equal Decimal values must not acquire distinct profile identifiers.
+        object.__setattr__(self, "buffer", allowed[allowed.index(self.buffer)])
 
     @property
     def key(self):
@@ -45,6 +48,76 @@ HORIZON = 12  # one hour of whole, subsequent M5 bars
 ROUND_TRIP_COSTS = (Decimal("0"), Decimal("0.0001"))
 TARGET_R = Decimal("2")
 MIN_CALIBRATION_EVENTS = 20  # conservative provisional research screen
+
+
+def research_policy_fingerprint():
+    """Bind exact preregistered parameters and both reused numeric drafts."""
+    from mfx_cache.td_m5_codec import digest
+    from mfx_research.mfx_b2s2_confirmed_policy_v2 import (
+        _p160_still_pinned, read_mfx_confirmed_b2s2_v2,
+    )
+    from mfx_research.mfx_b2s2_independent_policy_draft import (
+        read_independent_mfx_policy_draft,
+    )
+
+    _p160_still_pinned()
+    return digest({
+        "schema": "MFX_RELEASE_RESEARCH_POLICY_V1",
+        "grid": [p.key for p in PROFILES],
+        "horizon_m5": HORIZON, "target_r": str(TARGET_R),
+        "cost_stresses": [str(c) for c in ROUND_TRIP_COSTS],
+        "min_resolved": MIN_CALIBRATION_EVENTS,
+        "selection": "ALL_NONOVERLAPPING_RESOLVED_POSITIVE_BOTH_MAXIMIN_FIXED_TIE",
+        "confirmed_draft": read_mfx_confirmed_b2s2_v2().fingerprint_sha256,
+        "independent_draft": read_independent_mfx_policy_draft().canonical_sha256,
+        "execution_basis": "PRIVATE_MID_HYPOTHESIS_NO_AUTHORITY",
+    })
+
+
+def _require_utc(clock):
+    if (type(clock) is not datetime or clock.tzinfo is None
+            or clock.utcoffset() != timedelta(0)):
+        raise ValueError("P1184_EXACT_UTC_FREEZE_CLOCK")
+
+
+def m5_prefix_fingerprint(raw, commits, *, asof):
+    """Bind complete original M5 source prefix, excluding later arrivals."""
+    from mfx_cache.td_m5_codec import digest
+    from tools.mfx_p910_full_m5_readiness import _validate_raw
+
+    _require_utc(asof)
+    _validate_raw(raw, commits)
+    blocks = [
+        [known.isoformat(), end.isoformat(), [b.digest() for b in raw[i*12:(i+1)*12]]]
+        for i, (known, end) in enumerate(commits) if known <= asof
+    ]
+    return len(blocks), digest({"schema":"MFX_M5_FREEZE_PREFIX_V1","blocks":blocks})
+
+
+def archive_prefix_fingerprint(raw, commits, native, history, *, asof):
+    """Bind the M5 prefix and exact observed H4/D1 vintage payload identities."""
+    from mfx_cache.td_m5_codec import digest
+    from mfx_cache.native_fx_htf import NativeFXBar
+    from mfx_research.p254_d1_research_vintage import select_private_d1_research_vintage
+
+    # Drive creation is the availability clock, distinct from first runner
+    # observation. Reuse P254's whole-vintage clock validation; never backdate.
+    select_private_d1_research_vintage(history, cutoff=asof)
+    count, m5 = m5_prefix_fingerprint(raw, commits, asof=asof)
+    h4, d1 = [], []
+    for clock, bars in native:
+        _require_utc(clock)
+        if type(bars) is not tuple or any(type(b) is not NativeFXBar for b in bars):
+            raise ValueError("P1185_TYPED_H4_SOURCE")
+        if clock <= asof:
+            h4.append([clock.isoformat(), [b.sha256() for b in bars]])
+    for clock, snapshot in history:
+        _require_utc(clock)
+        if clock <= asof:
+            d1.append([clock.isoformat(), snapshot.observed.isoformat(), snapshot.identity,
+                       [b.sha256() for b in snapshot.rows]])
+    return count, digest({"schema":"MFX_SIX_TF_FREEZE_PREFIX_V1",
+                          "m5":m5, "h4":h4, "d1":d1})
 
 
 @dataclass(frozen=True, slots=True, repr=False)
@@ -241,6 +314,17 @@ def score_mid_events(events):
         if (type(candidate) is not Candidate or type(path) is not ForwardPath
                 or type(result) is not MidOutcome or path.start < candidate.decision):
             raise ValueError("P1174_TYPED_EVENT")
+        if result.status in ("SL", "TP", "TIME_EXIT"):
+            if (type(result.gross_r) is not Decimal or not result.gross_r.is_finite()
+                    or type(result.net_r) is not tuple
+                    or len(result.net_r) != len(ROUND_TRIP_COSTS)
+                    or any(type(v) is not Decimal or not v.is_finite() for v in result.net_r)
+                    or result.net_r[0] != result.gross_r
+                    or result.net_r[1] > result.net_r[0]):
+                raise ValueError("P1183_INVALID_RESOLVED_OUTCOME")
+        elif (result.status not in ("NO_PLAN", "CENSORED", "GAP_AT_LEVEL", "AMBIGUOUS_INTRABAR")
+                or result.gross_r is not None or result.net_r != ()):
+            raise ValueError("P1183_INVALID_UNRESOLVED_OUTCOME")
         key = (candidate.slot, candidate.rule)
         if key in seen:
             if seen[key] != (candidate, path, result):
@@ -299,8 +383,16 @@ def select_research_profile(calibration):
     for profile in PROFILES:
         score = calibration[profile.key]
         means = score["mean_net_r"]
-        if (score["resolved"] < MIN_CALIBRATION_EVENTS
-                or score["resolved"] != score["nonoverlapping_events"] or means is None):
+        resolved, total = score["resolved"], score["nonoverlapping_events"]
+        if (type(resolved) is not int or type(total) is not int
+                or not 0 <= resolved <= total
+                or (resolved == 0) != (means is None)
+                or (means is not None and (
+                    type(means) is not list or len(means) != len(ROUND_TRIP_COSTS)
+                    or any(type(v) is not str for v in means)))):
+            raise ValueError("P1182_CALIBRATION_SCORE_DENOMINATOR")
+        if (resolved < MIN_CALIBRATION_EVENTS
+                or resolved != total or means is None):
             continue
         values = tuple(map(Decimal, means))
         if len(values) != len(ROUND_TRIP_COSTS) or not all(v.is_finite() and v > 0 for v in values):
@@ -310,6 +402,129 @@ def select_research_profile(calibration):
     return max(ranked,key=lambda x:(x[0],x[1]))[2] if ranked else None
 
 
+@dataclass(frozen=True, slots=True, repr=False)
+class PrivateProfileFreeze:
+    profile: ResearchProfile
+    frozen_at: datetime = field(repr=False)
+    rooted_hours: int
+    archive_sha256: str = field(repr=False)
+    policy_sha256: str = field(repr=False)
+    calibration_sha256: str = field(repr=False)
+    freeze_sha256: str = field(repr=False)
+
+
+def _freeze_digest(profile, asof, count, archive, policy, calibration):
+    from mfx_cache.td_m5_codec import digest
+
+    return digest({"schema":"MFX_PRIVATE_PROFILE_FREEZE_V1","profile":profile.key,
+                   "frozen_at":asof.isoformat(),"rooted_hours":count,
+                   "archive":archive,"policy":policy,"calibration":calibration})
+
+
+def freeze_research_profile(calibration, raw, commits, native, history, *, asof,
+                            mode=MfxMode.RESEARCH):
+    """Private reproducible freeze proposal; not persisted or independently timed."""
+    from mfx_cache.td_m5_codec import digest
+
+    require_candidate_mode(mode)
+    _require_utc(asof)
+    selected = select_research_profile(calibration)
+    if selected is None:
+        return None
+    count, archive = archive_prefix_fingerprint(raw, commits, native, history, asof=asof)
+    if count != len(commits) or not count:
+        raise ValueError("P1186_FREEZE_REQUIRES_FULL_OBSERVED_ROOT")
+    policy = research_policy_fingerprint()
+    scores = digest(calibration)
+    return PrivateProfileFreeze(selected,asof,count,archive,policy,scores,
+                                _freeze_digest(selected,asof,count,archive,policy,scores))
+
+
+def verify_profile_freeze(frozen, calibration, raw, commits, native, history, *,
+                          now, mode=MfxMode.VALIDATION):
+    """Recheck the proposed freeze against the original data and fixed policy."""
+    from mfx_cache.td_m5_codec import digest
+
+    require_candidate_mode(mode)
+    _require_utc(now)
+    if type(frozen) is not PrivateProfileFreeze:
+        raise TypeError("P1187_TYPED_FREEZE_REQUIRED")
+    _require_utc(frozen.frozen_at)
+    if now < frozen.frozen_at or type(frozen.profile) is not ResearchProfile:
+        raise ValueError("P1187_FREEZE_CLOCK_OR_PROFILE")
+    count, archive = archive_prefix_fingerprint(
+        raw,commits,native,history,asof=frozen.frozen_at)
+    policy, scores = research_policy_fingerprint(), digest(calibration)
+    if (type(frozen.rooted_hours) is not int or count < 1
+            or (count,archive,policy,scores) != (
+                frozen.rooted_hours,frozen.archive_sha256,
+                frozen.policy_sha256,frozen.calibration_sha256)
+            or select_research_profile(calibration) != frozen.profile
+            or frozen.freeze_sha256 != _freeze_digest(
+                frozen.profile,frozen.frozen_at,count,archive,policy,scores)):
+        raise ValueError("P1187_FREEZE_CUSTODY_DRIFT")
+    return frozen
+
+
+def prospective_research_rows(frozen, calibration, raw, commits, native, history, *,
+                              now, mode=MfxMode.VALIDATION):
+    """Require a new original decision AND pretrigger cutoff after the freeze.
+
+    This excludes all already observed decisions, including retrospective
+    holdout. Shared source dependencies and independent timing are not proven.
+    """
+    verify_profile_freeze(frozen,calibration,raw,commits,native,history,now=now,mode=mode)
+    if commits and commits[-1][0] > now:
+        raise ValueError("P1188_FUTURE_ARCHIVE_DECISION")
+    _, dataset = private_dataset(raw,commits,native,history,mode=mode)
+    return tuple((i,row) for i,row in dataset
+                 if i >= frozen.rooted_hours
+                 and row.h1.cutoff_utc > frozen.frozen_at
+                 and row.trigger_end_utc > frozen.frozen_at
+                 and row.archive_decision_utc > frozen.frozen_at)
+
+
+def _evaluate_research_rows(profile, rows, raw, commits, pairs, *, now,
+                            boundary=None, training=False, mode=MfxMode.RESEARCH):
+    from collections import Counter
+
+    events, states = [], Counter()
+    asof = min(now,boundary-timedelta(microseconds=1)) if training and boundary is not None else now
+    for index,row in rows:
+        reason,candidates = candidate_at_original_clock(row,pairs[index][0],profile,mode=mode)
+        states[reason] += 1
+        for candidate in candidates:
+            path = subsequent_mid_path(raw,commits,candidate.decision,asof=asof)
+            if training and not calibration_path_allowed(path,boundary):
+                states["EMBARGOED_CANDIDATE"] += 1
+                continue
+            plan = structural_mid_plan(candidate,path)
+            events.append((candidate,path,replay_mid_lifecycle(plan,path)))
+    score = score_mid_events(tuple(events))
+    return {**score,"setup_states":dict(sorted(states.items())),"setups":len(rows)}
+
+
+def evaluate_frozen_prospective(frozen, calibration, raw, commits, native, history, *,
+                                now, mode=MfxMode.VALIDATION):
+    """Use only the frozen profile and the existing decision/lifecycle scorer.
+
+    The receipt is private and not independently timestamped. These results
+    cannot establish untouched OOS, executable economics or market authority.
+    """
+    from tools.mfx_p940_full_d1_joint import vintage_pairs
+
+    rows = prospective_research_rows(
+        frozen,calibration,raw,commits,native,history,now=now,mode=mode)
+    score = _evaluate_research_rows(
+        frozen.profile,rows,raw,commits,vintage_pairs(commits,history),now=now,mode=mode)
+    return {"schema":"MFX_PROSPECTIVE_FROZEN_RESEARCH_V1",
+            "status":"PROSPECTIVE_RESEARCH_ONLY_NOT_QUALIFIED" if rows else "NO_NEW_ELIGIBLE_SETUP",
+            "profile":frozen.profile.key,"score":score,
+            "freeze_independent_time_verified":False,"source_dependency_independence_proven":False,
+            "untouched_oos_claimed":False,"historical_oos_qualified":False,
+            "source_admission":False,"may_publish_buy_sell":False,"may_trade":False,"action":"NO_SIGNAL"}
+
+
 def release_research_with_technical(raw, commits, native, history, *, now,
                                     mode=MfxMode.RESEARCH):
     """Actual private archive research; only aggregate results leave P979.
@@ -317,7 +532,6 @@ def release_research_with_technical(raw, commits, native, history, *, now,
     Fit on calibration only. Later retrospective evaluation is not untouched
     OOS, even if a candidate is selected. No actual executable price or cost.
     """
-    from collections import Counter
     from tools.mfx_p1167_full_delayed_replay import _full_delayed_summary
     from mfx_research.p232_delayed_middle_pairs import MAX_SAMPLE
     from tools.mfx_p940_full_d1_joint import vintage_pairs
@@ -336,27 +550,16 @@ def release_research_with_technical(raw, commits, native, history, *, now,
     train = tuple((i,row) for i,row in dataset if boundary is None or row.archive_decision_utc < boundary)
     evaluation = tuple((i,row) for i,row in dataset if boundary is not None and row.archive_decision_utc >= boundary)
 
-    def evaluate(profile, rows, *, training):
-        events, states = [], Counter()
-        asof = min(now,boundary-timedelta(microseconds=1)) if training and boundary is not None else now
-        for index,row in rows:
-            reason,candidates = candidate_at_original_clock(row,pairs[index][0],profile,mode=mode)
-            states[reason] += 1
-            for candidate in candidates:
-                path = subsequent_mid_path(raw,commits,candidate.decision,asof=asof)
-                if training and not calibration_path_allowed(path,boundary):
-                    states["EMBARGOED_CANDIDATE"] += 1
-                    continue
-                plan = structural_mid_plan(candidate,path)
-                events.append((candidate,path,replay_mid_lifecycle(plan,path)))
-        score = score_mid_events(tuple(events))
-        return {**score,"setup_states":dict(sorted(states.items())),"setups":len(rows)}
-
-    calibration = {p.key:evaluate(p,train,training=True) for p in PROFILES}
-    selected = select_research_profile(calibration)
-    holdout = evaluate(selected,evaluation,training=False) if selected is not None else None
+    calibration = {p.key:_evaluate_research_rows(
+        p,train,raw,commits,pairs,now=now,boundary=boundary,training=True,mode=mode)
+        for p in PROFILES}
+    frozen = freeze_research_profile(calibration,raw,commits,native,history,asof=now,mode=mode)
+    selected = frozen.profile if frozen is not None else None
+    holdout = _evaluate_research_rows(
+        selected,evaluation,raw,commits,pairs,now=now,mode=mode) if selected is not None else None
     report = {
         "schema":"MFX_RELEASE_FIRST_PRIVATE_MID_RESEARCH_V1",
+        "research_policy_sha256":research_policy_fingerprint(),
         "rooted_hours":len(commits),"joint_clock_setups":joint_count,
         "sampled_setups":len(dataset),"not_sampled":joint_count-len(dataset),
         "calibration_clock_blocks":train_blocks,"evaluation_clock_blocks":eval_blocks,
@@ -366,6 +569,9 @@ def release_research_with_technical(raw, commits, native, history, *, now,
         "provisional_min_resolved":MIN_CALIBRATION_EVENTS,
         "calibration":calibration,"selected_research_profile":selected.key if selected else None,
         "retrospective_evaluation":holdout,
+        "private_profile_freeze_proposed":frozen is not None,
+        "profile_freeze_persisted":False,
+        "profile_freeze_independent_time_verified":False,
         "status":"RESEARCH_PROFILE_SELECTED_UNQUALIFIED" if selected else "INSUFFICIENT_OR_UNQUALIFIED_CALIBRATION",
         "untouched_oos_claimed":False,"historical_oos_qualified":False,
         "executable_quote_or_cost_verified":False,"source_admission":False,

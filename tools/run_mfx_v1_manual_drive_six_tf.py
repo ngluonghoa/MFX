@@ -19,8 +19,10 @@ from mfx_research.six_tf_sealed_archive_consumer import (
     consume_sealed_archives_for_six_tf,
 )
 from mfx_research.hourly_source_freshness import diagnose_hourly_m5_freshness
+from mfx_research.unified_modes import MfxMode
 from mfx_research.signal_only_six_tf_response import (
     build_signal_only_research_response,
+    CalibrationDisposition, ReleaseEvidenceScope, unqualified_release_output,
 )
 from mfx_research.ohlc_first_optional_bidask_policy import (
     classify_ohlc_first_mode,
@@ -333,6 +335,9 @@ def safe_summary(
     # P0.149 presentation is now consumed by the ACTUAL existing optional
     # GitHub OAuth GET-only adapter, without making another Drive/vendor call.
     signal_only = build_signal_only_research_response(evidence)
+    release_gate = unqualified_release_output(
+        mode=MfxMode.RESEARCH, scope=ReleaseEvidenceScope.CURRENT_SIX_TF,
+        calibration=CalibrationDisposition.NOT_EVALUATED)
     if (signal_only.action != "NO_SIGNAL"
             or signal_only.stage != "UNVERIFIED"
             or signal_only.quote_side != "MID"
@@ -428,6 +433,7 @@ def safe_summary(
                 "broker_order_integration": False,
             },
             "signal_only_output": {
+                "release_gate": release_gate,
                 "schema_version": signal_only.schema_version,
                 "action": signal_only.action,
                 "stage": signal_only.stage,
@@ -843,6 +849,7 @@ def safe_summary(
         # This child report is an allowlisted safe projection: never raw OHLC,
         # source Drive IDs, credentials, candidate trade prices or live alerts.
         "signal_only_output": {
+            "release_gate": release_gate,
             "schema_version": signal_only.schema_version,
             "action": signal_only.action,
             "stage": signal_only.stage,
