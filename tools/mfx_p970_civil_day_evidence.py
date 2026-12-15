@@ -378,7 +378,8 @@ def evidence(raw, commits, native, history, *, now):
     if (delayed["joint_clock_setups"] != buffers["joint_clock_setups"]
             or any(buffers[key] != value for key, value in delayed["buffer_research"].items())):
         raise ValueError("P1167_BUFFER_RECONCILIATION_DRIFT")
-    return {"release_first_private_mid_research":release_research,"p1167_full_delayed_replay":delayed,"p1156_frozen_d1_probe_agreement": frozen_d1, "p1155_frozen_h4_agreement": frozen_h4, "p1154_cross_width_direction":width_direction,"p1153_pivot_witness_followup":pivot_followup,"p1152_pivot_support_revision":pivot_revision,"p1151_ordinal_clock_stability":clock_stability,"p1150_ordinal_terminal_sensitivity":terminal_sensitivity,"p1149_clock_window_custody":clock_custody,"option_b_chronological_vintage_custody":partition,"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
+    return {"release_signal_output":release_signal_from_research(release_research),
+            "release_first_private_mid_research":release_research,"p1167_full_delayed_replay":delayed,"p1156_frozen_d1_probe_agreement": frozen_d1, "p1155_frozen_h4_agreement": frozen_h4, "p1154_cross_width_direction":width_direction,"p1153_pivot_witness_followup":pivot_followup,"p1152_pivot_support_revision":pivot_revision,"p1151_ordinal_clock_stability":clock_stability,"p1150_ordinal_terminal_sensitivity":terminal_sensitivity,"p1149_clock_window_custody":clock_custody,"option_b_chronological_vintage_custody":partition,"option_b_buffered_invalidation_research":buffers,"option_b_ordinal_trend_research":option_b,"dependency_bridge_blocks":blocks,"cross_width_coupling":coupling,"dependency_graph_quotient":quotient,"dependency_graph_resilience":resilience,"cohort_dependency_topology":comparison,"dependency_topology":topology,"dependency_slot_incidence":incidence,"dependency_seal_burden":burden,
             "suffix_dependencies":dependencies,
             "partial_window_constraints":constraints,
             "partial_price_evidence":partial,"blocking_grid":blocking,
@@ -391,6 +392,38 @@ def evidence(raw, commits, native, history, *, now):
             "legacy_tail_reconciled":True,
             "native_d1_calendar_qualified":False,"publisher_first_known_verified":False,
             "native_d1_replacement_authorized":False,"historical_oos_qualified":False}
+
+
+def release_signal_from_research(report):
+    """Project the actual aggregate replay result without exporting private scores."""
+    from mfx_research.signal_only_six_tf_response import (
+        CalibrationDisposition, ReleaseEvidenceScope, unqualified_release_output,
+    )
+    from mfx_research.unified_modes import MfxMode
+    from tools.mfx_p1168_release_research import select_research_profile
+
+    flags = ("untouched_oos_claimed", "historical_oos_qualified",
+             "executable_quote_or_cost_verified", "source_admission",
+             "numeric_policy_approved", "may_publish_buy_sell", "may_trade",
+             "profile_freeze_persisted", "profile_freeze_independent_time_verified")
+    if (type(report) is not dict
+            or report.get("schema") != "MFX_RELEASE_FIRST_PRIVATE_MID_RESEARCH_V1"
+            or report.get("action") != "NO_SIGNAL"
+            or any(report.get(flag) is not False for flag in flags)
+            or type(report.get("calibration")) is not dict):
+        raise ValueError("P1192_UNQUALIFIED_RESEARCH_RECEIPT_REQUIRED")
+    selected = select_research_profile(report["calibration"])
+    key = selected.key if selected is not None else None
+    status = ("RESEARCH_PROFILE_SELECTED_UNQUALIFIED" if selected is not None
+              else "INSUFFICIENT_OR_UNQUALIFIED_CALIBRATION")
+    if (report.get("selected_research_profile") != key or report.get("status") != status
+            or report.get("private_profile_freeze_proposed") is not (selected is not None)):
+        raise ValueError("P1192_RESEARCH_SELECTION_DRIFT")
+    disposition = (CalibrationDisposition.PRIVATE_PROFILE if selected is not None
+                   else CalibrationDisposition.NO_PROFILE)
+    return unqualified_release_output(
+        mode=MfxMode.RESEARCH, scope=ReleaseEvidenceScope.ORIGINAL_CLOCK_REPLAY,
+        calibration=disposition)
 
 
 def legacy_buffer_runtime_evidence(raw, commits, native, history):

@@ -176,6 +176,10 @@ class P979Tests(TestCase):
         self.assertFalse(proof["full_root_census"])
         self.assertFalse(proof["buffer_research"]["parameter_selected"])
         self.assertFalse(result["may_trade"])
+        gate = result["release_signal_output"]
+        self.assertEqual(gate["calibration_status"],"NO_QUALIFIED_PROFILE")
+        self.assertEqual(gate["release_status"],"NOT_QUALIFIED")
+        self.assertEqual(gate["action"],"NO_SIGNAL")
         self.assertNotIn("1.10000", json.dumps(result))
         self.assertNotIn("manifest-0", json.dumps(result))
         with patch("tools.mfx_private_observed_replay_drive._metadata",
@@ -256,3 +260,28 @@ class P1145RuntimeProofTests(TestCase):
                 "may_trade"] = True
             with self.assertRaisesRegex(ValueError, "P1145_RUNTIME_RECEIPT_DRIFT"):
                 legacy_buffer_runtime_evidence(raw, clocks, (), ())
+
+
+class P1192Tests(TestCase):
+    def test_actual_research_projection_rejects_forged_selection_and_oos_flags(self):
+        import json
+        from copy import deepcopy
+        from tools.mfx_p1168_release_research import release_research_with_technical
+        from tools.mfx_p970_civil_day_evidence import release_signal_from_research
+        raw, clocks = source(6)
+        report = release_research_with_technical(raw,clocks,(),(),now=clocks[-1][0])[1]
+        result = release_signal_from_research(report)
+        self.assertEqual(result["evidence_scope"],"ORIGINAL_CLOCK_ARCHIVE_REPLAY")
+        self.assertEqual(result["calibration_status"],"NO_QUALIFIED_PROFILE")
+        self.assertIsNone(result["entry_price"])
+        self.assertFalse(result["historical_oos_qualified"])
+        self.assertNotIn("mean_net_r",json.dumps(result))
+        self.assertNotIn("research_policy_sha256",json.dumps(result))
+        for field,value in (("selected_research_profile","1:0"),
+                            ("private_profile_freeze_proposed",True),
+                            ("historical_oos_qualified",True),
+                            ("profile_freeze_persisted",True)):
+            altered = deepcopy(report)
+            altered[field] = value
+            with self.assertRaisesRegex(ValueError,"P1192"):
+                release_signal_from_research(altered)
