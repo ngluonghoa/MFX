@@ -425,3 +425,23 @@ class P1193Tests(TestCase):
             raw,clocks,(),((visible,shifted),),asof=visible))
         with self.assertRaisesRegex(ValueError,"P254"):
             archive_prefix_fingerprint(raw,clocks,(),((snap.observed-H,snap),),asof=visible)
+
+
+class P1194Tests(TestCase):
+    def test_unselected_report_binds_exact_observed_archive_prefix(self):
+        from dataclasses import replace
+        from tools.mfx_p1168_release_research import (
+            archive_prefix_fingerprint, release_research_with_technical,
+        )
+        raw, clocks = source(6)
+        now = clocks[-1][0]
+        report = release_research_with_technical(raw,clocks,(),(),now=now)[1]
+        self.assertIsNone(report["selected_research_profile"])
+        self.assertEqual(report["archive_prefix_sha256"],
+                         archive_prefix_fingerprint(raw,clocks,(),(),asof=now)[1])
+        earlier = release_research_with_technical(raw[:48],clocks[:4],(),(),now=now)[1]
+        self.assertNotEqual(report["archive_prefix_sha256"], earlier["archive_prefix_sha256"])
+        changed = (replace(raw[0],close="1.123456"),)+raw[1:]
+        self.assertNotEqual(report["archive_prefix_sha256"],
+            archive_prefix_fingerprint(changed,clocks,(),(),asof=now)[1])
+        self.assertEqual(report["action"],"NO_SIGNAL")

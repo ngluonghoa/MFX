@@ -540,6 +540,10 @@ def release_research_with_technical(raw, commits, native, history, *, now,
     if (type(now) is not datetime or now.utcoffset() != timedelta(0)
             or (commits and commits[-1][0] > now)):
         raise ValueError("P1177_ASOF_ROOT_CLOCK")
+    archive_count, archive_sha = archive_prefix_fingerprint(
+        raw, commits, native, history, asof=now)
+    if archive_count != len(commits):
+        raise ValueError("P1194_RESEARCH_ARCHIVE_PREFIX_DRIFT")
     joint_count, dataset = private_dataset(raw, commits, native, history, mode=mode)
     technical = _full_delayed_summary(len(commits), joint_count,
                                       tuple(row for _,row in dataset[-MAX_SAMPLE:]))
@@ -560,6 +564,7 @@ def release_research_with_technical(raw, commits, native, history, *, now,
     report = {
         "schema":"MFX_RELEASE_FIRST_PRIVATE_MID_RESEARCH_V1",
         "research_policy_sha256":research_policy_fingerprint(),
+        "archive_prefix_sha256":archive_sha,
         "rooted_hours":len(commits),"joint_clock_setups":joint_count,
         "sampled_setups":len(dataset),"not_sampled":joint_count-len(dataset),
         "calibration_clock_blocks":train_blocks,"evaluation_clock_blocks":eval_blocks,
