@@ -439,6 +439,32 @@ def freeze_research_profile(calibration, raw, commits, native, history, *, asof,
                                 _freeze_digest(selected,asof,count,archive,policy,scores))
 
 
+def verify_profile_freeze(frozen, calibration, raw, commits, native, history, *,
+                          now, mode=MfxMode.VALIDATION):
+    """Recheck the proposed freeze against the original data and fixed policy."""
+    from mfx_cache.td_m5_codec import digest
+
+    require_candidate_mode(mode)
+    _require_utc(now)
+    if type(frozen) is not PrivateProfileFreeze:
+        raise TypeError("P1187_TYPED_FREEZE_REQUIRED")
+    _require_utc(frozen.frozen_at)
+    if now < frozen.frozen_at or type(frozen.profile) is not ResearchProfile:
+        raise ValueError("P1187_FREEZE_CLOCK_OR_PROFILE")
+    count, archive = archive_prefix_fingerprint(
+        raw,commits,native,history,asof=frozen.frozen_at)
+    policy, scores = research_policy_fingerprint(), digest(calibration)
+    if (type(frozen.rooted_hours) is not int or count < 1
+            or (count,archive,policy,scores) != (
+                frozen.rooted_hours,frozen.archive_sha256,
+                frozen.policy_sha256,frozen.calibration_sha256)
+            or select_research_profile(calibration) != frozen.profile
+            or frozen.freeze_sha256 != _freeze_digest(
+                frozen.profile,frozen.frozen_at,count,archive,policy,scores)):
+        raise ValueError("P1187_FREEZE_CUSTODY_DRIFT")
+    return frozen
+
+
 def release_research_with_technical(raw, commits, native, history, *, now,
                                     mode=MfxMode.RESEARCH):
     """Actual private archive research; only aggregate results leave P979.

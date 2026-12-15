@@ -343,3 +343,22 @@ class P1186Tests(TestCase):
         self.assertNotEqual(receipt.freeze_sha256,freeze_research_profile(scores,raw,clocks,(),(),asof=asof).freeze_sha256)
         with self.assertRaisesRegex(ValueError,"P1186"):
             freeze_research_profile(scores,raw,clocks,(),(),asof=clocks[1][0])
+
+
+class P1187Tests(TestCase):
+    def test_freeze_verification_rejects_revisions_and_changed_selection(self):
+        from dataclasses import replace
+        from tools.mfx_p1168_release_research import PROFILES, freeze_research_profile, verify_profile_freeze
+        raw, clocks = source(6)
+        scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
+        scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
+        receipt = freeze_research_profile(scores,raw[:48],clocks[:4],(),(),asof=clocks[3][0])
+        self.assertEqual(receipt,verify_profile_freeze(receipt,scores,raw,clocks,(),(),now=clocks[-1][0]))
+        revised = (replace(raw[0],close="1.123456"),)+raw[1:]
+        with self.assertRaisesRegex(ValueError,"P1187"):
+            verify_profile_freeze(receipt,scores,revised,clocks,(),(),now=clocks[-1][0])
+        with self.assertRaisesRegex(ValueError,"P1187"):
+            verify_profile_freeze(replace(receipt,freeze_sha256="0"*64),scores,raw,clocks,(),(),now=clocks[-1][0])
+        scores[PROFILES[0].key]["mean_net_r"] = ["1","0.5"]
+        with self.assertRaisesRegex(ValueError,"P1187"):
+            verify_profile_freeze(receipt,scores,raw,clocks,(),(),now=clocks[-1][0])
