@@ -248,3 +248,16 @@ class P1180Tests(TestCase):
         for value in ("NaN", "sNaN", "Infinity", "-Infinity"):
             with self.assertRaises(ValueError):
                 ResearchProfile(1, Decimal(value))
+
+
+class P1181Tests(TestCase):
+    def test_report_binds_fixed_policy_and_changes_with_assumptions(self):
+        from unittest.mock import patch
+        from tools import mfx_p1168_release_research as research
+        expected = research.research_policy_fingerprint()
+        self.assertRegex(expected, r"^[a-f0-9]{64}$")
+        report = research.release_research_with_technical((),(),(),(),now=START)[1]
+        self.assertEqual(report["research_policy_sha256"], expected)
+        with patch.object(research, "HORIZON", 13):
+            self.assertNotEqual(research.research_policy_fingerprint(), expected)
+        self.assertEqual(research.research_policy_fingerprint(), expected)

@@ -50,6 +50,30 @@ TARGET_R = Decimal("2")
 MIN_CALIBRATION_EVENTS = 20  # conservative provisional research screen
 
 
+def research_policy_fingerprint():
+    """Bind exact preregistered parameters and both reused numeric drafts."""
+    from mfx_cache.td_m5_codec import digest
+    from mfx_research.mfx_b2s2_confirmed_policy_v2 import (
+        _p160_still_pinned, read_mfx_confirmed_b2s2_v2,
+    )
+    from mfx_research.mfx_b2s2_independent_policy_draft import (
+        read_independent_mfx_policy_draft,
+    )
+
+    _p160_still_pinned()
+    return digest({
+        "schema": "MFX_RELEASE_RESEARCH_POLICY_V1",
+        "grid": [p.key for p in PROFILES],
+        "horizon_m5": HORIZON, "target_r": str(TARGET_R),
+        "cost_stresses": [str(c) for c in ROUND_TRIP_COSTS],
+        "min_resolved": MIN_CALIBRATION_EVENTS,
+        "selection": "ALL_NONOVERLAPPING_RESOLVED_POSITIVE_BOTH_MAXIMIN_FIXED_TIE",
+        "confirmed_draft": read_mfx_confirmed_b2s2_v2().fingerprint_sha256,
+        "independent_draft": read_independent_mfx_policy_draft().canonical_sha256,
+        "execution_basis": "PRIVATE_MID_HYPOTHESIS_NO_AUTHORITY",
+    })
+
+
 @dataclass(frozen=True, slots=True, repr=False)
 class Candidate:
     rule: str
@@ -360,6 +384,7 @@ def release_research_with_technical(raw, commits, native, history, *, now,
     holdout = evaluate(selected,evaluation,training=False) if selected is not None else None
     report = {
         "schema":"MFX_RELEASE_FIRST_PRIVATE_MID_RESEARCH_V1",
+        "research_policy_sha256":research_policy_fingerprint(),
         "rooted_hours":len(commits),"joint_clock_setups":joint_count,
         "sampled_setups":len(dataset),"not_sampled":joint_count-len(dataset),
         "calibration_clock_blocks":train_blocks,"evaluation_clock_blocks":eval_blocks,
