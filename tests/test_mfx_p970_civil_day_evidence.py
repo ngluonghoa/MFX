@@ -329,3 +329,16 @@ class P1197Tests(TestCase):
         invalid["calibration"][PROFILES[0].key]["setup_states"] = {"D1_UNAVAILABLE": 1}
         with self.assertRaisesRegex(ValueError, "P1197"):
             release_signal_from_research(invalid)
+
+
+class P1199Tests(TestCase):
+    def test_unselected_report_cannot_contain_retrospective_evaluation(self):
+        from copy import deepcopy
+        from tools.mfx_p1168_release_research import PROFILES, release_research_with_technical
+        from tools.mfx_p970_civil_day_evidence import release_signal_from_research
+        report = release_research_with_technical((), (), (), (), now=START)[1]
+        self.assertIsNone(report["selected_research_profile"])
+        invalid = deepcopy(report)
+        invalid["retrospective_evaluation"] = deepcopy(report["calibration"][PROFILES[0].key])
+        with self.assertRaisesRegex(ValueError, "P1199"):
+            release_signal_from_research(invalid)
