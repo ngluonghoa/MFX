@@ -394,6 +394,32 @@ def evidence(raw, commits, native, history, *, now):
             "native_d1_replacement_authorized":False,"historical_oos_qualified":False}
 
 
+def _require_release_score_cohort(score, setups):
+    """An aggregate cannot claim more candidate events than its actual setups."""
+    if type(score) is not dict or type(score.get("setups")) is not int or score["setups"] != setups:
+        raise ValueError("P1197_SCORE_COHORT_DRIFT")
+    setup_states, states = score.get("setup_states"), score.get("states")
+    reasons = {"D1_UNAVAILABLE", "D1_NO_ORDINAL_CAPACITY", "CONTEXT_UNAVAILABLE",
+               "SHARED_ENGINE_REJECTED", "RESEARCH_CANDIDATE", "EMBARGOED_CANDIDATE"}
+    outcomes = {"SL", "TP", "TIME_EXIT", "NO_PLAN", "CENSORED", "GAP_AT_LEVEL",
+                "AMBIGUOUS_INTRABAR", "DUPLICATE", "OVERLAP"}
+    if any(type(values) is not dict or any(k not in allowed or type(v) is not int or v < 0
+                                          for k, v in values.items())
+           for values, allowed in ((setup_states, reasons), (states, outcomes))):
+        raise ValueError("P1197_SCORE_COHORT_DRIFT")
+    embargo = setup_states.get("EMBARGOED_CANDIDATE", 0)
+    candidates = setup_states.get("RESEARCH_CANDIDATE", 0)
+    inputs, total, resolved = (score.get(k) for k in
+                               ("input_events", "nonoverlapping_events", "resolved"))
+    if (any(type(n) is not int or n < 0 for n in (inputs, total, resolved))
+            or sum(setup_states.values()) - embargo != setups
+            or not candidates <= inputs + embargo <= 2 * candidates
+            or inputs != sum(states.values())
+            or total != inputs - states.get("DUPLICATE", 0) - states.get("OVERLAP", 0)
+            or resolved != sum(states.get(k, 0) for k in ("SL", "TP", "TIME_EXIT"))):
+        raise ValueError("P1197_SCORE_COHORT_DRIFT")
+
+
 def release_signal_from_research(report):
     """Project the actual aggregate replay result without exporting private scores."""
     from mfx_research.signal_only_six_tf_response import (
@@ -431,6 +457,8 @@ def release_signal_from_research(report):
             or any(type(score) is not dict or type(score.get("setups")) is not int
                    or score["setups"] != train for score in report["calibration"].values())):
         raise ValueError("P1195_RESEARCH_DENOMINATOR_DRIFT")
+    for score in report["calibration"].values():
+        _require_release_score_cohort(score, train)
     selected = select_research_profile(report["calibration"])
     key = selected.key if selected is not None else None
     status = ("RESEARCH_PROFILE_SELECTED_UNQUALIFIED" if selected is not None
