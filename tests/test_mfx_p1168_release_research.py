@@ -293,3 +293,18 @@ class P1183Tests(TestCase):
             with self.assertRaisesRegex(ValueError,"P1183"):
                 score_mid_events(((c,path,outcome),))
         self.assertEqual(score_mid_events(((c,path,MidOutcome("CENSORED",None,())),))["resolved"],0)
+
+
+class P1184Tests(TestCase):
+    def test_m5_prefix_ignores_later_arrival_but_rejects_historical_revision(self):
+        from dataclasses import replace
+        from tools.mfx_p1168_release_research import m5_prefix_fingerprint
+        raw, clocks = source(4)
+        asof = clocks[1][0]
+        expected = m5_prefix_fingerprint(raw,clocks,asof=asof)
+        self.assertEqual(expected[0],2)
+        self.assertEqual(expected,m5_prefix_fingerprint(raw[:24],clocks[:2],asof=asof))
+        revised = (replace(raw[0],close="1.123456"),)+raw[1:]
+        self.assertNotEqual(expected,m5_prefix_fingerprint(revised,clocks,asof=asof))
+        with self.assertRaises(ValueError):
+            m5_prefix_fingerprint(raw,clocks,asof=asof.replace(tzinfo=None))

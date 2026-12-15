@@ -74,6 +74,26 @@ def research_policy_fingerprint():
     })
 
 
+def _require_utc(clock):
+    if (type(clock) is not datetime or clock.tzinfo is None
+            or clock.utcoffset() != timedelta(0)):
+        raise ValueError("P1184_EXACT_UTC_FREEZE_CLOCK")
+
+
+def m5_prefix_fingerprint(raw, commits, *, asof):
+    """Bind complete original M5 source prefix, excluding later arrivals."""
+    from mfx_cache.td_m5_codec import digest
+    from tools.mfx_p910_full_m5_readiness import _validate_raw
+
+    _require_utc(asof)
+    _validate_raw(raw, commits)
+    blocks = [
+        [known.isoformat(), end.isoformat(), [b.digest() for b in raw[i*12:(i+1)*12]]]
+        for i, (known, end) in enumerate(commits) if known <= asof
+    ]
+    return len(blocks), digest({"schema":"MFX_M5_FREEZE_PREFIX_V1","blocks":blocks})
+
+
 @dataclass(frozen=True, slots=True, repr=False)
 class Candidate:
     rule: str
