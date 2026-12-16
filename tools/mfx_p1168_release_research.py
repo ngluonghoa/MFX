@@ -445,6 +445,8 @@ def freeze_research_profile(calibration, raw, commits, native, history, *, asof,
     count, archive = archive_prefix_fingerprint(raw, commits, native, history, asof=asof)
     if count != len(commits) or not count:
         raise ValueError("P1186_FREEZE_REQUIRES_FULL_OBSERVED_ROOT")
+    _require_replayed_calibration(calibration, raw, commits, native, history,
+                                  asof=asof, count=count, mode=mode)
     policy = research_policy_fingerprint()
     scores = digest(calibration)
     return PrivateProfileFreeze(selected,asof,count,archive,policy,scores,
@@ -474,6 +476,8 @@ def verify_profile_freeze(frozen, calibration, raw, commits, native, history, *,
             or frozen.freeze_sha256 != _freeze_digest(
                 frozen.profile,frozen.frozen_at,count,archive,policy,scores)):
         raise ValueError("P1187_FREEZE_CUSTODY_DRIFT")
+    _require_replayed_calibration(calibration, raw, commits, native, history,
+                                  asof=frozen.frozen_at, count=count, mode=mode)
     return frozen
 
 
@@ -513,6 +517,40 @@ def _evaluate_research_rows(profile, rows, raw, commits, pairs, *, now,
             events.append((candidate,path,replay_mid_lifecycle(plan,path)))
     score = score_mid_events(tuple(events))
     return {**score,"setup_states":dict(sorted(states.items())),"setups":len(rows)}
+
+
+def _calibration_scores(train, raw, commits, pairs, *, now, boundary, mode):
+    return {p.key: _evaluate_research_rows(
+        p, train, raw, commits, pairs, now=now, boundary=boundary,
+        training=True, mode=mode) for p in PROFILES}
+
+
+def _replay_calibration_at_freeze(raw, commits, native, history, *, asof, count, mode):
+    """Recreate the exact observed training cohort, not a later enlarged one."""
+    from tools.mfx_p940_full_d1_joint import vintage_pairs
+
+    prefix = commits[:count]
+    bars = raw[:12 * count]
+    h4 = tuple((clock, rows) for clock, rows in native if clock <= asof)
+    d1 = tuple((clock, snap) for clock, snap in history if clock <= asof)
+    joint, dataset = private_dataset(bars, prefix, h4, d1, mode=mode)
+    if joint != len(dataset):
+        raise ValueError("P1178_FULL_COHORT_DENOMINATOR")
+    _, _, boundary = retrospective_partition(prefix)
+    train = tuple((i, row) for i, row in dataset
+                  if boundary is None or row.archive_decision_utc < boundary)
+    return _calibration_scores(train, bars, prefix, vintage_pairs(prefix, d1),
+                               now=asof, boundary=boundary, mode=mode)
+
+
+def _require_replayed_calibration(calibration, raw, commits, native, history, *,
+                                  asof, count, mode):
+    from mfx_cache.td_m5_codec import digest
+
+    replayed = _replay_calibration_at_freeze(raw, commits, native, history,
+                                            asof=asof, count=count, mode=mode)
+    if digest(calibration) != digest(replayed):
+        raise ValueError("P1200_CALIBRATION_REPLAY_DRIFT")
 
 
 def evaluate_frozen_prospective(frozen, calibration, raw, commits, native, history, *,
@@ -565,9 +603,8 @@ def release_research_with_technical(raw, commits, native, history, *, now,
     train = tuple((i,row) for i,row in dataset if boundary is None or row.archive_decision_utc < boundary)
     evaluation = tuple((i,row) for i,row in dataset if boundary is not None and row.archive_decision_utc >= boundary)
 
-    calibration = {p.key:_evaluate_research_rows(
-        p,train,raw,commits,pairs,now=now,boundary=boundary,training=True,mode=mode)
-        for p in PROFILES}
+    calibration = _calibration_scores(train,raw,commits,pairs,now=now,
+                                      boundary=boundary,mode=mode)
     frozen = freeze_research_profile(calibration,raw,commits,native,history,asof=now,mode=mode)
     selected = frozen.profile if frozen is not None else None
     holdout = _evaluate_research_rows(

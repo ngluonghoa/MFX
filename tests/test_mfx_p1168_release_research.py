@@ -328,6 +328,16 @@ class P1185Tests(TestCase):
 
 
 class P1186Tests(TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        # Isolate the older custody/clock fixture from the actual calibration
+        # engine. P1200Tests exercises the unmocked observed archive replay.
+        self.fixture_scores = {}
+        patcher = patch("tools.mfx_p1168_release_research._replay_calibration_at_freeze",
+                        side_effect=lambda *args, **kwargs: self.fixture_scores)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_freeze_requires_selection_and_binds_calibration_scores(self):
         from tools.mfx_p1168_release_research import PROFILES, freeze_research_profile
         raw, clocks = source(4)
@@ -335,6 +345,7 @@ class P1186Tests(TestCase):
         asof = clocks[-1][0]
         self.assertIsNone(freeze_research_profile(scores,raw,clocks,(),(),asof=asof))
         scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
+        self.fixture_scores = scores
         receipt = freeze_research_profile(scores,raw,clocks,(),(),asof=asof)
         self.assertEqual(receipt.profile,PROFILES[0])
         self.assertEqual(receipt.rooted_hours,4)
@@ -346,12 +357,23 @@ class P1186Tests(TestCase):
 
 
 class P1187Tests(TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        # Isolate the older custody/clock fixture from the actual calibration
+        # engine. P1200Tests exercises the unmocked observed archive replay.
+        self.fixture_scores = {}
+        patcher = patch("tools.mfx_p1168_release_research._replay_calibration_at_freeze",
+                        side_effect=lambda *args, **kwargs: self.fixture_scores)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_freeze_verification_rejects_revisions_and_changed_selection(self):
         from dataclasses import replace
         from tools.mfx_p1168_release_research import PROFILES, freeze_research_profile, verify_profile_freeze
         raw, clocks = source(6)
         scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
         scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
+        self.fixture_scores = scores
         receipt = freeze_research_profile(scores,raw[:48],clocks[:4],(),(),asof=clocks[3][0])
         self.assertEqual(receipt,verify_profile_freeze(receipt,scores,raw,clocks,(),(),now=clocks[-1][0]))
         revised = (replace(raw[0],close="1.123456"),)+raw[1:]
@@ -365,11 +387,22 @@ class P1187Tests(TestCase):
 
 
 class P1188Tests(TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        # Isolate the older custody/clock fixture from the actual calibration
+        # engine. P1200Tests exercises the unmocked observed archive replay.
+        self.fixture_scores = {}
+        patcher = patch("tools.mfx_p1168_release_research._replay_calibration_at_freeze",
+                        side_effect=lambda *args, **kwargs: self.fixture_scores)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_prospective_cohort_excludes_original_and_delayed_old_setups(self):
         from tools.mfx_p1168_release_research import PROFILES, freeze_research_profile, prospective_research_rows
         raw, clocks = source(24)
         scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
         scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
+        self.fixture_scores = scores
         receipt = freeze_research_profile(scores,raw[:48],clocks[:4],(),(),asof=clocks[3][0])
         self.assertEqual(prospective_research_rows(receipt,scores,raw[:48],clocks[:4],(),(),now=clocks[3][0]),())
         rows = prospective_research_rows(receipt,scores,raw,clocks,(),(),now=clocks[-1][0])
@@ -381,6 +414,16 @@ class P1188Tests(TestCase):
 
 
 class P1189Tests(TestCase):
+    def setUp(self):
+        from unittest.mock import patch
+        # Isolate the older custody/clock fixture from the actual calibration
+        # engine. P1200Tests exercises the unmocked observed archive replay.
+        self.fixture_scores = {}
+        patcher = patch("tools.mfx_p1168_release_research._replay_calibration_at_freeze",
+                        side_effect=lambda *args, **kwargs: self.fixture_scores)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
     def test_prospective_output_reuses_frozen_profile_without_oos_authority(self):
         from tools.mfx_p1168_release_research import (
             PROFILES, freeze_research_profile, evaluate_frozen_prospective,
@@ -389,6 +432,7 @@ class P1189Tests(TestCase):
         raw, clocks = source(24)
         scores = {p.key:{"resolved":0,"nonoverlapping_events":0,"mean_net_r":None} for p in PROFILES}
         scores[PROFILES[0].key] = {"resolved":20,"nonoverlapping_events":20,"mean_net_r":["2","1"]}
+        self.fixture_scores = scores
         frozen = freeze_research_profile(scores,raw[:48],clocks[:4],(),(),asof=clocks[3][0])
         result = evaluate_frozen_prospective(frozen,scores,raw,clocks,(),(),now=clocks[-1][0])
         self.assertEqual(result["profile"],PROFILES[0].key)
@@ -474,3 +518,42 @@ class P1198Tests(TestCase):
             value = Decimal(gross)
             outcome = MidOutcome(status, value, (value, value - Decimal("0.1")))
             self.assertEqual(score_mid_events(((c, path, outcome),))["resolved"], 1)
+
+
+class P1200Tests(TestCase):
+    def test_freeze_rejects_self_consistent_scores_not_replayed_from_archive(self):
+        from tools.mfx_p1168_release_research import (
+            PROFILES, PrivateProfileFreeze, _freeze_digest,
+            archive_prefix_fingerprint, freeze_research_profile,
+            research_policy_fingerprint, verify_profile_freeze,
+        )
+        from mfx_cache.td_m5_codec import digest
+        raw, clocks = source(6)
+        asof = clocks[3][0]
+        scores = {p.key: {"resolved": 0, "nonoverlapping_events": 0,
+                          "mean_net_r": None} for p in PROFILES}
+        profile = PROFILES[0]
+        scores[profile.key] = {"resolved": 20, "nonoverlapping_events": 20,
+                               "mean_net_r": ["2", "1"]}
+        with self.assertRaisesRegex(ValueError, "P1200"):
+            freeze_research_profile(scores, raw[:48], clocks[:4], (), (), asof=asof)
+        count, archive = archive_prefix_fingerprint(raw, clocks, (), (), asof=asof)
+        policy, score_sha = research_policy_fingerprint(), digest(scores)
+        forged = PrivateProfileFreeze(
+            profile, asof, count, archive, policy, score_sha,
+            _freeze_digest(profile, asof, count, archive, policy, score_sha))
+        with self.assertRaisesRegex(ValueError, "P1200"):
+            verify_profile_freeze(forged, scores, raw, clocks, (), (), now=clocks[-1][0])
+
+    def test_replay_uses_same_calibration_as_report_and_excludes_later_arrivals(self):
+        from tools.mfx_p1168_release_research import (
+            _replay_calibration_at_freeze, release_research_with_technical,
+        )
+        raw, clocks = source(24)
+        asof = clocks[11][0]
+        report = release_research_with_technical(
+            raw[:144], clocks[:12], (), (), now=asof)[1]
+        self.assertEqual(_replay_calibration_at_freeze(
+            raw, clocks, (), (), asof=asof, count=12, mode=MfxMode.VALIDATION),
+            report["calibration"])
+        self.assertIsNone(report["selected_research_profile"])
